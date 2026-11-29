@@ -15,18 +15,16 @@
     return false;
   };
   const T = (ko, en) => K.t(ko, en);
-  const langBar = () => `<div class="seg" role="group" aria-label="Language / 언어"><button data-act="lang" data-l="ko" aria-pressed="${K.lang() === 'ko'}">한국어</button><button data-act="lang" data-l="en" aria-pressed="${K.lang() === 'en'}">English</button></div>`;
-  K.langBar = langBar;
   const TABS = { home: ['홈', 'Home'], about: ['행사정보', 'Info'], order: ['주문', 'Order'], map: ['지도', 'Map'], dialect: ['사투리', 'Dialect'], more: ['더보기', 'More'] };
   const applyLang = () => {   // 하단 메뉴·제목줄 글자를 선택한 언어로
     document.documentElement.lang = K.lang();
+    document.querySelectorAll('#langbar button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.l === K.lang())));   // 한/영 버튼은 항상 맨 위에 있음
     document.querySelectorAll('.tabbar button').forEach((b) => { const x = TABS[b.dataset.go]; const s = b.querySelectorAll('span')[1]; if (x && s) s.textContent = T(x[0], x[1]); });
     const sub = document.querySelector('.brand-sub'); if (sub) sub.textContent = T('2027 대구 사투리 페스티벌', '2027 Daegu Dialect Festival');
   };
   const gateLogin = () => {
     const [dk, om] = S.mascots; const FE = window.FESTIVAL_EN;
     return `<section class="card gate-card">
-      ${langBar()}
       <div class="duo"><figure><img src="${dk.img}" alt="${esc(dk.alt)}"></figure><span class="and">&</span><figure><img src="${om.img}" alt="${esc(om.alt)}"></figure></div>
       <h1>대사투</h1><p class="muted">${esc(T(S.festival.fullName, FE.fullName))} · ${esc(T(S.festival.dates, FE.dates))}</p>
       <div class="message"><div class="q">“${esc(T(S.festival.message, FE.message))}”</div></div>
@@ -46,7 +44,7 @@
     ${q.type === 'select' ? `<select name="sv_${q.id}"><option value="">${T('선택', 'Select')}</option>${q.opts.map((o, i) => `<option value="${esc(o)}">${esc(lab(o, i))}</option>`).join('')}</select>`
       : `<div class="opts" ${q.type === 'likert' ? 'style="grid-template-columns:repeat(5,1fr)"' : ''}>${q.opts.map((o, i) => `<label><input type="${q.type === 'check' ? 'checkbox' : 'radio'}" name="sv_${q.id}" value="${esc(o)}">${esc(lab(o, i))}</label>`).join('')}</div>`}</div>`;
   };
-  const gateSurvey = () => `${langBar()}<div class="page-title">${T('시작 전에 1분만요 🙌', 'One minute before you start 🙌')}</div>
+  const gateSurvey = () => `<div class="page-title">${T('시작 전에 1분만요 🙌', 'One minute before you start 🙌')}</div>
     <div class="card"><p class="muted">${T('모든 질문에 답해야 시작할 수 있어요. 응답은 통계로만 쓰고 계정 정보와 따로 보관해요.', 'Please answer every question to continue. Answers are used only for statistics and stored separately from your account.')}</p></div>
     ${Q.map((q) => qHtml(q) + (q.sub ? qHtml({ ...q.sub, type: 'radio' }, true) : '')).join('')}
     <button class="btn pri" data-act="survey-go" style="width:100%">${T('제출하고 시작하기', 'Submit and start')}</button>`;
