@@ -1,0 +1,59 @@
+{
+  "base_commit": "2843a0e70594b4b9ac014a1152c96c33cc4c34c0",
+  "docs": {
+    "local 리서치/king_sns조사.md": {
+      "empty_tables": [],
+      "fact_tables": [],
+      "tables": 1
+    },
+    "local 리서치/king_축제 기대효과 (대구치맥페스티벌).md": {
+      "empty_tables": [],
+      "fact_tables": [],
+      "tables": 2
+    },
+    "local 리서치/king_축제 사례.md": {
+      "empty_tables": [],
+      "fact_tables": [],
+      "tables": 6
+    }
+  },
+  "files": {
+    "chunk_files": 3,
+    "chunk_md": 3,
+    "csv": null,
+    "docs": 3,
+    "selected": [
+      "local 리서치/king_sns조사.md",
+      "local 리서치/king_축제 기대효과 (대구치맥페스티벌).md",
+      "local 리서치/king_축제 사례.md"
+    ],
+    "skipped": []
+  },
+  "rows": {
+    "guide_docs": 3,
+    "guide_items": 0,
+    "guide_table_rows": 0,
+    "knowledge_chunks": 69,
+    "research_facts": 0,
+    "research_sources": 0
+  },
+  "scope": {
+    "chunk_dirs": [
+      "local 리서치"
+    ],
+    "collections": {
+      "local 리서치": "research"
+    }
+  },
+  "sha256": {
+    "guide_docs.jsonl": "58ecb5fddef46ee98c58209808581f7e2a1136e70e77b1b062c99bf9ddfd1cdf",
+    "guide_items.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "guide_table_rows.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "knowledge_chunks.jsonl": "641dedc6f96eef0174623ddee588b23c6dc4a687f2982eb10036e594b855823b",
+    "research_facts.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "research_sources.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema.sql": "2c2215fafc222ec4f222cfc9f14e6e35fbe5537de406a07eb4850233473f0a33"
+  },
+  "spec_sha256": "d1b27913f7a85673cf34e5388aa7207e138140eff4a83a64a9b1cb5ec7c68e0c",
+  "warnings": []
+}
