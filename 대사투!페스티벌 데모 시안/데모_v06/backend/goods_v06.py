@@ -314,6 +314,13 @@ def select_design(store,uid,did,selected):
         db.execute('UPDATE goods_designs SET selected=? WHERE id=? AND user_id=?',(1 if selected else 0,str(did)[:40],uid))
     return {'id':str(did)[:40],'selected':bool(selected)}
 
+def restore_selection(store,uid,ids):
+    """저장한 기획안 버전을 다시 열 때, 그 버전에서 골랐던 시안만 선택 상태로 되돌린다."""
+    ensure_table(store)
+    with store.db() as db:
+        db.execute('UPDATE goods_designs SET selected=0 WHERE user_id=?',(uid,))
+        for did in ids[:20]:db.execute('UPDATE goods_designs SET selected=1 WHERE id=? AND user_id=?',(str(did)[:40],uid))
+
 def image_bytes(store,uid,did):
     ensure_table(store)
     with store.db() as db:

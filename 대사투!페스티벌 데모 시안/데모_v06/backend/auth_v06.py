@@ -76,6 +76,9 @@ class Store:
             CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY,actor INTEGER,action TEXT NOT NULL,target INTEGER,detail TEXT NOT NULL,created_at INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS rates(key TEXT NOT NULL,created_at INTEGER NOT NULL);
             CREATE INDEX IF NOT EXISTS rates_key ON rates(key,created_at);
+            CREATE TABLE IF NOT EXISTS plans(id TEXT PRIMARY KEY,org_id TEXT NOT NULL,year INTEGER NOT NULL,title TEXT NOT NULL,author_id INTEGER NOT NULL,owner_id INTEGER NOT NULL,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS plan_versions(id TEXT PRIMARY KEY,plan_id TEXT NOT NULL REFERENCES plans(id) ON DELETE RESTRICT,number INTEGER NOT NULL,state TEXT NOT NULL CHECK(state IN ('draft','saved')),data TEXT NOT NULL,parent_id TEXT,change_note TEXT NOT NULL DEFAULT '',created_by INTEGER NOT NULL,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,UNIQUE(plan_id,number));
+            CREATE TABLE IF NOT EXISTS plan_finals(org_id TEXT NOT NULL,year INTEGER NOT NULL,version_id TEXT NOT NULL REFERENCES plan_versions(id) ON DELETE RESTRICT,set_by INTEGER NOT NULL,set_at INTEGER NOT NULL,PRIMARY KEY(org_id,year));
             ''')
             if 'scope' not in [r[1] for r in db.execute('PRAGMA table_info(sessions)')]:
                 db.execute("ALTER TABLE sessions ADD COLUMN scope TEXT NOT NULL DEFAULT 'normal'")
@@ -371,6 +374,8 @@ class Store:
         if r is not None:
             if not isinstance(r,dict):raise Error('검토 기록 형식이 올바르지 않습니다.')
             data['review']={'goods_ids':[str(v)[:40] for v in (r.get('goods_ids') or [])][:20],'signature':str(r.get('signature',''))[:64],'checks':{k:r.get('checks',{}).get(k) is True for k in ('missing','evidence','budget','responsibility')},'responsible':str(r.get('responsible',''))[:100],'note':str(r.get('note',''))[:2000],'at':r.get('at') if isinstance(r.get('at'),int) else None}
+        src=w.get('source')  # 지금 작업이 어느 기획안 버전에서 이어지는지
+        data['source']={'plan_id':str(src.get('plan_id',''))[:40],'version_id':str(src.get('version_id',''))[:40],'number':src.get('number') if isinstance(src.get('number'),int) else None,'state':'saved' if src.get('state')=='saved' else 'draft'} if isinstance(src,dict) else None
         raw=json.dumps(data,ensure_ascii=False)
         if len(raw)>1000000:raise Error('기획 데이터가 너무 큽니다.',413)
         with self.db() as db:db.execute('INSERT OR REPLACE INTO workspaces VALUES(?,?,?)',(uid,raw,now()))
