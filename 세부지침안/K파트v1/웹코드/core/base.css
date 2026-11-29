@@ -1,35 +1,107 @@
-/* 기능 전용 기본 스타일: 색·그림자·둥근 모서리·카드·글꼴 꾸밈은 모두 뺐고, 켜고 끄는(토글) 동작과 글자만 남긴다.
+/* 폰 전용 기본 스타일(기능 우선). 색은 검정·흰색·회색만 쓰고, 큰 터치 버튼·읽기 쉬운 글자·하단 메뉴만 갖춘다.
    최종 디자인을 입힐 때 이 파일을 교체한다. 이전 디자인은 core/design_v1/ 에 보관. */
+:root { --line: #c9c9c9; --soft: #f3f3f3; --ink: #111; --mute: #666; --on: #111; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; }
-.app { max-width: 640px; margin: 0 auto; padding: 8px 12px 72px; }
-main > * { margin-block: 12px; }
-
-/* 로그인·설문 입구 화면에서는 위 제목줄과 하단 메뉴를 숨김 */
-.gate .top, .gate .tabbar { display: none; }
-
-/* 하단 메뉴(토글): 켜진 항목만 굵게 */
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; background: Canvas; border-top: 1px solid CanvasText; }
-.tabbar .ti { display: none; }
-.tabbar button { flex: 1 1 0; }
-
-/* 세그먼트(탭) 토글 */
-.seg { display: flex; flex-wrap: wrap; gap: 4px; }
-[aria-current="page"], [aria-selected="true"], [aria-pressed="true"] { font-weight: 700; text-decoration: underline; }
-
-/* 구역 목록(토글 버튼) */
-.zone-list { display: flex; flex-wrap: wrap; gap: 4px; }
-
-/* 이미지는 모두 숨김(최종 디자인에서 다시 넣음). 지도 위 아이콘도 숨김 */
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #fff; color: var(--ink); font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size: 16px; line-height: 1.6; }
 img, .pin, .map-wrap { display: none; }
-
-/* 알림 팝업(토스트): 보였다 사라짐 */
-#toast { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); padding: 4px 10px; background: CanvasText; color: Canvas; display: none; }
-#toast.show { display: block; }
-
-/* 투표 결과 막대: 글자(%)만 나란히 */
-.bar { display: flex; gap: 8px; }
-
-/* 글자 끊김 방지(한글은 어절 단위) */
+button, input, select, textarea { font: inherit; color: inherit; touch-action: manipulation; }
 html, body, button, input, select, textarea { word-break: keep-all; overflow-wrap: break-word; line-break: strict; }
-button:disabled { opacity: .5; }
+
+/* 화면 틀: 폰 너비에 맞추고, 큰 화면에서는 가운데 480px */
+.app { max-width: 480px; min-height: 100vh; margin: 0 auto; padding: 0 16px calc(76px + env(safe-area-inset-bottom, 0px)); }
+.top { padding: 14px 0 10px; border-bottom: 1px solid var(--line); }
+.brand { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; }
+.brand-sub { display: block; font-size: 13px; color: var(--mute); }
+.brand-name { display: block; font-size: 22px; font-weight: 800; }
+main { padding-top: 6px; }
+main > * { margin-block: 12px; }
+main:focus { outline: none; }
+.page-title { font-size: 20px; font-weight: 800; margin: 16px 0 4px; }
+h1 { font-size: 24px; line-height: 1.3; margin: 8px 0; }
+h2 { font-size: 20px; margin: 16px 0 6px; }
+h3 { font-size: 17px; margin: 0 0 6px; }
+p { margin: 6px 0; }
+ul, ol { padding-left: 20px; margin: 6px 0; }
+.muted, .foot-note, .src { color: var(--mute); font-size: 14px; }
+.foot-note { margin-top: 16px; }
+
+/* 입구(로그인·설문): 위 제목줄과 하단 메뉴 숨김 */
+.gate .top, .gate .tabbar { display: none; }
+.gate-card { text-align: center; padding-top: 24px; }
+
+/* 하단 메뉴(토글): 한 줄 6칸, 켜진 칸은 반전 */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; max-width: 480px; margin: 0 auto; background: #fff; border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)); gap: 4px; }
+.tabbar button { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 4px 2px; font-size: 13px; border: 0; background: none; border-radius: 8px; }
+.tabbar .ti { display: none; }
+.tabbar button[aria-current="page"] { background: var(--on); color: #fff; font-weight: 700; }
+
+/* 세그먼트(탭) 토글: 가로로 넘기기 */
+.seg { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+.seg button { flex: 0 0 auto; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; white-space: nowrap; }
+.seg button[aria-selected="true"], .seg button[aria-pressed="true"], .zone-list button[aria-pressed="true"], .opts label:has(input:checked) { background: var(--on); color: #fff; border-color: var(--on); font-weight: 700; }
+.zone-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.zone-list button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; }
+
+/* 묶음(카드·안내): 선과 옅은 회색 바탕으로만 구분 */
+.card, .callout, .ticket, .vote-match, .dentry, .qrow, .alim { border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: #fff; }
+.callout, .alim { background: var(--soft); }
+.qrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-width: 0 0 1px; border-radius: 0; padding: 10px 0; }
+.card .qrow:last-child { border-bottom: 0; }
+.badge, .chip, .st { display: inline-block; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; }
+.price { color: var(--mute); }
+.hero, .message { margin: 12px 0; }
+.shortcut, .grid2 > * { display: block; width: 100%; text-align: left; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.card.shortcut, button.card { text-align: left; width: 100%; }
+.card.shortcut b, button.card b { display: block; }
+
+/* 버튼: 손가락 크기 */
+.btn, .btn-kakao, .btn-google, .food-chip, .qty button { min-height: 48px; padding: 10px 16px; border: 1px solid var(--ink); border-radius: 8px; background: #fff; }
+.btn.pri, .btn-kakao, .btn-google { background: var(--on); color: #fff; font-weight: 700; }
+.btn, .btn-kakao, .btn-google { display: block; width: 100%; margin-top: 8px; }
+.btn.ghost { border-color: var(--line); }
+.food-chip { min-height: 40px; padding: 6px 12px; border-color: var(--line); border-radius: 999px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+button:disabled { opacity: .45; }
+.cartbar { position: sticky; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 10; }
+
+/* 수량 +/- */
+.qty { display: flex; align-items: center; gap: 12px; }
+.qty button { width: 48px; padding: 0; font-size: 20px; }
+.qty b { min-width: 20px; text-align: center; }
+
+/* 입력창: 16px 이상이라 폰에서 확대되지 않음 */
+.txt, input[type=text], input[type=search], select, textarea { display: block; width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 16px; }
+textarea { min-height: 96px; }
+.fld { display: block; margin-top: 12px; font-weight: 700; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.opts label { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.opts label input { margin: 0; }
+.chk { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; }
+
+/* 번호표·알림·채팅·투표·표 */
+.ticket .no { font-size: 40px; font-weight: 800; line-height: 1.2; }
+.chat { display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow-y: auto; }
+.chat .u, .chat .b { max-width: 85%; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); white-space: pre-wrap; }
+.chat .u { align-self: flex-end; background: var(--soft); }
+.chat .b { align-self: flex-start; }
+.vote-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.vote-opts button { min-height: 56px; border: 1px solid var(--ink); border-radius: 8px; background: #fff; }
+.vote-opts button[aria-pressed="true"] { background: var(--on); color: #fff; font-weight: 700; }
+.bar { display: flex; margin-top: 8px; font-size: 14px; font-weight: 700; }
+.bar > div { padding: 6px 8px; background: var(--soft); border: 1px solid var(--line); }
+.kv, table { width: 100%; border-collapse: collapse; }
+.kv th, .kv td, table th, table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.tablewrap, .table-scroll { overflow-x: auto; }
+.dwrap { display: grid; gap: 8px; }
+input[type=file] { width: 100%; }
+
+/* 알림 팝업(토스트): 하단 메뉴 위에 잠깐 */
+#toast { position: fixed; left: 16px; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 40; max-width: 448px; margin: 0 auto; padding: 12px 14px; background: var(--ink); color: #fff; border-radius: 8px; text-align: center; display: none; }
+#toast.show { display: block; }
+.shortcut > * { display: block; }
+.shortcut .i { font-size: 20px; }
+figure { margin: 0; }
+.duo { display: flex; align-items: center; justify-content: center; gap: 12px; }

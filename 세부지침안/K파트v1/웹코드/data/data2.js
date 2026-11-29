@@ -55,6 +55,22 @@
     { id: 'dia', n: 7, q: '“대구 사투리는 친근하게 느껴진다.” (1 전혀 아니다 ~ 5 매우 그렇다)', type: 'likert', opts: ['1', '2', '3', '4', '5'], note: '사후 설문과 같은 문장 — J·K와 확정 전 임시' },
     { id: 'contact', n: 8, q: '축제 뒤 짧은 설문(사후 설문)을 보내 드려도 될까요? (선택)', type: 'radio', opts: ['동의 - 이메일', '동의하지 않아요'] },
   ];
+  // 설문 영어 번역(값은 한국어 원문으로 저장하고 화면 글자만 바꿈)
+  window.SURVEY_EN = {
+    sido: { q: 'Where are you coming from? (province/city)', opts: ['Daegu', 'North Gyeongsang', 'Seoul', 'Gyeonggi', 'Incheon', 'Busan', 'Ulsan', 'South Gyeongsang', 'Daejeon', 'Sejong', 'North Chungcheong', 'South Chungcheong', 'Gwangju', 'North Jeolla', 'South Jeolla', 'Gangwon', 'Jeju', 'Overseas'] },
+    age: { q: 'What is your age group?', opts: ['Under 10', '10s', '20s', '30s', '40s', '50s', '60s or older'] },
+    with: { q: 'Who are you coming with?', opts: ['Alone', 'Friends', 'Partner', 'Family'] },
+    kid: { q: 'How old are your children?', opts: ['Infant (0-6)', 'Elementary (7-12)', 'Middle/High school (13-18)', 'Adult child', 'No children'] },
+    route: { q: 'How did you hear about the festival?', opts: ['Instagram', 'YouTube', 'Word of mouth', 'Poster/Banner', 'Search', 'Other'] },
+    days: { q: 'Which days will you visit? (select all that apply)', opts: ['Fri 8/20', 'Sat 8/21', 'Sun 8/22'] },
+    stay: { q: 'Are you planning to stay overnight?', opts: ['Day trip', '1 night', '2+ nights'] },
+    stayArea: { q: 'Where will you stay?', opts: ['Daegu Jung-gu', 'Daegu Dong-gu', 'Daegu Seo-gu', 'Daegu Nam-gu', 'Daegu Buk-gu', 'Daegu Suseong-gu', 'Daegu Dalseo-gu', 'Daegu Dalseong-gun', 'Outside Daegu', 'Not decided yet'] },
+    dia: { q: '"Daegu dialect feels friendly." (1 Strongly disagree - 5 Strongly agree)', opts: ['1', '2', '3', '4', '5'] },
+    contact: { q: 'May we send you a short survey after the festival? (optional)', opts: ['Yes - by email', 'No'] },
+  };
+  // 로그인·입구 화면 영어
+  window.FESTIVAL_EN = { fullName: 'Daegu Dialect Festival', dates: 'Aug 20 (Fri) - Aug 22 (Sun), 2027', message: 'Different words, still friends.' };
+
   // 사전 신청·사연 접수 (구글 폼 링크로 연결). url이 비어 있으면 "링크 준비 중"으로 보임 — 폼 확정 후 채움
   S.forms = {
     golden: { label: '골든벨 사전 신청', url: 'https://docs.google.com/forms/d/e/1FAIpQLScVxo9K2zC3wB_1Vtj9Emv6dv7uy64S909D2walouaaq0DO6w/viewform', period: '신청 기간 D-120 ~ D-75 (2027. 4/22 ~ 6/6)', notes: ['선발되면 카카오톡으로 언제까지 어디로 오시면 되는지 연락드려요.', '정원(무대 앞 의자석)보다 많으면 선착순이에요.', '나이 제한 없음. 만 14세 미만은 보호자 연락처·촬영 동의 항목이 있어요.'] },
