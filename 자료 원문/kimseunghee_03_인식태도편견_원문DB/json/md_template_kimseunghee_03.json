@@ -1,0 +1,53 @@
+{
+  "template_id": "TPL-K03-TOPIC",
+  "md_id": "MD-K03",
+  "description": "kimseunghee 하위 키워드 문서 고정 양식(03 인식·태도·편견). 값이 아니라 양식만 담음",
+  "front_matter": [
+    "확장 키워드",
+    "자료 기준일·등급 정의"
+  ],
+  "sections": [
+    {
+      "key": "S0",
+      "title": "0. 핵심 요약",
+      "kind": "list"
+    },
+    {
+      "key": "S1",
+      "title": "1. 전국 단위 인식 조사",
+      "kind": "grade_tables",
+      "subsections": [
+        "① 공식·학술",
+        "② 기사"
+      ],
+      "columns": [
+        "ID",
+        "자료",
+        "내용",
+        "수치",
+        "라벨",
+        "출처"
+      ]
+    },
+    {
+      "key": "S2",
+      "title": "2. 교차검증·불일치",
+      "kind": "table",
+      "columns": [
+        "항목",
+        "내용",
+        "상태"
+      ]
+    },
+    {
+      "key": "S3",
+      "title": "3. 판정",
+      "kind": "list"
+    },
+    {
+      "key": "S4",
+      "title": "4. 부족한 점",
+      "kind": "list"
+    }
+  ]
+}

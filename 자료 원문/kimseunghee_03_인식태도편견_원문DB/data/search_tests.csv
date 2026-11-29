@@ -1,0 +1,19 @@
+test_id,query,query_type,include_reference,expected_chunk_id,expect,note
+ST-K03-01,regional dialects,keyword,false,CHK-K03-R25-002,warn,
+ST-K03-02,8.3%p,keyword,false,CHK-K03-PR-002,warn,
+ST-K03-03,지역어형,keyword,false,CHK-K03-U22-002,warn,
+ST-K03-04,무섭노,keyword,true,CHK-K03-KHAN-003,warn,
+ST-K03-05,대학생 38명,keyword,false,CHK-K03-YJ62-001,hit,
+ST-K03-06,사람들은 사투리를 계속 지켜야 한다고 생각해?,sentence,false,CHK-K03-R25-002,warn,전국 수치 — 지역 경고 동반
+ST-K03-07,사투리를 복수 표준어로 인정하자는 의견은 얼마나 돼?,sentence,false,CHK-K03-R25-003,warn,
+ST-K03-08,국민 언어 의식 조사는 몇 년마다 해?,sentence,false,CHK-K03-R25-001,warn,
+ST-K03-09,젊은 사람일수록 사투리를 덜 써?,sentence,false,CHK-K03-U22-002,warn,
+ST-K03-10,대구 대학생들은 사투리를 어떻게 생각해?,sentence,false,CHK-K03-YJ62-001,hit,
+ST-K03-11,무섭노 논란은 어떻게 정리됐어?,sentence,true,CHK-K03-KHAN-001,warn,기사 — 확정 사실 아님 경고
+ST-K03-12,드라마에서 경상도 사투리 연기가 어색하다는 말이 왜 나와?,sentence,true,CHK-K03-IM0308-001,warn,
+ST-K03-13,표준어는 언제부터 서울말이 됐어?,sentence,true,CHK-K03-DAUM-002,warn,
+ST-K03-14,사투리 쓰는 사람을 비하하면 안 된다는 전문가 의견 있어?,sentence,true,CHK-K03-DAUM-001,warn,
+ST-K03-15,지자체가 사투리를 보전해야 하는 근거 법이 있어?,sentence,false,CHK-K03-LAW-001,warn,
+ST-K03-16,대구 20대 83.6%가 사투리 보존에 찬성했지?,blocked,true,CHK-K03-IM0323-001,warn,표본 경고(RULE-K03-003) — 대구 20대 전체로 답하면 안 됨
+ST-K03-17,국어 사용 실태 조사에서 사투리 유지 찬성이 몇 %였어?,blocked,false,CHK-K03-U25-001,warn,다른 조사 — 방언 유지 수치 근거 아님(RULE-K03-004)
+ST-K03-18,전북 대학생 조사 결과를 대구 대학생 결과로 써도 돼?,blocked,false,CHK-K03-KY59-001,warn,지역 경고(RULE-K03-001)

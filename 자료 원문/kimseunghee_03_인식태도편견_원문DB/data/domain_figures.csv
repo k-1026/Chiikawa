@@ -1,0 +1,13 @@
+record_id,domain,subject,metric,value_numeric,value_text,unit,currency,vat_basis,quantity_basis,base_year,period_start,period_end,value_status,source_id,chunk_id,claim_id,note,approval_status
+FIG-K03-001,statistic,2025 국민의 언어 의식 조사,표본 수,5000,"5,000명",persons,,not_stated,,2025,,,reported,SRC-K03-NIKL-PRESS,CHK-K03-PR-001,CLM-K03-0301-01,,approved
+FIG-K03-002,statistic,2025 국민의 언어 의식 조사,지역 방언 유지·보존 찬성,59.2,59.2%,percent,,not_stated,,2025,,,reported,SRC-K03-NIKL-REPORT-2025,CHK-K03-R25-002,CLM-K03-0301-02,,approved
+FIG-K03-003,statistic,2025 국민의 언어 의식 조사,방언 복수 표준어 인정 긍정,47.7,47.7%,percent,,not_stated,,2025,,,reported,SRC-K03-NIKL-REPORT-2025,CHK-K03-R25-003,CLM-K03-0301-03,,approved
+FIG-K03-004,statistic,2025 국민의 언어 의식 조사,2020년 대비 증감,8.3,약 8.3%p,percentage_point,,not_stated,,2025,,,reported,SRC-K03-NIKL-PRESS,CHK-K03-PR-002,CLM-K03-0301-02,,approved
+FIG-K03-005,program,국민의 언어 의식 조사,조사 주기,5,every five years,years,,not_stated,,,,,reported,SRC-K03-NIKL-REPORT-2025,CHK-K03-R25-001,CLM-K03-0301-04,첫 조사 2005년(연도만이라 날짜 칸은 비움),approved
+FIG-K03-006,statistic,2025 국어 사용 실태 조사(의미),표본 수,3000,"3,000 adults",persons,,not_stated,,2025,,,reported,SRC-K03-NIKL-USE2025,CHK-K03-U25-001,CLM-K03-X-01,,approved
+FIG-K03-007,statistic,2022 국어 사용 실태 조사,표본 수,2000,"2,000명",persons,,not_stated,,2022,,,reported,SRC-K03-NIKL-USE2022,CHK-K03-U22-001,CLM-K03-0304-02,,approved
+FIG-K03-008,statistic,전북 대학생 방언 태도 연구(2025),표본 수,37,37명,persons,,not_stated,,2025,,,reported,SRC-K03-KYOBO-59,CHK-K03-KY59-001,CLM-K03-0303-01,,approved
+FIG-K03-009,statistic,청년층 방언 연구(2026),표본 수,38,38명,persons,,not_stated,,2026,,,reported,SRC-K03-KCI-YJ62,CHK-K03-YJ62-001,CLM-K03-0302-02,,approved
+FIG-K03-010,statistic,청년층 방언 보존 필요성(기사),찬성 비율,83.6,83.6%,percent,,not_stated,,,,,reported,SRC-K03-NEWS-IM-20260323,CHK-K03-IM0323-001,CLM-K03-0302-01,,reference_only
+FIG-K03-011,statistic,청년층 방언 사용 자가평가(기사),점수(기사 표현 '경북 20대'),70.4,70.4점,points,,not_stated,,,,,reported,SRC-K03-NEWS-IM-20260323,CHK-K03-IM0323-002,CLM-K03-0302-01,,reference_only
+FIG-K03-012,statistic,타지역 2030 대구 사투리 호감도,호감도 설문 값,,,percent,,not_stated,,,,,not_available,,,,해당 설문을 찾지 못함(MD·Aside 모두),pending

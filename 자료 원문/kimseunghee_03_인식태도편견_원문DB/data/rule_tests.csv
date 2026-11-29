@@ -1,0 +1,5 @@
+test_id,rule_id,blocked_chunk_id,passing_chunk_id,note
+RT-K03-01,RULE-K03-001,CHK-K03-R25-002,CHK-K03-YJ62-001,"전국 수치는 경고, 대구 표본 청크는 통과"
+RT-K03-02,RULE-K03-002,CHK-K03-KHAN-001,CHK-K03-PR-001,"기사는 확정 사실 불가, 보도자료 통과"
+RT-K03-03,RULE-K03-003,CHK-K03-IM0323-002,CHK-K03-R25-003,"기사 '경북 20대' 수치 경고, 보고서 수치는 이 규칙 대상 아님"
+RT-K03-04,RULE-K03-004,CHK-K03-U25-001,CHK-K03-R25-002,"다른 조사 경고, 언어 의식 조사 통과"

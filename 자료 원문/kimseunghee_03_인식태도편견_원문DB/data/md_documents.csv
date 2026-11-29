@@ -1,0 +1,2 @@
+md_id,repo_path,git_branch,last_commit_sha,branch_head_sha,git_blob_sha,file_sha256,title,written_date,md_version,source_id,notes
+MD-K03,local 리서치/kimseunghee_03_인식태도편견.md,main,5f61dc486f15fe7db07c025d9e9d065fcc32dda0,238fbdb46f8daa7fc0264925c09445e7b22d555e,3ae3904ca5b0fc73e9b57257728c390e3d15e928,5bfe23bc0a36d0dacacaa50eae280834c8bae70f82989b7722f37f24e525ac07,03. 사회적 인식·태도·편견,2026-10-31,사투리_v02_V4,SRC-K03-MD,"written_date 는 문서의 '자료 기준일'. 기준 main 238fbdb, blob 3ae3904. 원본은 originals/SRC-K03-MD.md"
