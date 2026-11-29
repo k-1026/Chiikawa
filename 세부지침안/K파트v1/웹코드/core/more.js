@@ -27,7 +27,7 @@
   const moreView = () => { const a = auth(); return `<div class="page-title">더보기</div>
     <div class="grid2">
       <button class="shortcut" data-go="debate"><span class="i">🎤</span><b>토론 대회·투표</b><span>대진표·논제·관객 투표</span></button>
-      <button class="shortcut" data-go="benefit"><span class="i">🏨</span><b>숙박 혜택</b><span>숙박 인증 보상</span></button>
+      <button class="shortcut" data-go="benefit"><span class="i">🏨</span><b>숙박 혜택</b><span>숙박 관련 혜택</span></button>
       <button class="shortcut" data-go="order:my"><span class="i">🧾</span><b>내 주문·대기</b><span>대기번호 확인</span></button>
       <button class="shortcut" data-go="time:sun"><span class="i">🕒</span><b>시간표</b><span>금·토·일</span></button>
     </div>

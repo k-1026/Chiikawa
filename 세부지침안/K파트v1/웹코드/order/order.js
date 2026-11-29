@@ -18,7 +18,7 @@
     const list = B.filter((b) => b.kind === kind);
     return `<div class="page-title">주문</div>
       ${seg('order', [['list', '10미 포장마차'], ['gu7', '7구 맛집'], ['my', '내 주문']], kind === 'ten' && sub === 'list' ? 'list' : sub)}
-      <div class="callout blue">현장 주문(구두)도 같은 줄에 서요 — 부스 POS 대기 순서가 그대로 보여요. 플리마켓·굿즈는 현장 결제만 해요.</div>
+      <div class="callout blue">현장 키오스크 주문도 같은 줄에 서요 — 부스 POS 대기 순서가 그대로 보여요. 플리마켓·굿즈는 현장 결제만 해요.</div>
       ${list.map((b) => `<button class="card shortcut" style="text-align:left;width:100%" data-go="order:b-${b.id}">
         <b>${esc(b.name)}</b> <span class="badge ${waitingAt(b) > 3 ? 'hot' : ''}">대기 ${waitingAt(b)}팀 · 약 ${waitingAt(b) * 3}분</span>
         <span class="muted">${b.menus.map((m) => esc(m.name)).join(' · ')}</span></button>`).join('')}
@@ -48,8 +48,8 @@
         <p class="muted">현재 대기 ${waitingAt(b)}팀 — 결제하면 대기번호가 나와요.</p></div>
       ${a.provider === 'kakao'
         ? `<button class="btn-kakao" data-act="pay">💛 카카오페이로 결제하기 (모의)</button>`
-        : a.provider === 'guest' ? `<div class="callout red">온라인 주문은 카카오 로그인 후에 할 수 있어요. 로그인 없이는 부스에서 현장 주문(구두)해 주세요.</div><button class="btn-kakao" data-act="relogin">로그인하러 가기</button>`
-        : `<div class="callout red">구글 계정은 온라인 구매를 할 수 없어요. 부스에서 현장 결제(구두 주문)해 주세요. 대기번호도 현장에서 안내해 드려요.</div>`}
+        : a.provider === 'guest' ? `<div class="callout red">온라인 주문은 카카오 로그인 후에 할 수 있어요. 로그인 없이는 **현장 키오스크**에서 주문·결제해 주세요.</div><button class="btn-kakao" data-act="relogin">로그인하러 가기</button>`
+        : `<div class="callout red">구글 계정은 온라인 구매를 할 수 없어요. **현장 키오스크**에서 주문·결제해 주세요. 대기번호도 키오스크에서 나와요.</div>`}
       <button class="btn ghost" data-go="order:b-${b.id}" style="margin-top:8px">← 메뉴로</button>`;
   }
   Object.assign(window.VIEWS, { order: orderView, my: () => orderView('my') });
@@ -62,8 +62,9 @@
     } else if (a === 'pay') {
       const c = cart(); const b = boothOf(c.b); const os = orders();
       const lines = b.menus.filter((m) => c.q[m.id]).map((m) => `${m.name}×${c.q[m.id]}`);
-      const no = (b.kind === 'ten' ? 'T' : 'G') + b.id.slice(1).padStart(2, '0') + '-' + String(os.length + 101);
-      os.push({ no, boothId: b.id, lines, total: cartTotal(), ahead: waitingAt(b), status: 'wait', ts: Date.now() });
+      // 대기번호는 부스마다 따로 센다: 그 부스의 기존 주문(다른 손님 포함) 다음 번호. 다른 부스에서도 같은 숫자가 나올 수 있다
+      const no = b.base + os.filter((x) => x.boothId === b.id).length + 1;
+      os.push({ id: b.id + '-' + no, no, boothId: b.id, lines, total: cartTotal(), ahead: waitingAt(b), status: 'wait', ts: Date.now() });
       store.set('orders', os); store.set('cart', { b: null, q: {} }); toast('결제 완료(모의) — 대기번호가 나왔어요'); go('order:my');
     }
   });

@@ -1,0 +1,35 @@
+/* 기능 전용 기본 스타일: 색·그림자·둥근 모서리·카드·글꼴 꾸밈은 모두 뺐고, 켜고 끄는(토글) 동작과 글자만 남긴다.
+   최종 디자인을 입힐 때 이 파일을 교체한다. 이전 디자인은 core/design_v1/ 에 보관. */
+[hidden] { display: none !important; }
+body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; }
+.app { max-width: 640px; margin: 0 auto; padding: 8px 12px 72px; }
+main > * { margin-block: 12px; }
+
+/* 로그인·설문 입구 화면에서는 위 제목줄과 하단 메뉴를 숨김 */
+.gate .top, .gate .tabbar { display: none; }
+
+/* 하단 메뉴(토글): 켜진 항목만 굵게 */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; background: Canvas; border-top: 1px solid CanvasText; }
+.tabbar .ti { display: none; }
+.tabbar button { flex: 1 1 0; }
+
+/* 세그먼트(탭) 토글 */
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+[aria-current="page"], [aria-selected="true"], [aria-pressed="true"] { font-weight: 700; text-decoration: underline; }
+
+/* 구역 목록(토글 버튼) */
+.zone-list { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* 이미지는 모두 숨김(최종 디자인에서 다시 넣음). 지도 위 아이콘도 숨김 */
+img, .pin, .map-wrap { display: none; }
+
+/* 알림 팝업(토스트): 보였다 사라짐 */
+#toast { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); padding: 4px 10px; background: CanvasText; color: Canvas; display: none; }
+#toast.show { display: block; }
+
+/* 투표 결과 막대: 글자(%)만 나란히 */
+.bar { display: flex; gap: 8px; }
+
+/* 글자 끊김 방지(한글은 어절 단위) */
+html, body, button, input, select, textarea { word-break: keep-all; overflow-wrap: break-word; line-break: strict; }
+button:disabled { opacity: .5; }
