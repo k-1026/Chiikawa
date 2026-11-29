@@ -3,21 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>대사투 · 2027 대구 사투리 페스티벌 (K07 로컬 시험판)</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="core/style.css">
-  <link rel="stylesheet" href="core/extra.css">
+  <title>대사투 · 2027 대구 사투리 페스티벌</title>
+  <link rel="stylesheet" href="core/base.css">
 </head>
 <body>
   <div class="app" id="app">
+    <div class="langbar" id="langbar" role="group" aria-label="Language / 언어">
+      <button data-act="lang" data-l="ko">한국어</button>
+      <button data-act="lang" data-l="en">English</button>
+    </div>
     <header class="top">
       <button class="brand" data-go="home" aria-label="홈으로">
         <span class="brand-sub">2027 대구 사투리 페스티벌</span>
         <span class="brand-name">대사투</span>
       </button>
-      <span class="draft-badge" title="로그인·결제·알림톡은 모의(데모)로 동작해요">시험판</span>
     </header>
     <main id="view" tabindex="-1"></main>
     <nav class="tabbar" aria-label="메뉴">

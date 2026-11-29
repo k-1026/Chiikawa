@@ -27,12 +27,12 @@
   const moreView = () => { const a = auth(); return `<div class="page-title">더보기</div>
     <div class="grid2">
       <button class="shortcut" data-go="debate"><span class="i">🎤</span><b>토론 대회·투표</b><span>대진표·논제·관객 투표</span></button>
-      <button class="shortcut" data-go="benefit"><span class="i">🏨</span><b>숙박 혜택</b><span>숙박 인증 보상</span></button>
+      <button class="shortcut" data-go="benefit"><span class="i">🏨</span><b>숙박 혜택</b><span>숙박 관련 혜택</span></button>
       <button class="shortcut" data-go="order:my"><span class="i">🧾</span><b>내 주문·대기</b><span>대기번호 확인</span></button>
       <button class="shortcut" data-go="time:sun"><span class="i">🕒</span><b>시간표</b><span>금·토·일</span></button>
     </div>
     <div class="card"><b>${esc(a.name)}</b> · ${a.provider === 'kakao' ? '카카오 계정' : a.provider === 'google' ? '구글 계정' : '로그인 안 함(둘러보기)'}
-      <p class="muted">언어: 한국어 (영어는 준비 중)</p>
+      ${window.K.lang() === 'en' ? '<p class="muted">Login, survey and menu names are in English. Other pages are still in Korean (translation in progress).</p>' : '<p class="muted">English: login, survey and menu names first; other pages are in progress.</p>'}
       <p class="muted">문의 번호: 준비 중이에요. 정해지면 여기에 표시돼요.</p>
       <button class="btn ghost" data-act="logout2">로그아웃 (모의 데이터 초기화)</button></div>`; };
 
