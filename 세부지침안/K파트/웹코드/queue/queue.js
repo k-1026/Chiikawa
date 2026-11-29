@@ -27,7 +27,7 @@
       ${os.length ? os.slice().reverse().map((o) => {
         const b = boothOf(o.boothId);
         return `<div class="ticket"><div class="muted">${esc(b.name)}</div><div class="no">${esc(o.no)}번</div>
-          ${o.status === 'wait' ? `<p>앞 대기 <b>${o.ahead}</b>팀 · 약 ${o.ahead * 3}분</p>` : o.status === 'call' ? '<p><span class="badge call">호출됐어요! 부스로 오세요</span></p>' : o.status === 'cancel' ? '<p class="muted">취소됐어요. 결제 금액은 환불돼요(모의).</p>' : '<p class="muted">수령 완료</p>'}
+          ${o.status === 'wait' ? `<p>앞 대기 <b>${o.ahead}</b>팀 · 약 ${o.ahead * ((S.queue && S.queue.minutesPerTeam) || 3)}분</p>` : o.status === 'call' ? '<p><span class="badge call">호출됐어요! 부스로 오세요</span></p>' : o.status === 'cancel' ? '<p class="muted">취소됐어요. 결제 금액은 환불돼요(모의).</p>' : '<p class="muted">수령 완료</p>'}
           <div class="muted">${o.lines.map(esc).join(' · ')} · ${won(o.total)}</div>
           ${o.status === 'wait' && !o.accepted ? `<button class="btn ghost" data-act="cancel" data-id="${esc(o.id || o.no)}">주문 취소 (부스가 접수하기 전까지만)</button>` : ''}
           ${o.status === 'wait' && o.accepted ? '<p class="muted">부스가 접수해서 취소할 수 없어요. 품절·부스 사정이면 환불돼요.</p>' : ''}

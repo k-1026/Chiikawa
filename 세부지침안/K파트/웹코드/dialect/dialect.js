@@ -1,4 +1,4 @@
-/* K11 사투리 사전·번역기·능력고사·챗봇. 챗봇은 규칙 기반 모의 — 실제 AI는 K11.md */
+/* K11 사투리 사전·번역기·능력고사 + 챗봇 팝업(오른쪽 아래 원 버튼). 챗봇은 규칙 기반 모의 — 실제 AI는 K11.md */
 (() => {
   const { S, esc, st, src, seg, store, toast, go, render } = window.H;
   const K = window.K;
@@ -8,11 +8,11 @@
   const dictCard = (e) => `<div class="dentry"><b>${esc(e.w)}</b> <span class="muted">${esc(e.pos)} · ${esc(e.region)}</span>
     <div>${esc(e.mean)}</div>${e.ex ? `<div class="muted">예) ${esc(e.ex)}</div>` : ''}<div class="muted">${esc(e.ctx)}</div></div>`;
   function dialectView(sub) {
-    sub = sub || 'dict';
+    sub = sub || 'dict'; if (sub === 'bot' || (sub === 'quiz' && !window.H.feat('quiz'))) sub = 'dict';   // 챗봇은 탭이 아니라 오른쪽 아래 원 버튼 팝업으로 옮김
     let body = '';
     if (sub === 'dict') {
       body = `<input type="search" id="dq" placeholder="사투리·표준어 검색 (예: 부추, 억수로)"><div class="dwrap" id="dlist" style="margin-top:10px">${D.map(dictCard).join('')}</div>
-        <p class="foot-note">출처: J-1 사투리 사전 본문 ${D.length}개 (대구·경북 기준). 뜻은 출처 확인이 끝난 값만 보여요.</p>`;
+        <p class="foot-note">사투리 사전 ${D.length}개 (대구·경북 기준). 뜻은 확인이 끝난 값만 보여요.</p>`;
     } else if (sub === 'trans') {
       body = `<div class="card"><b>표준어 ↔ 사투리 번역기</b><p class="muted">사전에 있는 단어만 바꿔요. 표기는 “표준어(사투리)” 순서예요.</p>
         <textarea id="tin" rows="3" placeholder="예: 부추전이 모두 흔하다"></textarea>
@@ -21,13 +21,9 @@
     } else if (sub === 'quiz') {
       body = quizView();
     } else {
-      const log = (store.get('chat', null) || [{ b: '안녕! 대키미예요 🐱 일정·위치·주문·사투리 뜻을 물어보세요.' }]);
-      body = `<div class="card"><div class="chat" id="chat">${log.map((m) => m.u ? `<div class="u">${esc(m.u)}</div>` : `<div class="b">${esc(m.b)}</div>`).join('')}</div>
-        <div class="chips">${['개장 시간', '토론 언제 해요?', '주문 어떻게 해요?', '숙박 혜택', '억수로 뜻'].map((x) => `<button class="food-chip" data-act="ask" data-q="${x}">${x}</button>`).join('')}</div>
-        <div class="row" style="gap:8px;margin-top:8px"><input class="txt" id="cin" placeholder="질문을 입력하세요"><button class="btn pri" data-act="ask-send">보내기</button></div></div>
-        <p class="foot-note">시험판 챗봇은 규칙 기반 응답이에요(실제는 AI 챗봇이 사전 DB를 참조). 모르는 건 운영·안전 부스에 물어봐 주세요.</p>`;
+      body = '';
     }
-    return `<div class="page-title">사투리</div>${seg('dialect', [['dict', '사전'], ['trans', '번역기'], ['quiz', '능력고사'], ['bot', 'AI 챗봇']], sub)}<div class="fade-in">${body}</div>`;
+    return `<div class="page-title">사투리</div>${seg('dialect', [['dict', '사전'], ['trans', '번역기'], ...(window.H.feat('quiz') ? [['quiz', '능력고사']] : [])], sub)}<div class="fade-in">${body}</div>`;
   }
   /* 온라인 사투리 능력고사: 5문항 4지선다, 문항은 8개 중 무작위. 계정·스탬프와 무관하고 점수는 저장하지 않아요 */
   let QZ = null;
@@ -54,17 +50,30 @@
     out = out.replace(/\u0001([^\u0002]*)\u0002([^\u0003]*)\u0003/g, dir === 's2d' ? '$1($2)' : '$2($1)');
     return hit ? out : '바꿀 단어를 찾지 못했어요. 사전에 있는 단어로 써 보세요.';
   };
+  const D_hit = (s) => D.find((e) => s.includes(e.w) || (e.std.length > 1 && s.includes(e.std.replace(/\s/g, ''))));
   const bot = (q) => {
-    const s = q.replace(/\s/g, ''); const f = S.festival;
-    const hit = D.find((e) => s.includes(e.w) || (e.std.length > 1 && s.includes(e.std.replace(/\s/g, ''))));
-    if (/개장|시간|몇시|폐막|운영/.test(s)) return `매일 12:00에 열어요. ${f.hours}`;
-    if (/토론|결승|투표/.test(s)) return '토론 대회 본선·결승은 일요일(8/22)에만 해요. 결승은 16:00~17:00. 투표는 로그인 후 경기마다 1표예요.';
-    if (/주문|결제|대기|웨이팅/.test(s)) return '10미·7구 부스는 주문 탭에서 카카오페이로 결제하고 대기번호를 받아요. 현장 키오스크로 주문·결제해도 같은 줄이에요. 카카오 계정이 없거나 로그인하지 않았다면 현장 키오스크를 이용해 주세요.';
-    if (/스탬프|쿠폰/.test(s)) return '스탬프·쿠폰은 웹에서 안내하지 않아요. 현장 운영·안전 부스에 문의해 주세요.';
-    if (/숙박|호텔|대구로페이/.test(s)) return '대구 밖에 사는 분은 사전 신청 → 1박 → 인증 후 대구로페이를 받아요. 금액은 미확정이에요.';
-    if (/위치|어디|지도|화장실|출입/.test(s)) return `${f.placeDetail}에서 열려요. 지도 탭에서 구역을 눌러 보세요. 출입로는 두류공원로·공원순환로 교차점이에요.`;
+    const s = q.replace(/\s/g, ''); const f = S.festival; const { feat, has, tx } = window.H;
+    const sched = S.schedule || []; const D = S.debate || {};
+    const hit = D_hit(s);
+    // 1) 담당자가 data에 더한 답변을 먼저 확인
+    for (const c of (S.chatAnswers || [])) {
+      if (c && c.answer && (c.keywords || []).some((k) => k && s.includes(String(k).replace(/\s/g, '')))) return c.answer;
+    }
+    // 2) 축제 정보(data)로 만든 기본 답변 — 날짜·장소·시간은 코드에 적지 않고 data 값에서 가져옴
+    if (/개장|시간|몇시|폐막|운영/.test(s) && f.hours) return `운영 시간: ${f.hours}`;
+    if (/토론|결승|투표/.test(s) && feat('debate')) {
+      const fact = (D.facts || []).find(([k]) => /일정/.test(k));
+      const row = sched.flatMap((d) => (d.rows || []).filter((r) => /토론/.test(r.what)).map((r) => `${d.label} ${r.time} ${r.what}`))[0];
+      const ans = (fact && `${fact[1]}`) || row || D.dayNote;
+      if (ans) return `토론 대회: ${ans}${feat('vote') ? ' 투표는 로그인 후 경기마다 1표예요.' : ''}`;
+    }
+    if (/일정|날짜|언제|며칠|기간/.test(s) && (f.datesKo || f.dates)) return `${f.datesKo || f.dates}${has(sched) ? '\n' + sched.map((d) => `${d.label} ${d.open}~${d.close}`).join('\n') : ''}`;
+    if (/주문|결제|대기|웨이팅/.test(s) && feat('order')) return tx('chatOrder');
+    if (/스탬프|쿠폰/.test(s)) { const z = (S.zones || []).find((x) => x.id === 'ops'); if (z && z.desc) return `${z.name}: ${z.desc}`; }
+    if (/숙박|호텔|대구로페이/.test(s) && feat('stay')) { const Y = S.stay || {}; return has(Y.items) ? Y.items.map((x) => `${x.title}: ${x.desc}`).join('\n') : (Y.note || '숙박 혜택 안내는 준비 중이에요.'); }
+    if (/위치|어디|지도|화장실|출입/.test(s) && (f.placeDetail || f.place)) { const g = (S.zones || []).find((x) => x.id === 'gate'); return `${f.placeDetail || f.place}${g && g.desc ? '\n' + g.name + ': ' + g.desc : ''}`; }
     if (hit) return `“${hit.w}” = ${hit.mean}${hit.ex ? `\n예) ${hit.ex}` : ''}`;
-    return '잘 모르겠어요 🙏 행사 정보만 답할 수 있어요. 운영·안전 부스에서 안내받을 수 있어요.';
+    return tx('chatFallback');
   };
   Object.assign(window.VIEWS, { dialect: dialectView });
 
@@ -73,9 +82,32 @@
     const v = e.target.value.trim().replace(/\s/g, '');
     document.getElementById('dlist').innerHTML = D.filter((x) => !v || x.w.includes(v) || x.std.replace(/\s/g, '').includes(v) || x.mean.replace(/\s/g, '').includes(v)).map(dictCard).join('') || '<div class="card">검색 결과가 없어요.</div>';
   });
+  /* ---------- 챗봇 팝업: 모든 화면(입구 제외) 오른쪽 아래 작은 원 버튼 → 누르면 팝업 대화 ---------- */
+  const T = (ko, en) => K.t(ko, en);
+  const fab = document.createElement('button');
+  fab.id = 'chatfab'; fab.setAttribute('data-act', 'chat-open'); fab.textContent = '💬';
+  const pop = document.createElement('div');
+  pop.id = 'chatpop'; pop.hidden = true; pop.setAttribute('role', 'dialog');
+  document.body.append(fab, pop);
+  const chatOn = () => window.H.feat('chatbot');
+  window.syncChat = () => { if (!chatOn()) pop.hidden = true; fab.hidden = !chatOn() || !pop.hidden; };   // features.chatbot가 false면 원 버튼·팝업을 숨김(화면을 그릴 때마다 확인)
+  window.syncChat();
+  const greet = () => T('안녕! 대키미예요 🐱 일정·위치·주문·사투리 뜻 등 행사 정보를 물어보세요.', 'Hi! I am Daekimi 🐱 Ask me about the festival (schedule, places, ordering, dialect). Answers are in Korean for now.');
+  const drawChat = () => {
+    const log = (store.get('chat', null) || [{ b: greet() }]);
+    fab.setAttribute('aria-label', T('챗봇 열기', 'Open chatbot')); pop.setAttribute('aria-label', T('AI 챗봇', 'AI chatbot'));
+    pop.innerHTML = `<div class="chathead"><b>${T('AI 챗봇', 'AI chatbot')}</b><button data-act="chat-close" aria-label="${T('닫기', 'Close')}">✕</button></div>
+      <div class="chat" id="chat">${log.map((m) => m.u ? `<div class="u">${esc(m.u)}</div>` : `<div class="b">${esc(m.b)}</div>`).join('')}</div>
+      <div class="chips">${['개장 시간', ...(window.H.feat('debate') ? ['토론 언제 해요?'] : []), ...(window.H.feat('order') ? ['주문 어떻게 해요?'] : []), ...(window.H.feat('stay') ? ['숙박 혜택'] : []), '억수로 뜻'].map((x) => `<button class="food-chip" data-act="ask" data-q="${x}">${x}</button>`).join('')}</div>
+      <div class="chatrow"><input class="txt" id="cin" placeholder="${T('질문을 입력하세요', 'Type your question')}"><button class="btn pri" data-act="ask-send">${T('보내기', 'Send')}</button></div>`;
+    const c = document.getElementById('chat'); if (c) c.scrollTop = c.scrollHeight;
+  };
+  const openChat = () => { drawChat(); pop.hidden = false; fab.hidden = true; const i = document.getElementById('cin'); if (i) i.focus(); };
+  const closeChat = () => { pop.hidden = true; window.syncChat(); };
   const say = (q) => {
-    const log = (store.get('chat', null) || [{ b: '안녕! 대키미예요 🐱 일정·위치·주문·사투리 뜻을 물어보세요.' }]);
-    log.push({ u: q }, { b: bot(q) }); store.set('chat', log); render();
+    const log = (store.get('chat', null) || [{ b: greet() }]);
+    log.push({ u: q }, { b: bot(q) }); store.set('chat', log); drawChat();
+    const i = document.getElementById('cin'); if (i) i.focus();
   };
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]'); if (!el) return; const a = el.dataset.act;
@@ -88,8 +120,14 @@
     } else if (a === 'tr') {
       const t = document.getElementById('tin').value.trim(); if (!t) return toast('문장을 입력해 주세요');
       document.getElementById('tout').textContent = translate(t, el.dataset.d);
-    } else if (a === 'ask') say(el.dataset.q);
+    } else if (a === 'chat-open') openChat();
+    else if (a === 'chat-close') closeChat();
+    else if (a === 'ask') say(el.dataset.q);
     else if (a === 'ask-send') { const i = document.getElementById('cin'); if (i.value.trim()) say(i.value.trim()); }
+    else if (a === 'lang') setTimeout(() => { fab.setAttribute('aria-label', T('챗봇 열기', 'Open chatbot')); if (!pop.hidden) drawChat(); }, 0);
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'cin') document.querySelector('[data-act="ask-send"]').click(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.id === 'cin') document.querySelector('[data-act="ask-send"]').click();
+    if (e.key === 'Escape' && !pop.hidden) closeChat();
+  });
 })();

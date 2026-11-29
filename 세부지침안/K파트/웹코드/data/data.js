@@ -26,7 +26,35 @@ window.SITE = {
     place: '두류공원 일원',
     placeDetail: '두류공원 일원 (코오롱 야외음악당 ~ 공원순환로)',
     hours: '매일 12:00 개장 · 금·토 22:00 / 일 20:00 폐막',
+    // ── 연동 준비용 추가 항목(이름은 팀원 안내서 기준). 비워 두면 화면이 알아서 숨김 ──
+    year: 2027, startDate: '2027-08-20', endDate: '2027-08-22',
+    // headerName: '',   // 비우면 "연도(dates에서) + fullName"으로 만듦. 따로 쓰고 싶을 때만 채움
+    heroTitle: '대구말 몰라도,\n같이 놀자!',
+    heroLead: '대구 토박이 대키미 & 우주 여행자 외지몽이\n티격태격하다 친구가 되는 사흘.',
+    footNotes: [
+      '웹을 쓰지 않아도 축제에 똑같이 참여할 수 있어요 (현장 키오스크 주문·결제).',
+      '올해 세부 콘셉트·출전자·논제 등은 아직 정해지지 않은 부분이 있어 바뀔 수 있어요.',
+    ],
+    en: { fullName: 'Daegu Dialect Festival', message: 'Different words, still friends.' },   // 영어 화면용(없으면 한국어)
   },
+
+  // 화면 켜고 끄기: false면 하단 메뉴·바로가기·더보기·화면 안 버튼에서 모두 숨김(없는 키는 켜짐)
+  features: { debate: true, vote: true, order: true, food: true, survey: true, stay: true, quiz: true, chatbot: true, forms: true },
+  // 대기 시간 계산 값(팀당 몇 분)
+  queue: { minutesPerTeam: 3 },
+  // 챗봇에 담당자가 더하는 답변: [{ keywords: ['단어'], answer: '답' }] — 기본 답변보다 먼저 확인함
+  chatAnswers: [],
+  // 지도 이미지와 설명
+  mapImage: 'assets/map_full.png',
+  mapAlt: '두류공원 지도 — 코오롱 야외음악당, 두류도서관, 2.28기념탑, 2.28 자유광장 일대. 축제 구역은 지도 위 아이콘으로 표시',
+  // 행사정보 화면 안내문
+  stageNote: '메인무대는 1개예요. 토론·골든벨·뮤지컬이 모두 코오롱 야외음악당에서 열려요.',
+  foodTexts: {
+    ten: { title: '🥘 대구 10미 포장마차', desc: '대구 대표 음식 10가지를 한자리에서! 품목당 최소 2부스, 25~30부스.' },
+    gu: { title: '🍢 7구 맛집거리', desc: '구별 유명 음식점 60~70부스. 축제 뒤에도 그 동네로 다시 찾아가 보세요.' },
+    flea: { title: '🏮 소상공인 플리마켓', desc: '대구 소상공인·로컬 브랜드 50~60부스. 판매와 체험 어느 한쪽도 70%를 넘지 않게 섞어요.' },
+  },
+  scheduleNote: '먹거리·플리마켓은 개장과 함께 열고, 그날 폐막 시각에 닫아요.',
 
   // P0-1 마스코트 · D-1 (색·설정 임의 변경 금지, 두 캐릭터는 동등한 친구)
   mascots: [
@@ -90,14 +118,14 @@ window.SITE = {
 
   // 시간표 (P0-4, A09, A06~A08 / K04 시간표)
   schedule: [
-    { key: 'fri', label: '8/20(금)', open: '12:00', close: '22:00',
+    { key: 'fri', date: '2027-08-20', label: '8/20(금)', open: '12:00', close: '22:00',
       rows: [
         { time: '12:00', what: '개장 · 10미·7구·플리마켓 영업 시작', where: '전 구역', status: 'ok' },
         { time: '—', what: '토론 경기 없음', where: '메인무대', status: 'ok' },
         { time: '낮', what: '우천 시 일요일 경기 이동 여부 최종 안내', where: '공지', status: 'ok' },
         { time: '22:00', what: '폐막 · 영업 종료', where: '전 구역', status: 'ok' },
       ] },
-    { key: 'sat', label: '8/21(토)', open: '12:00', close: '22:00',
+    { key: 'sat', date: '2027-08-21', label: '8/21(토)', open: '12:00', close: '22:00',
       rows: [
         { time: '12:00', what: '개장 · 10미·7구·플리마켓 영업 시작', where: '전 구역', status: 'ok' },
         { time: '종일', what: '사투리 순회 NPC', where: '축제장 곳곳', status: 'plan' },
@@ -106,13 +134,13 @@ window.SITE = {
         { time: '22:00', what: '폐막 · 영업 종료', where: '전 구역', status: 'ok' },
       ],
       note: '비가 오면 일요일 토론 경기가 이날로 앞당겨져요.' },
-    { key: 'sun', label: '8/22(일)', open: '12:00', close: '20:00',
+    { key: 'sun', date: '2027-08-22', label: '8/22(일)', open: '12:00', close: '20:00',
       rows: [
         { time: '12:00', what: '개장 · 10미·7구·플리마켓 영업 시작', where: '전 구역', status: 'ok' },
         { time: '미정', what: '토론 본선 8강 (4경기 · 경기당 30분)', where: '메인무대', status: 'plan' },
         { time: '미정', what: '토론 본선 4강 (2경기)', where: '메인무대', status: 'plan' },
         { time: '15:00', what: '결승 논제 쪽지 추천 마감', where: '메인구역 입구 쪽지함', status: 'ok' },
-        { time: '16:00–17:00', what: '토론 결승 (단판) + 시상', where: '메인무대', status: 'ok' },
+        { time: '16:00–17:00', what: '토론 결승 (단판) + 시상', where: '메인무대', status: 'ok', hl: true },
         { time: '20:00', what: '폐막 · 영업 종료 (일요일은 2시간 일찍)', where: '전 구역', status: 'ok' },
       ],
       note: '본선 세부 시작 시각은 타임테이블 확정 후 공개돼요.' },
@@ -121,6 +149,18 @@ window.SITE = {
   // 토론 대회 (A02·A03 / K02)
   debate: {
     src: 'A02·A03 (A파트v6) / K02',
+    dayNote: '토론 대회는 일요일 하루에 본선·결승을 모두 해요.',
+    intro: { title: '🗣 대구 vs 타지역, 말로 한판!', text: '진지한 찬반 토론이 아니라, “이 말이 더 귀엽다!” 같은 이지선다 말싸움이에요.' },
+    scoreTitle: '점수는 이렇게',
+    sideA: '대구', sideB: '타지역',
+    roundLabel: '8강',                       // 투표 화면의 "8강 1경기"에 쓰임
+    bracketTitle: '본선 8강 · 일요일', bracketSub: '경기당 30분 · 메인무대',
+    laterRounds: { title: '4강 → 결승', matches: [['대구 1위', '타지역 2위', 'dk', 'om'], ['타지역 1위', '대구 2위', 'om', 'dk']], final: '🏆 결승 16:00–17:00 · 단판 + 시상' },
+    topicTitle: '논제는 이런 모양이에요', topicExampleNote: '※ 예시예요. 실제 확정 논제가 아니에요.',
+    topicRulesTitle: '논제 공개 · 추천', topicSuggestNote: '이 웹사이트에는 논제 추천 칸이 없어요. 메인구역 입구 쪽지함을 이용해 주세요!',
+    bannedTitle: '이런 논제는 안 돼요',
+    voteNote: '한 계정으로만 투표해 주세요. 경기마다 1표예요. 관객 점수는 최종 점수의 40%예요.',
+    demoVotes: [[132, 118], [97, 141], [120, 120], [88, 103]],   // 시험판 투표 예시 숫자(실제 연결 후에는 서버 값)
     facts: [
       ['참가', '개인전 · 대구 참가자 vs 타지역 참가자'],
       ['지역 구분', '주민등록상 주소지 기준 (경북은 대구로 포함)'],
@@ -143,7 +183,7 @@ window.SITE = {
     ],
     banned: ['지역 비하 (지역 간 우열 비교 포함)', '정치 프레임', '젠더·세대 갈등 유도', '실제 업소·상호 비교'],
     score: [
-      { label: '심사위원', value: 60, color: 'var(--pri)' },
+      { label: '심사위원', value: 60, color: 'var(--pri)', dark: true },
       { label: '관객 투표', value: 40, color: 'var(--yellow)' },
     ],
     bonus: '승리 보너스 +10점',

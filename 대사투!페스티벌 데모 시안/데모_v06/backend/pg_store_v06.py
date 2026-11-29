@@ -21,6 +21,7 @@ LOCK_KEY = 60061125
 REPLACE = {
     'challenges': ('user_id', ['hash', 'expires', 'attempts', 'sent_at']),
     'workspaces': ('user_id', ['data', 'updated_at']),
+    'plan_finals': ('org_id,year', ['version_id', 'set_by', 'set_at']),
 }
 
 

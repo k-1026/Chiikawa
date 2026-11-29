@@ -20,16 +20,16 @@
       ${seg('order', [['list', '10미 포장마차'], ['gu7', '7구 맛집'], ['my', '내 주문']], kind === 'ten' && sub === 'list' ? 'list' : sub)}
       <div class="callout blue">현장 키오스크 주문도 같은 줄에 서요 — 부스 POS 대기 순서가 그대로 보여요. 플리마켓·굿즈는 현장 결제만 해요.</div>
       ${list.map((b) => `<button class="card shortcut" style="text-align:left;width:100%" data-go="order:b-${b.id}">
-        <b>${esc(b.name)}</b> <span class="badge ${waitingAt(b) > 3 ? 'hot' : ''}">대기 ${waitingAt(b)}팀 · 약 ${waitingAt(b) * 3}분</span>
+        <b>${esc(b.name)}</b> <span class="badge ${waitingAt(b) > 3 ? 'hot' : ''}">대기 ${waitingAt(b)}팀 · 약 ${waitingAt(b) * ((S.queue && S.queue.minutesPerTeam) || 3)}분</span>
         <span class="muted">${b.menus.map((m) => esc(m.name)).join(' · ')}</span></button>`).join('')}
       ${cartCount() ? `<button class="btn pri cartbar" style="width:100%" data-go="order:cart">🛒 장바구니 ${cartCount()}개 · ${won(cartTotal())}</button>` : ''}
-      <p class="foot-note">부스·메뉴·가격은 예시예요(업소는 심사 후 확정). 메뉴는 표준어와 사투리를 함께 적어요. 사투리로 주문하지 않아도 똑같이 주문할 수 있어요.</p>`;
+      <p class="foot-note">부스·메뉴·가격은 바뀔 수 있어요. 메뉴는 사투리(표준어) 순서로 적어요. 사투리로 주문하지 않아도 똑같이 주문할 수 있어요.</p>`;
   }
   function boothView(b) {
-    if (!b) return '<div class="card">부스를 찾을 수 없어요.</div>';
+    if (!b) return `<div class="card">${window.H.tx('noBooth')}</div>`;
     const c = cart(); const q = c.b === b.id ? c.q : {};
     return `<div class="page-title">${esc(b.name)}</div>
-      <div class="card"><span class="badge ${waitingAt(b) > 3 ? 'hot' : ''}">대기 ${waitingAt(b)}팀 · 약 ${waitingAt(b) * 3}분</span>
+      <div class="card"><span class="badge ${waitingAt(b) > 3 ? 'hot' : ''}">대기 ${waitingAt(b)}팀 · 약 ${waitingAt(b) * ((S.queue && S.queue.minutesPerTeam) || 3)}분</span>
         <p class="muted" style="margin-top:6px">부스 단위로 주문해요. 다른 부스 메뉴를 담으면 장바구니가 바뀌어요.</p></div>
       <div class="card">${b.menus.map((m) => `<div class="qrow"><div><b>${esc(m.name)}</b><div class="price">${won(m.price)}</div></div>
         ${m.soldout ? '<span class="badge call">품절</span>' : `<div class="qty"><button data-act="qty" data-b="${b.id}" data-m="${m.id}" data-d="-1" aria-label="빼기">−</button><b>${q[m.id] || 0}</b><button data-act="qty" data-b="${b.id}" data-m="${m.id}" data-d="1" aria-label="담기">+</button></div>`}</div>`).join('')}</div>

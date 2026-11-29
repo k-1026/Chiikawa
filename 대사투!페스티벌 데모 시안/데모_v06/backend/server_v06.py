@@ -134,6 +134,9 @@ class Handler(BaseHTTPRequestHandler):
         if p.startswith('/api/'):
             STORE.require_access(u)
             if p=='/api/workspace':return self.output(STORE.workspace(u['id']))
+            if p=='/api/plans':
+                import plans_v06 as P
+                return self.output(P.listing(STORE,u))
             if p=='/api/goods/list':
                 import goods_v06 as G
                 return self.output({'designs':G.list_designs(STORE,u['id']),'enabled':G.configured(),'items':{k:v[0] for k,v in G.ITEMS.items()},'groups':G.GROUPS})
@@ -268,6 +271,25 @@ class Handler(BaseHTTPRequestHandler):
                 w['review']={'signature':signature(w),'checks':{k:checks.get(k) is True for k in CHECKS},'responsible':responsible[:100],'note':str(b.get('note',''))[:2000],'at':now(),'goods_ids':goods_ids(u['id'])}
                 w=STORE.save_workspace(u['id'],w);STORE.event(u['id'],'plan_review',detail='complete' if report_for(u['id'],w)['complete'] else 'partial')
                 return self.output({'workspace':w,'report':report_for(u['id'],w)})
+        if p in ['/api/plans/save','/api/plans/open','/api/plans/final','/api/plans/assign']:
+            import plans_v06 as P
+            import goods_v06 as G
+            STORE.limit('plans:'+str(u['id']),120,3600)
+            with user_lock(u['id']):
+                if p=='/api/plans/save':
+                    w,saved=P.save(STORE,u,STORE.workspace(u['id']),b.get('state'),goods_ids(u['id']),b.get('title',''))
+                    STORE.event(u['id'],'plan_'+saved['state'],detail='v%d'%saved['number'])
+                    return self.output({'workspace':w,'saved':saved})
+                if p=='/api/plans/open':
+                    w,chosen=P.open_version(STORE,u,b.get('version_id'),STORE.workspace(u['id']))
+                    if chosen is not None:G.restore_selection(STORE,u['id'],chosen)
+                    STORE.event(u['id'],'plan_open')
+                    return self.output({'workspace':w,'copied':chosen is None})
+                if p=='/api/plans/final':
+                    out=P.set_final(STORE,u,b.get('version_id'));STORE.event(u['id'],'plan_final')
+                    return self.output(out)
+                out=P.assign(STORE,u,b.get('plan_id'),b.get('user_id'));STORE.event(u['id'],'plan_assign',out['owner_id'])
+                return self.output(out)
         if p in ['/api/workspace','/api/conditions']:
             with user_lock(u['id']):
                 w=STORE.workspace(u['id'])

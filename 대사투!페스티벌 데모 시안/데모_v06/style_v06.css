@@ -38,3 +38,16 @@ dialog.goods-dialog{width:min(860px,calc(100% - 24px))}.goods-pdf{width:100%;hei
 .gap-panel{margin-bottom:18px;border-left:4px solid #e0a63a}.gap-panel.done{border-left-color:#69a689}.gap-panel .row{margin-top:12px}.blocker-list{margin:12px 0 16px;padding-left:20px;line-height:1.8;font-size:.87rem}.submit-card h3{margin:16px 0 8px}.preview-figure{margin:12px 0;text-align:center}.preview-figure img{max-width:44%;height:auto;border:1px solid #8b7d9b}.preview-figure.wide img{max-width:100%}.preview-figure figcaption{font-size:.77rem;color:var(--muted)}
 .narr-chapter{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0}.narr-chapter summary{cursor:pointer;font-weight:700;font-size:.9rem}.narr-chapter textarea{margin:10px 0;font-size:.86rem}.narr-section .row{margin:12px 0}.preview-lead{background:#f6f3fc;border-left:3px solid #7955ae;padding:8px 12px}.preview-li1{padding-left:14px}.preview-li2{padding-left:30px}.preview-cover{text-align:center;font-weight:700}
 .naver-search{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.naver-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.naver-row input{flex:1;min-width:180px}
+
+/* 내 기획안 */
+.plan-card{margin-bottom:12px}
+.plan-who{font-size:.88rem;opacity:.75;margin:4px 0 8px}
+.version-list{list-style:none;padding:0;margin:0}
+.version-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #e3e8ef}
+.version-row.is-final{background:#fff8e1;border-radius:8px;padding-left:10px;padding-right:10px}
+.version-info{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.version-info small{width:100%;opacity:.75}
+.version-state{font-size:.8rem;font-weight:700;border-radius:99px;padding:2px 10px;background:#eef2f7}
+.version-state.saved{background:#e3f4e9;color:#1f6b3c}
+.version-state.final{background:#ffe08a;color:#5c4300}
+.plan-assign{margin-top:10px}
