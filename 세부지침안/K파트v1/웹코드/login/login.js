@@ -23,6 +23,7 @@
   const TABS = { home: ['홈', 'Home'], about: ['행사정보', 'Info'], order: ['주문', 'Order'], map: ['지도', 'Map'], dialect: ['사투리', 'Dialect'], more: ['더보기', 'More'] };
   const applyLang = () => {   // 하단 메뉴·제목줄 글자를 선택한 언어로
     document.documentElement.lang = K.lang();
+    const bk = document.querySelector('.backbtn'); if (bk) bk.textContent = T('← 뒤로', '← Back');
     document.querySelectorAll('#langbar button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.l === K.lang())));   // 한/영 버튼은 항상 맨 위에 있음
     document.querySelectorAll('.tabbar button').forEach((b) => { const x = TABS[b.dataset.go]; const s = b.querySelectorAll('span')[1]; if (x && s) s.textContent = T(x[0], x[1]); });
     const sub = document.querySelector('.brand-sub'); if (sub) sub.textContent = T('2027 대구 사투리 페스티벌', '2027 Daegu Dialect Festival');
