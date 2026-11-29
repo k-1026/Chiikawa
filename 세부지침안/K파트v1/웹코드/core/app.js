@@ -289,8 +289,11 @@
   const VIEWS = window.VIEWS = { home, about, time, debate, map, benefit };
   window.H = { S, esc, st, src, seg, store, toast, go: (t, k) => go(t, k), render: () => render() };
   const TABOF = { time: 'about', debate: 'more', benefit: 'more', my: 'more', survey: 'home' };
+  const nav = [];   // 지나온 화면 기록(뒤로 버튼용)
   function render() {
-    if (window.GATE && window.GATE()) return;
+    const bb = document.querySelector('.backbtn');
+    if (window.GATE && window.GATE()) { if (bb) bb.hidden = true; return; }
+    if (bb) bb.hidden = nav.length === 0;
     const [tab, sub] = (location.hash.slice(1) || 'home').split(':');
     const fn = VIEWS[tab] || home;
     $view.innerHTML = fn(sub);
@@ -299,12 +302,17 @@
     });
   }
   function go(target, keepScroll) {
-    const h = '#' + target;
-    if (location.hash !== h) history.pushState(null, '', h);
+    const h = '#' + target; const cur = location.hash || '#home';
+    if (keepScroll) { if (location.hash !== h) history.replaceState(null, '', h); }   // 같은 화면 안의 탭 전환은 뒤로 기록에 쌓지 않음
+    else if (cur !== h) { nav.push(cur); if (nav.length > 30) nav.shift(); history.pushState(null, '', h); }
     render();
     if (!keepScroll) window.scrollTo({ top: 0 });
   }
-  window.addEventListener('popstate', render);
+  function back() {   // 이전 화면으로
+    const h = nav.pop(); if (!h) return;
+    history.pushState(null, '', h); render(); window.scrollTo({ top: 0 });
+  }
+  window.addEventListener('popstate', () => { nav.pop(); render(); });
 
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-go],[data-seg],[data-act]');
@@ -312,6 +320,7 @@
     if (el.dataset.go) return go(el.dataset.go);
     if (el.dataset.seg) return go(`${el.dataset.seg}:${el.dataset.k}`, true);
     const a = el.dataset.act;
+    if (a === 'back') { back(); return; }
     if (a === 'login') {
       const nick = document.getElementById('nick').value.trim();
       if (!nick) return toast('닉네임을 넣어 주세요 (데모)');

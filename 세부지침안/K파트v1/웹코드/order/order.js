@@ -23,7 +23,7 @@
         <b>${esc(b.name)}</b> <span class="badge ${waitingAt(b) > 3 ? 'hot' : ''}">대기 ${waitingAt(b)}팀 · 약 ${waitingAt(b) * 3}분</span>
         <span class="muted">${b.menus.map((m) => esc(m.name)).join(' · ')}</span></button>`).join('')}
       ${cartCount() ? `<button class="btn pri cartbar" style="width:100%" data-go="order:cart">🛒 장바구니 ${cartCount()}개 · ${won(cartTotal())}</button>` : ''}
-      <p class="foot-note">부스·메뉴·가격은 예시예요(업소는 심사 후 확정). 메뉴는 표준어와 사투리를 함께 적어요. 사투리로 주문하지 않아도 똑같이 주문할 수 있어요.</p>`;
+      <p class="foot-note">부스·메뉴·가격은 예시예요(업소는 심사 후 확정). 메뉴는 사투리(표준어) 순서로 적어요. 사투리로 주문하지 않아도 똑같이 주문할 수 있어요.</p>`;
   }
   function boothView(b) {
     if (!b) return '<div class="card">부스를 찾을 수 없어요.</div>';
