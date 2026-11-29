@@ -44,29 +44,21 @@
 
   // I-4 ① 사전 설문 필수 8항목 (문장·보기는 I-4·F-7·J·K 확정 전 임시)
   window.SURVEY = [
-    { id: 'sido', n: 1, q: '어느 지역에서 오세요? (시·도)', type: 'select', opts: ['대구', '경북', '서울', '경기', '인천', '부산', '울산', '경남', '대전', '세종', '충북', '충남', '광주', '전북', '전남', '강원', '제주', '해외'] },
+    { id: 'sido', n: 1, q: '어느 지역에서 오셨나요? (시·도)', type: 'select', opts: ['대구', '경북', '서울', '경기', '인천', '부산', '울산', '경남', '대전', '세종', '충북', '충남', '광주', '전북', '전남', '강원', '제주', '해외'] },
     { id: 'age', n: 2, q: '연령대는요?', type: 'radio', opts: ['10대 미만', '10대', '20대', '30대', '40대', '50대', '60대 이상'] },
-    { id: 'with', n: 3, q: '누구와 함께 오세요?', type: 'radio', opts: ['혼자', '친구', '연인', '가족'],
-      sub: { when: '가족', id: 'kid', q: '자녀 나이대는요?', opts: ['영유아(0~6세)', '초등(7~12세)', '중·고등(13~18세)', '성인 자녀', '자녀 없음'] } },
-    { id: 'route', n: 4, q: '축제를 어떻게 알게 되셨어요?', type: 'radio', opts: ['인스타그램', '유튜브', '지인 추천', '포스터·현수막', '검색', '기타'], note: '보기는 F-7 홍보 채널 목록으로 교체 예정' },
-    { id: 'days', n: 5, q: '방문 예정일을 모두 골라 주세요', type: 'check', opts: ['금 8/20', '토 8/21', '일 8/22'] },
-    { id: 'stay', n: 6, q: '숙박 계획이 있나요?', type: 'radio', opts: ['당일', '1박', '2박 이상'],
-      sub: { when: ['1박', '2박 이상'], id: 'stayArea', q: '숙박 예정 지역은요?', opts: ['대구 중구', '대구 동구', '대구 서구', '대구 남구', '대구 북구', '대구 수성구', '대구 달서구', '대구 달성군', '대구 밖', '아직 미정'] } },
-    { id: 'dia', n: 7, q: '“대구 사투리는 친근하게 느껴진다.” (1 전혀 아니다 ~ 5 매우 그렇다)', type: 'likert', opts: ['1', '2', '3', '4', '5'], note: '사후 설문과 같은 문장 — J·K와 확정 전 임시' },
-    { id: 'contact', n: 8, q: '축제 뒤 짧은 설문(사후 설문)을 보내 드려도 될까요? (선택)', type: 'radio', opts: ['동의 - 이메일', '동의하지 않아요'] },
+    { id: 'with', n: 3, q: '누구랑 오셨나요?', type: 'radio', opts: ['혼자', '친구', '연인', '가족'] },
+    { id: 'days', n: 4, q: '방문일은 언제인가요? (해당하는 날 모두 선택)', type: 'check', opts: ['금 8/20', '토 8/21', '일 8/22'] },
+    { id: 'stay', n: 5, q: '숙박 계획이 있나요?', type: 'radio', opts: ['당일', '1박', '2박 이상'] },
+    { id: 'dia', n: 6, q: '대구 사투리가 친근하게 느껴지나요? (5일수록 친근해요)', type: 'likert', opts: ['1', '2', '3', '4', '5'] },
   ];
   // 설문 영어 번역(값은 한국어 원문으로 저장하고 화면 글자만 바꿈)
   window.SURVEY_EN = {
     sido: { q: 'Where are you coming from? (province/city)', opts: ['Daegu', 'North Gyeongsang', 'Seoul', 'Gyeonggi', 'Incheon', 'Busan', 'Ulsan', 'South Gyeongsang', 'Daejeon', 'Sejong', 'North Chungcheong', 'South Chungcheong', 'Gwangju', 'North Jeolla', 'South Jeolla', 'Gangwon', 'Jeju', 'Overseas'] },
     age: { q: 'What is your age group?', opts: ['Under 10', '10s', '20s', '30s', '40s', '50s', '60s or older'] },
     with: { q: 'Who are you coming with?', opts: ['Alone', 'Friends', 'Partner', 'Family'] },
-    kid: { q: 'How old are your children?', opts: ['Infant (0-6)', 'Elementary (7-12)', 'Middle/High school (13-18)', 'Adult child', 'No children'] },
-    route: { q: 'How did you hear about the festival?', opts: ['Instagram', 'YouTube', 'Word of mouth', 'Poster/Banner', 'Search', 'Other'] },
-    days: { q: 'Which days will you visit? (select all that apply)', opts: ['Fri 8/20', 'Sat 8/21', 'Sun 8/22'] },
+    days: { q: 'Which day(s) will you visit? (select all that apply)', opts: ['Fri 8/20', 'Sat 8/21', 'Sun 8/22'] },
     stay: { q: 'Are you planning to stay overnight?', opts: ['Day trip', '1 night', '2+ nights'] },
-    stayArea: { q: 'Where will you stay?', opts: ['Daegu Jung-gu', 'Daegu Dong-gu', 'Daegu Seo-gu', 'Daegu Nam-gu', 'Daegu Buk-gu', 'Daegu Suseong-gu', 'Daegu Dalseo-gu', 'Daegu Dalseong-gun', 'Outside Daegu', 'Not decided yet'] },
-    dia: { q: '"Daegu dialect feels friendly." (1 Strongly disagree - 5 Strongly agree)', opts: ['1', '2', '3', '4', '5'] },
-    contact: { q: 'May we send you a short survey after the festival? (optional)', opts: ['Yes - by email', 'No'] },
+    dia: { q: 'Does Daegu dialect feel friendly to you? (the higher, the friendlier)', opts: ['1', '2', '3', '4', '5'] },
   };
   // 로그인·입구 화면 영어
   window.FESTIVAL_EN = { fullName: 'Daegu Dialect Festival', dates: 'Aug 20 (Fri) - Aug 22 (Sun), 2027', message: 'Different words, still friends.' };
