@@ -4,9 +4,9 @@
   S.meta = { basis: 'K파트v1 (K00~K07) · P V14 · A파트v6 · H파트 · J-1', updated: '2026-11-25 로컬 시험판' };
   S.shortcuts = [
     { icon: '🍢', title: '주문하기', desc: '10미·7구 부스 온라인 주문', go: 'order' },
-    { icon: '📖', title: '사투리 사전', desc: '사전·번역기·AI 챗봇', go: 'dialect' },
+    { icon: '📖', title: '사투리 사전', desc: '사전·번역기·능력고사', go: 'dialect' },
     { icon: '🎤', title: '토론 대회·투표', desc: '일요일 본선·결승, 관객 투표', go: 'debate' },
-    { icon: '🕒', title: '시간표', desc: '금·토·일 일정', go: 'time:sun' },
+    { icon: '🕒', title: '시간표', desc: '', go: 'time', auto: 'schedule' },   // auto: schedule → 설명을 시간표 날짜에서 만듦
     { icon: '🗺', title: '지도', desc: '구역·부스 위치', go: 'map' },
     { icon: '🏨', title: '숙박 혜택', desc: '숙박 관련 혜택 안내', go: 'benefit' },
   ];
@@ -47,7 +47,7 @@
     { id: 'sido', n: 1, q: '어느 지역에서 오셨나요? (시·도)', type: 'select', opts: ['대구', '경북', '서울', '경기', '인천', '부산', '울산', '경남', '대전', '세종', '충북', '충남', '광주', '전북', '전남', '강원', '제주', '해외'] },
     { id: 'age', n: 2, q: '연령대는요?', type: 'radio', opts: ['10대 미만', '10대', '20대', '30대', '40대', '50대', '60대 이상'] },
     { id: 'with', n: 3, q: '누구랑 오셨나요?', type: 'radio', opts: ['혼자', '친구', '연인', '가족'] },
-    { id: 'days', n: 4, q: '방문일은 언제인가요? (해당하는 날 모두 선택)', type: 'check', opts: ['금 8/20', '토 8/21', '일 8/22'] },
+    { id: 'days', n: 4, q: '방문일은 언제인가요? (해당하는 날 모두 선택)', type: 'check', opts: [], fromSchedule: true },   // 보기는 시간표(schedule)의 날짜에서 만듦
     { id: 'stay', n: 5, q: '숙박 계획이 있나요?', type: 'radio', opts: ['당일', '1박', '2박 이상'] },
     { id: 'dia', n: 6, q: '대구 사투리가 친근하게 느껴지나요? (5일수록 친근해요)', type: 'likert', opts: ['1', '2', '3', '4', '5'] },
   ];
@@ -56,12 +56,10 @@
     sido: { q: 'Where are you coming from? (province/city)', opts: ['Daegu', 'North Gyeongsang', 'Seoul', 'Gyeonggi', 'Incheon', 'Busan', 'Ulsan', 'South Gyeongsang', 'Daejeon', 'Sejong', 'North Chungcheong', 'South Chungcheong', 'Gwangju', 'North Jeolla', 'South Jeolla', 'Gangwon', 'Jeju', 'Overseas'] },
     age: { q: 'What is your age group?', opts: ['Under 10', '10s', '20s', '30s', '40s', '50s', '60s or older'] },
     with: { q: 'Who are you coming with?', opts: ['Alone', 'Friends', 'Partner', 'Family'] },
-    days: { q: 'Which day(s) will you visit? (select all that apply)', opts: ['Fri 8/20', 'Sat 8/21', 'Sun 8/22'] },
+    days: { q: 'Which day(s) will you visit? (select all that apply)' },
     stay: { q: 'Are you planning to stay overnight?', opts: ['Day trip', '1 night', '2+ nights'] },
     dia: { q: 'Does Daegu dialect feel friendly to you? (the higher, the friendlier)', opts: ['1', '2', '3', '4', '5'] },
   };
-  // 로그인·입구 화면 영어
-  window.FESTIVAL_EN = { fullName: 'Daegu Dialect Festival', dates: 'Aug 20 (Fri) - Aug 22 (Sun), 2027', message: 'Different words, still friends.' };
 
   // 사전 신청·사연 접수 (구글 폼 링크로 연결). url이 비어 있으면 "링크 준비 중"으로 보임 — 폼 확정 후 채움
   S.forms = {
@@ -71,6 +69,6 @@
   const gb = S.stageExtras.find((e) => e.title === '사투리 골든벨'); if (gb) gb.form = 'golden';
   S.stageExtras.splice(1, 0, { icon: '📻', title: '사투리 라디오', when: '날짜·시간 미정', status: 'tbd', form: 'radio',
     desc: '사투리에 얽힌 사연·썰을 보내면 라디오처럼 읽어 줘요. 말하기·듣기·이야기를 한 번에 즐겨요.',
-    more: 'E파트 후보 단계예요. 사연은 개인정보를 지우고 J파트 검수를 거쳐 낭독해요.' });
+    more: '사연은 개인정보를 지우고 검수를 거쳐 낭독해요.' });
 
 })();
