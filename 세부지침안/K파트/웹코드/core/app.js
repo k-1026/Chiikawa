@@ -67,7 +67,7 @@
         <p class="muted" style="margin-top:6px">토론 대회는 <b>일요일</b> 하루에 본선·결승을 모두 해요.</p>
       </div>
 
-      <p class="foot-note">웹을 쓰지 않아도 축제에 똑같이 참여할 수 있어요 (현장 결제·스탬프 북·구두 대기번호).<br>2027 세부 콘셉트·출전자·논제 등은 아직 미정이라 바뀔 수 있어요.<br>기준: ${esc(S.meta.basis)} · ${esc(S.meta.updated)}</p>`;
+      <p class="foot-note">웹을 쓰지 않아도 축제에 똑같이 참여할 수 있어요 (현장 키오스크 주문·결제).<br>2027 세부 콘셉트·출전자·논제 등은 아직 미정이라 바뀔 수 있어요.<br>기준: ${esc(S.meta.basis)} · ${esc(S.meta.updated)}</p>`;
   }
 
   /* ---------------- 행사개요 ---------------- */
@@ -276,74 +276,13 @@
       <p class="foot-note">${esc(S.mapNote)}</p>`;
   }
 
-  /* ---------------- 혜택 (스탬프·숙박) ---------------- */
-  function benefit(sub) {
+  /* ---------------- 숙박 혜택 (내용은 기획서 결과물로 채워짐) ---------------- */
+  function benefit() {
+    const Y = S.stay; const items = Y.items || [];
     return `<div class="page-title">숙박 혜택</div>
-      <div class="fade-in">${stayView()}</div>`;
-  }
-
-  function stampView() {
-    const T = S.stamp;
-    return `
-      <div class="card">
-        <h3>📒 스탬프 북은 현장에서 받아요</h3>
-        <p>운영·안전 부스에서 종이 스탬프 북을 나눠 드려요. ${T.slots}칸 중 <b>${T.goal}개 이상</b> 모으면 완성!</p>
-      </div>
-      <div class="card">
-        <h3>🖐 도장 받는 곳</h3>
-        ${T.groups.map((g) => `<div class="grp" style="margin-top:12px"><div class="gi">${g.icon}</div><div><b>${esc(g.title)}</b><div class="muted">${esc(g.rule)}</div></div></div>`).join('')}
-        <div class="callout red">🎤 ${esc(T.noStamp)}</div>
-      </div>
-      <div class="card">
-        <h3>🎁 완성하면</h3>
-        ${T.rewards.map((r) => `<div class="grp" style="margin-top:12px"><div class="gi">${r.icon}</div><div><b>${esc(r.title)}</b><div class="muted">${esc(r.desc)}</div></div></div>`).join('')}
-        <div class="callout blue">📍 ${esc(T.where)}<br>${esc(T.offlineOnly)}</div>
-        ${src(T.src)}
-      </div>`;
-  }
-
-  // 숙박 인증 데모: 신청 → 1박 → 인증 → 보상. 파일·개인정보는 저장하지 않음.
-  function stayView() {
-    const Y = S.stay;
-    const step = store.get('stayStep', 0);
-    const stepsHtml = `<ol class="steps">${Y.steps.map((s, i) => `<li class="${i < step ? 'past' : i === step ? 'cur' : ''}"><b>${esc(s.t)}</b><span>${esc(s.d)}</span></li>`).join('')}</ol>`;
-    let panel = '';
-    if (step === 0) {
-      panel = `
-        <label class="fld" for="region">사는 곳 (주소지 기준)</label>
-        <select id="region">
-          <option value="">선택해 주세요</option>
-          <option value="out">대구 밖 (서울, 부산, 경북 …)</option>
-          <option value="dg">대구</option>
-        </select>
-        <label class="chk"><input type="checkbox" id="agree"> 데모 화면이라 실제로 신청되지 않는다는 것을 알아요.</label>
-        <div style="margin-top:12px"><button class="btn pri" data-act="stay-apply">사전 신청하기 (데모)</button></div>`;
-    } else if (step === 1) {
-      panel = `<div class="callout blue">✅ 사전 신청 완료(데모). 축제 기간에 대구 숙소 아무 곳에서나 1박 해 주세요.</div>
-        <div style="margin-top:12px"><button class="btn pri" data-act="stay-next">1박 했어요 → 인증하러 가기</button></div>`;
-    } else if (step === 2) {
-      panel = `<label class="fld" for="proof">영수증 또는 예약 확인 화면 (데모 — 파일은 저장하지 않아요)</label>
-        <input type="file" id="proof" accept="image/*">
-        <p class="muted" style="margin-top:6px">결제 정보는 가리고 올려 주세요. 현장에서 주소지도 함께 확인해요.</p>
-        <div style="margin-top:12px"><button class="btn pri" data-act="stay-proof">인증 제출 (데모)</button></div>`;
-    } else {
-      panel = `<div class="callout blue">🎉 인증 완료(데모)! 아래 장소에서 대구로페이 보상을 받아 가세요.</div>
-        <ul class="dots">${Y.pickup.map((p) => `<li>📍 ${esc(p)}</li>`).join('')}</ul>
-        <div style="margin-top:12px"><button class="btn ghost" data-act="stay-reset">데모 처음부터</button></div>`;
-    }
-    return `
-      <div class="card">
-        <h3>🏨 대구에서 하룻밤 묵고 가면 혜택!</h3>
-        <p>대상: <b>${esc(Y.who)}</b></p>
-        <table class="kv" style="margin-top:8px">
-          <tr><th>보상</th><td>${esc(Y.reward.text)} ${st(Y.reward.status)}</td></tr>
-          <tr><th>인원</th><td>${esc(Y.limit.text)} ${st(Y.limit.status)}</td></tr>
-          <tr><th>받는 곳</th><td>${Y.pickup.map(esc).join(' · ')}</td></tr>
-        </table>
-      </div>
-      <div class="card">${stepsHtml}${panel}</div>
-      <p class="foot-note">${esc(Y.note)}<br>숙박 인증 보상은 아직 초안 단계라 금액·인원이 바뀔 수 있어요.</p>
-      ${src(Y.src)}`;
+      <div class="fade-in">${items.length
+        ? `${Y.note ? `<div class="callout blue">${esc(Y.note)}</div>` : ''}${items.map((x) => `<div class="card"><h3>${esc(x.title)}</h3><p>${esc(x.desc)}</p></div>`).join('')}`
+        : '<div class="card" style="text-align:center"><div style="font-size:38px">🏨</div><h3>숙박 혜택 안내는 준비 중이에요</h3><p class="muted">혜택이 정해지면 여기에서 알려 드려요.</p></div>'}</div>`;
   }
 
   /* ---------------- 라우팅 ---------------- */
@@ -383,20 +322,6 @@
       const votes = store.get('votes', {});
       if (votes[el.dataset.m] !== undefined) return;
       votes[el.dataset.m] = Number(el.dataset.c); store.set('votes', votes); render(); toast('투표했어요! (데모)');
-    } else if (a === 'stay-apply') {
-      const r = document.getElementById('region').value;
-      if (!r) return toast('사는 곳을 골라 주세요');
-      if (r !== 'out') return toast('대구 밖에 사는 분만 받을 수 있어요');
-      if (!document.getElementById('agree').checked) return toast('데모 안내에 체크해 주세요');
-      store.set('stayStep', 1); render();
-    } else if (a === 'stay-next') {
-      store.set('stayStep', 2); render();
-    } else if (a === 'stay-proof') {
-      const f = document.getElementById('proof');
-      if (!f.files.length) return toast('사진을 골라 주세요 (저장되지 않아요)');
-      f.value = ''; store.set('stayStep', 3); render();
-    } else if (a === 'stay-reset') {
-      store.set('stayStep', 0); render();
     }
   });
 

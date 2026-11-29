@@ -9,4 +9,7 @@
     auth: () => store.get('auth', null),
     boothOf: (id) => B.find((b) => b.id === id),
   };
+  // 언어: 'ko' | 'en'. t(한국어, 영어)는 영어 선택 시 영어를 돌려주고, 영어가 없으면 한국어를 돌려준다
+  window.K.lang = () => store.get('lang', 'ko') || 'ko';
+  window.K.t = (ko, en) => (window.K.lang() === 'en' && en != null ? en : ko);
 })();
