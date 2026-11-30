@@ -44,7 +44,7 @@ try:
 except ImportError:pass
 def clean_env():
     """환경변수 값에 '이름=' 이나 따옴표가 같이 붙어 들어온 경우(복사 실수)를 바로잡는다. 값은 출력하지 않는다."""
-    for key in ('DATABASE_URL','GEMINI_API_KEY','GEMINI_MODEL','EMBEDDING_MODEL','EMBEDDING_DIM','CF_ACCOUNT_ID','CF_API_TOKEN','EMAIL_SCRIPT_URL','EMAIL_SCRIPT_SECRET','YOUTUBE_API_KEY','GOOGLE_CLIENT_ID','PUBLIC_ORIGIN','PUBLIC_WEB_ORIGINS'):
+    for key in ('DATABASE_URL','GEMINI_API_KEY','GEMINI_MODEL','EMBEDDING_MODEL','EMBEDDING_DIM','CF_ACCOUNT_ID','CF_API_TOKEN','EMAIL_SCRIPT_URL','EMAIL_SCRIPT_SECRET','YOUTUBE_API_KEY','GOOGLE_CLIENT_ID','SNS_TOKEN_KEY','GOOGLE_OAUTH_CLIENT_ID','GOOGLE_OAUTH_CLIENT_SECRET','IG_APP_ID','IG_APP_SECRET','PUBLIC_ORIGIN','PUBLIC_WEB_ORIGINS'):
         v=os.environ.get(key)
         if v is None:continue
         c=v.strip().strip('"\'').strip()
@@ -63,6 +63,22 @@ _LOCK=threading.Lock();_USER_LOCKS={};_AI_LOCK=threading.Lock();_SEM=threading.B
 
 def user_lock(uid):
     with _LOCK:return _USER_LOCKS.setdefault(uid,threading.Lock())
+
+_SNS=None;_SNS_LOCK=threading.Lock()
+def sns_app():
+    """현재 STORE 에 대한 SNS 앱 하나. SNS 쪽 문제가 서버 시작이나 다른 기능에 번지지 않도록 처음 쓸 때 불러와 만든다."""
+    global _SNS
+    with _SNS_LOCK:
+        if _SNS is None or _SNS.store is not STORE:
+            import sns_api_v06
+            _SNS=sns_api_v06.App(STORE,origin=public_origin)
+        return _SNS
+
+def with_poster_flags(users):
+    """SNS 를 쓸 수 없어도 사용자 목록은 그대로 보여 준다."""
+    try:return sns_app().poster_flags(users)
+    except Exception as e:
+        print('sns poster flags failed: '+type(e).__name__,flush=True);return users
 
 def ai_modules():
     with _AI_LOCK:
@@ -114,7 +130,11 @@ class Handler(BaseHTTPRequestHandler):
         allowed.update(urlsplit(v).netloc for v in public_web_origins())
         if self.headers.get('Host') not in allowed:raise Error('허용되지 않은 접속 주소입니다.',403)
     def do_GET(self):
-        try:self.host_ok();self.get()
+        try:
+            self.host_ok();path=urlsplit(self.path).path
+            # SNS 승인 뒤 돌아오는 주소. 세션을 읽거나 쿠키를 만들지 않도록 get() 보다 먼저 처리한다.
+            if path.startswith('/sns/callback/') and sns_app().callback(self,path):return
+            self.get()
         except Error as e:self.fail(e)
         except (BrokenPipeError,ConnectionResetError):pass
         except Exception:self.fail(Error('처리 중 오류가 발생했습니다.',500))
@@ -139,6 +159,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.output(STORE.owner_enrollment(u))
         if p.startswith('/api/'):
             STORE.require_access(u)
+            if p.startswith('/api/sns/') and sns_app().get(self,p,u,session):return
             if p=='/api/workspace':return self.output(STORE.workspace(u['id']))
             if p=='/api/plans':
                 import plans_v06 as P
@@ -156,7 +177,7 @@ class Handler(BaseHTTPRequestHandler):
                 STORE.require_owner(u)
                 if p=='/api/admin/users':
                     with STORE.db() as db:users=[STORE.public(dict(r)) for r in db.execute('SELECT * FROM users ORDER BY created_at DESC')]
-                    return self.output({'users':users})
+                    return self.output({'users':with_poster_flags(users)})
                 if p=='/api/admin/test-domains':return self.output({'domains':STORE.test_domains()})
                 if p=='/api/admin/audit':
                     with STORE.db() as db:events=[dict(r) for r in db.execute('SELECT a.*,u.name as actor_name FROM audit a LEFT JOIN users u ON u.id=a.actor ORDER BY a.id DESC LIMIT 300')]
@@ -249,6 +270,7 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/api/verify/send':return self.output(STORE.send_code(u))
         if p=='/api/verify/confirm':return self.output({'user':STORE.public(STORE.verify(u,b.get('code')))})
         STORE.require_access(u)
+        if p.startswith('/api/sns/') and sns_app().post(self,p,b,u):return
         if p=='/api/references':
             import youtube_v06 as Y
             return self.output(Y.handle(STORE,u,b))

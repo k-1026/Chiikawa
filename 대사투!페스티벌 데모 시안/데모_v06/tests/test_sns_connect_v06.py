@@ -247,6 +247,27 @@ class ConnectTests(unittest.TestCase):
         self.error(503,self.make(slow).access_token,'instagram')
         self.assertFalse(self.sns.public_account('instagram')['needs_reconnect'])
 
+    def test_instagram_only_401_or_code_190_asks_reconnect(self):
+        temporary=[{'error':{'code':4,'message':'IGT-old'}},{'error':{'code':'x'}},{'error':{}},{'error':'invalid_request'},
+                   {'error':[190]},{'error':None},{'code':190},{}]
+        for body in temporary:
+            with self.subTest(body=body):
+                self.ig_account(left=20*DAY)
+                self.assertEqual(self.make(reply(400,body)).access_token('instagram'),'IGT-old')
+                self.assertFalse(self.sns.public_account('instagram')['needs_reconnect'])
+        for failure in (reply(403,{'error':{'code':190}}),reply(404)):
+            self.ig_account(left=20*DAY)
+            self.assertEqual(self.make(failure).access_token('instagram'),'IGT-old')
+            self.assertFalse(self.sns.public_account('instagram')['needs_reconnect'])
+        # 일시 오류인 사이에 만료되면 낡은 토큰을 돌려주지 않지만 연결은 남긴다
+        self.ig_account(left=10)
+        def slow():
+            self.time+=11;return reply(400,{'error':{'code':4}})
+        self.error(503,self.make(slow).access_token,'instagram')
+        self.assertFalse(self.sns.public_account('instagram')['needs_reconnect'])
+        self.ig_account(left=20*DAY)
+        self.reconnect(self.make(reply(401)),'instagram')
+
     # ---- 갱신하는 사이의 재연결 (R4) ----
     def during(self,reconnect,result):
         def run():
@@ -339,6 +360,26 @@ class ConnectTests(unittest.TestCase):
         self.ig_account();c=self.make();c.disconnect('instagram')
         self.assertIsNone(self.sns.account('instagram'));self.assertEqual(self.http.calls,[])
         self.make().disconnect('youtube');self.assertEqual(self.http.calls,[])
+
+
+    def test_disconnect_deletes_before_revoke(self):
+        self.google_account(left=3600);seen=[]
+        def revoke():
+            seen.append(self.sns.account('youtube'));return reply(200)
+        self.make(revoke).disconnect('youtube')
+        self.assertEqual(seen,[None])
+        self.assertEqual(query(self.http.calls[0].url),{'token':'RT-old'})
+
+    def test_reconnect_during_revoke_survives(self):
+        for result in (reply(200),NetError('x')):
+            with self.subTest(result=result):
+                self.google_account(left=3600)
+                c=self.make(self.during(lambda:self.google_account(left=3600,account_id='UC2',access='AT-other',refresh='RT-other'),result))
+                c.disconnect('youtube')
+                a=self.sns.account('youtube')
+                self.assertIsNotNone(a)
+                self.assertEqual((a['account_id'],a['tokens']),('UC2',{'access_token':'AT-other','refresh_token':'RT-other'}))
+                self.assertEqual(query(self.http.calls[0].url),{'token':'RT-old'})
 
 
 class HttpTests(unittest.TestCase):

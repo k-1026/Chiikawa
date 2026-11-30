@@ -64,6 +64,14 @@ def _text(value):
     return value if isinstance(value, str) else ''
 
 
+def _instagram_expired(response):
+    """인스타그램이 토큰을 더는 받지 않는다고 분명히 알린 응답만 True. 그 밖의 거절은 일시 오류로 본다."""
+    if response.status != 400:
+        return response.status == 401
+    error = response.json().get('error')
+    return isinstance(error, dict) and error.get('code') == 190
+
+
 def _seconds(value):
     try:
         seconds = int(value)
@@ -253,7 +261,7 @@ class Connect:
             else:
                 response = self._get(IG_GRAPH + '/refresh_access_token',
                                      {'grant_type': 'ig_refresh_token', 'access_token': old['access_token']})
-                revoked = response.status in (400, 401)
+                revoked = _instagram_expired(response)
         except Error:
             return 'temporary', None, 0
         if revoked:
@@ -269,10 +277,11 @@ class Connect:
 
     # ---- 해제 ----
     def disconnect(self, provider):
-        """저장한 토큰을 지운다. 유튜브는 먼저 Google 에 권한 철회를 요청하고, 실패해도 지운다.
-        인스타그램은 호출하지 않는다."""
+        """저장한 계정을 먼저 지운다. 유튜브는 이어서 읽어 둔 토큰으로 Google 에 권한 철회를 요청하고, 실패해도 그대로 둔다.
+        지운 뒤에는 저장소를 건드리지 않으므로 그 사이에 끝난 다시 연결은 남는다. 인스타그램은 호출하지 않는다."""
         self._known(provider)
         account = self.sns.account(provider)
+        self.sns.delete_account(provider)
         if provider == 'youtube' and account:
             token = account['tokens'].get('refresh_token') or account['tokens'].get('access_token')
             if token:
@@ -281,4 +290,3 @@ class Connect:
                               headers={'Content-Type': 'application/x-www-form-urlencoded'}, data=b'')
                 except sns_http_v06.NetError:
                     pass
-        self.sns.delete_account(provider)
