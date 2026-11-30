@@ -43,13 +43,15 @@ function goodsDesign(){
 async function planDoc(part){
   const dialog=$('#guide');let pdfUrl='';const label=part==='summary'?'요약본 (A4 1~2쪽)':'본문';
   const fields=S.planDraft||S.w.plan;if(!fields){feedback('먼저 기획안을 작성해 주세요.',true);return}
-  const get=async fmt=>{const r=await fetch('/api/export?fmt='+fmt,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':S.csrf},body:JSON.stringify({fields,part})});if(!r.ok){let m='문서를 만들지 못했습니다.';try{m=(await r.json()).error||m}catch{}throw new Error(m)}return r.blob()};
+  const get=fmt=>planFile(fmt,{fields,part});
   const frame=el('iframe',{class:'goods-pdf',title:'기획안 PDF 미리보기'});const status=p('PDF 미리보기를 만들고 있어요…','hint');
-  const preview=async()=>{try{const blob=await get('pdf');if(pdfUrl)URL.revokeObjectURL(pdfUrl);pdfUrl=URL.createObjectURL(blob);frame.src=pdfUrl+'#view=FitH';status.textContent=S.planDraft?'저장하지 않은 편집 내용을 기준으로 보여줍니다. 아래 버튼으로 내려받을 수 있어요.':'아래 버튼으로 파일을 내려받을 수 있어요.';status.className='hint'}catch(e){status.textContent=e.message;status.className='form-error'}};
-  const dl=(fmt,text,ext)=>button(text,async()=>{try{goodsSave(await get(fmt),'대사투_기획안_'+(part==='summary'?'요약본':'본문')+'.'+ext);feedback(text+' 파일을 내려받았습니다.')}catch(e){feedback(e.message,true)}},'button');
+  /* 알림창(#notice)은 이 창 뒤에 가려지므로 진행 상황과 오류는 창 안에 쓴다. */
+  const note=p('','hint');note.setAttribute('role','status');const say=(m,bad)=>{note.textContent=m;note.className=bad?'form-error':'hint'};
+  const preview=async()=>{status.textContent='PDF 미리보기를 준비하고 있어요… 처음 만들 때는 1분 넘게 걸릴 수 있어요. 한 번 만들면 내용이 바뀌기 전까지 빨리 열려요.';try{const {blob,saved}=await get('pdf');if(pdfUrl)URL.revokeObjectURL(pdfUrl);pdfUrl=URL.createObjectURL(blob);frame.src=pdfUrl+'#view=FitH';status.textContent=(saved?'저장해 둔 미리보기를 열었어요. ':'')+(S.planDraft?'저장하지 않은 편집 내용을 기준으로 보여줍니다. 아래 버튼으로 내려받을 수 있어요.':'아래 버튼으로 파일을 내려받을 수 있어요.');status.className='hint'}catch(e){status.textContent=e.message;status.className='form-error'}};
+  const dl=(fmt,text,ext)=>button(text,async()=>{say(text+' 파일을 준비하고 있어요…');try{const {blob}=await get(fmt);goodsSave(blob,'대사투_기획안_'+(part==='summary'?'요약본':'본문')+'.'+ext);say(text+' 파일을 내려받았습니다.')}catch(e){say(e.message,true)}},'button');
   dialog.classList.add('goods-dialog');dialog.addEventListener('close',()=>{if(pdfUrl)URL.revokeObjectURL(pdfUrl);dialog.classList.remove('goods-dialog')},{once:true});
   dialog.replaceChildren(el('div',{class:'guide-head'},el('h2',{id:'guide-title'},'축제 기획안 · '+label),button('닫기',()=>dialog.close(),'button secondary')),
     el('div',{class:'row'},button(part==='summary'?'본문 보기':'요약본 보기',()=>{dialog.close();planDoc(part==='summary'?'full':'summary')},'button secondary small')),
     status,frame,
-    el('div',{class:'goods-downloads'},el('strong',{},'파일로 내려받기'),el('div',{class:'row'},dl('pdf','PDF','pdf'),dl('docx','Word','docx'),dl('hwpx','한글(.hwpx)','hwpx')),p('한글 파일은 .hwpx 형식입니다. 한글에서 열었을 때 서식이 어긋나면 PDF를 기준으로 확인해 주세요.','hint')));
+    el('div',{class:'goods-downloads'},el('strong',{},'파일로 내려받기'),el('div',{class:'row'},dl('pdf','PDF','pdf'),dl('docx','Word','docx'),dl('hwpx','한글(.hwpx)','hwpx')),note,p('한글 파일은 .hwpx 형식입니다. 한글에서 열었을 때 서식이 어긋나면 PDF를 기준으로 확인해 주세요.','hint')));
   dialog.showModal();preview()}

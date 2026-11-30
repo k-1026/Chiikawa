@@ -169,6 +169,12 @@ class HttpTests(unittest.TestCase):
         code,raw,h=self.call('/api/export?fmt=docx',{'fields':{'festival_name':'단어 보호 테스트','concept':'지역문화체험'}})
         self.assertEqual(code,200);xml=zipfile.ZipFile(io.BytesIO(raw)).read('word/document.xml').decode()
         self.assertIn('EEE8F7',xml);self.assertIn('w:cantSplit',xml);self.assertIn('w:wordWrap',xml)
+        # 브라우저 저장본과 내용이 같으면 파일을 다시 보내지 않고, 바뀌면 새로 보낸다.
+        key=h['X-Doc-Key'];self.assertEqual(h['X-Doc-Same'],'0')
+        code,body,h=self.call('/api/export?fmt=docx',{'fields':{'festival_name':'단어 보호 테스트','concept':'지역문화체험'},'have':key})
+        self.assertEqual((code,body,h['X-Doc-Same'],h['X-Doc-Key']),(200,b'','1',key))
+        code,body,h=self.call('/api/export?fmt=docx',{'fields':{'festival_name':'바뀐 이름','concept':'지역문화체험'},'have':key})
+        self.assertEqual((code,h['X-Doc-Same']),(200,'0'));self.assertNotEqual(h['X-Doc-Key'],key);self.assertTrue(body.startswith(b'PK'))
 
     def test_all_conditions_gate_blocks_chat_plan_and_edit_before_any_ai(self):
         from unittest.mock import patch

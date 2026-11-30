@@ -174,7 +174,7 @@ class Handler(BaseHTTPRequestHandler):
                 page_cookie=self.raw_session();STORE.renew_session(page_cookie)
             else:page_cookie,_=STORE.new_session(old=self.raw_session())
             f=ROOT/'index_v06.html'
-        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/upload_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
+        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/upload_v06.js','/docs_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
         elif p.startswith('/assets_v06/'):
             f=(ROOT/p[1:]).resolve()
             if not f.is_relative_to((ROOT/'assets_v06').resolve()) or f.suffix.lower() not in ['.png','.jpg','.webp','.svg','.mp4','.vtt']:raise Error('찾을 수 없습니다.',404)
@@ -454,10 +454,15 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 # Export does not require an AI request.
                 import goods_v06 as G
-                exporter=importlib.import_module('plan_export_v06');data=getattr(exporter,'to_'+fmt)(plan_model(fields,goods=G.selected_designs(STORE,u['id']),part='summary' if b.get('part')=='summary' else 'full',final=final))
-            except Exception:raise Error('문서 변환에 실패했습니다. PDF는 브라우저 인쇄를 이용하거나 운영자에게 문의해 주세요.',503)
+                import doc_cache_v06 as DC
+                exporter=importlib.import_module('plan_export_v06');model=plan_model(fields,goods=G.selected_designs(STORE,u['id']),part='summary' if b.get('part')=='summary' else 'full',final=final)
+                key=DC.doc_key(model,fmt);same=b.get('have')==key   # 브라우저 저장본과 내용이 같으면 다시 만들지도 보내지도 않는다
+                data=b'' if same else DC.CACHE.get_or_make(key,fmt,lambda:getattr(exporter,'to_'+fmt)(model))
+            except Exception:
+                import traceback;traceback.print_exc()  # 원인은 서버 로그에만 남긴다
+                raise Error('문서 변환에 실패했습니다. PDF는 브라우저 인쇄를 이용하거나 운영자에게 문의해 주세요.',503)
             STORE.require_access(STORE.user(u['id']));STORE.event(u['id'],'plan_export',detail=fmt)
-            self.send_response(200);self.send_header('Content-Type',{'pdf':'application/pdf','docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','hwpx':'application/hwp+zip'}[fmt]);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Content-Disposition',"attachment; filename*=UTF-8''"+quote('대사투_기획안_'+('요약본' if b.get('part')=='summary' else '본문')+('_제출본.' if final else '_초안.')+fmt));self.end_headers();self.wfile.write(data);return
+            self.send_response(200);self.send_header('Content-Type',{'pdf':'application/pdf','docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','hwpx':'application/hwp+zip'}[fmt]);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Content-Disposition',"attachment; filename*=UTF-8''"+quote('대사투_기획안_'+('요약본' if b.get('part')=='summary' else '본문')+('_제출본.' if final else '_초안.')+fmt));self.send_header('X-Doc-Key',key);self.send_header('X-Doc-Same','1' if same else '0');self.end_headers();self.wfile.write(data);return
         raise Error('요청한 기능을 찾을 수 없습니다.',404)
 
 def goods_ids(uid):
