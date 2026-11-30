@@ -192,19 +192,20 @@ def check_text(fields, conditions, add):
     dates = _event_dates(period)
     year = dates[0].year if dates else None
     wanted_people = _people(values.get('visitors'))
-    full = re.compile(r'(20\d{2})\s*(?:년\s*|[-./]\s*)(\d{1,2})\s*(?:월\s*|[-./]\s*)(\d{1,2})\s*일?(?:\s*\(([월화수목금토일])(?:요일)?\))?')
+    # '년' 뒤에는 '월'이나 '/'가 와야 날짜다. '2024년 32.8℃' 같은 기온은 날짜가 아니다. 숫자만 쓸 때는 앞뒤 구분 기호가 같아야 한다.
+    full = re.compile(r'(20\d{2})\s*(?:년\s*(\d{1,2})\s*(?:월|/)|([-./])\s*(\d{1,2})\s*\3)\s*(\d{1,2})\s*일?(?:\s*\(([월화수목금토일])(?:요일)?\))?')
     short = re.compile(r'(?<![\d./-])(\d{1,2})\s*(?:/|월\s*)(\d{1,2})\s*일?\s*\(([월화수목금토일])(?:요일)?\)')
     for where, text in _texts(fields):
         for line in str(text).split('\n'):
             seen = []
             for m in full.finditer(line):
                 try:
-                    d = datetime.date(int(m[1]), int(m[2]), int(m[3]))
+                    d = datetime.date(int(m[1]), int(m[2] or m[4]), int(m[5]))
                 except ValueError:
                     add('date', where, "없는 날짜예요: '%s'" % m[0])
                     continue
                 seen.append(d)
-                if m[4] and WEEKDAYS[d.weekday()] != m[4]:
+                if m[6] and WEEKDAYS[d.weekday()] != m[6]:
                     add('weekday', where, "'%s'의 요일은 %s요일이에요." % (m[0], WEEKDAYS[d.weekday()]))
             rest = full.sub(' ', line)  # 연도 없이 요일과 함께 적은 날짜는 개최 연도로 본다
             for m in short.finditer(rest):
