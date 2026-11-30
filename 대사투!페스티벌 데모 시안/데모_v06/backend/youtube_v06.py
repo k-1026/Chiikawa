@@ -1,8 +1,11 @@
-"""참고 영상 검색: YouTube Data API v3 의 search.list 를 서버에서 부른다.
+"""참고 영상 검색: YouTube Data API v3 의 search.list(와 조회수용 videos.list)를 서버에서 부른다.
+
+기본은 '최근 7일에 올라온 영상 중 조회수 많은 순'이다. YouTube 의 공식 트렌드 순위가 아니며, 자체 점수는 만들지 않는다.
 
 키(YOUTUBE_API_KEY)는 서버에만 두고 주소가 아니라 헤더로 보낸다. 검색어와 결과는 저장하지 않는다.
 제목·채널 이름은 바꾸지 않는다(API 가 보낸 HTML 표기만 원래 글자로 되돌린다).
 """
+import datetime
 import html
 import json
 import os
@@ -14,6 +17,8 @@ from urllib.request import Request, urlopen
 from auth_v06 import Error
 
 URL = 'https://www.googleapis.com/youtube/v3/search'
+STATS_URL = 'https://www.googleapis.com/youtube/v3/videos'
+PERIODS = {'week': 7, 'month': 30, 'all': None}   # None 은 기간 제한 없이 관련도 순
 VIDEO_ID = re.compile(r'[A-Za-z0-9_-]{11}')
 THUMB = re.compile(r'https://i\.ytimg\.com/[A-Za-z0-9_./-]+')
 # 검색 기본 할당량(공식 문서 기준 하루 100번)을 넘지 않게 서비스 전체를 그보다 적게 잡는다.
@@ -65,17 +70,31 @@ def clean_query(query):
     return query
 
 
-def search(query, env=None, opener=urlopen):
+def _get(url, params, key, opener):
+    request = Request(url + '?' + urlencode(params), headers={'x-goog-api-key': key})
+    with opener(request, timeout=20) as response:
+        return json.loads(response.read(500000).decode('utf-8')).get('items', [])
+
+
+def _count(value):
+    return int(value) if str(value).isdigit() else None
+
+
+def search(query, env=None, opener=urlopen, period='week', now=None):
     env = os.environ if env is None else env
     query = clean_query(query)
+    if period not in PERIODS:
+        raise SearchError('query', 400, '검색 기간을 다시 골라 주세요.')
     if not configured(env):
         raise SearchError('not_configured', 503, '참고 영상 검색이 아직 연결되지 않았어요. 운영자에게 알려 주세요.')
-    params = urlencode({'part': 'snippet', 'type': 'video', 'q': query, 'maxResults': 8, 'regionCode': 'KR',
-                        'relevanceLanguage': 'ko', 'safeSearch': 'strict'})
-    request = Request(URL + '?' + params, headers={'x-goog-api-key': env['YOUTUBE_API_KEY']})
+    params = {'part': 'snippet', 'type': 'video', 'q': query, 'maxResults': 8, 'regionCode': 'KR',
+              'relevanceLanguage': 'ko', 'safeSearch': 'strict', 'videoEmbeddable': 'true'}
+    days = PERIODS[period]
+    if days:
+        since = (now or datetime.datetime.now(datetime.timezone.utc)) - datetime.timedelta(days=days)
+        params.update(order='viewCount', publishedAfter=since.strftime('%Y-%m-%dT%H:%M:%SZ'))
     try:
-        with opener(request, timeout=20) as response:
-            items = json.loads(response.read(500000).decode('utf-8')).get('items', [])
+        items = _get(URL, params, env['YOUTUBE_API_KEY'], opener)
     except urllib.error.HTTPError as e:
         raise SearchError(_reason(e)) from None
     except Exception:
@@ -89,7 +108,18 @@ def search(query, env=None, opener=urlopen):
         thumb = str(((s.get('thumbnails') or {}).get('medium') or {}).get('url', ''))
         videos.append({'id': vid, 'url': 'https://www.youtube.com/watch?v=' + vid,
                        'title': html.unescape(str(s.get('title', ''))), 'channel': html.unescape(str(s.get('channelTitle', ''))),
-                       'published': str(s.get('publishedAt', ''))[:10], 'thumbnail': thumb if THUMB.fullmatch(thumb) else ''})
+                       'published': str(s.get('publishedAt', ''))[:10], 'thumbnail': thumb if THUMB.fullmatch(thumb) else '',
+                       'views': None, 'likes': None})
+    if videos:
+        try:   # 조회수를 못 읽어도 검색 결과는 보여 준다
+            stats = {str(v.get('id')): v.get('statistics') or {} for v in _get(
+                STATS_URL, {'part': 'statistics', 'id': ','.join(v['id'] for v in videos)}, env['YOUTUBE_API_KEY'], opener)}
+            for v in videos:
+                v['views'], v['likes'] = (_count(stats.get(v['id'], {}).get(k)) for k in ('viewCount', 'likeCount'))
+        except Exception:
+            pass
+        if days and any(v['views'] is not None for v in videos):
+            videos.sort(key=lambda v: -1 if v['views'] is None else v['views'], reverse=True)
     return videos
 
 
@@ -99,6 +129,9 @@ def handle(store, user, body, env=None, opener=urlopen):
         raise Error('YouTube 서비스 약관과 개인정보 안내에 동의한 뒤 검색해 주세요.')
     try:
         query = clean_query(body.get('query'))
+        period = body.get('period', 'week')
+        if period not in PERIODS:
+            raise SearchError('query', 400, '검색 기간을 다시 골라 주세요.')
         if not configured(env):
             search(query, env=env)
     except SearchError as e:
@@ -107,9 +140,9 @@ def handle(store, user, body, env=None, opener=urlopen):
     store.limit('ytday:%d' % user['id'], USER_DAY, 86400)
     store.limit('yt:all', ALL_DAY, 86400)
     try:
-        videos = search(query, env=env, opener=opener)
+        videos = search(query, env=env, opener=opener, period=period)
     except SearchError as e:
         store.event(user['id'], 'reference_search_failed', detail=e.reason)
         raise Error(str(e), e.status)
     store.event(user['id'], 'reference_search', detail='results=%d' % len(videos))
-    return {'videos': videos}
+    return {'videos': videos, 'period': period}

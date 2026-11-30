@@ -84,7 +84,7 @@ class Handler(BaseHTTPRequestHandler):
     def headers_base(self,code,mime,length,cookie=None,content_range=None):
         self.send_response(code);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(length))
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','same-origin');self.send_header('X-Frame-Options','SAMEORIGIN')
-        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data: https://i.ytimg.com; media-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'")
+        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data: https://i.ytimg.com; media-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'self' blob: https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'")
         if mime.startswith('video/'):
             self.send_header('Accept-Ranges','bytes')
             if content_range:self.send_header('Content-Range',content_range)

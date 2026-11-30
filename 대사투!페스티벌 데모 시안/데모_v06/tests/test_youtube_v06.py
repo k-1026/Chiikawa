@@ -1,4 +1,5 @@
 """참고 영상 검색 시험. 실제 YouTube 는 부르지 않는다."""
+import datetime
 import io
 import json
 import os
@@ -38,19 +39,62 @@ class Search(unittest.TestCase):
         Y.search('대구 사투리', env=ENV, opener=answer({'items': []}, seen))
         url = urlsplit(seen[0].full_url)
         q = parse_qs(url.query)
+        self.assertEqual(len(seen), 1)     # 결과가 없으면 조회수는 묻지 않는다
         self.assertEqual((url.netloc, url.path), ('www.googleapis.com', '/youtube/v3/search'))
         self.assertEqual((q['q'], q['type'], q['safeSearch'], q['maxResults']), (['대구 사투리'], ['video'], ['strict'], ['8']))
+        self.assertEqual(q['videoEmbeddable'], ['true'])     # 사이트 안에서 재생할 수 있는 영상만
         self.assertNotIn('k' * 30, seen[0].full_url)
         self.assertEqual(seen[0].get_header('X-goog-api-key'), 'k' * 30)
 
     def test_result_keeps_title_and_drops_unsafe_values(self):
         bad_id = {'id': {'videoId': '"><script>'}, 'snippet': ITEM['snippet']}
         bad_thumb = {'id': {'videoId': 'ABCDEFGHIJK'}, 'snippet': dict(ITEM['snippet'], thumbnails={'medium': {'url': 'https://evil.example/a.jpg'}})}
-        got = Y.search('x축제', env=ENV, opener=answer({'items': [ITEM, bad_id, bad_thumb, {'id': {}}]}))
+        got = Y.search('x축제', env=ENV, period='all', opener=answer({'items': [ITEM, bad_id, bad_thumb, {'id': {}}]}))
         self.assertEqual([v['id'] for v in got], ['abcdefghijk', 'ABCDEFGHIJK'])
         self.assertEqual(got[0], {'id': 'abcdefghijk', 'url': 'https://www.youtube.com/watch?v=abcdefghijk', 'title': "사투리 & 축제 '맛'",
-                                  'channel': '대구', 'published': '2026-11-20', 'thumbnail': 'https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg'})
+                                  'channel': '대구', 'published': '2026-11-20', 'thumbnail': 'https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg',
+                                  'views': None, 'likes': None})
         self.assertEqual(got[1]['thumbnail'], '')
+
+    def two_videos(self, stats, seen):
+        second = {'id': {'videoId': 'ABCDEFGHIJK'}, 'snippet': ITEM['snippet']}
+
+        def opener(request, timeout):
+            seen.append(request)
+            if '/youtube/v3/videos?' in request.full_url:
+                if isinstance(stats, Exception):
+                    raise stats
+                return io.BytesIO(json.dumps(stats).encode())
+            return io.BytesIO(json.dumps({'items': [ITEM, second]}).encode())
+        return opener
+
+    def test_default_is_recent_popular_with_counts(self):
+        seen = []
+        stats = {'items': [{'id': 'abcdefghijk', 'statistics': {'viewCount': '120', 'likeCount': '7'}},
+                           {'id': 'ABCDEFGHIJK', 'statistics': {'viewCount': '9000'}}]}
+        now = datetime.datetime(2026, 11, 30, 12, 0, tzinfo=datetime.timezone.utc)
+        got = Y.search('대구 사투리', env=ENV, opener=self.two_videos(stats, seen), now=now)
+        q = parse_qs(urlsplit(seen[0].full_url).query)
+        self.assertEqual((q['order'], q['publishedAfter']), (['viewCount'], ['2026-11-23T12:00:00Z']))
+        self.assertEqual(parse_qs(urlsplit(seen[1].full_url).query)['id'], ['abcdefghijk,ABCDEFGHIJK'])
+        self.assertEqual(seen[1].get_header('X-goog-api-key'), 'k' * 30)
+        # 조회수가 많은 순. 숨긴 좋아요는 0 이 아니라 '모름'
+        self.assertEqual([(v['id'], v['views'], v['likes']) for v in got], [('ABCDEFGHIJK', 9000, None), ('abcdefghijk', 120, 7)])
+
+    def test_periods_and_relevance_option(self):
+        now = datetime.datetime(2026, 11, 30, 12, 0, tzinfo=datetime.timezone.utc)
+        for period, after in [('month', ['2026-10-31T12:00:00Z']), ('all', None)]:
+            seen = []
+            Y.search('축제', env=ENV, period=period, opener=answer({'items': []}, seen), now=now)
+            q = parse_qs(urlsplit(seen[0].full_url).query)
+            self.assertEqual(q.get('publishedAfter'), after)
+            self.assertEqual(q.get('order'), ['viewCount'] if period != 'all' else None)
+        with self.assertRaises(Y.SearchError):
+            Y.search('축제', env=ENV, period='year', opener=answer({'items': []}))
+
+    def test_results_survive_when_counts_cannot_be_read(self):
+        got = Y.search('축제', env=ENV, opener=self.two_videos(OSError('x'), []))
+        self.assertEqual([(v['id'], v['views']) for v in got], [('abcdefghijk', None), ('ABCDEFGHIJK', None)])
 
     def test_query_and_key_are_checked_before_calling(self):
         calls = []
