@@ -30,3 +30,5 @@ services:
         sync: false
       - key: EMAIL_SCRIPT_SECRET
         sync: false
+      - key: YOUTUBE_API_KEY
+        sync: false

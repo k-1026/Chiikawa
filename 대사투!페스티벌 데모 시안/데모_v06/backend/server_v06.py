@@ -44,7 +44,7 @@ try:
 except ImportError:pass
 def clean_env():
     """환경변수 값에 '이름=' 이나 따옴표가 같이 붙어 들어온 경우(복사 실수)를 바로잡는다. 값은 출력하지 않는다."""
-    for key in ('DATABASE_URL','GEMINI_API_KEY','GEMINI_MODEL','EMBEDDING_MODEL','EMBEDDING_DIM','CF_ACCOUNT_ID','CF_API_TOKEN','EMAIL_SCRIPT_URL','EMAIL_SCRIPT_SECRET','PUBLIC_ORIGIN','PUBLIC_WEB_ORIGINS'):
+    for key in ('DATABASE_URL','GEMINI_API_KEY','GEMINI_MODEL','EMBEDDING_MODEL','EMBEDDING_DIM','CF_ACCOUNT_ID','CF_API_TOKEN','EMAIL_SCRIPT_URL','EMAIL_SCRIPT_SECRET','YOUTUBE_API_KEY','PUBLIC_ORIGIN','PUBLIC_WEB_ORIGINS'):
         v=os.environ.get(key)
         if v is None:continue
         c=v.strip().strip('"\'').strip()
@@ -84,7 +84,7 @@ class Handler(BaseHTTPRequestHandler):
     def headers_base(self,code,mime,length,cookie=None,content_range=None):
         self.send_response(code);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(length))
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','same-origin');self.send_header('X-Frame-Options','SAMEORIGIN')
-        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; media-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'")
+        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data: https://i.ytimg.com; media-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'")
         if mime.startswith('video/'):
             self.send_header('Accept-Ranges','bytes')
             if content_range:self.send_header('Content-Range',content_range)
@@ -121,7 +121,7 @@ class Handler(BaseHTTPRequestHandler):
                 raw,_=STORE.new_session(old=self.raw_session());u=None
             session=STORE.session(raw)
             return self.output({'user':STORE.public(u),'csrf':session['csrf'],'owner_challenge':False},cookie=raw)
-        if p=='/api/status':return self.output({**STORE.status(),'features':{'ai':os.getenv('AI_ENABLED','1').lower() not in ['0','false','off']}})
+        if p=='/api/status':return self.output({**STORE.status(),'features':{'ai':os.getenv('AI_ENABLED','1').lower() not in ['0','false','off'],'reference_search':bool(os.getenv('YOUTUBE_API_KEY'))}})
         if p=='/api/me':
             raw=None
             if not session:
@@ -243,6 +243,9 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/api/verify/send':return self.output(STORE.send_code(u))
         if p=='/api/verify/confirm':return self.output({'user':STORE.public(STORE.verify(u,b.get('code')))})
         STORE.require_access(u)
+        if p=='/api/references':
+            import youtube_v06 as Y
+            return self.output(Y.handle(STORE,u,b))
         if p.startswith('/api/admin/'):
             STORE.require_owner(u)
             if p=='/api/admin/mail-test':return self.output(STORE.mail_test(u,b.get('to')))
