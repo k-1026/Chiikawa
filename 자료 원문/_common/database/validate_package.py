@@ -36,7 +36,8 @@ from kb_spec import BOOL, DATE, INT, NUM  # noqa: E402
 
 SECRET_PATTERNS = [r"eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}", r"sk_(live|test)_[A-Za-z0-9]{16,}",
                    r"(?i)service_role_key\s*=\s*\S{20,}", r"postgres(ql)?://[^\s:]+:[^\s@]+@"]
-MOBILE = r"01[016789]-\d{3,4}-\d{4}"
+# 입력란의 예시 글자(placeholder="010-1234-1234")는 실제 번호가 아니므로 뺀다.
+MOBILE = r"(?<!placeholder=\")01[016789]-\d{3,4}-\d{4}"
 META_ONLY = r"(?s)\s*(\[?시행[^\]]*\]?\s*\[[^\]]*\]|.{0,40}\n(저자|발행일|저널명|권|페이지|펴낸).*)\s*"
 REGION_WORDS = ["대구", "경북", "경남", "경상", "부산", "울산", "제주", "전북", "전남", "강원", "충청", "서울", "영남", "군위"]
 

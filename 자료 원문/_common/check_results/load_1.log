@@ -11,7 +11,7 @@
 2) 행 변환·형식 검사
   source_documents=58, md_documents=1, source_sections=233, knowledge_chunks=180, chunk_links=115, md_claims=113, evidence_links=175, domain_figures=103, domain_places=97, operating_rules=1, rule_targets=1, review_issues=23, review_issue_claims=24, review_issue_sources=25
 4) 적재 전 건수 {"source_documents": 0, "md_documents": 0, "source_sections": 0, "knowledge_chunks": 0, "chunk_links": 0, "md_claims": 0, "evidence_links": 0, "domain_figures": 0, "domain_places": 0, "operating_rules": 0, "rule_targets": 0, "review_issues": 0, "review_issue_claims": 0, "review_issue_sources": 0}
-5) 적재(upsert) — 코드표 {"regions": 15, "issue_types": 40, "rule_scopes": 25}
+5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
 6) 적재 후 건수 {"source_documents": 58, "md_documents": 1, "source_sections": 233, "knowledge_chunks": 180, "chunk_links": 115, "md_claims": 113, "evidence_links": 175, "domain_figures": 103, "domain_places": 97, "operating_rules": 1, "rule_targets": 1, "review_issues": 23, "review_issue_claims": 24, "review_issue_sources": 25}
   적재 완료(커밋됨)
 
@@ -35,7 +35,7 @@
 2) 행 변환·형식 검사
   source_documents=17, md_documents=1, source_sections=66, knowledge_chunks=42, chunk_links=33, md_claims=23, evidence_links=39, domain_figures=21, domain_places=0, operating_rules=0, rule_targets=0, review_issues=13, review_issue_claims=12, review_issue_sources=11
 4) 적재 전 건수 {"source_documents": 58, "md_documents": 1, "source_sections": 233, "knowledge_chunks": 180, "chunk_links": 115, "md_claims": 113, "evidence_links": 175, "domain_figures": 103, "domain_places": 97, "operating_rules": 1, "rule_targets": 1, "review_issues": 23, "review_issue_claims": 24, "review_issue_sources": 25}
-5) 적재(upsert) — 코드표 {"regions": 15, "issue_types": 40, "rule_scopes": 25}
+5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
 6) 적재 후 건수 {"source_documents": 75, "md_documents": 2, "source_sections": 299, "knowledge_chunks": 222, "chunk_links": 148, "md_claims": 136, "evidence_links": 214, "domain_figures": 124, "domain_places": 97, "operating_rules": 1, "rule_targets": 1, "review_issues": 36, "review_issue_claims": 36, "review_issue_sources": 36}
   적재 완료(커밋됨)
 
@@ -54,7 +54,7 @@
 2) 행 변환·형식 검사
   source_documents=11, md_documents=1, source_sections=48, knowledge_chunks=23, chunk_links=12, md_claims=20, evidence_links=26, domain_figures=5, domain_places=0, operating_rules=0, rule_targets=0, review_issues=9, review_issue_claims=7, review_issue_sources=9
 4) 적재 전 건수 {"source_documents": 75, "md_documents": 2, "source_sections": 299, "knowledge_chunks": 222, "chunk_links": 148, "md_claims": 136, "evidence_links": 214, "domain_figures": 124, "domain_places": 97, "operating_rules": 1, "rule_targets": 1, "review_issues": 36, "review_issue_claims": 36, "review_issue_sources": 36}
-5) 적재(upsert) — 코드표 {"regions": 15, "issue_types": 40, "rule_scopes": 25}
+5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
 6) 적재 후 건수 {"source_documents": 86, "md_documents": 3, "source_sections": 347, "knowledge_chunks": 245, "chunk_links": 160, "md_claims": 156, "evidence_links": 240, "domain_figures": 129, "domain_places": 97, "operating_rules": 1, "rule_targets": 1, "review_issues": 45, "review_issue_claims": 43, "review_issue_sources": 45}
   적재 완료(커밋됨)
 
@@ -64,7 +64,7 @@
 2) 행 변환·형식 검사
   source_documents=14, md_documents=1, source_sections=41, knowledge_chunks=20, chunk_links=22, md_claims=8, evidence_links=18, domain_figures=5, domain_places=0, operating_rules=4, rule_targets=4, review_issues=7, review_issue_claims=5, review_issue_sources=6
 4) 적재 전 건수 {"source_documents": 86, "md_documents": 3, "source_sections": 347, "knowledge_chunks": 245, "chunk_links": 160, "md_claims": 156, "evidence_links": 240, "domain_figures": 129, "domain_places": 97, "operating_rules": 1, "rule_targets": 1, "review_issues": 45, "review_issue_claims": 43, "review_issue_sources": 45}
-5) 적재(upsert) — 코드표 {"regions": 15, "issue_types": 40, "rule_scopes": 25}
+5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
 6) 적재 후 건수 {"source_documents": 100, "md_documents": 4, "source_sections": 388, "knowledge_chunks": 265, "chunk_links": 182, "md_claims": 164, "evidence_links": 258, "domain_figures": 134, "domain_places": 97, "operating_rules": 5, "rule_targets": 5, "review_issues": 52, "review_issue_claims": 48, "review_issue_sources": 51}
   적재 완료(커밋됨)
 
@@ -74,7 +74,7 @@
 2) 행 변환·형식 검사
   source_documents=17, md_documents=1, source_sections=62, knowledge_chunks=30, chunk_links=31, md_claims=18, evidence_links=31, domain_figures=12, domain_places=0, operating_rules=4, rule_targets=5, review_issues=10, review_issue_claims=7, review_issue_sources=9
 4) 적재 전 건수 {"source_documents": 100, "md_documents": 4, "source_sections": 388, "knowledge_chunks": 265, "chunk_links": 182, "md_claims": 164, "evidence_links": 258, "domain_figures": 134, "domain_places": 97, "operating_rules": 5, "rule_targets": 5, "review_issues": 52, "review_issue_claims": 48, "review_issue_sources": 51}
-5) 적재(upsert) — 코드표 {"regions": 15, "issue_types": 40, "rule_scopes": 25}
+5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
 6) 적재 후 건수 {"source_documents": 117, "md_documents": 5, "source_sections": 450, "knowledge_chunks": 295, "chunk_links": 213, "md_claims": 182, "evidence_links": 289, "domain_figures": 146, "domain_places": 97, "operating_rules": 9, "rule_targets": 10, "review_issues": 62, "review_issue_claims": 55, "review_issue_sources": 60}
   적재 완료(커밋됨)
 
@@ -84,7 +84,7 @@
 2) 행 변환·형식 검사
   source_documents=12, md_documents=1, source_sections=57, knowledge_chunks=41, chunk_links=45, md_claims=16, evidence_links=37, domain_figures=20, domain_places=0, operating_rules=4, rule_targets=4, review_issues=10, review_issue_claims=7, review_issue_sources=9
 4) 적재 전 건수 {"source_documents": 117, "md_documents": 5, "source_sections": 450, "knowledge_chunks": 295, "chunk_links": 213, "md_claims": 182, "evidence_links": 289, "domain_figures": 146, "domain_places": 97, "operating_rules": 9, "rule_targets": 10, "review_issues": 62, "review_issue_claims": 55, "review_issue_sources": 60}
-5) 적재(upsert) — 코드표 {"regions": 15, "issue_types": 40, "rule_scopes": 25}
+5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
 6) 적재 후 건수 {"source_documents": 129, "md_documents": 6, "source_sections": 507, "knowledge_chunks": 336, "chunk_links": 258, "md_claims": 198, "evidence_links": 326, "domain_figures": 166, "domain_places": 97, "operating_rules": 13, "rule_targets": 14, "review_issues": 72, "review_issue_claims": 62, "review_issue_sources": 69}
   적재 완료(커밋됨)
 
@@ -94,7 +94,7 @@
 2) 행 변환·형식 검사
   source_documents=17, md_documents=1, source_sections=70, knowledge_chunks=46, chunk_links=55, md_claims=22, evidence_links=37, domain_figures=17, domain_places=0, operating_rules=4, rule_targets=14, review_issues=11, review_issue_claims=8, review_issue_sources=10
 4) 적재 전 건수 {"source_documents": 129, "md_documents": 6, "source_sections": 507, "knowledge_chunks": 336, "chunk_links": 258, "md_claims": 198, "evidence_links": 326, "domain_figures": 166, "domain_places": 97, "operating_rules": 13, "rule_targets": 14, "review_issues": 72, "review_issue_claims": 62, "review_issue_sources": 69}
-5) 적재(upsert) — 코드표 {"regions": 15, "issue_types": 40, "rule_scopes": 25}
+5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
 6) 적재 후 건수 {"source_documents": 146, "md_documents": 7, "source_sections": 577, "knowledge_chunks": 382, "chunk_links": 313, "md_claims": 220, "evidence_links": 363, "domain_figures": 183, "domain_places": 97, "operating_rules": 17, "rule_targets": 28, "review_issues": 83, "review_issue_claims": 70, "review_issue_sources": 79}
   적재 완료(커밋됨)
 
@@ -104,7 +104,7 @@
 2) 행 변환·형식 검사
   source_documents=13, md_documents=1, source_sections=56, knowledge_chunks=34, chunk_links=37, md_claims=16, evidence_links=29, domain_figures=17, domain_places=0, operating_rules=5, rule_targets=20, review_issues=11, review_issue_claims=7, review_issue_sources=7
 4) 적재 전 건수 {"source_documents": 146, "md_documents": 7, "source_sections": 577, "knowledge_chunks": 382, "chunk_links": 313, "md_claims": 220, "evidence_links": 363, "domain_figures": 183, "domain_places": 97, "operating_rules": 17, "rule_targets": 28, "review_issues": 83, "review_issue_claims": 70, "review_issue_sources": 79}
-5) 적재(upsert) — 코드표 {"regions": 15, "issue_types": 40, "rule_scopes": 25}
+5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
 6) 적재 후 건수 {"source_documents": 159, "md_documents": 8, "source_sections": 633, "knowledge_chunks": 416, "chunk_links": 350, "md_claims": 236, "evidence_links": 392, "domain_figures": 200, "domain_places": 97, "operating_rules": 22, "rule_targets": 48, "review_issues": 94, "review_issue_claims": 77, "review_issue_sources": 86}
   적재 완료(커밋됨)
 
@@ -114,7 +114,7 @@
 2) 행 변환·형식 검사
   source_documents=18, md_documents=1, source_sections=96, knowledge_chunks=50, chunk_links=60, md_claims=21, evidence_links=44, domain_figures=17, domain_places=0, operating_rules=7, rule_targets=8, review_issues=10, review_issue_claims=7, review_issue_sources=8
 4) 적재 전 건수 {"source_documents": 159, "md_documents": 8, "source_sections": 633, "knowledge_chunks": 416, "chunk_links": 350, "md_claims": 236, "evidence_links": 392, "domain_figures": 200, "domain_places": 97, "operating_rules": 22, "rule_targets": 48, "review_issues": 94, "review_issue_claims": 77, "review_issue_sources": 86}
-5) 적재(upsert) — 코드표 {"regions": 15, "issue_types": 40, "rule_scopes": 25}
+5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
 6) 적재 후 건수 {"source_documents": 177, "md_documents": 9, "source_sections": 729, "knowledge_chunks": 466, "chunk_links": 410, "md_claims": 257, "evidence_links": 436, "domain_figures": 217, "domain_places": 97, "operating_rules": 29, "rule_targets": 56, "review_issues": 104, "review_issue_claims": 84, "review_issue_sources": 94}
   적재 완료(커밋됨)
 
@@ -124,11 +124,21 @@
 2) 행 변환·형식 검사
   source_documents=15, md_documents=1, source_sections=67, knowledge_chunks=36, chunk_links=36, md_claims=27, evidence_links=42, domain_figures=12, domain_places=0, operating_rules=7, rule_targets=4, review_issues=11, review_issue_claims=9, review_issue_sources=8
 4) 적재 전 건수 {"source_documents": 177, "md_documents": 9, "source_sections": 729, "knowledge_chunks": 466, "chunk_links": 410, "md_claims": 257, "evidence_links": 436, "domain_figures": 217, "domain_places": 97, "operating_rules": 29, "rule_targets": 56, "review_issues": 104, "review_issue_claims": 84, "review_issue_sources": 94}
-5) 적재(upsert) — 코드표 {"regions": 15, "issue_types": 40, "rule_scopes": 25}
+5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
 6) 적재 후 건수 {"source_documents": 192, "md_documents": 10, "source_sections": 796, "knowledge_chunks": 502, "chunk_links": 446, "md_claims": 284, "evidence_links": 478, "domain_figures": 229, "domain_places": 97, "operating_rules": 36, "rule_targets": 60, "review_issues": 115, "review_issue_claims": 93, "review_issue_sources": 102}
   적재 완료(커밋됨)
 
-적재: 성공 10 / 전체 10
+=== kimseunghee_09_시민참여보존정책_원문DB
+1) 패키지 검증
+  통과(DB 가 거부할 오류 없음. [품질 오류]가 위에 있으면 적재는 하되 사람이 확인해야 함)
+2) 행 변환·형식 검사
+  source_documents=21, md_documents=1, source_sections=84, knowledge_chunks=43, chunk_links=56, md_claims=19, evidence_links=47, domain_figures=8, domain_places=0, operating_rules=7, rule_targets=11, review_issues=12, review_issue_claims=11, review_issue_sources=15
+4) 적재 전 건수 {"source_documents": 192, "md_documents": 10, "source_sections": 796, "knowledge_chunks": 502, "chunk_links": 446, "md_claims": 284, "evidence_links": 478, "domain_figures": 229, "domain_places": 97, "operating_rules": 36, "rule_targets": 60, "review_issues": 115, "review_issue_claims": 93, "review_issue_sources": 102}
+5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
+6) 적재 후 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+  적재 완료(커밋됨)
+
+적재: 성공 11 / 전체 11
 적재 후 _common/database/verify_after_load.sql 로 확인하세요. 임베딩은 비어 있습니다(적재 후 생성 필요).
 C:\Users\admin\Desktop\k뉴딜 팀 프로젝트\자료 원문\_common\database\load_kb.py:230: DeprecationWarning: os.path.commonprefix() is deprecated. Use os.path.commonpath() for longest path prefix.
   prefix = os.path.commonprefix(ids) if len(ids) > 1 else ""

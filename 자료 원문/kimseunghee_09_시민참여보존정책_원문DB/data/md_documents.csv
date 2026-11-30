@@ -1,0 +1,2 @@
+md_id,repo_path,git_branch,last_commit_sha,branch_head_sha,git_blob_sha,file_sha256,title,written_date,md_version,source_id,notes
+MD-K09,local 리서치/kimseunghee_09_시민참여보존정책.md,main,5f61dc486f15fe7db07c025d9e9d065fcc32dda0,6e327281dac2363fae8f6c2f3f868fd953c6627c,c44a92c756eb0231796c05ba273e27b13fc39ff5,ad7870068d77781d361561e89d4ea970135ca2e4304f6d93ffc947f84a56f538,09. 시민 참여·보존·정책,2026-10-31,사투리_v02_V4,SRC-K09-MD,"written_date 는 문서의 '자료 기준일'. 기준 main 6e32728, blob c44a92c. 원본은 originals/SRC-K09-MD.md"

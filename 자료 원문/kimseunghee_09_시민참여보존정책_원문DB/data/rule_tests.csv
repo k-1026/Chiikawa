@@ -1,0 +1,8 @@
+test_id,rule_id,test_type,blocked_chunk_id,passing_chunk_id,note
+RT-K09-01,RULE-K09-001,rule,CHK-K09-OC-001,CHK-K09-OD-002,"창원 조례는 경고, 대구 조례는 지역 경고 없음"
+RT-K09-02,RULE-K09-002,rule,CHK-K09-KB-001,CHK-K09-DGP-002,"기사는 확정 사실 불가, 대구시 보도자료는 통과"
+RT-K09-03,RULE-K09-003,rule,CHK-K09-NA-002,CHK-K09-NA-003,"개최 연도 청크에 불일치 경고, 변화 내용 청크는 대상 아님"
+RT-K09-04,RULE-K09-004,rule,CHK-K09-OD-002,CHK-K09-DGP-001,"조례 청크에 재확인 경고, 보도자료는 대상 아님"
+RT-K09-05,RULE-K09-005,global,,,전역 지시가 항상 반환됨
+RT-K09-06,RULE-K09-006,global,,,전역 지시가 항상 반환됨
+RT-K09-07,RULE-K09-007,global,,,전역 지시가 항상 반환됨

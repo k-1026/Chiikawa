@@ -1,0 +1,8 @@
+rule_id,rule_scope,rule_text,enforcement,apply_mode,applies_scope,scope_md_id,condition_text,match_column,match_operator,match_value,warning_text,rule_source_id,rule_chunk_id,approval_status
+RULE-K09-001,region,대구가 아닌 지역(제주·전북·창원·강릉·부산)의 조례와 행사는 대구의 사실로 쓰지 않는다.,warn,condition,package,MD-K09,region <> '대구',region,<>,대구,대구 사례가 아님 — 다른 지역의 벤치마크,SRC-K09-MD,CHK-K09-MD-002,approved
+RULE-K09-002,source_grade,언론 기사(B)는 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-K09,source_grade = 'B',source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,,,approved
+RULE-K09-003,conflict,강릉 사투리 경연대회의 첫 개최 연도는 기사(1993)와 학술 논문(1994로 정정)이 다르다. 한 값만 말하지 말고 두 값과 출처를 함께 밝힌다.,warn,targets,package,MD-K09,대상 청크 지정,,,,"개최 연도 불일치 — 기사는 1993년, 학술 논문은 1994년으로 정정",SRC-K09-NANET-KINX2025239329,CHK-K09-NA-002,approved
+RULE-K09-004,time,조례 내용은 확인일(2026-11-30) 현재 국가법령정보센터 게시본 기준이다. 개정될 수 있으므로 사용 전 다시 확인한다.,warn,targets,package,MD-K09,대상 청크 지정,,,,자치법규는 확인일(2026-11-30) 게시본 기준 — 사용 전 개정 여부 재확인,SRC-K09-ORD-DAEGU,CHK-K09-OD-001,approved
+RULE-K09-005,claim_ban,대구시에 국어·지역어 조례가 '없다'거나 '찾지 못했다'고 답하지 않는다. '대구광역시 국어 진흥 조례'(2019-10-30 제정)가 있고 제3조제2항이 지역어 보전 노력을 규정한다. 다만 지역어만 다루는 별도 조례는 아니다.,directive,global,package,MD-K09,항상,,,,,SRC-K09-ORD-DAEGU,CHK-K09-OD-002,approved
+RULE-K09-006,claim_ban,"대구시민주간에 사투리 행사가 해마다 열린다고 답하지 않는다. 확인된 것은 2023년 '사투리, 이쁘다 아이가' 1회이고 참여 인원과 재개최 여부는 확인되지 않았다.",directive,global,package,MD-K09,항상,,,,,SRC-K09-MD,CHK-K09-MD-003,approved
+RULE-K09-007,claim_ban,"전라북도 국어 진흥 조례를 '2021년 제정'이라고 답하지 않는다. 2014년 제정, 2021년 전부개정이다. 제주어 보전 및 육성 조례의 제정 연도는 2008년이 아니라 2007년이다.",directive,global,package,MD-K09,항상,,,,,SRC-K09-ORD-JEONBUK-HIST,CHK-K09-OBH-001,approved

@@ -1,0 +1,69 @@
+{
+  "template_id": "TPL-K09-TOPIC",
+  "md_id": "MD-K09",
+  "description": "kimseunghee 하위 키워드 문서 고정 양식(09 시민 참여·보존·정책). 값이 아니라 양식만 담음",
+  "front_matter": [
+    "확장 키워드",
+    "자료 기준일·등급 정의"
+  ],
+  "sections": [
+    {
+      "key": "S0",
+      "title": "0. 핵심 요약",
+      "kind": "list"
+    },
+    {
+      "key": "S1",
+      "title": "1. 대구 직접",
+      "kind": "grade_tables",
+      "subsections": [
+        "① 공식"
+      ],
+      "columns": [
+        "ID",
+        "자료",
+        "내용",
+        "수치",
+        "라벨",
+        "출처"
+      ]
+    },
+    {
+      "key": "S2",
+      "title": "2. 타지역 벤치마크",
+      "kind": "grade_tables",
+      "subsections": [
+        "① 공식·학술",
+        "② 기사"
+      ],
+      "columns": [
+        "ID",
+        "자료",
+        "내용",
+        "수치",
+        "라벨",
+        "출처"
+      ]
+    },
+    {
+      "key": "S3",
+      "title": "3. 교차검증·불일치",
+      "kind": "table",
+      "columns": [
+        "항목",
+        "내용",
+        "상태"
+      ]
+    },
+    {
+      "key": "S4",
+      "title": "4. 판정",
+      "kind": "list"
+    },
+    {
+      "key": "S5",
+      "title": "5. 부족한 점",
+      "kind": "list"
+    }
+  ]
+}

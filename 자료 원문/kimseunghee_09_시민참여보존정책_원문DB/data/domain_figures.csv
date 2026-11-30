@@ -1,0 +1,9 @@
+record_id,domain,subject,metric,value_numeric,value_text,unit,currency,vat_basis,quantity_basis,base_year,period_start,period_end,value_status,source_id,chunk_id,claim_id,note,approval_status
+FIG-K09-001,program,"2023 대구시민주간 '사투리, 이쁘다 아이가'",운영 기간,,21일(화)부터 28일(화)까지,period,,not_stated,,2023,2023-02-21,2023-02-28,reported,SRC-K09-DGP-258646,CHK-K09-DGP-002,CLM-K09-0901-01,장소 꽃자리다방,approved
+FIG-K09-002,statistic,"2023 대구시민주간 '사투리, 이쁘다 아이가'",참여 인원,,,persons,,not_stated,,2023,,,not_available,SRC-K09-DGP-258646,,CLM-K09-0901-02,보도자료·기사에 없음,pending
+FIG-K09-003,statistic,2026 제주어말하기 대회(서귀포시교육지원청),참가 학생 수,112,112명,persons,,not_stated,,2026,2026-06-12,2026-06-12,reported,SRC-K09-JJE-20260615,CHK-K09-JJE-002,CLM-K09-0909-01,15개 팀,approved
+FIG-K09-004,statistic,2026 제주어말하기 대회(서귀포시교육지원청),참가 팀 수,15,15개 팀,items,,not_stated,,2026,,,reported,SRC-K09-JJE-20260615,CHK-K09-JJE-002,CLM-K09-0909-01,,approved
+FIG-K09-005,program,동아대 방구석 부산 사투리 노래자랑,개최 횟수,7,일곱 번째,sessions,,not_stated,,2022,,,reported,SRC-K09-NEWS-DH-20220905,CHK-K09-DH-001,CLM-K09-0910-01,,reference_only
+FIG-K09-006,program,동아대 방구석 부산 사투리 노래자랑,시민 심사위원 점수,50,50점,points,,not_stated,,2022,,,reported,SRC-K09-NEWS-DH-20220905,CHK-K09-DH-003,CLM-K09-0910-01,전문 심사위원 50점과 합산,reference_only
+FIG-K09-007,statistic,강릉 사투리 경연대회,참가자 수,,,persons,,not_stated,,,,,not_available,SRC-K09-NANET-KINX2025239329,,CLM-K09-0905-01,초록·기사에 없음,pending
+FIG-K09-008,statistic,경북대 사투리 백일장(2026),참가자 수,,,persons,,not_stated,,2026,,,not_available,SRC-K09-NEWS-IM-20261008,,CLM-K09-0904-01,기사·공지에 없음,pending
