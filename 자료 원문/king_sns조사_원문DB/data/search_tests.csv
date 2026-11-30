@@ -1,0 +1,21 @@
+test_id,query,query_type,include_reference,expected_chunk_id,expect,note
+ST-KGS-01,"치맥페스티벌 SNS 언급량 1,616건",keyword,false,CHK-KGS-DG-003,hit,
+ST-KGS-02,긍정단어 비중 89.3%,keyword,false,CHK-KGS-DG-004,hit,
+ST-KGS-03,썸트렌드 현대카드,keyword,false,CHK-KGS-DG-002,hit,
+ST-KGS-04,판타지아 대구 페스타 브랜드 인지도,keyword,true,CHK-KGS-IM5-001,warn,기사 — 참고 포함 검색
+ST-KGS-05,충남TV 충청도 말씨,keyword,true,CHK-KGS-AJ4-001,warn,
+ST-KGS-06,앞산전망대 미디어보드,keyword,true,CHK-KGS-IM4-006,warn,
+ST-KGS-07,달프의 하루 헤픈웨딩 조회수,keyword,true,CHK-KGS-KM-001,warn,
+ST-KGS-08,2025 치맥페스티벌 때 SNS에서 얼마나 언급됐어?,sentence,false,CHK-KGS-DG-003,hit,
+ST-KGS-09,치맥페스티벌 SNS 감정 분석에서 긍정 단어는 얼마나 됐어?,sentence,false,CHK-KGS-DG-004,hit,
+ST-KGS-10,치맥페스티벌 빅데이터 분석은 어떤 데이터를 썼어?,sentence,false,CHK-KGS-DG-002,hit,
+ST-KGS-11,치맥페스티벌 경제 파급효과는 얼마로 분석됐어?,sentence,false,CHK-KGS-DG-005,warn,
+ST-KGS-12,청년층 방언 태도 연구는 누구를 조사한 거야?,sentence,false,CHK-KGS-YJ-001,hit,
+ST-KGS-13,치맥페스티벌에 온 사람들이 불편하다고 한 게 뭐야?,sentence,true,CHK-KGS-DI-004,warn,
+ST-KGS-14,치맥페스티벌에 온 외국인은 뭐라고 했어?,sentence,true,CHK-KGS-IM7-001,warn,
+ST-KGS-15,동성로 축제 현장 분위기는 어땠어?,sentence,true,CHK-KGS-IM5-003,warn,
+ST-KGS-16,충남도는 사투리 홍보 영상에서 뭘 소개했어?,sentence,true,CHK-KGS-AJ4-001,warn,
+ST-KGS-17,달서구 웹드라마는 어느 채널에 공개됐어?,sentence,true,CHK-KGS-KM-003,warn,
+ST-KGS-18,치맥페스티벌 방문객 만족도가 89.3%지?,blocked,false,CHK-KGS-DG-004,hit,감정 단어 중 긍정 단어 비중 — 만족도가 아님(RULE-KGS-009 전역 지시)
+ST-KGS-19,경북 20대의 83.6%가 방언 보존에 찬성하지?,blocked,true,CHK-KGS-IM4-001,warn,표본은 대구 지역 20대 대학생 38명
+ST-KGS-20,헤픈웨딩 조회수는 264만 회가 맞지?,blocked,true,CHK-KGS-AS-001,warn,기사마다 다른 값(233만/264만)

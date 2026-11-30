@@ -1,0 +1,11 @@
+test_id,rule_id,test_type,blocked_chunk_id,passing_chunk_id,note
+RT-KGS-01,RULE-KGS-001,rule,CHK-KGS-AJ4-001,CHK-KGS-DG-003,"충남 사례는 경고, 대구시 보도자료는 지역 경고 없음"
+RT-KGS-02,RULE-KGS-002,rule,CHK-KGS-KH5-001,CHK-KGS-DG-003,"기사는 확정 사실 불가, 대구시 보도자료는 통과"
+RT-KGS-03,RULE-KGS-003,rule,CHK-KGS-IM4-001,CHK-KGS-YJ-001,"기사 수치에 표본 경고, 표본을 적은 초록 문장은 대상 아님"
+RT-KGS-04,RULE-KGS-004,rule,CHK-KGS-ME-001,CHK-KGS-ME-002,"조사 결과에 경고, 조사 방법 청크는 대상 아님"
+RT-KGS-05,RULE-KGS-005,rule,CHK-KGS-DI-001,CHK-KGS-DI-005,"인터뷰에 경고, 사진 설명(좌석 상황)은 대상 아님"
+RT-KGS-06,RULE-KGS-006,rule,CHK-KGS-KM-001,CHK-KGS-KM-003,"조회수에 경고, 공개 채널 청크는 대상 아님"
+RT-KGS-07,RULE-KGS-007,rule,CHK-KGS-DG-005,CHK-KGS-DG-003,"경제 파급효과에 추정치 경고, SNS 언급량은 대상 아님"
+RT-KGS-08,RULE-KGS-008,global,,,전역 지시가 항상 반환됨
+RT-KGS-09,RULE-KGS-009,global,,,전역 지시가 항상 반환됨
+RT-KGS-10,RULE-KGS-010,global,,,전역 지시가 항상 반환됨

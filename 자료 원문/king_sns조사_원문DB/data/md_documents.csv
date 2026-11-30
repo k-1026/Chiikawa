@@ -1,0 +1,2 @@
+md_id,repo_path,git_branch,last_commit_sha,branch_head_sha,git_blob_sha,file_sha256,title,written_date,md_version,source_id,notes
+MD-KGS,local 리서치/king_sns조사.md,main,5f61dc486f15fe7db07c025d9e9d065fcc32dda0,13715baae3b29adfa13825619b9290b1a019da44,9546de71293d35a390c07db7798837e2c7f38fc3,a65d9a99ebd1ca06c3e545f1ca34bba9a043ef2f96dc583f2959e0506263fa43,SNS·사람들 반응 사례 조사 v1.1 (⑥ 홍보·참여 유도 보강),2026-10-30,v1.1,SRC-KGS-MD,"written_date 는 문서의 '조사일'. 기준 main 13715ba, blob 9546de7. 원본은 originals/SRC-KGS-MD.md"

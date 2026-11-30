@@ -1,0 +1,22 @@
+record_id,domain,subject,metric,value_numeric,value_text,unit,currency,vat_basis,quantity_basis,base_year,period_start,period_end,value_status,source_id,chunk_id,claim_id,note,approval_status
+FIG-KGS-001,statistic,2025 대구치맥페스티벌,SNS 언급량,1616,"1,616건",count,,not_stated,,2025,,,reported,SRC-KGS-DGP-274465,CHK-KGS-DG-003,CLM-KGS-R01-01,대구시 발표(썸트렌드 데이터). 축제 기간 기준,approved
+FIG-KGS-002,statistic,2025 대구치맥페스티벌,SNS 언급량 전년 대비 증가율,17.2,17.2%,percent,,not_stated,,2025,,,reported,SRC-KGS-DGP-274465,CHK-KGS-DG-003,CLM-KGS-R01-01,,approved
+FIG-KGS-003,statistic,2025 대구치맥페스티벌,감정 단어 중 긍정단어 비중,89.3,89.3%,percent,,not_stated,,2025,,,reported,SRC-KGS-DGP-274465,CHK-KGS-DG-004,CLM-KGS-R01-01,감정 단어 가운데 긍정 단어의 비중. 만족도 조사가 아님,approved
+FIG-KGS-004,statistic,2025 대구치맥페스티벌,감정 단어 출현 빈도(전년 대비),118,118%,percent,,not_stated,,2025,,,reported,SRC-KGS-DGP-274465,CHK-KGS-DG-004,CLM-KGS-R01-01,원문 표현은 '전년 대비 118%'(증가율인지 전년의 118%인지 원문에 설명 없음),approved
+FIG-KGS-005,statistic,2025 대구치맥페스티벌,SNS 부정 단어 비중,,,percent,,not_stated,,2025,,,not_available,SRC-KGS-DGP-274465,,CLM-KGS-R01-03,보도자료·기사에 없음(공개되지 않음),pending
+FIG-KGS-006,statistic,2025 대구치맥페스티벌,방문 인구,,약 115만 명,persons,,not_stated,,2025,,,reported,SRC-KGS-DGP-274465,CHK-KGS-DG-001,CLM-KGS-R02-05,만 단위 어림값 — 숫자 칸 비움. 통신사 빅데이터 기준,approved
+FIG-KGS-007,statistic,2025 대구치맥페스티벌,방문객 소비지출액,32300000000,323억 원,KRW,KRW,not_stated,,2025,,,reported,SRC-KGS-DGP-274465,CHK-KGS-DG-005,CLM-KGS-R02-05,대구정책연구원 추정(현장 샘플조사 기반),approved
+FIG-KGS-008,statistic,2025 대구치맥페스티벌,생산유발효과(전국),68400000000,684억 원,KRW,KRW,not_stated,,2025,,,reported,SRC-KGS-DGP-274465,CHK-KGS-DG-005,CLM-KGS-R02-05,대구정책연구원 추정,approved
+FIG-KGS-009,statistic,2025 대구치맥페스티벌,부가가치유발효과(전국),26800000000,268억 원,KRW,KRW,not_stated,,2025,,,reported,SRC-KGS-DGP-274465,CHK-KGS-DG-005,CLM-KGS-R02-05,대구정책연구원 추정,approved
+FIG-KGS-010,statistic,2025 대구치맥페스티벌,경제적 파급효과(매일신문 표기),95200000000,952억원,KRW,KRW,not_stated,,2025,,,reported,SRC-KGS-NEWS-IM-20260717,CHK-KGS-IM7-002,CLM-KGS-R02-05,기사 표기. 산식은 기사에 없음. 684억 + 268억과 같은 값,reference_only
+FIG-KGS-011,statistic,2026 대구치맥페스티벌,방문객·SNS 언급량,,,persons,,not_stated,,2026,,,not_available,,,CLM-KGS-R02-03,MD 가 인용한 두 기사에 없음. 이 패키지에서도 찾지 않음,pending
+FIG-KGS-012,statistic,판타지아 대구 페스타,브랜드 인지도(대구 시민 대상 조사),20.4,20.4%,percent,,not_stated,,2023,,,reported,SRC-KGS-NEWS-IM-20260515,CHK-KGS-IM5-001,CLM-KGS-R10-01,조사 주체·표본 없음,reference_only
+FIG-KGS-013,statistic,대구 달서구 웹드라마 '헤픈웨딩'(2023),조회수(경북매일 2024-05),,233만회,views,,not_stated,,2023,,,reported,SRC-KGS-NEWS-KB-20240507,CHK-KGS-KM-001,CLM-KGS-R04-01,만 단위 어림값 — 숫자 칸 비움,reference_only
+FIG-KGS-014,statistic,대구 달서구 웹드라마 '헤픈웨딩'(2023),조회수(아시아경제 2023-09),,2.64 million,views,,not_stated,,2023,,,reported,SRC-KGS-NEWS-ASIAE-20230928,CHK-KGS-AS-001,CLM-KGS-R04-02,어림값 — 숫자 칸 비움. 경북매일(233만)과 다름,reference_only
+FIG-KGS-015,statistic,대구 달서구 웹드라마 '달프의 하루'(2022),조회수(경북매일 2024-05),,50만 회,views,,not_stated,,2022,,,reported,SRC-KGS-NEWS-KB-20240507,CHK-KGS-KM-001,CLM-KGS-R04-01,만 단위 어림값 — 숫자 칸 비움,reference_only
+FIG-KGS-016,statistic,대구 사투리 크리에이터(대구타이슨형제들·워효),팔로워·조회수,,,views,,not_stated,,2026,,,not_available,SRC-KGS-NEWS-IM-20260821,,CLM-KGS-R03-02,기사에 없음. 플랫폼에서 직접 확인 필요,pending
+FIG-KGS-017,statistic,충남도 충청도 사투리 관광 홍보 영상,조회수,,,views,,not_stated,,2025,,,not_available,SRC-KGS-NEWS-AJU-20250409,,CLM-KGS-R07-01,기사에 없음,pending
+FIG-KGS-018,statistic,'무섭노' 표현 여론조사(개혁연구원 실시·개혁신당 발표),'지역 사투리로 볼 수 있다' 응답,55.8,55.8%,percent,,not_stated,,2026,2026-07-06,2026-07-07,reported,SRC-KGS-NEWS-MECON-20260707,CHK-KGS-ME-001,CLM-KGS-R08-02,"전국 500명, 응답률 0.53%. 정당 발표",reference_only
+FIG-KGS-019,statistic,'무섭노' 표현 여론조사(개혁연구원 실시·개혁신당 발표),응답률,0.53,0.53%,percent,,not_stated,,2026,,,reported,SRC-KGS-NEWS-MECON-20260707,CHK-KGS-ME-002,CLM-KGS-R08-03,,reference_only
+FIG-KGS-020,statistic,청년층 방언 태도 연구(이향원·하영우 2026),표본 수,38,38명,persons,,not_stated,,2026,,,reported,SRC-KGS-KCI-YJ62,CHK-KGS-YJ-001,CLM-KGS-R09-02,대구 지역 20대 대학생. 기사는 '경북 20대'로 표기,approved
+FIG-KGS-021,statistic,청년층 방언 태도 연구(매일신문 인용),방언 보존 필요성 찬성,83.6,83.6%,percent,,not_stated,,2026,,,reported,SRC-KGS-NEWS-IM-20260403,CHK-KGS-IM4-001,CLM-KGS-R09-01,기사가 옮긴 값. 논문 본문 미확보로 원문 대조 못 함,reference_only

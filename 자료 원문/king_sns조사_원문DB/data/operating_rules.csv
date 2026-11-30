@@ -1,0 +1,11 @@
+rule_id,rule_scope,rule_text,enforcement,apply_mode,applies_scope,scope_md_id,condition_text,match_column,match_operator,match_value,warning_text,rule_source_id,rule_chunk_id,approval_status
+RULE-KGS-001,region,대구가 아닌 지역의 사례는 대구의 사실로 쓰지 않는다. 참고 사례로만 쓴다.,warn,condition,package,MD-KGS,region <> '대구',region,<>,대구,대구 사례가 아님 — 다른 지역의 참고 사례,SRC-KGS-MD,CHK-KGS-MD-002,approved
+RULE-KGS-002,source_grade,언론 기사(B)는 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-KGS,source_grade = 'B',source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,,,approved
+RULE-KGS-003,sample,청년층 방언 태도 연구의 수치를 '경북 20대 전체'나 '대구 청년 전체'의 값으로 답하지 않는다. 표본은 대구 지역 20대 대학생 38명이다.,warn,targets,package,MD-KGS,대상 청크 지정,,,,표본은 대구 지역 20대 대학생 38명 — 기사의 '경북 20대'는 표본보다 넓은 표현,SRC-KGS-KCI-YJ62,CHK-KGS-YJ-001,approved
+RULE-KGS-004,figure_scope,"'무섭노' 여론조사 수치는 한 사건에 대해 정당이 발표한 조사(500명, 응답률 0.53%)라는 점을 함께 밝힌다. 사투리 일반에 대한 호감도로 쓰지 않는다.",warn,targets,package,MD-KGS,대상 청크 지정,,,,"정당 발표 조사(500명, 응답률 0.53%) — 한 사건에 대한 조사이고 사투리 호감도 조사가 아님",SRC-KGS-MD,CHK-KGS-MD-005,approved
+RULE-KGS-005,scope,방문객·외국인 인터뷰는 기자가 고른 소수 의견이다. 전체 방문객의 반응으로 답하지 않는다.,warn,targets,package,MD-KGS,대상 청크 지정,,,,기자가 고른 소수 인터뷰 — 전체 방문객의 반응이 아님,SRC-KGS-MD,CHK-KGS-MD-003,approved
+RULE-KGS-006,time,웹드라마 조회수는 기사 작성 시점의 값이고 기사마다 다르다. 어느 기사의 어느 시점 값인지 밝히고 답한다.,warn,targets,package,MD-KGS,대상 청크 지정,,,,기사 작성 시점의 조회수 — 기사마다 값이 다름(헤픈웨딩 233만/264만),SRC-KGS-MD,CHK-KGS-MD-004,approved
+RULE-KGS-007,figure_accuracy,치맥페스티벌 경제 파급효과는 대구정책연구원이 현장 샘플조사를 바탕으로 추정한 값이다. 실제 매출이 아니라 추정치라고 밝힌다.,warn,targets,package,MD-KGS,대상 청크 지정,,,,추정치 — 대구정책연구원이 현장 샘플조사를 바탕으로 산출한 전국 파급효과,SRC-KGS-DGP-274465,CHK-KGS-DG-005,approved
+RULE-KGS-008,claim_ban,치맥페스티벌 등 다른 축제·콘텐츠의 SNS 언급량·조회수·방문객 수치를 사투리 축제의 목표나 예상 성과로 답하지 않는다. 그 사례의 관측값이다.,directive,global,package,MD-KGS,항상,,,,,SRC-KGS-MD,CHK-KGS-MD-002,approved
+RULE-KGS-009,claim_ban,"2025 대구치맥페스티벌의 89.3%를 '방문객 만족도'나 'SNS 언급의 89.3%가 긍정'이라고 답하지 않는다. 감정 단어 가운데 긍정 단어의 비중이고, 부정 단어 비중과 종류는 공개되지 않았다.",directive,global,package,MD-KGS,항상,,,,,SRC-KGS-DGP-274465,CHK-KGS-DG-004,approved
+RULE-KGS-010,claim_ban,"대구 사투리 크리에이터의 특정 광고주(카페·기업 이름), 광고 뒤 매출 변화, 팔로워·조회수를 지어내 답하지 않는다. 확인한 기사에는 그런 사례와 수치가 없다.",directive,global,package,MD-KGS,항상,,,,,SRC-KGS-MD,CHK-KGS-MD-007,approved
