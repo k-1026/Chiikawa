@@ -1,5 +1,6 @@
 """Institution accounts, verified contact, human approval, owner TOTP, and audit storage."""
 from plan_schema_v06 import normalize_plan
+import mail_v06
 import base64
 import hashlib
 import hmac
@@ -121,7 +122,7 @@ class Store:
             orgs=[dict(r) for r in db.execute('SELECT * FROM orgs')]
         orgs=[r for r in orgs if r['id'] in dict(ORGS)]
         for r in orgs:r['domains']=json.loads(r['domains'])
-        return {'setup_required':not bool(owner),'providers':{'email':bool(os.getenv('SMTP_HOST') and os.getenv('SMTP_FROM')),'phone':all(os.getenv(k) for k in ['TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_FROM'])},'orgs':orgs}
+        return {'setup_required':not bool(owner),'providers':{'email':mail_v06.script_configured() or bool(os.getenv('SMTP_HOST') and os.getenv('SMTP_FROM')),'phone':all(os.getenv(k) for k in ['TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_FROM'])},'orgs':orgs}
 
     def user(self,uid):
         with self.db() as db: row=db.execute('SELECT * FROM users WHERE id=?',(uid,)).fetchone()
@@ -298,14 +299,17 @@ class Store:
             code=str(secrets.randbelow(1000000)).zfill(6);salt=secrets.token_hex(16)
             db.execute('INSERT OR REPLACE INTO challenges VALUES(?,?,?,?,?)',(u['id'],salt+':'+digest(salt+code),now()+600,0,now()))
         try:self.deliver(u['method'],u['contact'],code)
-        except Exception:
+        except Exception as e:
             with self.db() as db:db.execute('DELETE FROM challenges WHERE user_id=?',(u['id'],))
-            self.event(u['id'],'verification_delivery_failed');raise Error('인증번호 발송에 실패했습니다. 잠시 후 다시 시도해 주세요.',503)
+            why=str(e) if isinstance(e,mail_v06.MailError) else type(e).__name__  # 주소·번호·비밀 값은 담기지 않는다
+            self.event(u['id'],'verification_delivery_failed',detail=why);raise Error('인증번호 발송에 실패했습니다. 잠시 후 다시 시도해 주세요.',503)
         self.event(u['id'],'verification_sent');return {'sent':True,'expires_in':600}
 
     def deliver(self,method,contact,code):
         text='[대사투! 페스티벌] 인증번호 '+code+' (10분 유효). 본인이 요청하지 않았다면 무시하세요.'
-        if method=='email':
+        if method=='email' and mail_v06.script_configured():  # Render 무료 서버는 SMTP 가 막혀 있어 HTTPS 방식을 먼저 쓴다
+            mail_v06.send_code(contact,code)
+        elif method=='email':
             msg=EmailMessage();msg['Subject']='대사투! 페스티벌 기관 이메일 인증';msg['From']=os.environ['SMTP_FROM'];msg['To']=contact;msg.set_content(text)
             host=os.environ['SMTP_HOST'];port=int(os.getenv('SMTP_PORT','587'))
             import ssl
