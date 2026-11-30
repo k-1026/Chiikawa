@@ -1,5 +1,10 @@
 # kimseunghee_05_교육학습체험 원문 DB 패키지
 
+> **2026-11-30 안내 — kb v2 구조로 옮겼습니다.** 이 패키지의 `database/` 폴더(마이그레이션·적재·검증 코드)는 없어졌고,
+> 모든 패키지가 `자료 원문/_common/` 한 곳의 코드를 씁니다. 실행 방법은 `_common/README.md`, 표·컬럼은 `_common/docs/데이터사전.md` 를 보세요.
+> 아래 본문에서 `database/…` 경로와 "마이그레이션 001~005" 설명은 옛 내용입니다. CSV 는 컬럼·형식만 바꿨고 판정과 본문은 그대로입니다
+> (`related_chunk_ids`·`target_chunk_ids`·`claim_ids`·`source_ids` → 연결 표 CSV).
+
 `local 리서치/kimseunghee_05_교육학습체험.md`(main 기준 `4330db5`, blob `7b3a552`)의 주장을 공식 원문과 대조해 Supabase `kb` 스키마에 넣고 에이전트가 검색할 수 있게 만든 패키지입니다. 확인일 2026-11-30. 마무리 직전 main(`c061df1`)에서 MD가 바뀌지 않은 것을 다시 확인했습니다.
 
 ## 지표

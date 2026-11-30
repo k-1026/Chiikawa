@@ -1,11 +1,11 @@
-issue_id,issue_type,claim_ids,source_ids,description,next_action
-ISS-K03-001,sample_mismatch,CLM-K03-0302-02,SRC-K03-KCI-YJ62,청년층 수치의 표본은 대구 대학생 38명(기사·MD는 '경북 20대·경북 표본'),MD 0절·03-02 수정
-ISS-K03-002,resolved,CLM-K03-0301-05,SRC-K03-NIKL-REPORT-2025,국민의 언어 의식 조사 원보고서 확보(PDF) — 59.2%·47.7%·5년 주기 대조 완료,MD '원보고서 대조 필요' 해제
-ISS-K03-003,resolved,CLM-K03-0304-02,SRC-K03-NIKL-USE2022,"전북일보가 인용한 보고서는 2022 국어 사용 실태 조사(20~69세 2,000명)",MD 03-04에 회차·표본 보완
-ISS-K03-004,date_mismatch,CLM-K03-0307-01,SRC-K03-NEWS-IM-20240308,"03-07 기사 날짜: MD 2024-03-06(URL), 기사 표시 2024-03-08",MD 날짜 수정
-ISS-K03-005,not_retrieved,CLM-K03-0302-01,SRC-K03-KCI-YJ62,『영주어문』 62 논문 본문 유료 — 83.6%·70.4점 원문 미대조,도서관 원문 열람
-ISS-K03-006,not_retrieved,CLM-K03-0303-01,SRC-K03-KYOBO-59,『동남어문논집』 59 본문 유료(초록만),필요 시 원문 열람
-ISS-K03-007,unverified_detail,CLM-K03-X-01,SRC-K03-NIKL-USE2025,2025 국어 사용 실태 조사에 방언 전용 문항이 없다는 점은 Aside 보고(보고서 전체 문항 대조 안 함),문항 목록 확인
-ISS-K03-008,pdf_text,,SRC-K03-NIKL-REPORT-2025,보고서 국문 요약은 PDF 글자 추출 순서가 깨져 영문 초록으로 대조함,국문 표 인용 시 쪽 번호로 사람이 확인
-ISS-K03-009,broken_links,,SRC-K03-MD,MD의 [00_개요.md] 링크가 파일명 정리 이후 없는 경로,kimseunghee_00_개요.md 로 수정
-ISS-K03-010,ocr_unreviewed,,,OCR 대상 없음(PDF는 텍스트 레이어 사용),
+issue_id,issue_type,description,next_action
+ISS-K03-001,sample_mismatch,청년층 수치의 표본은 대구 대학생 38명(기사·MD는 '경북 20대·경북 표본'),MD 0절·03-02 수정
+ISS-K03-002,resolved,국민의 언어 의식 조사 원보고서 확보(PDF) — 59.2%·47.7%·5년 주기 대조 완료,MD '원보고서 대조 필요' 해제
+ISS-K03-003,resolved,"전북일보가 인용한 보고서는 2022 국어 사용 실태 조사(20~69세 2,000명)",MD 03-04에 회차·표본 보완
+ISS-K03-004,date_mismatch,"03-07 기사 날짜: MD 2024-03-06(URL), 기사 표시 2024-03-08",MD 날짜 수정
+ISS-K03-005,not_retrieved,『영주어문』 62 논문 본문 유료 — 83.6%·70.4점 원문 미대조,도서관 원문 열람
+ISS-K03-006,not_retrieved,『동남어문논집』 59 본문 유료(초록만),필요 시 원문 열람
+ISS-K03-007,unverified_detail,2025 국어 사용 실태 조사에 방언 전용 문항이 없다는 점은 Aside 보고(보고서 전체 문항 대조 안 함),문항 목록 확인
+ISS-K03-008,pdf_text,보고서 국문 요약은 PDF 글자 추출 순서가 깨져 영문 초록으로 대조함,국문 표 인용 시 쪽 번호로 사람이 확인
+ISS-K03-009,broken_links,MD의 [00_개요.md] 링크가 파일명 정리 이후 없는 경로,kimseunghee_00_개요.md 로 수정
+ISS-K03-010,ocr_unreviewed,OCR 대상 없음(PDF는 텍스트 레이어 사용),

@@ -1,6 +1,8 @@
-rule_id,rule_scope,rule_text,enforcement,condition_text,rule_source_id,rule_chunk_id,target_chunk_ids,match_column,match_operator,match_value,warning_text,scope_md_id,approval_status
-RULE-K07-001,region,경상도 전체·강원+경상·전국 단위 데이터는 대구의 데이터로 쓰지 않는다(대구 화자 비율 미확인).,warn,region <> '대구',SRC-K07-MD,CHK-K07-MD-001,,region,<>,대구,대구 단독 자료가 아님 — 대구 화자 비율은 확인되지 않음,MD-K07,approved
-RULE-K07-002,source_grade,언론 기사(B)는 확정 사실로 답하지 않는다.,block_as_fact,source_grade = 'B',,,,source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,MD-K07,approved
-RULE-K07-003,source_grade,기업·개인 누리집(D)의 주장은 확정 사실로 답하지 않는다.,block_as_fact,source_grade = 'D',SRC-K07-MD,CHK-K07-MD-003,,source_grade,=,D,기업·개인의 주장 — 제3자 검증 없음,MD-K07,approved
-RULE-K07-004,license,"AI허브 데이터를 쓰자는 답변에는 이용 조건(내국인 신청, 학습용으로만 사용, 판매 등 상업 이용은 수행기관 협의, 출처 표시)을 함께 알린다.",warn,대상 청크 지정,SRC-K07-AIHUB-POLICY,CHK-K07-PO-002,CHK-K07-A1-001;CHK-K07-A1-002;CHK-K07-A1-005;CHK-K07-A1-009;CHK-K07-A2-001;CHK-K07-A2-002;CHK-K07-A2-003,,,,AI허브 이용정책 확인 필요: 내국인 신청·AI 학습용으로만 사용·판매 등 상업 이용은 수행기관 협의·NIA 사업 결과 표시,MD-K07,approved
-RULE-K07-005,figure_scope,설명서의 성별·연령 비율(강원+경상 합계)을 경상도 단독 비율로 쓰지 않는다.,warn,대상 청크 지정,SRC-K07-AIHUB-71517,CHK-K07-A2-005,CHK-K07-A2M-002,,,,강원+경상 합계 수치 — 경상도 단독 비율은 데이터 페이지 표를 쓸 것,MD-K07,approved
+rule_id,rule_scope,rule_text,enforcement,apply_mode,applies_scope,scope_md_id,condition_text,match_column,match_operator,match_value,warning_text,rule_source_id,rule_chunk_id,approval_status
+RULE-K07-001,region,경상도 전체·강원+경상·전국 단위 데이터는 대구의 데이터로 쓰지 않는다(대구 화자 비율 미확인).,warn,condition,package,MD-K07,region <> '대구',region,<>,대구,대구 단독 자료가 아님 — 대구 화자 비율은 확인되지 않음,SRC-K07-MD,CHK-K07-MD-001,approved
+RULE-K07-002,source_grade,언론 기사(B)는 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-K07,source_grade = 'B',source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,,,approved
+RULE-K07-003,source_grade,기업·개인 누리집(D)의 주장은 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-K07,source_grade = 'D',source_grade,=,D,기업·개인의 주장 — 제3자 검증 없음,SRC-K07-MD,CHK-K07-MD-003,approved
+RULE-K07-004,license,"AI허브 데이터를 쓰자는 답변에는 이용 조건(내국인 신청, 학습용으로만 사용, 판매 등 상업 이용은 수행기관 협의, 출처 표시)을 함께 알린다.",warn,targets,package,MD-K07,대상 청크 지정,,,,AI허브 이용정책 확인 필요: 내국인 신청·AI 학습용으로만 사용·판매 등 상업 이용은 수행기관 협의·NIA 사업 결과 표시,SRC-K07-AIHUB-POLICY,CHK-K07-PO-002,approved
+RULE-K07-005,figure_scope,설명서의 성별·연령 비율(강원+경상 합계)을 경상도 단독 비율로 쓰지 않는다.,warn,targets,package,MD-K07,대상 청크 지정,,,,강원+경상 합계 수치 — 경상도 단독 비율은 데이터 페이지 표를 쓸 것,SRC-K07-AIHUB-71517,CHK-K07-A2-005,approved
+RULE-K07-006,claim_ban,"AI허브의 경상도 방언 데이터(경상도 전체, 강원+경상 단위)를 '대구 사투리 데이터'라고 답하지 않는다. 대구 화자의 비율·인원은 확인되지 않았다.",directive,global,package,MD-K07,항상,,,,,SRC-K07-MD,CHK-K07-MD-001,approved
+RULE-K07-007,claim_ban,"페르소나AI의 사투리 학습 13,200시간과 CES 2026 혁신상 수상은 기업 주장이므로 확정 사실로 답하지 않는다. CES 2026 공식 페이지에 있는 수상작은 MentorLens다.",directive,global,package,MD-K07,항상,,,,,SRC-K07-MD,CHK-K07-MD-003,approved

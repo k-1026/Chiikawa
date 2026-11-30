@@ -1,5 +1,5 @@
-rule_id,rule_scope,rule_text,enforcement,condition_text,rule_source_id,rule_chunk_id,target_chunk_ids,match_column,match_operator,match_value,warning_text,scope_md_id,approval_status
-RULE-K03-001,region,대구가 아닌 지역(전국·경북·경상·전북) 자료는 대구의 사실로 일반화하지 않는다.,warn,region <> '대구',SRC-K03-MD,,,region,<>,대구,대구가 아닌 지역 자료 — 대구 사실로 쓰지 말 것,MD-K03,approved
-RULE-K03-002,source_grade,언론·칼럼(B)은 확정 사실로 답하지 않는다.,block_as_fact,source_grade = 'B',,,,source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,MD-K03,approved
-RULE-K03-003,sample,'경북 20대'로 보도된 청년층 수치는 논문 표본(대구 대학생 38명)과 함께만 인용한다.,warn,대상 청크 지정,SRC-K03-KCI-YJ62,CHK-K03-YJ62-001,CHK-K03-IM0323-001;CHK-K03-IM0323-002,,,,표본은 대구 지역 대학생 38명(기사는 '경북 20대') — 일반화 금지,MD-K03,approved
-RULE-K03-004,survey_mix,국어 사용 실태 조사(2022·2025)를 국민의 언어 의식 조사(방언 유지 59.2%)와 섞지 않는다.,warn,대상 청크 지정,SRC-K03-MD,CHK-K03-MD-002,CHK-K03-U25-001;CHK-K03-NOCUT-001;CHK-K03-U22-001,,,,다른 조사(표본·문항 다름) — 방언 유지 수치의 근거로 쓰지 말 것,MD-K03,approved
+rule_id,rule_scope,rule_text,enforcement,apply_mode,applies_scope,scope_md_id,condition_text,match_column,match_operator,match_value,warning_text,rule_source_id,rule_chunk_id,approval_status
+RULE-K03-001,region,대구가 아닌 지역(전국·경북·경상·전북) 자료는 대구의 사실로 일반화하지 않는다.,warn,condition,package,MD-K03,region <> '대구',region,<>,대구,대구가 아닌 지역 자료 — 대구 사실로 쓰지 말 것,SRC-K03-MD,,approved
+RULE-K03-002,source_grade,언론·칼럼(B)은 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-K03,source_grade = 'B',source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,,,approved
+RULE-K03-003,sample,'경북 20대'로 보도된 청년층 수치는 논문 표본(대구 대학생 38명)과 함께만 인용한다.,warn,targets,package,MD-K03,대상 청크 지정,,,,표본은 대구 지역 대학생 38명(기사는 '경북 20대') — 일반화 금지,SRC-K03-KCI-YJ62,CHK-K03-YJ62-001,approved
+RULE-K03-004,survey_mix,국어 사용 실태 조사(2022·2025)를 국민의 언어 의식 조사(방언 유지 59.2%)와 섞지 않는다.,warn,targets,package,MD-K03,대상 청크 지정,,,,다른 조사(표본·문항 다름) — 방언 유지 수치의 근거로 쓰지 말 것,SRC-K03-MD,CHK-K03-MD-002,approved

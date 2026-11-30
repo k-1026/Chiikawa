@@ -19,9 +19,11 @@ import sys
 
 PKG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(PKG, "data")
+COMMON_DB = os.path.join(os.path.dirname(PKG), "_common", "database")   # 공통 적재·검증 코드
+COMMON_TOOLS = os.path.join(os.path.dirname(PKG), "_common", "tools")
 PKG_CODE = "K07"
 ACCESSED = "2026-11-30"
-VERSION = "v1"
+VERSION = "v2"   # v2: kb v2 구조로 갱신하며 제목·인용 범위를 다시 맞춤(2026-11-30)
 
 MD_ID = "MD-K07"
 MD_PATH = "local 리서치/kimseunghee_07_AI디지털데이터.md"
@@ -219,8 +221,8 @@ ch("CHK-K07-A2-008", A2, "데이터 개요", "신청 조건", "sentence", "condi
 ch("CHK-K07-A2M-001", A2M, "구축 규모", "권역별 데이터 구축량(실제)", "list", "figure", "설명서: 경상도 1,202.9시간, 236,563건",
    "• 강원도   801.4 시간, 142,374 건\n• 경상도  1,202.9 시간, 236,563 건",
    N2 + " 설명서의 지역별 구축량 — 페이지 수치와 같음", "강원·경상", period="구축 2022", loc="데이터설명서 '권역별 데이터 구축량 - 실제'", rel=("CHK-K07-A2-002",))
-ch("CHK-K07-A2M-002", A2M, "데이터 분포(실제)", "데이터셋1 - (강원,경상)", "list", "figure", "설명서: 강원+경상 합계 성별·연령 비율",
-   "여성 : 73.59%, 남성 : 26.41%\n50대 : 12.56%, 60대 : 36.56%, 70대 : 39.31%, 80대 : 11.45%",
+ch("CHK-K07-A2M-002", A2M, "데이터 분포(실제)", "데이터셋1 - (강원,경상)", "list", "figure", "설명서: 데이터셋1 - (강원,경상) 성별·연령 비율",
+   "데이터셋1 - (강원,경상)\n여성 : 73.59%, 남성 : 26.41%\n50대 : 12.56%, 60대 : 36.56%, 70대 : 39.31%, 80대 : 11.45%",
    "설명서 수치는 강원·경상을 합친 데이터셋1 기준 — 경상도 단독 비율(페이지: 여성 79%)과 다른 숫자이므로 섞어 쓰지 말 것", "강원·경상",
    period="구축 2022", loc="데이터설명서 2.1 데이터 분포(실제)", rel=("CHK-K07-A2-005", "CHK-K07-A2-004"))
 ch("CHK-K07-A2M-003", A2M, "라벨링 데이터 구성", "화자 정보 항목", "list", "fact", "라벨 항목: 거주 도, 거주 읍/군/시",
@@ -234,7 +236,7 @@ ch("CHK-K07-PO-001", PO, "이용정책", "목적", "sentence", "rule", "영리·
 ch("CHK-K07-PO-002", PO, "이용정책", "데이터 이용정책", "sentence", "rule", "판매 등 상업적 이용은 수행기관과 별도 협의",
    "AI 허브에서 제공하는 AI 데이터셋의 판매 등 상업적 이용을 희망하는 경우 수행기관과 별도 협의가 필요합니다.",
    "AI허브 데이터 상업 이용 조건", "전국", applies="AI허브 데이터 이용자", cond="판매 등 상업적 이용 시", loc="AI허브 이용정책 데이터 이용정책", rel=("CHK-K07-PO-003",))
-ch("CHK-K07-PO-003", PO, "이용정책", "데이터 이용정책", "sentence", "rule", "승인 없는 제3자 제공·양도·대여·판매 금지",
+ch("CHK-K07-PO-003", PO, "이용정책", "데이터 이용정책", "sentence", "rule", "승인 없이 다른 법인·단체·개인에게 제공·양도·대여·판매 금지",
    "제공 받은 AI데이터 등을 수행기관 등과 한국지능정보사회진흥원의 승인을 받지 않은 다른 법인, 단체 또는 개인에게 열람하게 하거나 제공, 양도, 대여, 판매하여서는 안됩니다.",
    "AI허브 데이터 재배포 금지 조건", "전국", applies="AI허브 데이터 이용자", loc="AI허브 이용정책 데이터 이용정책", rel=("CHK-K07-PO-002",))
 ch("CHK-K07-PO-004", PO, "이용정책", "데이터 이용정책", "sentence", "rule", "AI 학습모델의 학습용으로만 사용",
@@ -245,8 +247,8 @@ ch("CHK-K07-PO-005", PO, "이용정책", "데이터 이용정책", "sentence", "
    "본 AI데이터 등을 이용할 때에는 반드시 한국지능정보사회진흥원의 사업결과임을 밝혀야 하며, 본 AI데이터 등을 이용한 2차적 저작물에도 동일하게 밝혀야 합니다.",
    "AI허브 데이터 출처 표시 의무", "전국", applies="AI허브 데이터 이용자", loc="AI허브 이용정책 데이터 이용정책", rel=("CHK-K07-PO-001",))
 
-ch("CHK-K07-MS-001", MS, "보도자료 본문", "1문단", "sentence", "figure", "2021-06-18 AI 학습용 데이터 170종(4억 8천만건) 개방",
-   "인공지능 학습용 데이터 170종(4억 8천만건)을",
+ch("CHK-K07-MS-001", MS, "보도자료 본문", "1문단", "sentence", "figure", "6월 18일부터 인공지능 학습용 데이터 170종(4억 8천만건) 개방",
+   "인공지능 학습용 데이터 170종(4억 8천만건)을\n중심지(aihub.or.kr)를 통해 6월 18일부터 개방한다고 밝혔다.",
    "과기정통부·NIA가 2021년 6월 18일부터 AI허브에 170종(4억 8천만 건)을 개방한다고 발표", "전국", period="2021-06-18", loc="보도자료 1문단",
    rel=("CHK-K07-MS-002",))
 ch("CHK-K07-MS-002", MS, "보도자료 본문", "방언 데이터 문단", "sentence", "fact", "방언(경상·전라·충청·강원·제주) 발화 데이터 6월 30일 공개 예정",
@@ -265,8 +267,8 @@ ch("CHK-K07-MS-005", MS, "보도자료 붙임", "구축 예시 표", "table_row"
 ch("CHK-K07-NK-001", NK, "자료 설명", "내용", "sentence", "fact", "국립국어원 지역어 말뭉치 2021: 10개 지점 3세대 구술발화",
    "2021년 구술발화 조사결과(10개 지점 각 3세대의 제보자 조사)를 정리한 원시 말뭉치",
    "모두의 말뭉치의 지역어 말뭉치 — 조사 지점 10곳에 대구는 없음(경북은 경주)", "전국", period="2021", loc="말뭉치 설명 문서 '내용'", rel=("CHK-K07-NK-002",))
-ch("CHK-K07-NK-002", NK, "자료 설명", "파일", "sentence", "figure", "지역어 말뭉치 2021: 파일 290쌍, 27.4GB",
-   "파일 수 및 크기: 파일 290 쌍(JSON과 음성), 총 27.4GB", "국립국어원 지역어 말뭉치 2021 규모(JSON+WAV)", "전국", period="2021",
+ch("CHK-K07-NK-002", NK, "자료 설명", "파일", "sentence", "figure", "국립국어원 지역어 말뭉치 2021: 파일 290 쌍, 총 27.4GB",
+   "자료명: 국립국어원 지역어 말뭉치 2021\n파일 수 및 크기: 파일 290 쌍(JSON과 음성), 총 27.4GB", "국립국어원 지역어 말뭉치 2021 규모(JSON+WAV)", "전국", period="2021",
    loc="말뭉치 설명 문서", rel=("CHK-K07-NK-001",))
 
 NS, TM, HR, DH = "SRC-K07-NEWS-NSIS-20210618", "SRC-K07-NEWS-TOMATO-20210618", "SRC-K07-NEWS-HERALD-20260118", "SRC-K07-NEWS-DH-20201012"
@@ -282,10 +284,10 @@ nch("CHK-K07-HR-001", HR, "모델 문단", "figure", "기사: 사투리 13,200�
 nch("CHK-K07-HR-002", HR, "회사 소개 문단", "fact", "기사: CES 2026 혁신상 2년 연속 3관왕(기업 주장)",
     "최근에는 작년에 이어 CES 2026 혁신상을 수상하며 2년 연속 3관왕을 기록, 국제 무대에서도 기술 경쟁력을 입증했다.",
     "기사 문장 — CES 공식 페이지에서 확인되는 2026 수상작은 AI 튜터 안경 MentorLens(2개 부문)", "전국", period="2026-01", rel=("CHK-K07-CES-001",))
-nch("CHK-K07-DH-001", DH, "교수 발언", "condition", "기사: 울산대 변환 프로그램은 명사·부사·용언만 변환",
+nch("CHK-K07-DH-001", DH, "교수 발언", "condition", "기사: 명사, 부사, 용언만 변환할 수 있어 한계(옥철영 교수)",
     "옥철영 교수는 “아직 명사, 부사, 용언만 변환할 수 있어 한계가 있지만, 사투리 문장 전체를 번역하는 최초 소프트웨어로 사투리 사용자와 표준어 사용자 간의 소통에 기여할 수 있을 것”이라고 소개했다.",
-    "2020년 울산대 사투리 변환·퀴즈 프로그램(05-07과 같은 기사)", "울산", period="2020")
-nch("CHK-K07-PS-001", "SRC-K07-PERSONA-NEWS", "회사 소식", "figure", "회사 소식: 13,200시간을 사투리 데이터에 할애",
+    "[문맥] 2020년 울산대 사투리 변환·퀴즈 프로그램을 다룬 기사의 교수 발언(05-07과 같은 기사). 학교 이름은 인용문 밖 기사 문맥", "울산", period="2020")
+nch("CHK-K07-PS-001", "SRC-K07-PERSONA-NEWS", "회사 소식", "figure", "회사 소식: 4,000만 개 이상의 한국어 발화 데이터셋(약 5만 시간 이상) 학습(기업 주장)",
     "이번 모델은 4,000만 개 이상의 한국어 발화 데이터셋(약 5만 시간 이상 음성 데이터)을 학습해 압도적인 이해도를 갖췄다.",
     "페르소나AI 회사 누리집 소식(2026-06-04 게시) — 기업 주장", "전국", period="2026", rel=("CHK-K07-HR-001",))
 nch("CHK-K07-CES-001", "SRC-K07-CES-MENTORLENS", "수상작 페이지", "fact", "CES 2026 공식: Persona AI 수상작은 MentorLens(AI·EdTech)",
@@ -307,7 +309,7 @@ nch("CHK-K07-WD-003", "SRC-K07-WIKIDOCS-195839", "제로샷", "example", "개인
 nch("CHK-K07-IA-001", "SRC-K07-INTERAI-DIALECT", "서비스 소개", "example", "상용 웹 서비스: 6개 지역 사투리 양방향 번역(무료)",
     "6개 지역 사투리를 표준어와", "InterAI 전국 사투리 번역기(메타커뮤니케이션센터) — 전라도·경상북도·경상남도·충청도·강원도·제주도. 대구만 따로 고르는 항목은 없음. 무료 표기",
     "전국", rel=("CHK-K07-TJ-001",))
-nch("CHK-K07-TJ-001", "SRC-K07-TOOLNJOY-GS", "도구 설명", "example", "무료 웹 도구: 경상도 사투리 변환기(부산·대구 구분 없음)",
+nch("CHK-K07-TJ-001", "SRC-K07-TOOLNJOY-GS", "도구 설명", "example", "무료 웹 도구: 부산 말과 대구 말을 따로 두지 않음",
     "부산 말과 대구 말을 따로 두지 않았습니다", "툴앤조이 경상도 사투리 변환기 — 표준어↔경상도 변환, 부산·대구 말을 한 형태로 냄", "경상", rel=("CHK-K07-IA-001",))
 
 M = "SRC-K07-MD"
@@ -367,7 +369,7 @@ cl("CLM-K07-0703-02", D1, "07-03", "fact", "방언(경상·전라·충청·강�
 cl("CLM-K07-0703-03", D1, "07-03", "fact", "본인확인 후 누구나 다운로드. '무료' 표현은 두 기사에 없어 삭제", "①(기사)", "뉴스토마토 2021-06-18",
    [(TM, "CHK-K07-TM-001", ORI, "match", ""), (MS, "CHK-K07-MS-004", ALT, "match", "보도자료에도 '무료'·'무상' 없음(전문 검색) — 삭제가 맞음")])
 cl("CLM-K07-0704-01", D3, "07-04", "figure", "페르소나에이아이: 발화 4,000만 개(약 5만 시간) 중 사투리 13,200시간(기사 '4분의 1 수준')", "③ 기업 주장", "미주헤럴드경제 2026-01-18",
-   [(HR, "CHK-K07-HR-001", ORI, "match", ""), ("SRC-K07-PERSONA-NEWS", "CHK-K07-PS-001", ALT, "match", "회사 누리집 소식에 같은 문장 — 여전히 기업 주장")])
+   [(HR, "CHK-K07-HR-001", ORI, "match", ""), ("SRC-K07-PERSONA-NEWS", "CHK-K07-PS-001", ALT, "match", "회사 누리집 소식 인용문은 4,000만 개·약 5만 시간 부분만 담음(13,200시간 문장은 기사 청크에만 있음) — 여전히 기업 주장")])
 cl("CLM-K07-0704-02", D3, "07-04", "fact", "CES 2026 혁신상 2년 연속 3관왕. 혁신상 주관 기관은 기사에 없음", "③ 기업 주장", "미주헤럴드경제 2026-01-18",
    [(HR, "CHK-K07-HR-002", ORI, "match", "기사 문장과 일치"),
     ("SRC-K07-CES-MENTORLENS", "CHK-K07-CES-001", ALT, "scope_mismatch", "CES(CTA) 공식 페이지: 2026 수상작은 AI 튜터 안경 MentorLens(인공지능·에듀테크 부문) — 사투리 음성인식 모델의 수상이 아님. '3관왕'은 공식 페이지에서 확인 못함")])
@@ -426,9 +428,13 @@ ASIDE_ONLY = set()
 
 
 def rule(rid, scope, text, enf, cond, src, chk, targets="", col="", op="", val="", warn=""):
-    return dict(rule_id=rid, rule_scope=scope, rule_text=text, enforcement=enf, condition_text=cond, rule_source_id=src,
-                rule_chunk_id=chk, target_chunk_ids=targets, match_column=col, match_operator=op, match_value=val,
-                warning_text=warn, scope_md_id=MD_ID)
+    """적용 방식(apply_mode)은 하나만: 조건(col·op·val) / 대상 청크(targets) / 전역 지시(enf="directive").
+    적용 범위는 모두 이 MD 패키지(applies_scope=package)."""
+    mode = "global" if enf == "directive" else ("targets" if targets else "condition")
+    assert (mode == "condition") == bool(col and op and val) and not (targets and col), rid
+    return dict(rule_id=rid, rule_scope=scope, rule_text=text, enforcement=enf, apply_mode=mode, applies_scope="package",
+                scope_md_id=MD_ID, condition_text=cond, match_column=col, match_operator=op, match_value=val,
+                warning_text=warn, rule_source_id=src, rule_chunk_id=chk, _targets=[t for t in targets.split(";") if t])
 
 
 AIHUB_DATA = ";".join(["CHK-K07-A1-001", "CHK-K07-A1-002", "CHK-K07-A1-005", "CHK-K07-A1-009", "CHK-K07-A2-001", "CHK-K07-A2-002", "CHK-K07-A2-003"])
@@ -444,6 +450,14 @@ RULES = [
          warn="AI허브 이용정책 확인 필요: 내국인 신청·AI 학습용으로만 사용·판매 등 상업 이용은 수행기관 협의·NIA 사업 결과 표시"),
     rule("RULE-K07-005", "figure_scope", "설명서의 성별·연령 비율(강원+경상 합계)을 경상도 단독 비율로 쓰지 않는다.", "warn", "대상 청크 지정",
          "SRC-K07-AIHUB-71517", "CHK-K07-A2-005", targets="CHK-K07-A2M-002", warn="강원+경상 합계 수치 — 경상도 단독 비율은 데이터 페이지 표를 쓸 것"),
+    # 전역 지시: 검색 결과와 무관하게 에이전트가 매 답변 전에 지켜야 하는 답변 금지 문장(kb.global_directives 로 전달).
+    # 근거는 MD 3. 판정(internal 청크)이라 기본 검색에는 나오지 않으므로 규칙으로 등록한다.
+    rule("RULE-K07-006", "claim_ban",
+         "AI허브의 경상도 방언 데이터(경상도 전체, 강원+경상 단위)를 '대구 사투리 데이터'라고 답하지 않는다. 대구 화자의 비율·인원은 확인되지 않았다.",
+         "directive", "항상", "SRC-K07-MD", "CHK-K07-MD-001"),
+    rule("RULE-K07-007", "claim_ban",
+         "페르소나AI의 사투리 학습 13,200시간과 CES 2026 혁신상 수상은 기업 주장이므로 확정 사실로 답하지 않는다. CES 2026 공식 페이지에 있는 수상작은 MentorLens다.",
+         "directive", "항상", "SRC-K07-MD", "CHK-K07-MD-003"),
 ]
 RULE_TESTS = [
     dict(test_id="RT-K07-01", rule_id="RULE-K07-001", blocked_chunk_id="CHK-K07-A1-001", passing_chunk_id="CHK-K07-A1M-001", note="경상도 전체 규모는 경고, 대구 화자 예시는 통과"),
@@ -451,6 +465,9 @@ RULE_TESTS = [
     dict(test_id="RT-K07-03", rule_id="RULE-K07-003", blocked_chunk_id="CHK-K07-IA-001", passing_chunk_id="CHK-K07-PO-002", note="기업 누리집 문구는 확정 사실 불가, AI허브 정책은 통과"),
     dict(test_id="RT-K07-04", rule_id="RULE-K07-004", blocked_chunk_id="CHK-K07-A1-001", passing_chunk_id="CHK-K07-PO-004", note="데이터 규모 청크에 이용 조건 경고, 정책 청크 자체는 대상 아님"),
     dict(test_id="RT-K07-05", rule_id="RULE-K07-005", blocked_chunk_id="CHK-K07-A2M-002", passing_chunk_id="CHK-K07-A2-005", note="합계 비율은 경고, 경상도 단독 표는 통과"),
+    # 전역 지시는 청크와 무관하게 kb.global_directives() 가 항상 돌려주는지를 시험한다.
+    dict(test_id="RT-K07-06", rule_id="RULE-K07-006", test_type="global", blocked_chunk_id="", passing_chunk_id="", note="전역 지시가 항상 반환됨"),
+    dict(test_id="RT-K07-07", rule_id="RULE-K07-007", test_type="global", blocked_chunk_id="", passing_chunk_id="", note="전역 지시가 항상 반환됨"),
 ]
 
 ISSUES = [
@@ -541,7 +558,7 @@ def hwpx_text(path):
 
 def load_text(path):
     if path.lower().endswith(".hwp"):
-        sys.path.insert(0, os.path.join(PKG, "database"))
+        sys.path.insert(0, COMMON_DB)
         from hwp5 import hwp_text
         return squash(hwp_text(path))
     if path.lower().endswith(".hwpx"):
@@ -811,10 +828,13 @@ def main():
     n["domain_figures.csv"] = write_csv("domain_figures.csv", list(FIG[0].keys()), FIG)
     n["domain_places.csv"] = write_csv("domain_places.csv", ["place_id", "list_name", "list_order", "name", "place_kind", "district", "source_id", "chunk_id", "approval_status", "note"], place_rows)
     n["operating_rules.csv"] = write_csv("operating_rules.csv",
-        ["rule_id", "rule_scope", "rule_text", "enforcement", "condition_text", "rule_source_id", "rule_chunk_id",
-         "target_chunk_ids", "match_column", "match_operator", "match_value", "warning_text", "scope_md_id", "approval_status"],
-        [dict(r, approval_status="approved") for r in RULES])
-    n["rule_tests.csv"] = write_csv("rule_tests.csv", ["test_id", "rule_id", "blocked_chunk_id", "passing_chunk_id", "note"], RULE_TESTS)
+        ["rule_id", "rule_scope", "rule_text", "enforcement", "apply_mode", "applies_scope", "scope_md_id", "condition_text",
+         "match_column", "match_operator", "match_value", "warning_text", "rule_source_id", "rule_chunk_id", "approval_status"],
+        [dict({k: v for k, v in r.items() if k != "_targets"}, approval_status="approved") for r in RULES])
+    n["rule_targets.csv"] = write_csv("rule_targets.csv", ["rule_id", "chunk_id"],
+        [dict(rule_id=r["rule_id"], chunk_id=t) for r in RULES for t in r["_targets"]])
+    n["rule_tests.csv"] = write_csv("rule_tests.csv", ["test_id", "rule_id", "test_type", "blocked_chunk_id", "passing_chunk_id", "note"],
+        [dict(t, test_type=t.get("test_type", "rule")) for t in RULE_TESTS])
     n["review_issues.csv"] = write_csv("review_issues.csv",
         ["issue_id", "issue_type", "claim_ids", "source_ids", "description", "next_action"],
         [dict(issue_id=i[0], issue_type=i[1], claim_ids=i[2], source_ids=i[3], description=i[4], next_action=i[5]) for i in ISSUES])
@@ -849,6 +869,11 @@ def main():
         with open(os.path.join(PKG, name), "w", encoding="utf-8") as f:
             json.dump(obj, f, ensure_ascii=False, indent=2)
             f.write("\n")
+
+    # kb v2 형식으로 마무리(청크의 related_chunk_ids → chunk_links 만, 검토 목록의 ID 묶음 → 연결 표). 판정·본문은 바뀌지 않는다.
+    sys.path.insert(0, COMMON_TOOLS)
+    import convert_to_v2
+    convert_to_v2.convert(PKG, quiet=True)
 
     for k, v in n.items():
         print(f"{k}: {v}")

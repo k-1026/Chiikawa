@@ -522,7 +522,7 @@ def hwpx_text(path):
 
 def load_text(path):
     if path.lower().endswith(".hwp"):
-        sys.path.insert(0, os.path.join(PKG, "database"))
+        sys.path.insert(0, os.path.join(os.path.dirname(PKG), "_common", "database"))
         from hwp5 import hwp_text
         return squash(hwp_text(path))
     if path.lower().endswith(".hwpx"):
@@ -823,6 +823,11 @@ def main():
         with open(os.path.join(PKG, name), "w", encoding="utf-8") as f:
             json.dump(obj, f, ensure_ascii=False, indent=2)
             f.write("\n")
+
+    # kb v2 형식으로 마무리(공통 변환기). 컬럼·형식만 바꾸고 판정·본문은 바꾸지 않는다. 여러 번 실행해도 결과가 같다.
+    sys.path.insert(0, os.path.join(os.path.dirname(PKG), "_common", "tools"))
+    import convert_to_v2
+    convert_to_v2.convert(PKG, quiet=True)
 
     for k, v in n.items():
         print(f"{k}: {v}")

@@ -1,0 +1,5 @@
+.cache/
+node_modules/
+load_errors/
+__pycache__/
+check_tmp/

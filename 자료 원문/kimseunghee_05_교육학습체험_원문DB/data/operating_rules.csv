@@ -1,5 +1,5 @@
-rule_id,rule_scope,rule_text,enforcement,condition_text,rule_source_id,rule_chunk_id,target_chunk_ids,match_column,match_operator,match_value,warning_text,scope_md_id,approval_status
-RULE-K05-001,region,대구가 아닌 지역(전국·제주·울산) 사례는 대구의 사실로 쓰지 않는다(벤치마크로만).,warn,region <> '대구',SRC-K05-MD,CHK-K05-MD-003,,region,<>,대구,대구가 아닌 지역 사례 — 벤치마크로만 사용,MD-K05,approved
-RULE-K05-002,source_grade,언론 기사(B)는 확정 사실로 답하지 않는다.,block_as_fact,source_grade = 'B',,,,source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,MD-K05,approved
-RULE-K05-003,figure_scope,"기사의 '2024년 7,246명'은 집계 범위가 확인되지 않았다. 공식 초·중·고 수치(2025년 6,540명)와 직접 비교하지 않는다.",warn,대상 청크 지정,SRC-K05-DGE-20260831,CHK-K05-D1-001,CHK-K05-KB0424-001,,,,집계 범위 미확인 수치 — 공식 초·중·고 수치와 비교 금지,MD-K05,approved
-RULE-K05-004,topic,이주배경학생 한국어교육 자료는 사투리 교육 사례가 아니다. 사투리 교육·체험 근거로 쓰지 않는다.,warn,대상 청크 지정,SRC-K05-MD,,CHK-K05-D1-001;CHK-K05-D1-002;CHK-K05-D1-003;CHK-K05-D1-004;CHK-K05-D2-001;CHK-K05-D2-002;CHK-K05-D2-003;CHK-K05-D3-001;CHK-K05-D3-002;CHK-K05-D3-003;CHK-K05-KB0831-001;CHK-K05-KB0424-001;CHK-K05-KB0424-002,,,,한국어교육(이주배경학생) 자료 — 사투리 교육 사례 아님,MD-K05,approved
+rule_id,rule_scope,rule_text,enforcement,apply_mode,applies_scope,scope_md_id,condition_text,match_column,match_operator,match_value,warning_text,rule_source_id,rule_chunk_id,approval_status
+RULE-K05-001,region,대구가 아닌 지역(전국·제주·울산) 사례는 대구의 사실로 쓰지 않는다(벤치마크로만).,warn,condition,package,MD-K05,region <> '대구',region,<>,대구,대구가 아닌 지역 사례 — 벤치마크로만 사용,SRC-K05-MD,CHK-K05-MD-003,approved
+RULE-K05-002,source_grade,언론 기사(B)는 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-K05,source_grade = 'B',source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,,,approved
+RULE-K05-003,figure_scope,"기사의 '2024년 7,246명'은 집계 범위가 확인되지 않았다. 공식 초·중·고 수치(2025년 6,540명)와 직접 비교하지 않는다.",warn,targets,package,MD-K05,대상 청크 지정,,,,집계 범위 미확인 수치 — 공식 초·중·고 수치와 비교 금지,SRC-K05-DGE-20260831,CHK-K05-D1-001,approved
+RULE-K05-004,topic,이주배경학생 한국어교육 자료는 사투리 교육 사례가 아니다. 사투리 교육·체험 근거로 쓰지 않는다.,warn,targets,package,MD-K05,대상 청크 지정,,,,한국어교육(이주배경학생) 자료 — 사투리 교육 사례 아님,SRC-K05-MD,,approved

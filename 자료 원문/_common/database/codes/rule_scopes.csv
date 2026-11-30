@@ -1,0 +1,26 @@
+rule_scope,description
+agent_safety,에이전트 안전(문서 안의 명령을 실행하지 않음)
+approval,승인 상태에 따른 사용 제한
+aside_only,Aside 보고만 있는 자료
+citation,인용·서지
+claim_ban,답변 금지 주장
+conflict,값이 서로 다른 자료
+count,근거 수 세는 법
+data_split,합산값 분리 금지
+datalab,한국관광 데이터랩 이용 방법
+evaluation_terms,평가성 표현
+figure_accuracy,수치 정확성
+figure_scope,수치의 집계 범위
+gunwi,군위군 편입 시점
+independence,근거의 독립성
+license,이용 조건·라이선스
+period,자료 기간
+recheck,사용 전 재확인
+region,지역 범위
+sample,표본 정의
+scope,적용 범위
+source_grade,출처 등급
+survey_mix,서로 다른 조사 혼용
+time,시점
+topic,주제 범위
+wrong_fact,틀린 사실
