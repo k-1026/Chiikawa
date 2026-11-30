@@ -279,7 +279,7 @@ ASIDE_ONLY = set()
 def rule(rid, scope, text, enf, cond, src, chk, targets="", col="", op="", val="", warn=""):
     return dict(rule_id=rid, rule_scope=scope, rule_text=text, enforcement=enf, condition_text=cond, rule_source_id=src,
                 rule_chunk_id=chk, target_chunk_ids=targets, match_column=col, match_operator=op, match_value=val,
-                warning_text=warn)
+                warning_text=warn, scope_md_id=MD_ID)
 
 
 RULES = [
@@ -627,7 +627,7 @@ def main():
     n["domain_places.csv"] = write_csv("domain_places.csv", ["place_id", "list_name", "list_order", "name", "place_kind", "district", "source_id", "chunk_id", "approval_status", "note"], place_rows)
     n["operating_rules.csv"] = write_csv("operating_rules.csv",
         ["rule_id", "rule_scope", "rule_text", "enforcement", "condition_text", "rule_source_id", "rule_chunk_id",
-         "target_chunk_ids", "match_column", "match_operator", "match_value", "warning_text", "approval_status"],
+         "target_chunk_ids", "match_column", "match_operator", "match_value", "warning_text", "scope_md_id", "approval_status"],
         [dict(r, approval_status="approved") for r in RULES])
     n["rule_tests.csv"] = write_csv("rule_tests.csv", ["test_id", "rule_id", "blocked_chunk_id", "passing_chunk_id", "note"], RULE_TESTS)
     n["review_issues.csv"] = write_csv("review_issues.csv",

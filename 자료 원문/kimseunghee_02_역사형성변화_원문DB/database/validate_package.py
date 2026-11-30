@@ -60,6 +60,7 @@ FKS = [
     ("domain_places.csv", "chunk_id", "knowledge_chunks.csv"),
     ("operating_rules.csv", "rule_source_id", "source_documents.csv"),
     ("operating_rules.csv", "rule_chunk_id", "knowledge_chunks.csv"),
+    ("operating_rules.csv", "scope_md_id", "md_documents.csv"),
     ("search_tests.csv", "expected_chunk_id", "knowledge_chunks.csv"),
 ]
 SECRET_PATTERNS = [r"eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}", r"sk_(live|test)_[A-Za-z0-9]{16,}",
@@ -237,14 +238,18 @@ def run(quiet=False):
         if c["source_block_id"] in sec_meta:
             problems.append(f"{c['chunk_id']}: 메타 블록(서지·시행일)에서 만든 청크")
     # (4) 대상 0건인 차단·경고 규칙
+    md_id_pkg = data["md_documents.csv"][0]["md_id"]
     for r in data["operating_rules.csv"]:
         if r["enforcement"] not in ("block", "block_as_fact", "warn"):
             continue
+        scope = r.get("scope_md_id", "")
+        if scope != md_id_pkg:
+            problems.append(f"{r['rule_id']}: scope_md_id 가 이 패키지 MD({md_id_pkg})가 아님 — 규칙이 kb 전체(다른 패키지 청크)에 걸림")
         targets = [t for t in r.get("target_chunk_ids", "").split(";") if t]
-        hit = [c for c in chunks if c["chunk_id"] in targets]
+        hit = [c for c in chunks if c["chunk_id"] in targets and (not scope or c.get("md_id") == scope)]
         col, op, val = r.get("match_column", ""), r.get("match_operator", ""), r.get("match_value", "")
         if col:
-            hit += [c for c in chunks if (c.get(col, "") == val) == (op == "=")]
+            hit += [c for c in chunks if (not scope or c.get("md_id") == scope) and (c.get(col, "") == val) == (op == "=")]
         if not hit:
             problems.append(f"{r['rule_id']}: 대상 청크 0건(규칙이 아무것도 막지 않음)")
     # (5) SQL 함수 안 규칙 ID 하드코딩 — 마이그레이션 순서상 마지막 정의 기준

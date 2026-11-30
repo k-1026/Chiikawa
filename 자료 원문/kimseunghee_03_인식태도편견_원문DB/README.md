@@ -30,7 +30,7 @@
 | `data/` | 적재 CSV 11개 + `rule_tests.csv`, `search_tests.csv` |
 | `json/` | MD 고정 양식, 코드값 |
 | `originals/` | 보관 원문 9개(보고서 PDF 3개 약 37MB 포함) |
-| `database/migrations/` | 001~004(K02와 같은 공통 마이그레이션) |
+| `database/migrations/` | 001~005(K02와 같은 공통 마이그레이션. 005 = 규칙 적용 범위·패키지 간 같은 문장 검색 중복 제거) |
 | `database/` | `load_kb.py`, `validate_package.py`, `verify_after_load.sql`, `run_search_tests.py` |
 | `tools/build_dataset.py` | 생성기(ID·판정 고정, stale 자동 판정) |
 
@@ -49,6 +49,6 @@ python -I database/run_search_tests.py --offline
 ```
 
 1. 위 세 명령으로 오프라인 검증·사전 점검(PDF 대조에 `pypdf` 필요)
-2. 테스트용 Supabase에 `database/migrations/` 001 → 004 적용
+2. 테스트용 Supabase에 `database/migrations/` 001 → 005 적용
 3. `SUPABASE_DB_URL` 설정 후 `python -I database/load_kb.py --check-db` → `--apply`
 4. `database/verify_after_load.sql`, `python -I database/run_search_tests.py`

@@ -20,7 +20,7 @@
 | `data/` | 적재 CSV 11개 + `rule_tests.csv`, `search_tests.csv` |
 | `json/` | MD 고정 양식, 코드값 |
 | `originals/` | 보관 원문 10개(국어기본법 전문, 제주어 조례 현행·제정본·연혁, UNESCO 2건, RISS 2건, 새국어생활, 원본 MD) |
-| `database/migrations/` | 001~003(공통), **004 지역·규칙·최신성(신규)** |
+| `database/migrations/` | 001~003(공통), 004 지역·규칙·최신성, **005 규칙 적용 범위·패키지 간 같은 문장 검색 중복 제거(K03 작업 때 추가)** |
 | `database/` | `load_kb.py`, `validate_package.py`, `verify_after_load.sql`, `run_search_tests.py` |
 | `tools/build_dataset.py` | 생성기(ID·판정 고정, stale 자동 판정) |
 | `.gitattributes`, `.gitignore` | 원문 SHA-256 보호. **최상위에 둘 것** |
@@ -40,6 +40,6 @@ python -I database/run_search_tests.py --offline
 ```
 
 1. 위 세 명령으로 오프라인 검증·사전 점검
-2. 테스트용 Supabase에 `database/migrations/` 001 → 002 → 003 → 004 적용
+2. 테스트용 Supabase에 `database/migrations/` 001 → 002 → 003 → 004 → 005 적용
 3. `SUPABASE_DB_URL` 설정 후 `python -I database/load_kb.py --check-db` → `--apply`
 4. `database/verify_after_load.sql`, `python -I database/run_search_tests.py`

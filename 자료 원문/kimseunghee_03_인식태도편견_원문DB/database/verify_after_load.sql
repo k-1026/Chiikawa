@@ -47,3 +47,8 @@ select count(*) from kb.v_daesatu_export where id like 'kb:CHK-K03-%';  -- 에�
 --   set role authenticated; select count(*) from kb.knowledge_chunks;           → permission denied 기대
 --   set role authenticated; select count(*) from kb.search_chunks('낙동강');      → 결과 기대
 --   reset role;
+
+-- 7. 005: 규칙 적용 범위와 같은 문장 중복 제거
+select rule_id from kb.operating_rules where rule_id like 'RULE-K03-%' and scope_md_id is distinct from 'MD-K03';  -- 0행이어야 함
+select chunk_id, same_text_chunk_ids from kb.search_chunks('국어기본법 지역어 보전', false, 10);  -- CHK-K02-LAW-001/CHK-K03-LAW-001 중 하나만, 나머지는 same_text_chunk_ids
+select * from kb.chunk_usability('CHK-K00-NIKLP-001');  -- K00 청크에 RULE-K03-* 경고가 없어야 함
