@@ -10,6 +10,9 @@ FIG-K06-008,statistic,상희구 대구시지,복원 어휘(평가),,9천700여 �
 FIG-K06-009,statistic,경상남도 & 부산 사투리 사전,경상남도 방언 수록 수,,"약 16,000개",words,,not_stated,,2025,,,reported,SRC-K06-KYOBO-SATURI,CHK-K06-KY-001,CLM-K06-0605-01,출판사 소개 어림값,reference_only
 FIG-K06-010,statistic,경상남도 & 부산 사투리 사전,부산 방언 수록 수,,약 530개,words,,not_stated,,2025,,,reported,SRC-K06-KYOBO-SATURI,CHK-K06-KY-001,CLM-K06-0605-01,출판사 소개 어림값,reference_only
 FIG-K06-011,statistic,대구관광 SNS '제멋대로 대구로드',블로그 누적 방문자,11000000,"1,100만명",persons,,not_stated,,2017,,,reported,SRC-K06-DAEGU-SNS-2017,CHK-K06-DS-002,,채널 전체 수치 — 사투리 콘텐츠 수치 아님,approved
-FIG-K06-012,statistic,'하말넘많' 사투리 강의 영상(현재 조회수),조회수,,,views,,not_stated,,,,,unconfirmed,,,,"Aside 보고만 있음(3,135,434회, 2026-11-30) — 유튜브 페이지를 보관하지 못해 미확인 처리",pending
-FIG-K06-013,statistic,풀리밍 대구여행 1·2편(현재 조회수),조회수,,,views,,not_stated,,,,,unconfirmed,,,,"Aside 보고만 있음(1편 219,943회, 2편 110,610회, 2026-11-30) — 미보관",pending
+FIG-K06-012,statistic,'하말넘많' 영상 '미디어 사투리 기강 잡으러 왔어예',조회수(확인 시점),3135434,3135434,views,,not_stated,,2026,,,reported,SRC-K06-YT-HAMAL,,,2026-11-30 영상 페이지 값(계속 바뀜). 2024-01-29 게시,reference_only
+FIG-K06-013,statistic,풀리밍 대구여행 1편 'P가 J가 될 때',조회수(확인 시점),219943,219943,views,,not_stated,,2026,,,reported,SRC-K06-YT-FLIMING-1,CHK-K06-YT1-001,,2026-11-30 영상 페이지 값(계속 바뀜). 2025-11-01 게시,reference_only
+FIG-K06-015,statistic,풀리밍 대구여행 2편 '여자친구가 헌팅당했을 때',조회수(확인 시점),110610,110610,views,,not_stated,,2026,,,reported,SRC-K06-YT-FLIMING-2,,,2026-11-30 영상 페이지 값(계속 바뀜). 2025-11-15 게시,reference_only
+FIG-K06-016,statistic,'하말넘많' 채널,구독자 수(확인 시점),,구독자 81.3만명,persons,,not_stated,,2026,,,reported,SRC-K06-YT-HAMAL,,,2026-11-30 영상 페이지 표기(어림값 — 숫자 칸 비움),reference_only
+FIG-K06-017,statistic,풀리밍 채널,구독자 수(확인 시점),,구독자 10.5만명,persons,,not_stated,,2026,,,reported,SRC-K06-YT-FLIMING-1,CHK-K06-YT1-001,,2026-11-30 영상 페이지 표기(2025-11 보도자료는 약 9만 명),reference_only
 FIG-K06-014,statistic,대구 사투리 콘텐츠 판매 실적,판매 수치,,,count,,not_stated,,,,,not_available,,,,공식 자료 없음,pending

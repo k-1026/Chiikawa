@@ -98,6 +98,20 @@ SOURCES = [
     NEWS("SRC-K06-NEWS-KB-20240729", "[이상규의 詩와 方言이야기] 상희구 시인의 '수선화 편지'", "경북매일(칼럼, 이상규 경북대 명예교수)",
          "https://kbmaeil.com/article/202407290401040", "2024-07-29", "'등록일 2024-07-29 17:53'", "kb_20240729.html",
          "ce3980619d4e6a50ae5355a48eeded5663dd34ce65ce7d80ce75674921c68503", "MD 06-03 출처(③ 칼럼 — 필자 한 명의 비평)"),
+    S("SRC-K06-YT-HAMAL", "미디어 사투리 기강 잡으러 왔어예(유튜브 영상 페이지)", "유튜브 — [하말넘많] heavytalker", "official_web", "D",
+      "https://www.youtube.com/watch?v=6lZl35l3cqI", "2024-01-29", "페이지 'datePublished 2024-01-29'", "확인일 현재 영상 페이지",
+      "aside + curl", "url_only_copyright", "reference_only", "유튜브 영상 페이지 — 원문 재배포 안 함, URL과 수치만 기록",
+      "조회수·구독자 수는 확인 시점(2026-11-30) 값 — 계속 바뀜. 기사(2024-03-08)의 '190만회'와 같은 영상인지는 기사에 영상 제목이 없어 확정 못함",
+      snapshot="yt_hamal.html", snapshot_sha="72534dd3838a5ae0b0d910815d307f4360c5b56cbc655a88daa5417261fbe5c2"),
+    S("SRC-K06-YT-FLIMING-1", "P가 J가 될 때(유튜브 영상 페이지, 대구여행 1편)", "유튜브 — 풀리밍 FLIMING", "official_web", "D",
+      "https://www.youtube.com/watch?v=81n6dq-zd0o", "2025-11-01", "페이지 'datePublished 2025-11-01'", "확인일 현재 영상 페이지",
+      "aside + curl", "url_only_copyright", "reference_only", "유튜브 영상 페이지 — 원문 재배포 안 함, URL과 수치만 기록",
+      "영상 실제 제목은 'P가 J가 될 때'(기사·MD와 같음, 보도자료 표기 'P가 J가 되는 법'과 다름). 설명란: 대구문화예술진흥원과 함께 대구에서 촬영",
+      snapshot="yt_p2j.html", snapshot_sha="c15b3bf8694c38d81186a5d66da4d9d141d2e7eaa8494bda47c3c64a515fb4eb"),
+    S("SRC-K06-YT-FLIMING-2", "여자친구가 헌팅당했을 때(유튜브 영상 페이지, 대구여행 2편)", "유튜브 — 풀리밍 FLIMING", "official_web", "D",
+      "https://www.youtube.com/watch?v=mmhAbOZJnrw", "2025-11-15", "페이지 'datePublished 2025-11-15'", "확인일 현재 영상 페이지",
+      "aside + curl", "url_only_copyright", "reference_only", "유튜브 영상 페이지 — 원문 재배포 안 함, URL과 수치만 기록", "",
+      snapshot="yt_hunt.html", snapshot_sha="a42df9975c19b6b411ebbd58f3e3e6fba29dca72ea5ed56fc1781ff3ee2e729a"),
     S("SRC-K06-KYOBO-SATURI", "경상남도 & 부산 사투리 사전(전자책 상품 페이지)", "교보문고 — 송아론 지음, 창작더하기", "official_web", "D",
       "https://ebook-product.kyobobook.co.kr/dig/epd/ebook/E000012808705", "2025-11-24", "상품 페이지 '2025년 11월 24일 출간'", "전자책 상품 페이지",
       "curl", "url_only_copyright", "reference_only", "상업 상품 페이지 — 원문 재배포 안 함, URL과 짧은 발췌만 기록", "민간 출판물 소개(출판사 서평·목차). 대구 미포함",
@@ -220,6 +234,11 @@ ch("CHK-K06-KY-002", KY, "출판사 서평", "소개 문구", "sentence", "examp
    "낮춤말과 높임말 모두 알려주고,\n대사를 어뜨케 써야\n어색하지 않은지 알리주께.",
    "사투리 대사 쓰는 법을 다루는 작법서 성격(출판사 소개 문구)", "경남·부산", period="2025", loc="상품 페이지 출판사 서평", rel=("CHK-K06-KY-001",))
 
+ch("CHK-K06-YT1-001", "SRC-K06-YT-FLIMING-1", "영상 페이지", "제목", "sentence", "fact", "유튜브 실제 영상 제목: 'P가 J가 될 때'",
+   "P가 J가 될 때 - YouTube",
+   "풀리밍 대구여행 1편의 유튜브 실제 제목 — 보도자료는 'P가 J가 되는 법'이라 적었지만 영상 제목은 'P가 J가 될 때'", "대구", period="2025-11-01",
+   loc="영상 페이지 제목", rel=("CHK-K06-DG-006",))
+
 M = "SRC-K06-MD"
 
 
@@ -266,7 +285,8 @@ cl("CLM-K06-0604-01", A2, "06-04", "fact", "대구시·대구문화예술진흥�
 cl("CLM-K06-0604-02", A2, "06-04", "figure", "공개 일주일 조회수 15만 회(편명: 'P가 J가 될 때' 등)", "②", "매일신문 2026-03-09",
    [("SRC-K06-NEWS-IM-20260309", "CHK-K06-IM0309-002", ORI, "match", ""),
     ("SRC-K06-DGFCA-20251117", "CHK-K06-DG-004", ALT, "faithful_summary", "보도자료: 15만은 1편(11월 1일 공개)의 일주일 수치"),
-    ("SRC-K06-DGFCA-20251117", "CHK-K06-DG-006", ALT, "faithful_summary", "보도자료의 1편 제목은 'P가 J가 되는 법'")])
+    ("SRC-K06-DGFCA-20251117", "CHK-K06-DG-006", ALT, "faithful_summary", "보도자료의 1편 제목은 'P가 J가 되는 법'"),
+    ("SRC-K06-YT-FLIMING-1", "CHK-K06-YT1-001", ALT, "match", "유튜브 실제 제목은 'P가 J가 될 때' — MD·기사 표기가 맞음")])
 cl("CLM-K06-0604-03", A2, "06-04", "fact", "대구 남구는 중국 측과 숏폼 드라마 업무협약", "②", "매일신문 2026-03-09",
    [("SRC-K06-NEWS-IM-20260309", "CHK-K06-IM0309-003", ORI, "match", ""),
     ("SRC-K06-NAMGU-20251125", "CHK-K06-NG-001", ALT, "match", "남구청 보도자료 원문(2025-11-25)")])
@@ -307,11 +327,25 @@ fg("FIG-K06-008", "statistic", "상희구 대구시지", "복원 어휘(평가)"
 fg("FIG-K06-009", "statistic", "경상남도 & 부산 사투리 사전", "경상남도 방언 수록 수", "", "약 16,000개", "words", year="2025", sid=KY, cid="CHK-K06-KY-001", clm="CLM-K06-0605-01", note="출판사 소개 어림값")
 fg("FIG-K06-010", "statistic", "경상남도 & 부산 사투리 사전", "부산 방언 수록 수", "", "약 530개", "words", year="2025", sid=KY, cid="CHK-K06-KY-001", clm="CLM-K06-0605-01", note="출판사 소개 어림값")
 fg("FIG-K06-011", "statistic", "대구관광 SNS '제멋대로 대구로드'", "블로그 누적 방문자", "11000000", "1,100만명", "persons", year="2017", sid=DS, cid="CHK-K06-DS-002", note="채널 전체 수치 — 사투리 콘텐츠 수치 아님")
-fg("FIG-K06-012", "statistic", "'하말넘많' 사투리 강의 영상(현재 조회수)", "조회수", "", "", "views", status="unconfirmed", note="Aside 보고만 있음(3,135,434회, 2026-11-30) — 유튜브 페이지를 보관하지 못해 미확인 처리")
-fg("FIG-K06-013", "statistic", "풀리밍 대구여행 1·2편(현재 조회수)", "조회수", "", "", "views", status="unconfirmed", note="Aside 보고만 있음(1편 219,943회, 2편 110,610회, 2026-11-30) — 미보관")
+fg("FIG-K06-012", "statistic", "'하말넘많' 영상 '미디어 사투리 기강 잡으러 왔어예'", "조회수(확인 시점)", "3135434", "3135434", "views", year="2026", sid="SRC-K06-YT-HAMAL", note="2026-11-30 영상 페이지 값(계속 바뀜). 2024-01-29 게시")
+fg("FIG-K06-013", "statistic", "풀리밍 대구여행 1편 'P가 J가 될 때'", "조회수(확인 시점)", "219943", "219943", "views", year="2026", sid="SRC-K06-YT-FLIMING-1", cid="CHK-K06-YT1-001", note="2026-11-30 영상 페이지 값(계속 바뀜). 2025-11-01 게시")
+fg("FIG-K06-015", "statistic", "풀리밍 대구여행 2편 '여자친구가 헌팅당했을 때'", "조회수(확인 시점)", "110610", "110610", "views", year="2026", sid="SRC-K06-YT-FLIMING-2", note="2026-11-30 영상 페이지 값(계속 바뀜). 2025-11-15 게시")
+fg("FIG-K06-016", "statistic", "'하말넘많' 채널", "구독자 수(확인 시점)", "", "구독자 81.3만명", "persons", year="2026", sid="SRC-K06-YT-HAMAL", note="2026-11-30 영상 페이지 표기(어림값 — 숫자 칸 비움)")
+fg("FIG-K06-017", "statistic", "풀리밍 채널", "구독자 수(확인 시점)", "", "구독자 10.5만명", "persons", year="2026", sid="SRC-K06-YT-FLIMING-1", cid="CHK-K06-YT1-001", note="2026-11-30 영상 페이지 표기(2025-11 보도자료는 약 9만 명)")
 fg("FIG-K06-014", "statistic", "대구 사투리 콘텐츠 판매 실적", "판매 수치", "", "", "count", status="not_available", note="공식 자료 없음")
 FIG[0]["period_end"] = ""
 FIG[0]["note"] = "1편(11월 1일 공개) 기준 일주일 수치"
+
+# 청크 없이 영상 페이지(스냅숏) 원문 HTML에서 직접 확인하는 수치: record_id → (스냅숏 파일, 페이지에 있어야 하는 문자열)
+RAW_PROBES = {
+    "FIG-K06-012": ("yt_hamal.html", '"viewCount":"3135434"'),
+    "FIG-K06-013": ("yt_p2j.html", '"viewCount":"219943"'),
+    "FIG-K06-015": ("yt_hunt.html", '"viewCount":"110610"'),
+    "FIG-K06-016": ("yt_hamal.html", "구독자 81.3만명"),
+    "FIG-K06-017": ("yt_p2j.html", "구독자 10.5만명"),
+}
+# 스냅숏 없이 다시 생성해도 결과가 같도록 확인 결과를 고정(스냅숏이 있으면 다시 확인해 다르면 오류)
+RAW_PROBE_VERIFIED = set(RAW_PROBES)
 
 PLACE_LISTS = []
 CONFLICT_PAIRS = []
@@ -328,7 +362,7 @@ def rule(rid, scope, text, enf, cond, src, chk, targets="", col="", op="", val="
 
 NOT_DIALECT = ";".join(["CHK-K06-DG-001", "CHK-K06-DG-002", "CHK-K06-DG-003", "CHK-K06-DG-004", "CHK-K06-DG-005", "CHK-K06-DG-006",
                         "CHK-K06-DG-007", "CHK-K06-NG-001", "CHK-K06-NG-002", "CHK-K06-DS-002", "CHK-K06-IM0309-001",
-                        "CHK-K06-IM0309-002", "CHK-K06-IM0309-003"])
+                        "CHK-K06-IM0309-002", "CHK-K06-IM0309-003", "CHK-K06-YT1-001"])
 OLD = ";".join(["CHK-K06-IM0308-001", "CHK-K06-IM2016-001", "CHK-K06-IM2016-002", "CHK-K06-DS-001", "CHK-K06-DS-002", "CHK-K06-DG-005"])
 RULES = [
     rule("RULE-K06-001", "region", "대구가 아닌 지역(경상권 전체·경남·부산) 자료는 대구의 사실로 쓰지 않는다.", "warn", "region <> '대구'",
@@ -352,8 +386,9 @@ RULE_TESTS = [
 
 ISSUES = [
     ("ISS-K06-001", "resolved", "CLM-K06-0604-01", "SRC-K06-DGFCA-20251117", "06-04 원 보도자료 확인(대구문화예술진흥원 2025-11-17) — MD '06-04 기사 확정' 해소. 15만은 1편의 일주일 수치", "MD 06-04에 원 보도자료·날짜 추가"),
-    ("ISS-K06-002", "name_mismatch", "CLM-K06-0604-02", "SRC-K06-DGFCA-20251117", "1편 제목: 보도자료 'P가 J가 되는 법', 기사·MD 'P가 J가 될 때'", "유튜브 실제 제목 확인 후 통일"),
-    ("ISS-K06-003", "aside_only", "CLM-K06-0604-04", "", "웹드라마 대사에 대구 사투리가 없다는 점(자동자막 기준 표준어), 유튜브 현재 조회수(1편 219,943·2편 110,610, 하말넘많 3,135,434, 구독자 81.3만)는 Aside 보고만 있음 — 유튜브 페이지를 curl로 받지 못해 승인 데이터에 넣지 않음", "영상 직접 확인 또는 YouTube Data API로 수치 보관"),
+    ("ISS-K06-002", "resolved", "CLM-K06-0604-02", "SRC-K06-YT-FLIMING-1", "1편 제목: 유튜브 실제 제목은 'P가 J가 될 때'(기사·MD와 같음). 보도자료만 'P가 J가 되는 법'으로 적음", "MD 수정 불필요"),
+    ("ISS-K06-003", "aside_only", "CLM-K06-0604-04", "", "웹드라마 대사에 대구 사투리가 없다는 점(자동자막 기준 표준어)은 Aside 보고만 있음 — 승인 데이터에 넣지 않음. 유튜브 조회수·구독자 수는 영상 페이지를 다시 받아 직접 확인함(domain_figures FIG-K06-012·013·015~017, 참고용)", "영상 직접 시청으로 대사 확인"),
+    ("ISS-K06-011", "unlinked_video", "CLM-K06-0601-01", "SRC-K06-YT-HAMAL", "기사 캡션의 '190만회' 영상이 '미디어 사투리 기강 잡으러 왔어예'인지 기사에 제목이 없어 확정 못함(채널·주제·시기는 맞음). 이 영상의 2026-11-30 조회수는 3,135,434회", "기사 캡처 화면과 대조"),
     ("ISS-K06-004", "followup", "CLM-K06-0602-01", "SRC-K06-NEWS-IM-20211005", "상희구 연작은 2021년 10집 '팔공산'으로 완간, 복원 어휘 9천700여 개(MD는 2016년 기사의 '5집·500여 편'만 기록)", "MD 06-02에 완간 사실 추가"),
     ("ISS-K06-005", "wording", "CLM-K06-0606-01", "SRC-K06-NEWS-IM-20240308", "06-06 '코미디 채널'은 기사에 없는 표현(기사: '어떤 유튜버'). 출처 날짜 표기도 2024-03-06(URL 숫자)과 2024-03-08(입력)이 섞여 있음", "MD 표현·날짜 통일"),
     ("ISS-K06-006", "scope_mismatch", "CLM-K06-S0-01", "SRC-K06-DAEGU-SNS-2017", "'공식 성과 자료 없음' — 대구시 2017 보도자료에 대구사투리 영상 언급(여러 콘텐츠 합쳐 10만명 이상)이 있음. 단독 수치·최근 자료는 여전히 없음", "MD 1절 ① 공식 표에 참고로 추가"),
@@ -657,7 +692,14 @@ def main():
 
     # --- 정형 데이터 승인 상태
     for f_ in FIG:
-        if f_["chunk_id"]:
+        probe = RAW_PROBES.get(f_["record_id"])
+        if probe and args.news_dir and os.path.exists(os.path.join(args.news_dir, probe[0])):
+            raw = open(os.path.join(args.news_dir, probe[0]), encoding="utf-8", errors="replace").read()
+            if probe[1] not in raw:
+                sys.exit(f"{f_['record_id']}: 스냅숏 {probe[0]} 에 {probe[1]} 가 없습니다(수치가 바뀌었거나 다른 스냅숏).")
+        if probe and f_["record_id"] in RAW_PROBE_VERIFIED:
+            f_["approval_status"] = "reference_only"  # 영상 페이지 스냅숏에서 직접 확인(미보관) — 참고용
+        elif f_["chunk_id"]:
             f_["approval_status"] = chunk_by_id[f_["chunk_id"]]["approval_status"]
         else:
             f_["approval_status"] = "pending"

@@ -191,7 +191,8 @@ def run(quiet=False):
             problems.append(f"{e['link_id']}: 판정했는데 근거 청크 없음")
         if e["chunk_id"] and e["excerpt"] != next(c["text_original"] for c in data["knowledge_chunks.csv"] if c["chunk_id"] == e["chunk_id"]):
             problems.append(f"{e['link_id']}: excerpt 가 청크 본문과 다름")
-    used_sources = ({r["source_id"] for r in data["knowledge_chunks.csv"]} | {r["source_id"] for r in data["evidence_links.csv"]})
+    used_sources = ({r["source_id"] for r in data["knowledge_chunks.csv"]} | {r["source_id"] for r in data["evidence_links.csv"]}
+                    | {r["source_id"] for r in data["domain_figures.csv"] if r["source_id"]})
     for sid in idx["source_documents.csv"] - used_sources:
         warnings.append(f"{sid}: 어떤 청크·근거에도 쓰이지 않은 원문")
 

@@ -32,6 +32,7 @@ CHK-K06-KY-001,SRC-K06-KYOBO-SATURI,MD-K06,SEC-K06-KYOBO-SATURI-01,BLK-K06-KYOBO
 CHK-K06-KY-002,SRC-K06-KYOBO-SATURI,MD-K06,SEC-K06-KYOBO-SATURI-02,BLK-K06-KYOBO-SATURI-02-01,2,example,경남·부산,상품 소개: 사투리 대사 작법 안내,"낮춤말과 높임말 모두 알려주고,
 대사를 어뜨케 써야
 어색하지 않은지 알리주께.",false,lines,사투리 대사 쓰는 법을 다루는 작법서 성격(출판사 소개 문구),,,,,2025,상품 페이지 출판사 서평,CHK-K06-KY-001,D,verified_in_snapshot_not_stored,verified,reference_only,v1,43
+CHK-K06-YT1-001,SRC-K06-YT-FLIMING-1,MD-K06,SEC-K06-YT-FLIMING-1-01,BLK-K06-YT-FLIMING-1-01-01,1,fact,대구,유튜브 실제 영상 제목: 'P가 J가 될 때',P가 J가 될 때 - YouTube,false,text,풀리밍 대구여행 1편의 유튜브 실제 제목 — 보도자료는 'P가 J가 되는 법'이라 적었지만 영상 제목은 'P가 J가 될 때',,,,,2025-11-01,영상 페이지 제목,CHK-K06-DG-006,D,verified_in_snapshot_not_stored,verified,reference_only,v1,19
 CHK-K06-MD-001,SRC-K06-MD,MD-K06,SEC-K06-MD-01,BLK-K06-MD-01-01,1,fact,대구,대구 사투리 콘텐츠 공식 성과 수치 미확보,대구 사투리 콘텐츠의 공식 성과 수치(조회·판매)는 확보하지 못함,false,text,작성자: 미확보 자료,,,사투리 조사 06(콘텐츠·미디어),,,MD 0. 핵심 요약,CHK-K06-DS-001,U,verified_in_stored_original,verified,internal,v1,36
 CHK-K06-MD-002,SRC-K06-MD,MD-K06,SEC-K06-MD-02,BLK-K06-MD-02-01,2,fact,대구,판정: 모두 정보,대구 직접 자료(06-01·06-04)도 활용성 수치가 확인되지 않아 자산 판정 불가,false,text,작성자 판정,,,사투리 조사 06(콘텐츠·미디어),,,MD 4. 판정,,U,verified_in_stored_original,verified,internal,v1,47
 CHK-K06-MD-003,SRC-K06-MD,MD-K06,SEC-K06-MD-03,BLK-K06-MD-03-01,3,fact,대구,06-01과 03-07은 같은 기사,같은 기사에서 나온 내용,false,text,작성자 대조 — 독립 근거 1건,,,사투리 조사 06(콘텐츠·미디어),,,MD 3. 교차검증·불일치,,U,verified_in_stored_original,verified,internal,v1,13

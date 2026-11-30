@@ -8,6 +8,9 @@ SEC-K06-NEWS-IM-20160106-00,SRC-K06-NEWS-IM-20160106,,document,0,"토박이말 �
 SEC-K06-NEWS-IM-20211005-00,SRC-K06-NEWS-IM-20211005,,document,0,대구시지(大邱詩誌) 완결한 상희구 시인… 제10집 '팔공산' 출간,,문서 전체
 SEC-K06-NEWS-IM-20260309-00,SRC-K06-NEWS-IM-20260309,,document,0,짧고 강한 '숏폼 드라마' 급부상…대구 관광 홍보에도 활용,,문서 전체
 SEC-K06-NEWS-KB-20240729-00,SRC-K06-NEWS-KB-20240729,,document,0,[이상규의 詩와 方言이야기] 상희구 시인의 '수선화 편지',,문서 전체
+SEC-K06-YT-HAMAL-00,SRC-K06-YT-HAMAL,,document,0,미디어 사투리 기강 잡으러 왔어예(유튜브 영상 페이지),,문서 전체
+SEC-K06-YT-FLIMING-1-00,SRC-K06-YT-FLIMING-1,,document,0,"P가 J가 될 때(유튜브 영상 페이지, 대구여행 1편)",,문서 전체
+SEC-K06-YT-FLIMING-2-00,SRC-K06-YT-FLIMING-2,,document,0,"여자친구가 헌팅당했을 때(유튜브 영상 페이지, 대구여행 2편)",,문서 전체
 SEC-K06-KYOBO-SATURI-00,SRC-K06-KYOBO-SATURI,,document,0,경상남도 & 부산 사투리 사전(전자책 상품 페이지),,문서 전체
 SEC-K06-DGFCA-20251117-01,SRC-K06-DGFCA-20251117,SEC-K06-DGFCA-20251117-00,section,1,보도자료 본문,,보도자료 본문
 BLK-K06-DGFCA-20251117-01-01,SRC-K06-DGFCA-20251117,SEC-K06-DGFCA-20251117-01,block,1,1문단,sentence,보도자료 본문
@@ -44,6 +47,8 @@ SEC-K06-KYOBO-SATURI-01,SRC-K06-KYOBO-SATURI,SEC-K06-KYOBO-SATURI-00,section,1,�
 BLK-K06-KYOBO-SATURI-01-01,SRC-K06-KYOBO-SATURI,SEC-K06-KYOBO-SATURI-01,block,1,2장·3장,list,상품 페이지 목차
 SEC-K06-KYOBO-SATURI-02,SRC-K06-KYOBO-SATURI,SEC-K06-KYOBO-SATURI-00,section,2,출판사 서평,,출판사 서평
 BLK-K06-KYOBO-SATURI-02-01,SRC-K06-KYOBO-SATURI,SEC-K06-KYOBO-SATURI-02,block,1,소개 문구,sentence,상품 페이지 출판사 서평
+SEC-K06-YT-FLIMING-1-01,SRC-K06-YT-FLIMING-1,SEC-K06-YT-FLIMING-1-00,section,1,영상 페이지,,영상 페이지
+BLK-K06-YT-FLIMING-1-01-01,SRC-K06-YT-FLIMING-1,SEC-K06-YT-FLIMING-1-01,block,1,제목,sentence,영상 페이지 제목
 SEC-K06-MD-01,SRC-K06-MD,SEC-K06-MD-00,section,1,0. 핵심 요약,,0. 핵심 요약
 BLK-K06-MD-01-01,SRC-K06-MD,SEC-K06-MD-01,block,1,0. 핵심 요약,md_text,MD 0. 핵심 요약
 SEC-K06-MD-02,SRC-K06-MD,SEC-K06-MD-00,section,2,4. 판정,,4. 판정
