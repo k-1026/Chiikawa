@@ -300,7 +300,7 @@ class Handler(BaseHTTPRequestHandler):
                 w=STORE.workspace(u['id'])
                 if p=='/api/conditions':w['conditions']=b.get('conditions',{});w['condition_inputs']=w['conditions']
                 else:
-                    for key in ['conditions','plan','goods']:
+                    for key in ['conditions','plan','goods','flow']:
                         if key in b:w[key]=b[key]
                     if isinstance(b.get('plan'),dict):w['plan']=apply_fixed(normalize_plan(w['plan']))
                     if 'conditions' in b:w['condition_inputs']=w['conditions']

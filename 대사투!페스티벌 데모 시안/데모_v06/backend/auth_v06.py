@@ -400,6 +400,9 @@ class Store:
         if r is not None:
             if not isinstance(r,dict):raise Error('검토 기록 형식이 올바르지 않습니다.')
             data['review']={'goods_ids':[str(v)[:40] for v in (r.get('goods_ids') or [])][:20],'signature':str(r.get('signature',''))[:64],'checks':{k:r.get('checks',{}).get(k) is True for k in ('missing','evidence','budget','responsibility')},'responsible':str(r.get('responsible',''))[:100],'note':str(r.get('note',''))[:2000],'at':r.get('at') if isinstance(r.get('at'),int) else None}
+        f=w.get('flow')  # 축제 기획 4단계의 진행 상태(화면 잠금용)
+        step=f.get('step') if isinstance(f,dict) else None
+        data['flow']={'step':min(4,max(1,step)),'template':'base','no_goods':f.get('no_goods') is True,'final':f.get('final') is True} if isinstance(step,int) else None
         src=w.get('source')  # 지금 작업이 어느 기획안 버전에서 이어지는지
         data['source']={'plan_id':str(src.get('plan_id',''))[:40],'version_id':str(src.get('version_id',''))[:40],'number':src.get('number') if isinstance(src.get('number'),int) else None,'state':'saved' if src.get('state')=='saved' else 'draft'} if isinstance(src,dict) else None
         raw=json.dumps(data,ensure_ascii=False)
