@@ -27,7 +27,7 @@ def _new_id():
 def _year(w):
     m = re.search(r'20\d\d', str((w.get('conditions') or {}).get('year', '')))
     if not m:
-        raise Error('02. 조건 선택에서 개최 연도를 입력·저장한 뒤 저장해 주세요.')
+        raise Error('조건·기획봇의 조건에서 개최 연도를 입력·저장한 뒤 저장해 주세요.')
     return int(m[0])
 
 

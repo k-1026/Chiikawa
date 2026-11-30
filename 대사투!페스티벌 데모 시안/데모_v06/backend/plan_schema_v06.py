@@ -77,9 +77,10 @@ def normalize_plan(fields):
     if isinstance(source.get('_searches'),list):result['_searches']=[v for v in source['_searches'] if isinstance(v,str)]
     return result
 
+from conditions_v06 import UNDECIDED
 ROOT=Path(__file__).resolve().parent.parent
 FIXED=json.loads((ROOT/'plan_fixed_v06.json').read_text(encoding='utf-8'))
-EMPTY=re.compile(r'(미정|미입력|추가 확인 필요|확인 필요|미확정|TBD)[ .·\-]*',re.I)
+EMPTY=re.compile(r'(미정\(담당자 확인 필요\)|미정|미입력|추가 확인 필요|확인 필요|미확정|TBD)[ .·\-]*',re.I)
 def is_blank(value):
     if isinstance(value,list):return not value or all(is_blank(v) for v in value)
     if isinstance(value,dict):return not value or all(is_blank(v) for v in value.values())
@@ -119,6 +120,9 @@ def condition_values(conditions):
 def apply_conditions(fields,conditions):
     """AI가 새로 쓴 초안에 조건 값을 덮어쓴다. 조건에 적은 프로그램이 빠졌으면 이름을 넣는다."""
     out=dict(fields);out.update(condition_values(conditions))
+    # 담당자가 '미정'으로 둔 조건은 AI 가 값을 만들어 넣어도 비운다.
+    for key,field in (('host','host'),('goal','goal'),('scale','visitors'),('budget_total','budget_total')):
+        if str((conditions or {}).get(key) or '').strip()==UNDECIDED:out[field]=''
     wanted=[v.strip() for v in re.split(r'\s*(?:·|,|/|\n)\s*',str((conditions or {}).get('programs') or '')) if v.strip() and not is_blank(v.strip())]
     rows=[dict(r) for r in (out.get('programs') or []) if isinstance(r,dict)]
     have=[''.join(str(r.get('name','')).split()) for r in rows]
