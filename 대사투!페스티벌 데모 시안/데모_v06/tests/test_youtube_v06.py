@@ -41,7 +41,7 @@ class Search(unittest.TestCase):
         q = parse_qs(url.query)
         self.assertEqual(len(seen), 1)     # 결과가 없으면 조회수는 묻지 않는다
         self.assertEqual((url.netloc, url.path), ('www.googleapis.com', '/youtube/v3/search'))
-        self.assertEqual((q['q'], q['type'], q['safeSearch'], q['maxResults']), (['대구 사투리'], ['video'], ['strict'], ['8']))
+        self.assertEqual((q['q'], q['type'], q['safeSearch'], q['maxResults']), (['대구 사투리'], ['video'], ['strict'], ['50']))
         self.assertEqual(q['videoEmbeddable'], ['true'])     # 사이트 안에서 재생할 수 있는 영상만
         self.assertNotIn('k' * 30, seen[0].full_url)
         self.assertEqual(seen[0].get_header('X-goog-api-key'), 'k' * 30)
@@ -49,7 +49,7 @@ class Search(unittest.TestCase):
     def test_result_keeps_title_and_drops_unsafe_values(self):
         bad_id = {'id': {'videoId': '"><script>'}, 'snippet': ITEM['snippet']}
         bad_thumb = {'id': {'videoId': 'ABCDEFGHIJK'}, 'snippet': dict(ITEM['snippet'], thumbnails={'medium': {'url': 'https://evil.example/a.jpg'}})}
-        got = Y.search('x축제', env=ENV, period='all', opener=answer({'items': [ITEM, bad_id, bad_thumb, {'id': {}}]}))
+        got = Y.search('축제', env=ENV, period='all', opener=answer({'items': [ITEM, bad_id, bad_thumb, {'id': {}}]}))
         self.assertEqual([v['id'] for v in got], ['abcdefghijk', 'ABCDEFGHIJK'])
         self.assertEqual(got[0], {'id': 'abcdefghijk', 'url': 'https://www.youtube.com/watch?v=abcdefghijk', 'title': "사투리 & 축제 '맛'",
                                   'channel': '대구', 'published': '2026-11-20', 'thumbnail': 'https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg',
@@ -61,6 +61,8 @@ class Search(unittest.TestCase):
 
         def opener(request, timeout):
             seen.append(request)
+            if '/youtube/v3/channels?' in request.full_url:
+                return io.BytesIO(b'{"items": []}')
             if '/youtube/v3/videos?' in request.full_url:
                 if isinstance(stats, Exception):
                     raise stats
@@ -73,7 +75,7 @@ class Search(unittest.TestCase):
         stats = {'items': [{'id': 'abcdefghijk', 'statistics': {'viewCount': '120', 'likeCount': '7'}},
                            {'id': 'ABCDEFGHIJK', 'statistics': {'viewCount': '9000'}}]}
         now = datetime.datetime(2026, 11, 30, 12, 0, tzinfo=datetime.timezone.utc)
-        got = Y.search('대구 사투리', env=ENV, opener=self.two_videos(stats, seen), now=now)
+        got = Y.search('사투리', env=ENV, opener=self.two_videos(stats, seen), now=now)
         q = parse_qs(urlsplit(seen[0].full_url).query)
         self.assertEqual((q['order'], q['publishedAfter']), (['viewCount'], ['2026-11-23T12:00:00Z']))
         self.assertEqual(parse_qs(urlsplit(seen[1].full_url).query)['id'], ['abcdefghijk,ABCDEFGHIJK'])
@@ -95,6 +97,57 @@ class Search(unittest.TestCase):
     def test_results_survive_when_counts_cannot_be_read(self):
         got = Y.search('축제', env=ENV, opener=self.two_videos(OSError('x'), []))
         self.assertEqual([(v['id'], v['views']) for v in got], [('abcdefghijk', None), ('ABCDEFGHIJK', None)])
+
+    def world(self, videos, channels, seen=None, fail=()):
+        """videos: (id, 제목, 채널, 부가정보) 목록, channels: 채널 → 나라"""
+        def opener(request, timeout):
+            url = request.full_url
+            if seen is not None:
+                seen.append(url)
+            kind = urlsplit(url).path.rsplit('/', 1)[1]
+            if kind in fail:
+                raise OSError('x')
+            if kind == 'search':
+                items = [{'id': {'videoId': v}, 'snippet': dict(ITEM['snippet'], title=t, channelId=c)} for v, t, c, _ in videos]
+            elif kind == 'videos':
+                items = [{'id': v, 'snippet': dict({'title': t}, **extra), 'statistics': {'viewCount': str(1000 - n)}} for n, (v, t, c, extra) in enumerate(videos)]
+            else:
+                items = [{'id': c, 'snippet': ({'country': country} if country else {})} for c, country in channels.items()]
+            return io.BytesIO(json.dumps({'items': items}).encode())
+        return opener
+
+    def ids(self, got):
+        return [v['id'] for v in got]
+
+    def test_only_korean_videos_stay(self):
+        videos = [('korean00001', '사투리 모음', 'kr', {'defaultAudioLanguage': 'ko'}),
+                  ('korean00002', '사투리 브이로그', 'unknown', {}),
+                  ('english0001', 'Satoori challenge 사투리 아님', 'us', {'defaultAudioLanguage': 'ko'}),   # 해외 채널
+                  ('english0002', 'dialect trend 사투리', 'kr', {'defaultAudioLanguage': 'en-US'}),           # 외국어 음성
+                  ('japanese001', '方言 チャレンジ', 'unknown', {'tags': ['사투리']}),                          # 제목에 한글 없음
+                  ('korean00003', '요즘 유행 영상', 'kr', {'tags': ['사투리'], 'defaultAudioLanguage': 'zxx'})]   # 말 없는 영상은 통과
+        got = Y.search('사투리', env=ENV, opener=self.world(videos, {'kr': 'KR', 'us': 'US', 'unknown': ''}))
+        self.assertEqual(self.ids(got), ['korean00001', 'korean00002', 'korean00003'])
+
+    def test_every_keyword_must_be_in_title_or_tags(self):
+        videos = [('match000001', '대구사투리 배우기', 'kr', {}),                    # 붙여 써도 맞음
+                  ('match000002', '요즘 말투', 'kr', {'tags': ['대구', '사 투 리']}),
+                  ('half0000001', '대구 맛집', 'kr', {}),                            # 한 단어만
+                  ('other000001', '전 세계 유행 댄스 챌린지', 'kr', {'description': '대구 사투리'})]  # 설명에만 있는 낚시성
+        got = Y.search('대구 사투리', env=ENV, opener=self.world(videos, {'kr': 'KR'}))
+        self.assertEqual(self.ids(got), ['match000001', 'match000002'])
+
+    def test_keeps_eight_most_viewed_and_uses_three_calls(self):
+        videos = [('video%06d' % i, '사투리 %d' % i, 'kr', {}) for i in range(20)]
+        seen = []
+        got = Y.search('사투리', env=ENV, opener=self.world(videos, {'kr': 'KR'}, seen))
+        self.assertEqual(self.ids(got), ['video%06d' % i for i in range(8)])
+        self.assertEqual([urlsplit(u).path.rsplit('/', 1)[1] for u in seen], ['search', 'videos', 'channels'])
+
+    def test_filtering_still_works_when_extra_lookups_fail(self):
+        videos = [('korean00001', '사투리 모음', 'kr', {}), ('english0001', 'dialect', 'us', {}), ('half0000001', '다른 영상', 'kr', {})]
+        got = Y.search('사투리', env=ENV, opener=self.world(videos, {}, fail=('videos', 'channels')))
+        self.assertEqual(self.ids(got), ['korean00001'])
 
     def test_query_and_key_are_checked_before_calling(self):
         calls = []
@@ -136,7 +189,7 @@ class Request_(unittest.TestCase):
         self.store = Store(Path(self.tmp.name) / 'db.sqlite3')
 
     def run_search(self, uid=1, body=None, opener=None):
-        body = {'query': '대구 사투리 비밀검색어', 'agree': True} if body is None else body
+        body = {'query': '사투리 축제', 'agree': True} if body is None else body
         return Y.handle(self.store, {'id': uid}, body, env=ENV, opener=opener or answer({'items': [ITEM]}))
 
     def test_agreement_is_required_and_query_is_not_recorded(self):

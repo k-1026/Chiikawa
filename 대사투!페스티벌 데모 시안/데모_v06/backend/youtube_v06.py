@@ -2,6 +2,11 @@
 
 기본은 '최근 7일에 올라온 영상 중 조회수 많은 순'이다. YouTube 의 공식 트렌드 순위가 아니며, 자체 점수는 만들지 않는다.
 
+YouTube 검색에는 '한국 영상만' 옵션이 없어서(regionCode 는 볼 수 있는 나라일 뿐) 50개를 받아 거른다.
+- 한국 영상: 제목에 한글이 있고, 음성 언어가 적혀 있으면 한국어(말 없음 포함), 채널 나라가 적혀 있으면 KR
+- 키워드: 적은 단어가 모두 제목이나 태그에 있어야 한다(설명란은 보지 않는다)
+영상에 적힌 정보로 가리므로 완벽하지는 않다.
+
 키(YOUTUBE_API_KEY)는 서버에만 두고 주소가 아니라 헤더로 보낸다. 검색어와 결과는 저장하지 않는다.
 제목·채널 이름은 바꾸지 않는다(API 가 보낸 HTML 표기만 원래 글자로 되돌린다).
 """
@@ -18,6 +23,8 @@ from auth_v06 import Error
 
 URL = 'https://www.googleapis.com/youtube/v3/search'
 STATS_URL = 'https://www.googleapis.com/youtube/v3/videos'
+CHANNEL_URL = 'https://www.googleapis.com/youtube/v3/channels'
+CHANNEL_ID = re.compile(r'[A-Za-z0-9_-]{1,40}')
 PERIODS = {'week': 7, 'month': 30, 'all': None}   # None 은 기간 제한 없이 관련도 순
 VIDEO_ID = re.compile(r'[A-Za-z0-9_-]{11}')
 THUMB = re.compile(r'https://i\.ytimg\.com/[A-Za-z0-9_./-]+')
@@ -73,7 +80,25 @@ def clean_query(query):
 def _get(url, params, key, opener):
     request = Request(url + '?' + urlencode(params), headers={'x-goog-api-key': key})
     with opener(request, timeout=20) as response:
-        return json.loads(response.read(500000).decode('utf-8')).get('items', [])
+        return json.loads(response.read(3000000).decode('utf-8')).get('items', [])
+
+
+HANGUL = re.compile(r'[가-힣]')
+RESULTS = 8
+
+
+def _squash(text):
+    return re.sub(r'\s+', '', str(text)).lower()
+
+
+def _matches(words, title, tags):
+    haystack = _squash(title) + ' ' + ' '.join(_squash(t) for t in tags)
+    return all(w in haystack for w in words)
+
+
+def _korean(title, audio, country):
+    audio = str(audio or '').lower()
+    return bool(HANGUL.search(title)) and (not audio or audio.split('-')[0] in ('ko', 'zxx', 'und')) and (not country or country == 'KR')
 
 
 def _count(value):
@@ -87,7 +112,7 @@ def search(query, env=None, opener=urlopen, period='week', now=None):
         raise SearchError('query', 400, '검색 기간을 다시 골라 주세요.')
     if not configured(env):
         raise SearchError('not_configured', 503, '참고 영상 검색이 아직 연결되지 않았어요. 운영자에게 알려 주세요.')
-    params = {'part': 'snippet', 'type': 'video', 'q': query, 'maxResults': 8, 'regionCode': 'KR',
+    params = {'part': 'snippet', 'type': 'video', 'q': query, 'maxResults': 50, 'regionCode': 'KR',
               'relevanceLanguage': 'ko', 'safeSearch': 'strict', 'videoEmbeddable': 'true'}
     days = PERIODS[period]
     if days:
@@ -99,28 +124,43 @@ def search(query, env=None, opener=urlopen, period='week', now=None):
         raise SearchError(_reason(e)) from None
     except Exception:
         raise SearchError('network') from None
-    videos = []
+    found = []
     for item in items:
         vid = str((item.get('id') or {}).get('videoId', ''))
-        if not VIDEO_ID.fullmatch(vid):
-            continue
-        s = item.get('snippet') or {}
-        thumb = str(((s.get('thumbnails') or {}).get('medium') or {}).get('url', ''))
-        videos.append({'id': vid, 'url': 'https://www.youtube.com/watch?v=' + vid,
-                       'title': html.unescape(str(s.get('title', ''))), 'channel': html.unescape(str(s.get('channelTitle', ''))),
-                       'published': str(s.get('publishedAt', ''))[:10], 'thumbnail': thumb if THUMB.fullmatch(thumb) else '',
-                       'views': None, 'likes': None})
-    if videos:
-        try:   # 조회수를 못 읽어도 검색 결과는 보여 준다
-            stats = {str(v.get('id')): v.get('statistics') or {} for v in _get(
-                STATS_URL, {'part': 'statistics', 'id': ','.join(v['id'] for v in videos)}, env['YOUTUBE_API_KEY'], opener)}
-            for v in videos:
-                v['views'], v['likes'] = (_count(stats.get(v['id'], {}).get(k)) for k in ('viewCount', 'likeCount'))
+        if VIDEO_ID.fullmatch(vid):
+            found.append((vid, item.get('snippet') or {}))
+    if not found:
+        return []
+    key = env['YOUTUBE_API_KEY']
+
+    def lookup(url, part, ids):   # 부가 정보를 못 읽어도 제목만으로 걸러서 보여 준다
+        try:
+            return {str(v.get('id')): v for v in _get(url, {'part': part, 'id': ','.join(ids), 'maxResults': 50}, key, opener)}
         except Exception:
-            pass
-        if days and any(v['views'] is not None for v in videos):
-            videos.sort(key=lambda v: -1 if v['views'] is None else v['views'], reverse=True)
-    return videos
+            return {}
+
+    details = lookup(STATS_URL, 'snippet,statistics', [v for v, _ in found])
+    channel_ids = list(dict.fromkeys(c for c in (str(s.get('channelId', '')) for _, s in found) if CHANNEL_ID.fullmatch(c)))
+    channels = lookup(CHANNEL_URL, 'snippet', channel_ids) if channel_ids else {}
+    words = [_squash(w) for w in query.split()]
+    videos = []
+    for vid, s in found:
+        more = details.get(vid) or {}
+        extra = more.get('snippet') or {}
+        title = html.unescape(str(s.get('title', '')))
+        country = ((channels.get(str(s.get('channelId', ''))) or {}).get('snippet') or {}).get('country')
+        tags = [html.unescape(str(t)) for t in extra.get('tags') or []]
+        if not _korean(title, extra.get('defaultAudioLanguage'), country) or not _matches(words, title, tags):
+            continue
+        thumb = str(((s.get('thumbnails') or {}).get('medium') or {}).get('url', ''))
+        stats = more.get('statistics') or {}
+        videos.append({'id': vid, 'url': 'https://www.youtube.com/watch?v=' + vid, 'title': title,
+                       'channel': html.unescape(str(s.get('channelTitle', ''))),
+                       'published': str(s.get('publishedAt', ''))[:10], 'thumbnail': thumb if THUMB.fullmatch(thumb) else '',
+                       'views': _count(stats.get('viewCount')), 'likes': _count(stats.get('likeCount'))})
+    if days and any(v['views'] is not None for v in videos):
+        videos.sort(key=lambda v: -1 if v['views'] is None else v['views'], reverse=True)
+    return videos[:RESULTS]
 
 
 def handle(store, user, body, env=None, opener=urlopen):
