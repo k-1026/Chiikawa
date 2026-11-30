@@ -29,6 +29,7 @@ KINDS = {'video': ('video/mp4', '.mp4'), 'image': ('image/jpeg', '.jpg')}
 MISSING = '파일을 찾을 수 없어요. 파일을 다시 올려 주세요.'
 BAD_VIDEO = 'MP4 영상 파일만 올릴 수 있어요.'
 BAD_IMAGE = '이미지는 4:5 비율(권장 1080×1350)의 JPEG 또는 PNG 파일만 올릴 수 있어요.'
+OLD_FILE = '서버에 올린 지 오래된 파일이에요. 파일을 다시 올려 주세요.'
 BIG_IMAGE = '이미지의 화소 수가 너무 많아요. 1080×1350 크기의 JPEG 또는 PNG 파일로 올려 주세요.'
 
 # 큰 이미지를 여러 개 동시에 풀면 메모리(512MB)가 모자라므로 한 번에 하나만 변환한다.
@@ -263,11 +264,15 @@ class Files:
                 self._remove(file_id)
 
     # ---- 임시 공개 주소 ----
-    def expose(self, file_id):
+    def expose(self, file_id, need=0):
+        """주소는 파일을 지울 때까지 열려 있고 파일은 늦어도 24시간 뒤에 지워진다.
+        남은 시간이 need 초보다 짧으면 주소를 주지 않는다."""
         with self._lock:
             record = self._files.get(file_id)
             if record is None or not record['ready']:
                 raise Error(MISSING, 404)
+            if need and self.clock() + need > record['created_at'] + KEEP_SECONDS:
+                raise Error(OLD_FILE, 409)
             if not record['name']:
                 record['name'] = secrets.token_urlsafe(32) + KINDS[record['kind']][1]
                 self._names[record['name']] = file_id

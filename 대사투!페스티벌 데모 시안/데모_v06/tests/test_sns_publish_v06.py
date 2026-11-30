@@ -3,10 +3,12 @@ import hashlib
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
 import time
+import traceback
 import unittest
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
@@ -14,6 +16,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'backend'))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from cryptography.fernet import Fernet
+from PIL import Image
 import server_v06 as server
 import sns_api_v06
 import sns_http_v06
@@ -157,11 +160,12 @@ class YoutubeTests(Base):
         self.fails(409,self.pub.submit,self.manager,self.body(file_id))
         self.assertEqual((self.http.calls,self.rows()),([],[]));self.free(file_id)
 
-    def test_instagram_is_rejected_cleanly(self):
+    def test_unsupported_combinations_are_rejected_cleanly(self):
         self.sns.save_account('instagram','IG1','insta',{'access_token':'IG-secret'},self.time+10**7,self.owner['id'])
         video=self.upload()
-        for kind in ('reel','carousel'):
-            self.fails(400,self.pub.submit,self.manager,self.body(video,provider='instagram',kind=kind,account_id='IG1',caption='글'))
+        for provider,kind,account in (('instagram','video','IG1'),('youtube','reel','UC1'),('youtube','carousel','UC1'),('instagram','story','IG1')):
+            note=self.fails(400,self.pub.submit,self.manager,self.body(video,provider=provider,kind=kind,account_id=account,caption='글'))
+            self.assertEqual(note,'아직 게시할 수 없는 종류예요. 유튜브 영상, 인스타그램 릴스와 캐러셀만 올릴 수 있어요.')
         self.assertEqual((self.http.calls,self.rows(),self.pub._running),([],[],{}));self.free(video)
         self.http.replies=[started(),posted()]
         self.assertEqual(self.pub.submit(self.manager,self.body(video))['state'],'done')
@@ -538,6 +542,406 @@ class ReadAndResolveTests(Base):
         self.assertEqual([s for s in seen if 'sns_' in s],[])
 
 
+HOST='https://graph.instagram.com/v27.0'
+ORIGIN='https://daesatu.onrender.com'
+LINK='https://www.instagram.com/reel/AbC-_12/'
+WAITS=[10,60,60,60,60,60]
+IGTOKEN='IG-secret-token'
+
+
+def made(cid):return reply(200,{'id':cid})
+def status(code):return reply(200,{'status_code':code,'id':'x'})
+def permalink(link=LINK):return reply(200,{'permalink':link,'id':'MEDIA1'})
+def meta_error(http=400,code=100,sub=2207026):
+    return reply(http,{'error':{'message':'META-RAW-MESSAGE','type':'OAuthException','code':code,'error_subcode':sub,'error_user_msg':'META-RAW-USER'}})
+
+
+class InstagramBase(Base):
+    def setUp(self):
+        super().setUp()
+        self.link_ig()
+        self.slept=[];self.during=[]  # during: 대기 중에 일어나는 일(차례대로 한 번씩)
+        self.pub=self.publisher()
+    def link_ig(self,account='17840001',token=IGTOKEN):
+        self.sns.save_account('instagram',account,'daesatu',{'access_token':token},self.time+10**7,self.owner['id'])
+    def sleep(self,seconds):
+        self.slept.append(seconds)
+        if self.during:self.during.pop(0)()
+    def publisher(self,spawn=None,instance=None,origin=lambda:ORIGIN):
+        extra={} if instance is None else {'instance':instance}
+        return P.Publisher(self.sns,self.connect,self.files,self.http,origin=origin,sleep=self.sleep,spawn=spawn or (lambda f:f()),**extra)
+    def picture(self,shade,user=None):
+        out=io.BytesIO();Image.new('RGB',(1080,1350),(shade,0,0)).save(out,'PNG')
+        return self.upload(user,out.getvalue(),'image')
+    def ig(self,ids,kind='reel',**over):
+        self.count+=1
+        body={'request_id':'request-%012d'%self.count,'provider':'instagram','kind':kind,'file_ids':ids,'account_id':'17840001','confirmed':True,'ai':True,
+              'caption':'대구 축제 #대구 @daesatu'}
+        body.update(over)
+        return {k:v for k,v in body.items() if v is not Ellipsis}
+    def reel(self,data=MP4,pub=None,**over):
+        return (pub or self.pub).submit(self.manager,self.ig([self.upload(data=data)],**over))
+    def published(self):
+        return [c for c in self.http.calls if c.url.split('?')[0].endswith('/media_publish')]
+    def posts(self):return [json.loads(c.data) for c in self.http.calls if c.method=='POST']
+    def ended(self,job,state,pub=None):
+        """어떻게 끝나든 파일은 지워지고 자리는 비어 있다."""
+        self.assertEqual(job['state'],state,job['note'])
+        self.assertEqual(((pub or self.pub)._running,self.on_disk(),self.files._names),({},[],{}))
+    def seen(self,value,names):
+        """응답을 만드는 순간의 임시 주소가 살아 있는지 남긴다."""
+        def answer():
+            call=self.http.calls[-1]
+            if call.method=='POST' and call.url.endswith('/media'):
+                body=json.loads(call.data);url=body.get('image_url') or body.get('video_url')
+                if url:names.append(url)
+            for url in names:self.assertIsNotNone(self.files.resolve(url.rsplit('/',1)[1]),'주소가 대기 중에 막힘')
+            return value
+        return answer
+
+
+class InstagramTests(InstagramBase):
+    def test_reel_success(self):
+        names=[]
+        self.http.replies=[self.seen(made('C1'),names),self.seen(status('IN_PROGRESS'),names),self.seen(status('FINISHED'),names),
+                           self.seen(made('MEDIA1'),names),permalink()]
+        job=self.reel()
+        self.assertEqual(set(job),PUBLIC)
+        self.assertEqual((job['state'],job['link'],job['provider'],job['kind']),('done',LINK,'instagram','reel'))
+        create,first,second,publish,link=self.http.calls
+        self.assertEqual((create.method,create.url),('POST',HOST+'/17840001/media'))
+        self.assertEqual(create.headers,{'Authorization':'Bearer '+IGTOKEN,'Content-Type':'application/json'})
+        body=json.loads(create.data);url=body.pop('video_url')
+        self.assertEqual(body,{'media_type':'REELS','caption':'대구 축제 #대구 @daesatu','is_ai_generated':True})
+        self.assertRegex(url,'^'+re.escape(ORIGIN)+r'/sns/media/[A-Za-z0-9_-]{43}\.mp4$')
+        for call in (first,second):
+            self.assertEqual((call.method,call.url,call.headers,call.data),('GET',HOST+'/C1?fields=status_code&access_token='+IGTOKEN,{},None))
+        self.assertEqual((publish.method,publish.url,json.loads(publish.data)),('POST',HOST+'/17840001/media_publish',{'creation_id':'C1'}))
+        self.assertEqual(publish.headers,{'Authorization':'Bearer '+IGTOKEN,'Content-Type':'application/json'})
+        self.assertEqual((link.method,link.url),('GET',HOST+'/MEDIA1?fields=permalink&access_token='+IGTOKEN))
+        self.assertEqual(self.slept,[10,60])
+        self.assertIsNone(self.files.resolve(url.rsplit('/',1)[1]))
+        self.ended(job,'done');self.assertEqual(self.rows()[0]['remote_id'],'MEDIA1')
+        who=self.manager['id']
+        self.assertEqual(self.audit(),[(who,'sns_publish_request',None,'instagram/reel'),(who,'sns_publish_done',None,'instagram/reel')])
+
+    def test_states_and_container_id_while_running(self):
+        seen=[]
+        def look(value):
+            def answer():
+                row=self.rows()[0];seen.append((row['state'],row['remote_id']));return value
+            return answer
+        self.http.replies=[look(made('C1')),look(status('FINISHED')),look(made('MEDIA1')),permalink()]
+        self.ended(self.reel(),'done')
+        self.assertEqual(seen,[('uploading',''),('processing','C1'),('publishing','C1')])
+
+    def test_carousel_order_and_ai_flag(self):
+        a,b,c=self.picture(10),self.picture(20),self.picture(30);order=[c,a,b];paths=[]
+        def child(cid):
+            def answer():
+                url=json.loads(self.http.calls[-1].data)['image_url']
+                paths.append(self.files.resolve(url.rsplit('/',1)[1])[0].name);return made(cid)
+            return answer
+        self.http.replies=[child('K1'),child('K2'),child('K3'),status('FINISHED'),status('IN_PROGRESS'),status('FINISHED'),
+                           status('FINISHED'),made('PARENT'),status('FINISHED'),made('MEDIA1'),permalink()]
+        job=self.pub.submit(self.manager,self.ig(order,'carousel',ai=True))
+        self.ended(job,'done');self.assertEqual(paths,order)
+        posts=self.posts();self.assertEqual(len(posts),5)
+        for body in posts[:3]:
+            self.assertEqual(set(body),{'image_url','is_carousel_item'});self.assertIs(body['is_carousel_item'],True)
+            self.assertRegex(body['image_url'],'^'+re.escape(ORIGIN)+r'/sns/media/[A-Za-z0-9_-]{43}\.jpg$')
+        self.assertEqual(len({body['image_url'] for body in posts[:3]}),3)
+        self.assertEqual(posts[3],{'media_type':'CAROUSEL','children':'K1,K2,K3','caption':'대구 축제 #대구 @daesatu','is_ai_generated':True})
+        self.assertEqual(posts[4],{'creation_id':'PARENT'})
+        polled=[c.url.split('?')[0].rsplit('/',1)[1] for c in self.http.calls if 'fields=status_code' in c.url]
+        self.assertEqual(polled,['K1','K2','K3','K2','PARENT'])  # 끝난 것은 다시 묻지 않는다
+        self.assertEqual(self.slept,[10,60,10]);self.assertEqual(len(self.published()),1)
+
+    def test_carousel_ai_off_is_on_parent_only(self):
+        ids=[self.picture(10),self.picture(20)]
+        self.http.replies=[made('K1'),made('K2'),status('FINISHED'),status('FINISHED'),made('PARENT'),status('FINISHED'),made('MEDIA1'),permalink()]
+        self.ended(self.pub.submit(self.manager,self.ig(ids,'carousel',ai=False)),'done')
+        self.assertEqual([p.get('is_ai_generated') for p in self.posts()],[None,None,False,None])
+        self.assertEqual([c.url for c in self.published()],[HOST+'/17840001/media_publish'])
+
+    def test_carousel_count(self):
+        one=self.picture(10)
+        for ids in ([one],['%032x'%i for i in range(11)],[]):
+            self.fails(400,self.pub.submit,self.manager,self.ig(ids,'carousel'))
+        video=self.upload()
+        self.fails(400,self.pub.submit,self.manager,self.ig([video,one],'reel'))
+        self.fails(400,self.pub.submit,self.manager,self.ig([one],'reel'))          # 릴스에 이미지
+        self.fails(400,self.pub.submit,self.manager,self.ig([video,one],'carousel'))  # 캐러셀에 영상
+        self.assertEqual((self.http.calls,self.rows(),self.pub._running),([],[],{}))
+        self.files.take(self.manager['id'],[one],'image');self.files.unlock([one]);self.free(video)
+
+    def test_carousel_ten_images(self):
+        ids=[self.picture(i*20) for i in range(10)]
+        self.http.replies=[made('K%d'%i) for i in range(10)]+[status('FINISHED')]*10+[made('PARENT'),status('FINISHED'),made('MEDIA1'),permalink()]
+        self.ended(self.pub.submit(self.manager,self.ig(ids,'carousel')),'done')
+        self.assertEqual(self.posts()[10]['children'],','.join('K%d'%i for i in range(10)))
+
+    def test_caption_limits(self):
+        file_id=self.upload()
+        wrong=[{'caption':'가'*2201},{'caption':' '.join('#t%d'%i for i in range(31))},{'caption':''.join('#태그%d'%i for i in range(31))},
+               {'caption':' '.join('@u%d'%i for i in range(21))},{'caption':7},{'caption':None},{'caption':'\ud800'},{'ai':...},{'ai':'true'}]
+        for over in wrong:
+            with self.subTest(over=str(over)[:40]):self.fails(400,self.pub.submit,self.manager,self.ig([file_id],**over))
+        self.assertEqual((self.http.calls,self.rows()),([],[]));self.free(file_id);self.files.delete([file_id])
+        tags=' '.join('#t%d'%i for i in range(30))+' '+' '.join('@u%d'%i for i in range(20))+' # @ '
+        for index,caption in enumerate([tags+'가'*(2200-len(tags)),'','a < b > c\n둘째 줄',...]):
+            self.http.replies=[made('C1'),status('FINISHED'),made('MEDIA1'),permalink()];self.http.calls.clear()
+            over={'caption':caption}  # ... 는 문구를 보내지 않는 경우
+            self.ended(self.reel(data=MP4+bytes([index]),**over),'done')
+            self.assertEqual(self.posts()[0]['caption'],'' if caption is ... else caption)
+
+    def test_no_public_origin(self):
+        pub=self.publisher(origin=lambda:'')
+        file_id=self.upload()
+        self.assertEqual(self.fails(503,pub.submit,self.manager,self.ig([file_id])),'인스타그램 업로드는 공개 주소가 있는 서버에서만 할 수 있어요.')
+        self.assertEqual((self.http.calls,self.rows(),pub._running,self.files._names),([],[],{},{}));self.free(file_id)
+
+    def test_not_connected_and_account_changed(self):
+        file_id=self.upload();self.link_ig('17840002')
+        self.assertEqual(self.fails(409,self.pub.submit,self.manager,self.ig([file_id])),CHANGED)
+        pub=self.defer();job=pub.submit(self.manager,self.ig([file_id],account_id='17840002'));self.link_ig('17840003','OTHER-secret');self.waiting.pop()()
+        job=pub.status(self.manager,job['id']);self.ended(job,'failed',pub);self.assertEqual((job['note'],self.http.calls),(CHANGED,[]))
+
+    def test_processing_error_and_timeout(self):
+        cases=[('ERROR',[status('ERROR')],[10],('MP4/MOV','H.264/HEVC','23~60fps','1920','3초~15분'),'media'),
+               ('EXPIRED',[status('IN_PROGRESS'),status('EXPIRED')],[10,60],('만료',),'expired'),
+               ('timeout',[status('IN_PROGRESS')]*6,WAITS,('끝나지 않아',),'timeout'),
+               ('only errors',[NetError('x'),reply(500),reply(503),reply(302),reply(200,{}),NetError('x')],WAITS,('끝나지 않아',),'timeout')]
+        for index,(name,replies,waits,words,category) in enumerate(cases):
+            with self.subTest(name):
+                self.http.replies=[made('C1'),*replies];self.http.calls.clear();self.slept.clear()
+                job=self.reel(data=MP4+bytes([index]))
+                self.ended(job,'failed');self.assertEqual((self.published(),self.http.replies,self.slept),([],[],waits))
+                for word in words:self.assertIn(word,job['note'])
+                self.assertEqual(self.audit()[-1][3],'instagram/reel '+category)
+
+    def test_status_query_errors_are_retried(self):
+        self.http.replies=[made('C1'),NetError('x'),reply(500),status('FINISHED'),made('MEDIA1'),permalink()]
+        self.ended(self.reel(),'done');self.assertEqual(self.slept,[10,60,60])
+
+    def test_status_query_4xx_fails_at_once(self):
+        self.http.replies=[made('C1'),meta_error(400,190,460)]
+        job=self.reel();self.ended(job,'failed');self.assertIn('다시 연결',job['note']);self.assertIn('190/460',job['note'])
+        self.assertEqual((self.published(),self.slept),([],[10]))
+
+    def test_carousel_child_error_makes_no_parent(self):
+        ids=[self.picture(10),self.picture(20)]
+        self.http.replies=[made('K1'),made('K2'),status('FINISHED'),status('ERROR')]
+        job=self.pub.submit(self.manager,self.ig(ids,'carousel'))
+        self.ended(job,'failed');self.assertIn('이미지',job['note']);self.assertEqual(len(self.posts()),2)
+
+    def test_carousel_parent_is_checked_before_publish(self):
+        ids=[self.picture(10),self.picture(20)]
+        self.http.replies=[made('K1'),made('K2'),status('FINISHED'),status('FINISHED'),made('PARENT')]+[status('IN_PROGRESS')]*6
+        job=self.pub.submit(self.manager,self.ig(ids,'carousel'))
+        self.ended(job,'failed');self.assertEqual((self.published(),self.slept),([],[10]+WAITS))
+
+    def test_container_creation_failures(self):
+        cases=[(NetError('x'),'temporary'),(reply(500),'temporary'),(reply(200,{}),'temporary'),(made('../x'),'temporary'),(made(7),'temporary'),(made('a,b'),'temporary'),
+               (reply(302,None,{'location':'https://evil.example/'}),'temporary'),(meta_error(),'rejected'),(meta_error(401,190,0),'auth'),(meta_error(400,4,2207051),'quota'),(reply(429),'quota')]
+        for index,(value,category) in enumerate(cases):
+            with self.subTest(index=index,category=category):
+                self.http.replies=[value];self.http.calls.clear()
+                job=self.reel(data=MP4+bytes([index]))
+                self.ended(job,'failed');self.assertEqual((len(self.http.calls),self.slept),(1,[]))
+                self.assertNotIn('META-RAW',job['note']);self.assertEqual(self.audit()[-1][3],'instagram/reel '+category)
+
+    def test_error_note_has_numbers_only(self):
+        cases=[(meta_error(),'(오류 100/2207026)'),(reply(400,{'error':{'code':100,'message':'META-RAW'}}),'(오류 100)'),
+               (reply(400,{'error':{'code':'META-RAW','error_subcode':True,'message':'META-RAW'}}),None),(reply(400,{'error':'META-RAW'}),None),
+               (reply(400,{'error':{'code':10**30,'error_subcode':1.5}}),None)]
+        for index,(value,suffix) in enumerate(cases):
+            self.http.replies=[value]
+            note=self.reel(data=MP4+bytes([index]))['note']
+            self.assertNotIn('META-RAW',note)
+            if suffix:self.assertTrue(note.endswith(suffix),note)
+            else:self.assertNotIn('(',note)
+
+    # ---- 보내기 직전 확인 ----
+    def test_permission_revoked_during_processing(self):
+        self.during=[self.revoke];self.http.replies=[made('C1'),status('FINISHED')]
+        job=self.reel();self.ended(job,'failed');self.assertIn('권한',job['note']);self.assertEqual(self.published(),[])
+        self.assertEqual(self.audit()[-1][3],'instagram/reel permission')
+
+    def test_account_changed_during_processing(self):
+        for change,note in ((lambda:self.link_ig('17840009','OTHER-secret'),CHANGED),(lambda:self.sns.mark_reconnect('instagram'),RECONNECT),
+                            (lambda:self.sns.delete_account('instagram'),'연결된 계정이 없어요')):
+            self.link_ig();self.during=[change];self.http.replies=[made('C1'),status('FINISHED')];self.http.calls.clear()
+            job=self.reel();self.ended(job,'failed');self.assertIn(note,job['note']);self.assertEqual(self.published(),[])
+
+    def test_publish_uses_token_read_right_before(self):
+        self.during=[lambda:self.link_ig(token='IG2-secret')]
+        self.http.replies=[made('C1'),status('FINISHED'),made('MEDIA1'),permalink()]
+        self.ended(self.reel(),'done')
+        self.assertEqual(self.published()[0].headers['Authorization'],'Bearer IG2-secret')
+        self.assertTrue(self.http.calls[-1].url.endswith('access_token=IG2-secret'))
+
+    def test_checked_before_every_container(self):
+        for change in (self.revoke,lambda:self.link_ig('17840009')):
+            self.sns.set_poster(self.owner,self.manager['id'],True);self.link_ig()
+            def first(change=change):
+                change();return made('K1')
+            self.http.replies=[first];self.http.calls.clear()
+            job=self.pub.submit(self.manager,self.ig([self.picture(10),self.picture(20)],'carousel'))
+            self.ended(job,'failed');self.assertEqual(len(self.http.calls),1)
+        # 묶음을 만들기 직전에도 확인한다
+        self.sns.set_poster(self.owner,self.manager['id'],True);self.link_ig()
+        self.during=[self.revoke];self.http.replies=[made('K1'),made('K2'),status('FINISHED'),status('FINISHED')];self.http.calls.clear()
+        self.ended(self.pub.submit(self.manager,self.ig([self.picture(30),self.picture(40)],'carousel')),'failed')
+        self.assertEqual(len(self.posts()),2)
+
+    def test_job_settled_elsewhere_sends_nothing_more(self):
+        def settle(state):self.sns.move(self.rows()[-1]['id'],('uploading','processing'),state,note='다른 판정')
+        for index,(replies,during,count) in enumerate((
+                ([lambda:(settle('failed'),made('C1'))[1]],[],1),
+                ([made('C1'),status('FINISHED')],[lambda:settle('unknown')],2),
+                ([made('C1'),status('FINISHED')],[lambda:settle('failed')],2))):
+            self.http.replies=replies;self.during=during;self.http.calls.clear()
+            job=self.reel(data=MP4+bytes([index]))
+            self.assertEqual((job['note'],len(self.http.calls),self.published()),('다른 판정',count,[]))
+            self.ended(job,job['state'])
+
+    # ---- 중단 판정과 겹치지 않기 ----
+    def test_long_waits_are_not_judged_interrupted(self):
+        other=self.publisher(instance='another-server');states=[]
+        def passed():self.time+=500
+        def watched(value):
+            def answer():
+                states.append(other.status(self.manager,self.rows()[0]['id'])['state']);return value
+            return answer
+        self.during=[passed]*6
+        self.http.replies=[made('C1')]+[watched(status('IN_PROGRESS'))]*5+[watched(status('FINISHED')),made('MEDIA1'),permalink()]
+        self.ended(self.reel(),'done');self.assertEqual(states,['processing']*6)
+
+    def test_slow_container_creation_is_not_judged_interrupted(self):
+        other=self.publisher(instance='another-server');states=[]
+        def slow(cid):
+            def answer():
+                states.append(other.status(self.manager,self.rows()[0]['id'])['state']);self.time+=500;return made(cid)
+            return answer
+        self.http.replies=[slow('K1'),slow('K2'),slow('K3'),*[status('FINISHED')]*3,slow('PARENT'),status('FINISHED'),made('MEDIA1'),permalink()]
+        self.ended(self.pub.submit(self.manager,self.ig([self.picture(i) for i in (1,2,3)],'carousel')),'done')
+        self.assertEqual(states,['uploading']*3+['processing'])
+
+    # ---- 임시 주소 수명 ----
+    def aged(self,age):
+        """만든 지 age 초 된, 아직 지워지지 않은 파일."""
+        file_id=self.upload();end=self.time+age
+        while self.time<end:
+            self.time=min(end,self.time+7000);self.files.take(self.manager['id'],[file_id],'video');self.files.unlock([file_id])
+        self.link_ig()
+        return file_id
+
+    def test_file_close_to_24h_limit_is_not_sent(self):
+        job=self.pub.submit(self.manager,self.ig([self.aged(86400-3599)]))
+        self.ended(job,'failed');self.assertIn('다시 올려',job['note']);self.assertEqual(self.http.calls,[])
+
+    def test_url_survives_the_whole_wait(self):
+        file_id=self.aged(86400-3600);names=[]
+        def passed():self.time+=590;self.files.sweep()
+        self.during=[passed]*6
+        self.http.replies=[self.seen(made('C1'),names)]+[self.seen(status('IN_PROGRESS'),names)]*5+[self.seen(status('FINISHED'),names),made('MEDIA1'),permalink()]
+        self.ended(self.pub.submit(self.manager,self.ig([file_id])),'done')
+
+    def test_all_files_are_removed_even_if_one_delete_fails(self):
+        ids=[self.picture(10),self.picture(20)];real=self.files.delete
+        def delete(wanted):
+            if ids[0] in wanted:raise OSError('disk')
+            real(wanted)
+        self.http.replies=[reply(400)]
+        with patch.object(self.files,'delete',delete),contextlib.redirect_stdout(io.StringIO()):
+            self.pub.submit(self.manager,self.ig(ids,'carousel'))
+        self.assertEqual((list(self.files._files),self.pub._running),([ids[0]],{}))
+
+    def test_interrupt_during_wait_releases_slot_and_url(self):
+        def stop():raise KeyboardInterrupt
+        self.during=[stop];self.http.replies=[made('C1')]
+        with self.assertRaises(KeyboardInterrupt):self.reel()
+        self.assertEqual((self.pub._running,self.on_disk(),self.files._names),({},[],{}))
+
+    # ---- 게시 결과 ----
+    def test_publish_unknown_outcomes(self):
+        cases=[('net then published',[NetError('x'),status('PUBLISHED')],'done'),
+               ('500 then finished',[reply(500),status('FINISHED')],'unknown'),
+               ('net then net',[NetError('x'),NetError('x')],'unknown'),
+               ('200 without id then published',[reply(200,{}),status('PUBLISHED')],'done'),
+               ('bad id then 500',[made('../x'),reply(500)],'unknown'),
+               ('302 then error',[reply(302),status('ERROR')],'unknown'),
+               ('503 then 4xx',[reply(503),meta_error()],'unknown')]
+        for index,(name,replies,state) in enumerate(cases):
+            with self.subTest(name):
+                self.http.replies=[made('C1'),status('FINISHED'),*replies];self.http.calls.clear()
+                body=self.ig([self.upload(data=MP4+bytes([index]))])
+                job=self.pub.submit(self.manager,body)
+                self.ended(job,state);self.assertEqual((len(self.published()),self.http.replies,job['link']),(1,[],''))
+                self.assertEqual((self.http.calls[-1].method,self.http.calls[-1].url),('GET',HOST+'/C1?fields=status_code&access_token='+IGTOKEN))
+                self.assertIn('올라갔' ,job['note'])
+                self.assertEqual(self.pub.submit(self.manager,body),job);self.assertEqual(len(self.published()),1)
+        again=self.upload(data=MP4+bytes([1]))
+        self.assertIn('같은 파일',self.fails(409,self.pub.submit,self.manager,self.ig([again])))
+
+    def test_publish_4xx_is_failed_without_query(self):
+        self.http.replies=[made('C1'),status('FINISHED'),meta_error(400,9,2207042)]
+        job=self.reel();self.ended(job,'failed');self.assertIn('한도',job['note']);self.assertIn('9/2207042',job['note'])
+        self.assertEqual((len(self.published()),len(self.http.calls)),(1,3));self.assertNotIn('META-RAW',job['note'])
+
+    def test_permalink_failure_is_still_done(self):
+        cases=[NetError('x'),reply(500),meta_error(),reply(200,{}),permalink('https://evil.example/p/1'),permalink('http://www.instagram.com/p/1/'),
+               permalink('https://www.instagram.com.evil.example/p/1'),permalink('https://www.instagram.com/p/1/"><script>'),permalink(7),RuntimeError('boom '+IGTOKEN)]
+        for index,value in enumerate(cases):
+            with self.subTest(index):
+                self.http.replies=[made('C1'),status('FINISHED'),made('MEDIA1'),value];out=io.StringIO()
+                with contextlib.redirect_stdout(out):job=self.reel(data=MP4+bytes([index]))
+                self.ended(job,'done');self.assertEqual(job['link'],'');self.assertIn('계정에서 확인',job['note']);self.assertNotIn(IGTOKEN,out.getvalue())
+
+    def test_unexpected_error_around_publish(self):
+        boom=RuntimeError('boom '+IGTOKEN)
+        for index,(replies,state,count) in enumerate((([boom],'failed',0),([made('C1'),boom],'failed',0),([made('C1'),status('FINISHED'),boom],'unknown',1),
+                                                      ([made('C1'),status('FINISHED'),NetError('x'),boom],'unknown',1))):
+            self.http.replies=replies;self.http.calls.clear();out=io.StringIO()
+            with contextlib.redirect_stdout(out),contextlib.redirect_stderr(out):job=self.reel(data=MP4+bytes([index]))
+            self.ended(job,state);self.assertEqual(len(self.published()),count);self.assertNotIn(IGTOKEN,out.getvalue()+job['note'])
+
+    def test_no_secret_in_job_or_audit(self):
+        urls=[]
+        def keep(value):
+            def answer():
+                urls.append(json.loads(self.http.calls[-1].data)['video_url']);return value
+            return answer
+        def leak():
+            call=self.http.calls[-1]
+            return RuntimeError(call.url+' '+str(call.headers)+' '+str(call.data)+' '+urls[-1])
+        out=io.StringIO();jobs=[]
+        flows=[[keep(made('C1')),status('FINISHED'),made('MEDIA1'),permalink()],
+               [keep(reply(400,{'error':{'code':190,'message':'bad '+IGTOKEN}}))],
+               [keep(made('C1')),NetError('x'),status('ERROR')],
+               [keep(made('C1')),status('FINISHED'),NetError('x'),NetError('x')]]
+        with contextlib.redirect_stdout(out),contextlib.redirect_stderr(out):
+            for index,replies in enumerate(flows):
+                self.http.replies=replies;jobs.append(self.reel(data=MP4+bytes([index])))
+            for index,step in enumerate((1,2)):  # 상태 조회·게시 요청에서 주소가 담긴 예외
+                def fail():raise leak()
+                self.http.replies=[keep(made('C1')),*[status('FINISHED')]*(step-1),fail]
+                jobs.append(self.reel(data=MP4+b'x'+bytes([index])))
+        self.assertEqual(len(urls),6)
+        text=out.getvalue()+json.dumps(jobs,ensure_ascii=False)+json.dumps(self.pub.recent(self.owner))+str(self.audit())+str(self.rows())
+        for secret in [IGTOKEN,'access_token','graph.instagram.com','/sns/media/',ORIGIN]+[u.rsplit('/',1)[1] for u in urls]:
+            self.assertNotIn(secret,text)
+
+    def test_limits_apply_and_release(self):
+        pub=self.defer()
+        pub.submit(self.manager,self.ig([self.upload()]))
+        second=self.upload(data=OTHER)
+        self.fails(429,pub.submit,self.manager,self.ig([second]))
+        self.http.replies=[reply(500)];self.waiting.pop()()
+        self.assertEqual(pub.submit(self.manager,self.ig([second]))['state'],'uploading')
+
+
 class RouteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -611,6 +1015,17 @@ class RouteTests(unittest.TestCase):
         with patch.object(sns_media_v06,'Files',side_effect=AssertionError('no files')):
             self.assertEqual(self.client(self.manager).json('/api/sns/jobs'),(200,{'jobs':[]}))
         self.assertIsNone(app._files)
+
+
+class NetErrorSecrecyTests(unittest.TestCase):
+    def test_failed_get_does_not_carry_url(self):
+        """상태 조회 주소에는 토큰이 실린다. 진짜 call() 의 오류 문구·추적에 주소가 남지 않는다."""
+        srv=server.ThreadingHTTPServer(('127.0.0.1',0),BaseHTTPRequestHandler);port=srv.server_port;srv.server_close()
+        url='http://127.0.0.1:%d/v27.0/C1?%s=%s'%(port,'access_'+'token','QUERY-'+'secret')  # 추적에 찍히는 시험 코드 줄과 구분한다
+        try:sns_http_v06.call('GET',url,timeout=5)
+        except sns_http_v06.NetError as e:text=str(e)+repr(e)+''.join(traceback.format_exception(e))
+        else:self.fail('no error')
+        for part in ('QUERY-secret','access_token','127.0.0.1'):self.assertNotIn(part,text)
 
 
 class StreamingTests(unittest.TestCase):
