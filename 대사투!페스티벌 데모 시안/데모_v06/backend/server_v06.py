@@ -44,13 +44,19 @@ try:
 except ImportError:pass
 def clean_env():
     """환경변수 값에 '이름=' 이나 따옴표가 같이 붙어 들어온 경우(복사 실수)를 바로잡는다. 값은 출력하지 않는다."""
-    for key in ('DATABASE_URL','GEMINI_API_KEY','GEMINI_MODEL','EMBEDDING_MODEL','EMBEDDING_DIM','CF_ACCOUNT_ID','CF_API_TOKEN','EMAIL_SCRIPT_URL','EMAIL_SCRIPT_SECRET','YOUTUBE_API_KEY','PUBLIC_ORIGIN','PUBLIC_WEB_ORIGINS'):
+    for key in ('DATABASE_URL','GEMINI_API_KEY','GEMINI_MODEL','EMBEDDING_MODEL','EMBEDDING_DIM','CF_ACCOUNT_ID','CF_API_TOKEN','EMAIL_SCRIPT_URL','EMAIL_SCRIPT_SECRET','YOUTUBE_API_KEY','GOOGLE_CLIENT_ID','PUBLIC_ORIGIN','PUBLIC_WEB_ORIGINS'):
         v=os.environ.get(key)
         if v is None:continue
         c=v.strip().strip('"\'').strip()
         if c.startswith(key+'='):c=c[len(key)+1:].strip().strip('"\'').strip()
         if c!=v:os.environ[key]=c
 clean_env()
+
+CLIENT_ID=re.compile(r'[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com')
+def google_client_id(env=None):
+    """업로드 로그인에 쓰는 공개 값. 형식이 다르면(비밀 값을 잘못 넣은 경우 포함) 브라우저에 보내지 않는다."""
+    value=(os.environ if env is None else env).get('GOOGLE_CLIENT_ID','').strip()
+    return value if CLIENT_ID.fullmatch(value) else ''
 
 STORE=None
 _LOCK=threading.Lock();_USER_LOCKS={};_AI_LOCK=threading.Lock();_SEM=threading.BoundedSemaphore(3)
@@ -84,7 +90,7 @@ class Handler(BaseHTTPRequestHandler):
     def headers_base(self,code,mime,length,cookie=None,content_range=None):
         self.send_response(code);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(length))
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','same-origin');self.send_header('X-Frame-Options','SAMEORIGIN')
-        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data: https://i.ytimg.com; media-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'self' blob: https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'")
+        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data: https://i.ytimg.com; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/; frame-src 'self' blob: https://www.youtube-nocookie.com https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'")
         if mime.startswith('video/'):
             self.send_header('Accept-Ranges','bytes')
             if content_range:self.send_header('Content-Range',content_range)
@@ -121,7 +127,7 @@ class Handler(BaseHTTPRequestHandler):
                 raw,_=STORE.new_session(old=self.raw_session());u=None
             session=STORE.session(raw)
             return self.output({'user':STORE.public(u),'csrf':session['csrf'],'owner_challenge':False},cookie=raw)
-        if p=='/api/status':return self.output({**STORE.status(),'features':{'ai':os.getenv('AI_ENABLED','1').lower() not in ['0','false','off'],'reference_search':bool(os.getenv('YOUTUBE_API_KEY'))}})
+        if p=='/api/status':return self.output({**STORE.status(),'features':{'ai':os.getenv('AI_ENABLED','1').lower() not in ['0','false','off'],'reference_search':bool(os.getenv('YOUTUBE_API_KEY')),'google_client_id':google_client_id()}})
         if p=='/api/me':
             raw=None
             if not session:
@@ -168,7 +174,7 @@ class Handler(BaseHTTPRequestHandler):
                 page_cookie=self.raw_session();STORE.renew_session(page_cookie)
             else:page_cookie,_=STORE.new_session(old=self.raw_session())
             f=ROOT/'index_v06.html'
-        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
+        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/upload_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
         elif p.startswith('/assets_v06/'):
             f=(ROOT/p[1:]).resolve()
             if not f.is_relative_to((ROOT/'assets_v06').resolve()) or f.suffix.lower() not in ['.png','.jpg','.webp','.svg','.mp4','.vtt']:raise Error('찾을 수 없습니다.',404)

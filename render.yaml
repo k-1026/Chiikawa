@@ -32,3 +32,6 @@ services:
         sync: false
       - key: YOUTUBE_API_KEY
         sync: false
+      # YouTube 업로드 로그인용 공개 값(…apps.googleusercontent.com). 클라이언트 보안 비밀번호는 넣지 않는다.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
