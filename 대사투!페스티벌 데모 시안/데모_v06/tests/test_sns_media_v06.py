@@ -16,7 +16,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'backend'))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from PIL import Image
+from PIL import Image,ImageFile
 import server_v06 as server
 import sns_api_v06
 import sns_media_v06 as M
@@ -54,6 +54,7 @@ class Base(unittest.TestCase):
 class FilesTests(Base):
     def test_constants(self):
         self.assertEqual((M.CHUNK,M.VIDEO_MAX,M.IMAGE_MAX,M.TOTAL_MAX),(3*1024*1024,100*1024*1024,8*1024*1024,300*1024*1024))
+        self.assertEqual(M.PIXEL_MAX,16_000_000)
 
     def test_chunks_assemble_and_hash(self):
         made=self.files.create(1,'video',len(MP4))
@@ -136,7 +137,7 @@ class FilesTests(Base):
         self.near(self.result_image(encode(source,transparency=0)).getpixel((10,10)),(255,255,255))
 
     def test_large_image_keeps_layout(self):
-        source=Image.new('RGBA',(4320,5400),(0,0,255,255));source.paste((0,160,0,255),(0,2700,4320,5400))
+        source=Image.new('RGBA',(3456,4320),(0,0,255,255));source.paste((0,160,0,255),(0,2160,3456,4320))
         image=self.result_image(encode(source,compress_level=1))
         for y,want in ((10,(0,0,255)),(660,(0,0,255)),(690,(0,160,0)),(1340,(0,160,0))):self.near(image.getpixel((540,y)),want)
 
@@ -160,6 +161,35 @@ class FilesTests(Base):
             self.assertTrue('1080×1350' in text or 'JPEG' in text,text)
             self.fails(404,self.files.take,1,[made['id']],'image')
         self.assertEqual(self.on_disk(),[])
+
+    def test_pixel_limit_checked_before_decoding(self):
+        """화소 수가 넘으면 화소를 풀지 않고 거절한다(EXIF 없는 PNG 는 getexif() 만으로도 전체를 푼다)."""
+        data=encode(Image.new('RGB',(3584,4480)),compress_level=1)  # 4:5, 약 1606만 화소
+        for case in (data,header_only_png(3584,4480)):
+            made=self.files.create(1,'image',len(case))
+            with patch.object(ImageFile.ImageFile,'load',side_effect=AssertionError('decoded')) as load:
+                self.assertEqual(self.fails(400,self.files.append,1,made['id'],0,case),M.BIG_IMAGE)
+            load.assert_not_called()
+
+    def test_decoded_image_released_inside_lock(self):
+        """성공·거절 모두, 변환 잠금을 풀기 전에 원본을 닫는다. 거절 때는 오류 추적이 이미지를 붙들고 있을 수 있다."""
+        real=Image.open;cut=encode(Image.new('RGB',(1080,1350)),'JPEG')  # 열리지만 푸는 중에 실패하게 자른다
+        for data,ok in ((encode(Image.new('RGB',(1080,1350))),True),(encode(Image.new('RGB',(1080,1080))),False),
+                        (encode(Image.new('I;16',(400,500))),False),(cut[:len(cut)//2],False),
+                        (header_only_png(3584,4480),False)):
+            opened=[];closed_locked=[]
+            def spy(*args,**kwargs):
+                image=real(*args,**kwargs);close=image.close
+                def recording():
+                    closed_locked.append(M._IMAGE_LOCK.locked());close()
+                image.close=recording;opened.append(image);return image
+            source=self.root/'source';source.write_bytes(data)
+            with patch.object(Image,'open',spy):
+                if ok:M._to_jpeg(source,self.root/'out')
+                else:
+                    with self.assertRaises(Error):M._to_jpeg(source,self.root/'out')
+            self.assertEqual((len(opened),closed_locked[:1]),(1,[True]),ok)
+            with self.assertRaises(ValueError):opened[0].getpixel((0,0))
 
     def test_other_users_file(self):
         fid=self.files.create(1,'video',len(MP4))['id']
@@ -196,12 +226,70 @@ class FilesTests(Base):
         self.assertIsNone(self.files.resolve(name));self.assertFalse(path.exists());self.fails(404,self.files.expose,fid)
 
     def test_sweep_removes_old(self):
-        old,_=self.put(MP4);name=self.files.expose(old);busy,_=self.put(MP4);self.files.take(1,[busy],'video')
+        """게시에 쓰는 중인 파일은 쉬어도 남지만 24시간은 넘기지 못한다."""
+        busy,_=self.put(MP4);self.files.take(1,[busy],'video');name=self.files.expose(busy)
         self.time+=86399;new,_=self.put(MP4)  # create 가 먼저 sweep 한다
-        self.assertEqual(self.on_disk(),sorted([old,busy,new]))
+        self.assertEqual(self.on_disk(),sorted([busy,new]));self.assertIsNotNone(self.files.resolve(name))
         self.time+=2;self.files.sweep()
         self.assertEqual(self.on_disk(),[new]);self.assertIsNone(self.files.resolve(name))
-        self.time+=86400;self.files.create(1,'video',10);self.assertNotIn(new,self.on_disk())
+
+    def test_abandoned_uploads_free_space(self):
+        for user in (1,2,3):self.files.create(user,'video',M.VIDEO_MAX)  # 크기만 알리고 쓰지 않는다
+        self.fails(429,self.files.create,4,'video',M.VIDEO_MAX)
+        self.time+=900;self.fails(429,self.files.create,4,'video',M.VIDEO_MAX)
+        self.time+=1;made=self.files.create(4,'video',M.VIDEO_MAX)
+        self.assertEqual(self.on_disk(),[made['id']])
+
+    def test_progressing_upload_survives_then_idles_out(self):
+        fid=self.files.create(1,'video',len(MP4))['id']
+        for at in range(0,500,100):
+            self.time+=899;self.files.sweep();self.files.append(1,fid,at,MP4[at:at+100])
+        self.time+=899
+        self.assertEqual(self.files.append(1,fid,500,MP4[500:]),{'received':len(MP4),'ready':True})
+        self.time+=7200;self.files.sweep();self.assertEqual(self.on_disk(),[fid])  # 완성 파일은 2시간
+        self.time+=1;self.files.sweep();self.assertEqual(self.on_disk(),[])
+        self.fails(404,self.files.take,1,[fid],'video')
+
+    def test_started_upload_idles_out_from_last_chunk(self):
+        fid=self.files.create(1,'video',len(MP4))['id'];self.time+=600
+        self.files.append(1,fid,0,MP4[:100]);self.time+=900;self.files.sweep();self.assertEqual(self.on_disk(),[fid])
+        self.files.append(1,fid,0,MP4[:100])  # 재전송은 새로 받은 조각이 아니다
+        self.time+=1;self.files.sweep();self.assertEqual(self.on_disk(),[])
+        self.fails(404,self.files.append,1,fid,100,MP4[100:]);self.assertEqual(self.on_disk(),[])
+
+    def test_taken_file_survives_idle_rules(self):
+        fid,_=self.put(MP4);self.files.take(1,[fid],'video')
+        self.time+=7201;self.files.sweep();self.assertEqual(self.on_disk(),[fid])
+        self.time+=79000;self.files.sweep();self.assertEqual(self.on_disk(),[fid])
+
+    def during_write(self,action):
+        """조각 파일을 연 직후(쓰기 전)에 action 을 끼워 넣는다."""
+        def opening(path,mode='r',*args,**kwargs):
+            f=open(path,mode,*args,**kwargs)
+            if mode=='r+b':action()
+            return f
+        return patch.object(M,'open',opening,create=True)
+
+    def test_sweep_during_accepted_chunk_keeps_file(self):
+        """15분이 지나기 직전·직후에 받기 시작한 조각은 쓰는 동안이나 검사하는 동안의 sweep 에 지워지지 않는다."""
+        fid=self.files.create(1,'video',len(MP4))['id']
+        def later():
+            self.time+=5;self.files.sweep()
+        self.time+=899
+        with self.during_write(later):self.assertEqual(self.files.append(1,fid,0,MP4[:100])['received'],100)
+        real=self.files._finish
+        def finish(*args):
+            later();real(*args)
+        self.time+=890
+        with patch.object(self.files,'_finish',finish):self.assertTrue(self.files.append(1,fid,100,MP4[100:])['ready'])
+        self.assertEqual((self.dir/fid).read_bytes(),MP4)
+
+    def test_removed_during_write_is_not_reported_as_received(self):
+        for jump in (lambda fid:self.files.delete([fid]),lambda fid:(setattr(self,'time',self.time+86401),self.files.sweep())):
+            fid=self.files.create(1,'video',len(MP4))['id']
+            with self.during_write(lambda:jump(fid)):self.fails(404,self.files.append,1,fid,0,MP4[:100])
+            self.assertEqual(self.on_disk(),[])
+            self.fails(404,self.files.append,1,fid,0,MP4[:100])
 
     def test_expired_address_stops_without_new_upload(self):
         fid,_=self.put(MP4);name=self.files.expose(fid);self.time+=86401

@@ -17,8 +17,10 @@ VIDEO_MAX = 100 * 1024 * 1024
 IMAGE_MAX = 8 * 1024 * 1024
 TOTAL_MAX = 300 * 1024 * 1024
 PENDING_MAX = 10          # 사용자당 아직 게시에 쓰지 않은 파일 수(캐러셀 최대 10장)
-KEEP_SECONDS = 86400
-PIXEL_MAX = 40_000_000
+KEEP_SECONDS = 86400        # 어떤 파일이든 만든 뒤 이 시간이 지나면 지운다
+IDLE_UNFINISHED = 15 * 60   # 올리다 만 파일: 마지막으로 조각을 받은 뒤
+IDLE_FINISHED = 2 * 3600    # 다 올렸지만 게시에 쓰지 않은 파일
+PIXEL_MAX = 16_000_000      # 512MB 서버에서 풀 수 있는 크기. 3456×4320 은 통과한다
 IMAGE_SIZE = (1080, 1350)
 FOLDER = 'daesatu_sns'
 OWN_NAME = re.compile(r'[0-9a-f]{32}(?:\.out)?')  # 이 모양의 파일만 지운다
@@ -41,8 +43,9 @@ def _to_jpeg(source, target):
              8: Image.Transpose.ROTATE_90}
     try:
         with _IMAGE_LOCK:  # 저장이 끝날 때까지 잡는다
-            with Image.open(source, formats=['JPEG', 'PNG']) as image:
-                if image.width * image.height > PIXEL_MAX:  # 화소를 풀기 전에 확인
+            image = Image.open(source, formats=['JPEG', 'PNG'])
+            try:
+                if image.width * image.height > PIXEL_MAX:  # 화소를 푸는 어떤 일(PNG 의 getexif 포함)보다 먼저 확인
                     raise Error(BIG_IMAGE)
                 turn = image.getexif().get(0x0112)
                 sideways = turn in (5, 6, 7, 8)
@@ -53,6 +56,8 @@ def _to_jpeg(source, target):
                 image.draft('RGB', want)  # JPEG 은 풀 때부터 작게
                 profile = image.info.get('icc_profile') if image.mode in ('RGB', 'RGBA') else None
                 small = _flatten(image, max(1, image.width // (want[0] * 2)))
+            finally:
+                image.close()  # 잠금 안에서 푼 화소를 버린다. 거절 때도 오류 추적에 남아 다음 변환과 겹치지 않게
             if turn in turns:
                 small = small.transpose(turns[turn])
             small.resize(IMAGE_SIZE, Image.Resampling.LANCZOS).save(target, 'JPEG', quality=90, icc_profile=profile)
@@ -125,14 +130,20 @@ class Files:
         for path in (self.dir / file_id, self.dir / (file_id + '.out')):
             path.unlink(missing_ok=True)
 
+    def _expired(self, record, at):
+        if at - record['created_at'] > KEEP_SECONDS:
+            return True
+        idle = IDLE_FINISHED if record['ready'] else IDLE_UNFINISHED
+        return not record['taken'] and at - record['updated_at'] > idle
+
     def _sweep(self):
-        limit = self.clock() - KEEP_SECONDS
-        for file_id in [k for k, v in self._files.items() if v['created_at'] < limit]:
+        at = self.clock()
+        for file_id in [k for k, v in self._files.items() if self._expired(v, at)]:
             self._remove(file_id)
 
     # ---- 받기 ----
     def sweep(self):
-        """24시간 지난 파일은 게시에 쓰는 중이어도 지운다."""
+        """게시에 쓰지 않고 쉬는 파일을 지운다. 24시간 지난 파일은 게시에 쓰는 중이어도 지운다."""
         with self._lock:
             self._sweep()
 
@@ -149,11 +160,11 @@ class Files:
                 raise Error('올려 둔 파일이 너무 많아요. 게시를 마치거나 잠시 후 다시 시도해 주세요.', 429)
             if sum(v['size'] for v in self._files.values()) + size > TOTAL_MAX:
                 raise Error('서버에서 처리 중인 파일이 많아요. 잠시 후 다시 시도해 주세요.', 429)
-            file_id = secrets.token_hex(16)
+            file_id, at = secrets.token_hex(16), self.clock()
             os.close(os.open(self.dir / file_id, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
             self._files[file_id] = {'user_id': user_id, 'kind': kind, 'size': size, 'received': 0, 'ready': False,
                                     'taken': False, 'sha256': '', 'last': None, 'name': '',
-                                    'created_at': self.clock(), 'lock': threading.Lock()}
+                                    'created_at': at, 'updated_at': at, 'lock': threading.Lock()}
         return {'id': file_id, 'chunk': CHUNK}
 
     def append(self, user_id, file_id, offset, data):
@@ -174,6 +185,8 @@ class Files:
             end = offset + len(data)
             if end > record['size']:
                 raise Error('처음에 알려 준 파일 크기를 넘었어요. 파일을 다시 올려 주세요.', 413)
+            with self._lock:  # 받기로 한 순간 시각을 새로 적어, 쓰고 검사하는 동안 쉬는 파일로 지워지지 않게 한다
+                self._own(user_id, file_id)['updated_at'] = self.clock()
             try:
                 with open(self.dir / file_id, 'r+b') as f:  # 없으면 새로 만들지 않는다
                     f.seek(offset)
@@ -183,7 +196,8 @@ class Files:
                 raise Error(MISSING, 404) from None
             if end == record['size']:
                 self._finish(file_id, record)
-            record['received'], record['last'] = end, piece
+            with self._lock:  # 쓰는 사이에 지워졌으면 받았다고 답하지 않는다
+                self._own(user_id, file_id).update(received=end, last=piece, updated_at=self.clock())
             return {'received': end, 'ready': record['ready']}
 
     def _finish(self, file_id, record):
