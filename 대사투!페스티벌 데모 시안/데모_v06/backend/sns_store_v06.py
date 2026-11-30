@@ -102,16 +102,25 @@ class Sns:
             return {'connected': False, 'name': '', 'account_id': '', 'needs_reconnect': False, 'expires_at': 0}
         return {'connected': True, **{k: a[k] for k in ('name', 'account_id', 'needs_reconnect', 'expires_at')}}
 
-    def update_tokens(self, provider, tokens, expires_at):
+    def update_tokens(self, provider, tokens, expires_at, expected_secret=None):
+        """바꿨으면 True. expected_secret(account()['secret'])을 주면 저장 값이 그대로일 때만 바꿔,
+        갱신하는 사이에 다시 연결한 계정을 덮어쓰지 않는다."""
         self._require_enabled()
         secret = self._encrypt(json.dumps(tokens))
-        with self.store.db() as db:
-            db.execute('UPDATE sns_accounts SET secret=?,expires_at=?,refreshed_at=? WHERE provider=?', (secret, int(expires_at), self.clock(), provider))
+        return self._change_account('secret=?,expires_at=?,refreshed_at=?', (secret, int(expires_at), self.clock()), provider, expected_secret)
 
-    def mark_reconnect(self, provider):
+    def mark_reconnect(self, provider, expected_secret=None):
+        """바꿨으면 True. expected_secret 의 뜻은 update_tokens 와 같다."""
         self._require_enabled()
+        return self._change_account('needs_reconnect=1', (), provider, expected_secret)
+
+    def _change_account(self, assignments, values, provider, expected_secret):
+        where, args = ' WHERE provider=?', [provider]
+        if expected_secret is not None:
+            where += ' AND secret=?'
+            args.append(expected_secret)
         with self.store.db() as db:
-            db.execute('UPDATE sns_accounts SET needs_reconnect=1 WHERE provider=?', (provider,))
+            return db.execute('UPDATE sns_accounts SET ' + assignments + where, (*values, *args)).rowcount == 1
 
     def delete_account(self, provider):
         self._require_enabled()
