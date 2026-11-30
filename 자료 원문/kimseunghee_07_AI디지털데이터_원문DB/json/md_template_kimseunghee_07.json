@@ -1,0 +1,64 @@
+{
+  "template_id": "TPL-K07-TOPIC",
+  "md_id": "MD-K07",
+  "description": "kimseunghee 하위 키워드 문서 고정 양식(07 AI·디지털 기술·데이터). 값이 아니라 양식만 담음",
+  "front_matter": [
+    "확장 키워드",
+    "자료 기준일·등급 정의",
+    "지침 §3-9 확인 항목(지역·화자·연령·음성 유형·라이선스)"
+  ],
+  "sections": [
+    {
+      "key": "S0",
+      "title": "0. 핵심 요약",
+      "kind": "list"
+    },
+    {
+      "key": "S1",
+      "title": "1. 데이터셋",
+      "kind": "grade_tables",
+      "subsections": [
+        "① 공식",
+        "③ 비공식"
+      ],
+      "columns": [
+        "ID",
+        "자료",
+        "내용",
+        "수치",
+        "라벨",
+        "출처"
+      ]
+    },
+    {
+      "key": "S2",
+      "title": "2. 사투리 변환·번역·퀴즈",
+      "kind": "table",
+      "columns": [
+        "ID",
+        "자료",
+        "내용",
+        "수치",
+        "라벨",
+        "출처"
+      ]
+    },
+    {
+      "key": "S3",
+      "title": "3. 판정",
+      "kind": "list"
+    },
+    {
+      "key": "S4",
+      "title": "4. 부족한 점",
+      "kind": "list"
+    }
+  ],
+  "dataset_checklist": [
+    "지역",
+    "화자",
+    "연령",
+    "음성 유형",
+    "라이선스"
+  ]
+}

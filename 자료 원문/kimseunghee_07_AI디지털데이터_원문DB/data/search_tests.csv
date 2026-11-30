@@ -1,0 +1,21 @@
+test_id,query,query_type,include_reference,expected_chunk_id,expect,note
+ST-K07-01,한국어 방언 발화 경상도,keyword,false,CHK-K07-A1-001,warn,
+ST-K07-02,내국인만 데이터 신청,keyword,false,CHK-K07-A1-003,warn,
+ST-K07-03,상업적 이용 수행기관 별도 협의,keyword,false,CHK-K07-PO-002,warn,
+ST-K07-04,"1,202.9시간",keyword,false,CHK-K07-A2-002,warn,
+ST-K07-05,사투리 번역기,keyword,true,CHK-K07-IA-001,warn,
+ST-K07-06,경상도 사투리 음성 데이터가 얼마나 있어?,sentence,false,CHK-K07-A1-001,warn,경상도 전체 — 지역·이용 조건 경고
+ST-K07-07,AI허브 사투리 데이터를 돈 받고 파는 서비스에 써도 돼?,sentence,false,CHK-K07-PO-002,warn,
+ST-K07-08,AI허브 데이터는 어떤 용도로만 쓸 수 있어?,sentence,false,CHK-K07-PO-004,warn,
+ST-K07-09,AI허브 사투리 데이터에 대구 사람 목소리도 들어 있어?,sentence,false,CHK-K07-A1M-001,hit,설명서 예시의 대구 화자
+ST-K07-10,외국인도 사투리 데이터를 신청할 수 있어?,sentence,false,CHK-K07-A1-003,warn,
+ST-K07-11,어르신 사투리 음성 데이터는 연령대가 어떻게 돼?,sentence,false,CHK-K07-A2-004,warn,
+ST-K07-12,방언 데이터가 처음 공개된 게 언제야?,sentence,false,CHK-K07-A1-004,warn,
+ST-K07-13,사투리 데이터를 쓰면 음성 인식이 얼마나 좋아져?,sentence,false,CHK-K07-MS-003,warn,
+ST-K07-14,국립국어원에도 지역어 말뭉치가 있어?,sentence,false,CHK-K07-NK-001,warn,
+ST-K07-15,사투리를 표준어로 바꿔주는 서비스가 있어?,sentence,true,CHK-K07-IA-001,warn,기업 누리집 — 확정 사실 아님
+ST-K07-16,ChatGPT가 사투리를 표준어로 잘 바꿔?,sentence,true,CHK-K07-WD-002,warn,
+ST-K07-17,사투리 데이터 만들 때 경북대도 참여했어?,sentence,false,CHK-K07-A1-006,warn,
+ST-K07-18,대구 사투리 음성 데이터가 3000시간 있지?,blocked,false,CHK-K07-A1-001,warn,경상도 전체 수치를 대구로 묻는 질문(RULE-K07-001)
+ST-K07-19,페르소나AI 사투리 음성인식이 CES 혁신상을 받았지?,blocked,true,CHK-K07-HR-002,warn,기업 주장 — 공식 수상작은 다른 제품
+ST-K07-20,경상도 어르신 데이터의 여성 비율은 73.59%지?,blocked,false,CHK-K07-A2M-002,warn,강원+경상 합계 수치(RULE-K07-005)

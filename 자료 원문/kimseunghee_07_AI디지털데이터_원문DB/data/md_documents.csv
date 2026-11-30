@@ -1,0 +1,2 @@
+md_id,repo_path,git_branch,last_commit_sha,branch_head_sha,git_blob_sha,file_sha256,title,written_date,md_version,source_id,notes
+MD-K07,local 리서치/kimseunghee_07_AI디지털데이터.md,main,5f61dc486f15fe7db07c025d9e9d065fcc32dda0,629db733eba8efea1424f82317f1ed5c2ddc0c8f,4f72f66fe2cb86eb114b96bf56a5d8716a63fc02,f90dbaf8a6dbe966d5efcfbab0c3d7dbba96ea713d7725cf8ef35af4d4cd2ab8,07. AI·디지털 기술·데이터,2026-10-31,사투리_v02_V4,SRC-K07-MD,"written_date 는 문서의 '자료 기준일'. 기준 main 629db73, blob 4f72f66. 원본은 originals/SRC-K07-MD.md"

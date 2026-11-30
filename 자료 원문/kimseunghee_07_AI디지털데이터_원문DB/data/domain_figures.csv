@@ -1,0 +1,18 @@
+record_id,domain,subject,metric,value_numeric,value_text,unit,currency,vat_basis,quantity_basis,base_year,period_start,period_end,value_status,source_id,chunk_id,claim_id,note,approval_status
+FIG-K07-001,statistic,AI허브 '한국어 방언 발화(경상도)',화자 수,,2000명 이상,persons,,not_stated,,2020,,,reported,SRC-K07-AIHUB-119,CHK-K07-A1-001,CLM-K07-0701-01,하한값 — 숫자 칸 비움,approved
+FIG-K07-002,statistic,AI허브 '한국어 방언 발화(경상도)',음성 분량,,3000 시간 이상,hours,,not_stated,,2020,,,reported,SRC-K07-AIHUB-119,CHK-K07-A1-001,CLM-K07-0701-01,하한값 — 숫자 칸 비움,approved
+FIG-K07-003,statistic,AI허브 '한국어 방언 발화(경상도)',방언-표준어 대응 전사,,50 만건 이상,items,,not_stated,,2020,,,reported,SRC-K07-AIHUB-119,CHK-K07-A1-002,CLM-K07-0701-01,하한값 — 숫자 칸 비움,approved
+FIG-K07-004,statistic,AI허브 '한국어 방언 발화(경상도)',대구 화자 비율,,,percent,,not_stated,,,,,not_available,,,CLM-K07-0701-05,페이지·설명서에 없음. 데이터의 화자 메타(출생지·성장지·거주지)로 계산 가능,pending
+FIG-K07-005,statistic,"AI허브 '중·노년층 한국어 방언 데이터(강원도, 경상도)'",경상도 음성 분량,1202.9,"1,202.9시간",hours,,not_stated,,2022,,,reported,SRC-K07-AIHUB-71517,CHK-K07-A2-002,CLM-K07-0702-01,,approved
+FIG-K07-006,statistic,"AI허브 '중·노년층 한국어 방언 데이터(강원도, 경상도)'",경상도 라벨링 데이터,236563,"236,563건",items,,not_stated,,2022,,,reported,SRC-K07-AIHUB-71517,CHK-K07-A2-002,CLM-K07-0702-01,,approved
+FIG-K07-007,statistic,"AI허브 '중·노년층 한국어 방언 데이터(강원도, 경상도)'",전체 구축량(강원+경상),2004,"2,004시간",hours,,not_stated,,2022,,,reported,SRC-K07-AIHUB-71517,CHK-K07-A2-003,CLM-K07-0702-01,,approved
+FIG-K07-008,statistic,"AI허브 '중·노년층 한국어 방언 데이터(강원도, 경상도)'",음성인식 CER 측정값,6.24,6.24 %,percent,,not_stated,,2022,,,reported,SRC-K07-AIHUB-71517,CHK-K07-A2-006,CLM-K07-0702-01,기준값 18% — 강원·경상 전체,approved
+FIG-K07-009,statistic,"AI허브 '중·노년층 한국어 방언 데이터(강원도, 경상도)'",경상도 70대 화자 비율,50,50%,percent,,not_stated,,2022,,,reported,SRC-K07-AIHUB-71517,CHK-K07-A2-004,CLM-K07-0702-02,,approved
+FIG-K07-010,statistic,"AI허브 '중·노년층 한국어 방언 데이터(강원도, 경상도)'",경상도 여성 화자 비율,79,79%,percent,,not_stated,,2022,,,reported,SRC-K07-AIHUB-71517,CHK-K07-A2-005,CLM-K07-0702-02,,approved
+FIG-K07-011,statistic,"AI허브 '중·노년층 한국어 방언 데이터(강원도, 경상도)'",강원+경상 여성 화자 비율(설명서),73.59,73.59%,percent,,not_stated,,2022,,,reported,SRC-K07-AIHUB-71517-MANUAL,CHK-K07-A2M-002,,경상도 단독 79%와 다른 집계(두 지역 합계),approved
+FIG-K07-012,statistic,"AI허브 '중·노년층 한국어 방언 데이터(강원도, 경상도)'",경상도 화자 수,,,persons,,not_stated,,,,,not_available,,,CLM-K07-0702-04,페이지·설명서에 없음,pending
+FIG-K07-013,program,과기정통부 AI 학습용 데이터 개방(2021),개방 데이터 종 수,170,170종,datasets,,not_stated,,2021,2021-06-18,,reported,SRC-K07-MSIT-20210618,CHK-K07-MS-001,CLM-K07-0703-01,,approved
+FIG-K07-014,program,과기정통부 AI 학습용 데이터 개방(2021),개방 데이터 건수,480000000,4억 8천만건,items,,not_stated,,2021,,,reported,SRC-K07-MSIT-20210618,CHK-K07-MS-001,CLM-K07-0703-01,,approved
+FIG-K07-015,statistic,방언 데이터 활용성 검토(2021),기존 서비스 인식률 향상,12,12%,percent,,not_stated,,2021,,,reported,SRC-K07-MSIT-20210618,CHK-K07-MS-003,,어느 기업·방언인지 보도자료에 없음,approved
+FIG-K07-016,statistic,국립국어원 지역어 말뭉치 2021,파일 수,290,290 쌍,file_pairs,,not_stated,,2021,,,reported,SRC-K07-NIKL-CORPUS-2021,CHK-K07-NK-002,,총 27.4GB,approved
+FIG-K07-017,statistic,페르소나AI SSTT(기업 주장),사투리 학습 데이터,13200,"13,200시간",hours,,not_stated,,2026,,,reported,SRC-K07-NEWS-HERALD-20260118,CHK-K07-HR-001,CLM-K07-0704-01,제3자 검증 없음,reference_only

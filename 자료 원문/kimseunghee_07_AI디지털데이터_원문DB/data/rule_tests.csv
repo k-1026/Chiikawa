@@ -1,0 +1,6 @@
+test_id,rule_id,blocked_chunk_id,passing_chunk_id,note
+RT-K07-01,RULE-K07-001,CHK-K07-A1-001,CHK-K07-A1M-001,"경상도 전체 규모는 경고, 대구 화자 예시는 통과"
+RT-K07-02,RULE-K07-002,CHK-K07-HR-001,CHK-K07-MS-002,"기사는 확정 사실 불가, 보도자료는 통과"
+RT-K07-03,RULE-K07-003,CHK-K07-IA-001,CHK-K07-PO-002,"기업 누리집 문구는 확정 사실 불가, AI허브 정책은 통과"
+RT-K07-04,RULE-K07-004,CHK-K07-A1-001,CHK-K07-PO-004,"데이터 규모 청크에 이용 조건 경고, 정책 청크 자체는 대상 아님"
+RT-K07-05,RULE-K07-005,CHK-K07-A2M-002,CHK-K07-A2-005,"합계 비율은 경고, 경상도 단독 표는 통과"
