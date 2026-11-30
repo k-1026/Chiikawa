@@ -262,6 +262,14 @@ class FilesTests(Base):
         self.time+=7201;self.files.sweep();self.assertEqual(self.on_disk(),[fid])
         self.time+=79000;self.files.sweep();self.assertEqual(self.on_disk(),[fid])
 
+    def test_unlock_restarts_idle_time(self):
+        """오래 게시에 쓰다 돌려준 파일은 바로 다음 sweep 에 지워지지 않고, 돌려준 때부터 다시 센다."""
+        fid,_=self.put(MP4);idle,_=self.put(MP4+b'x');self.files.take(1,[fid],'video')
+        self.time+=7000;self.files.unlock([idle])  # 잠기지 않은 파일은 시각이 새로 적히지 않는다
+        self.time+=201;self.files.unlock([fid]);self.files.sweep();self.assertEqual(self.on_disk(),[fid])
+        self.time+=7200;self.files.sweep();self.assertEqual(self.on_disk(),[fid])
+        self.time+=1;self.files.sweep();self.assertEqual(self.on_disk(),[])
+
     def during_write(self,action):
         """조각 파일을 연 직후(쓰기 전)에 action 을 끼워 넣는다."""
         def opening(path,mode='r',*args,**kwargs):

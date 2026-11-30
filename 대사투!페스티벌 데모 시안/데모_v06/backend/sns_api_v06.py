@@ -1,4 +1,4 @@
-"""SNS HTTP 경로: 상태, 계정 연결·해제, 게시 권한, 파일 조각 받기, 임시 공개 주소. 서버는 SNS 요청이 처음 올 때 App 을 만든다.
+"""SNS HTTP 경로: 상태, 계정 연결·해제, 게시 권한, 파일 조각 받기, 게시 작업, 임시 공개 주소. 서버는 SNS 요청이 처음 올 때 App 을 만든다.
 OAuth 콜백은 로그인 쿠키 없이 받는다(쿠키가 SameSite=Strict). 세션을 읽거나 쿠키를 만들지 않고, 일회용 state 가 맞을 때
 코드만 담아 둔다. 토큰으로 바꾸는 일은 원래 화면의 [연결 확인]이 최고관리자·CSRF·같은 세션을 거쳐 한다.
 토큰·앱 비밀값·코드는 응답·감사 기록·로그에 넣지 않는다."""
@@ -18,6 +18,8 @@ STATE_RE = re.compile(r'[A-Za-z0-9_-]{1,200}')
 CODE_MAX = 4096
 MEDIA = '/sns/media/'
 CHUNK_PATH = re.compile(r'/api/sns/files/([0-9a-f]{32})')
+JOB_PATH = re.compile(r'/api/sns/jobs/([A-Za-z0-9_-]{16,64})')
+RESOLVE_PATH = re.compile(JOB_PATH.pattern + '/resolve')
 RANGE_RE = re.compile(r'bytes=(\d{0,18})-(\d{0,18})')
 PIECE = 64 * 1024
 BODY_IDLE = 30      # 조각 본문이 이만큼(초) 멈추면 그만 받는다
@@ -54,6 +56,15 @@ def _read_body(handler, length):
     return b''.join(pieces)
 
 
+class _LazyFiles:
+    """게시 작업이 파일을 실제로 쓸 때에야 App.files 를 만든다(작업 조회만으로는 만들지 않는다)."""
+    def __init__(self, app):
+        self._app = app
+
+    def __getattr__(self, name):
+        return getattr(self._app.files, name)
+
+
 def _provider(value):
     if not isinstance(value, str) or value not in KEYS:
         raise Error(UNKNOWN)
@@ -64,10 +75,11 @@ class App:
     def __init__(self, store, env=None, http=sns_http_v06.call, origin=lambda: '', files=None):
         """origin 은 서버의 공개 주소를 돌려주는 함수. 비어 있으면 이 컴퓨터의 주소를 쓴다."""
         env = os.environ if env is None else env
-        self.store, self.origin = store, origin
+        self.store, self.origin, self.http = store, origin, http
         self.sns = Sns(store, env=env)
         self.connect = Connect(self.sns, http=http, env=env)
         self._files, self._files_lock = files, threading.Lock()
+        self._publisher, self._publisher_lock = None, threading.Lock()
 
     @property
     def files(self):
@@ -77,6 +89,15 @@ class App:
                 import sns_media_v06
                 self._files = sns_media_v06.Files()
             return self._files
+
+    @property
+    def publisher(self):
+        """진행 중인 작업 수를 이 객체가 세므로 App 마다 하나만 만든다."""
+        with self._publisher_lock:
+            if self._publisher is None:
+                import sns_publish_v06
+                self._publisher = sns_publish_v06.Publisher(self.sns, self.connect, _LazyFiles(self), self.http, self.origin)
+            return self._publisher
 
     # ---- 읽기 ----
     def status(self, user):
@@ -95,16 +116,31 @@ class App:
         return [{**u, 'sns_poster': on and self.sns.can_post(u)} for u in users]
 
     def get(self, handler, path, user, session):
-        if path != '/api/sns/status':
+        job = JOB_PATH.fullmatch(path)
+        if path != '/api/sns/status' and path != '/api/sns/jobs' and not job:
             return False
         self.store.require_access(user)
-        handler.output(self.status(user))
+        if job:
+            handler.output({'job': self.publisher.status(user, job[1])})
+        elif path == '/api/sns/jobs':
+            handler.output({'jobs': self.publisher.recent(user)})
+        else:
+            handler.output(self.status(user))
         return True
 
-    # ---- 바꾸기 (파일은 게시 권한, 나머지는 모두 최고관리자만) ----
+    # ---- 바꾸기 (파일·게시는 게시 권한, 결과 정리는 본인 작업, 나머지는 모두 최고관리자만) ----
     def post(self, handler, path, body, user):
         if path == '/api/sns/files':
             handler.output(self._create_file(body, user))
+            return True
+        if path == '/api/sns/publish':
+            handler.output({'job': self.publisher.submit(user, body)})
+            return True
+        resolve = RESOLVE_PATH.fullmatch(path)
+        if resolve:
+            if body.get('not_posted') is not True:
+                raise Error('SNS 에 올라가지 않았는지 확인한 뒤 눌러 주세요.')
+            handler.output({'job': self.publisher.resolve(user, resolve[1])})
             return True
         action = {'/api/sns/connect/start': self._start, '/api/sns/connect/finish': self._finish,
                   '/api/sns/disconnect': self._disconnect, '/api/sns/posters': self._posters}.get(path)

@@ -32,6 +32,12 @@ def _marks(values):
     return ','.join('?' * len(values))
 
 
+def _require_free(db, fingerprint):
+    busy = ACTIVE + ('unknown',)
+    if db.execute('SELECT 1 FROM sns_jobs WHERE fingerprint=? AND state IN (' + _marks(busy) + ')', (fingerprint, *busy)).fetchone():
+        raise Error('같은 파일의 게시가 진행 중이거나 결과 확인이 필요해요. 최근 작업과 SNS 계정을 먼저 확인해 주세요.', 409)
+
+
 class Sns:
     def __init__(self, store, env=None, clock=now):
         self.store, self.clock = store, clock
@@ -203,7 +209,6 @@ class Sns:
     def create_job(self, job_id, user_id, provider, kind, account_id, fingerprint, instance):
         """(작업, 새로 만들었는지). 같은 ID 는 다시 만들지 않고, 같은 내용이 진행 중이거나 결과를 모르면 거절한다."""
         self._require_enabled()
-        busy = ACTIVE + ('unknown',)
         with self.store.db() as db:
             db.execute('BEGIN IMMEDIATE')
             old = db.execute('SELECT * FROM sns_jobs WHERE id=?', (job_id,)).fetchone()
@@ -211,12 +216,17 @@ class Sns:
                 if old['user_id'] != user_id:
                     raise Error('이미 사용 중인 작업 번호예요. 화면을 새로고침해 주세요.', 409)
                 return dict(old), False
-            if db.execute('SELECT 1 FROM sns_jobs WHERE fingerprint=? AND state IN (' + _marks(busy) + ')', (fingerprint, *busy)).fetchone():
-                raise Error('같은 파일의 게시가 진행 중이거나 결과 확인이 필요해요. 최근 작업과 SNS 계정을 먼저 확인해 주세요.', 409)
+            _require_free(db, fingerprint)
             at = self.clock()
             db.execute('INSERT INTO sns_jobs(id,user_id,provider,kind,account_id,state,fingerprint,instance,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
                        (job_id, user_id, provider, kind, account_id, 'uploading', fingerprint, instance, at, at))
             return dict(db.execute('SELECT * FROM sns_jobs WHERE id=?', (job_id,)).fetchone()), True
+
+    def check_free(self, fingerprint):
+        """같은 내용이 진행 중이거나 결과를 모르면 409. 작업은 만들지 않는다."""
+        self._require_enabled()
+        with self.store.db() as db:
+            _require_free(db, fingerprint)
 
     def job(self, job_id):
         if not self.enabled():

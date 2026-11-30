@@ -249,10 +249,12 @@ class Files:
                     for i, r in zip(ids, records)]
 
     def unlock(self, ids):
+        """게시에 쓰지 않고 돌려준다. 쉬는 시간은 돌려준 때부터 다시 센다(24시간 한도는 그대로)."""
         with self._lock:
             for file_id in ids:
-                if file_id in self._files:
-                    self._files[file_id]['taken'] = False
+                record = self._files.get(file_id)
+                if record and record['taken']:
+                    record.update(taken=False, updated_at=self.clock())
 
     def delete(self, ids):
         """파일을 지우고 임시 공개 주소도 없앤다."""
