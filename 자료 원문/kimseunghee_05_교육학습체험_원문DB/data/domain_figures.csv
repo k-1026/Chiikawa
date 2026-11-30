@@ -1,0 +1,17 @@
+record_id,domain,subject,metric,value_numeric,value_text,unit,currency,vat_basis,quantity_basis,base_year,period_start,period_end,value_status,source_id,chunk_id,claim_id,note,approval_status
+FIG-K05-001,statistic,'사투리는 못 참지!' 전시,관람객 수,85764,"85,764명",persons,,not_stated,,2024,2024-04-19,2024-10-13,reported,SRC-K05-HANGEUL-WEBZINE-202412,CHK-K05-HW-001,CLM-K05-0505-04,,approved
+FIG-K05-002,statistic,'사투리는 못 참지!' 전시,전시 자료,432,294건 432점,items,,not_stated,,2024,,,reported,SRC-K05-HANGEUL-PRESS-20240418,CHK-K05-HP-002,CLM-K05-0505-01,294건 432점,approved
+FIG-K05-003,statistic,찾아가는 사투리 이야기 콘서트(강릉),콘서트 참여,220,220명,persons,,not_stated,,2024,2024-06-06,2024-06-13,reported,SRC-K05-HANGEUL-WEBZINE-202412,CHK-K05-HW-002,CLM-K05-0505-05,,approved
+FIG-K05-004,statistic,찾아가는 사투리 이야기 콘서트(강릉),체험 행사 참여,5159,"5,159명",persons,,not_stated,,2024,2024-06-06,2024-06-13,reported,SRC-K05-HANGEUL-WEBZINE-202412,CHK-K05-HW-002,CLM-K05-0505-05,,approved
+FIG-K05-005,statistic,찾아가는 사투리 이야기 콘서트(제주),콘서트 참여,205,205명,persons,,not_stated,,2024,2024-10-05,2024-10-09,reported,SRC-K05-HANGEUL-WEBZINE-202412,CHK-K05-HW-002,CLM-K05-0505-05,,approved
+FIG-K05-006,statistic,찾아가는 사투리 이야기 콘서트(제주),체험 행사 참여,3280,"3,280명",persons,,not_stated,,2024,2024-10-05,2024-10-09,reported,SRC-K05-HANGEUL-WEBZINE-202412,CHK-K05-HW-002,CLM-K05-0505-05,,approved
+FIG-K05-007,statistic,대구 초·중·고 이주배경학생,학생 수,3909,"3,909명",persons,,not_stated,,2018,,,reported,SRC-K05-DGE-20260831,CHK-K05-D1-001,CLM-K05-0503-01,,approved
+FIG-K05-008,statistic,대구 초·중·고 이주배경학생,학생 수,6540,"6,540명",persons,,not_stated,,2025,,,reported,SRC-K05-DGE-20260831,CHK-K05-D1-001,CLM-K05-0503-01,,approved
+FIG-K05-009,statistic,대구 초·중·고 이주배경학생,학생 수,6711,"6,711명",persons,,not_stated,,2026,,,reported,SRC-K05-DGE-20261030,CHK-K05-D3-001,,"전체 226,208명의 2.97%",approved
+FIG-K05-010,statistic,"대구 이주배경학생(기사, 집계 범위 불명)",학생 수,7246,7246명,persons,,not_stated,,2024,,,reported,SRC-K05-NEWS-KB-20250424,CHK-K05-KB0424-001,CLM-K05-0504-02,공식 원자료 미확보 — 초중고 수치와 직접 비교 금지,reference_only
+FIG-K05-011,statistic,대구 초·중·고 이주배경학생,2018→2025 증가율(기사 계산),67.3,67.3%,percent,,not_stated,,,,,reported,SRC-K05-NEWS-KB-20260831,CHK-K05-KB0831-001,CLM-K05-0503-01,보도자료에는 없는 값,reference_only
+FIG-K05-012,program,대구시교육청 한국어교육센터 위탁교육,한국어교육 차시,240,240차시,class_hours,,not_stated,,2025,,,reported,SRC-K05-DGE-20250402,CHK-K05-D2-002,CLM-K05-0504-01,,approved
+FIG-K05-013,program,대구시교육청 한국어교육센터 위탁교육,창의적 체험활동 차시,120,120차시,class_hours,,not_stated,,2025,,,reported,SRC-K05-DGE-20250402,CHK-K05-D2-002,CLM-K05-0504-01,,approved
+FIG-K05-014,statistic,2026 제주어말하기 대회,참가 학생,112,112명,persons,,not_stated,15개 팀,2026,2026-06-12,2026-06-12,reported,SRC-K05-JJE-20260615,CHK-K05-JJ-002,CLM-K05-0506-01,,approved
+FIG-K05-015,statistic,경북대 사투리 백일장(2026),참가자 수,,,persons,,not_stated,,,,,unconfirmed,,,CLM-K05-0501-03,기사·공지에 없음,pending
+FIG-K05-016,program,경북대 박물관 '한글과 경상 방언' 프로그램,운영 기간,,2026. 9. 8.(화) ~ 11. 7.(토),period,,not_stated,,2026,2026-09-08,2026-11-07,reported,SRC-K05-KNU-NOTICE-2026,CHK-K05-KN-002,,한시 운영,approved

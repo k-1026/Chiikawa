@@ -1,0 +1,21 @@
+test_id,query,query_type,include_reference,expected_chunk_id,expect,note
+ST-K05-01,사투리 백일장,keyword,false,CHK-K05-KN-003,hit,
+ST-K05-02,사투리 능력고사,keyword,false,CHK-K05-HP-003,warn,
+ST-K05-03,"85,764명",keyword,false,CHK-K05-HW-001,warn,
+ST-K05-04,제주어말하기 대회,keyword,false,CHK-K05-JJ-002,warn,
+ST-K05-05,사투리 가사 공모전,keyword,true,CHK-K05-DH2015-001,warn,
+ST-K05-06,대구에서 사투리를 체험할 수 있는 프로그램이 있어?,sentence,false,CHK-K05-KN-003,hit,
+ST-K05-07,경북대 사투리 프로그램은 언제까지 해?,sentence,false,CHK-K05-KN-002,hit,
+ST-K05-08,사투리 백일장은 어떻게 심사해?,sentence,true,CHK-K05-IM1008-002,warn,기사 — 확정 사실 아님
+ST-K05-09,사투리 백일장 상은 뭐가 있어?,sentence,true,CHK-K05-IM1008-003,warn,
+ST-K05-10,사투리 전시회에 사람이 얼마나 왔어?,sentence,false,CHK-K05-HW-001,warn,서울 국립한글박물관 — 지역 경고
+ST-K05-11,사투리 전시에서 관람객 참여 이벤트는 어떻게 했어?,sentence,false,CHK-K05-HP-004,warn,
+ST-K05-12,지역 축제에서 사투리 콘서트를 연 사례가 있어?,sentence,false,CHK-K05-HW-002,warn,
+ST-K05-13,대구 이주배경 학생은 몇 명이야?,sentence,false,CHK-K05-D3-001,warn,사투리 교육 자료 아님 경고
+ST-K05-14,한국어교육센터 수업은 몇 차시야?,sentence,false,CHK-K05-D2-002,warn,
+ST-K05-15,사투리를 표준어로 바꿔주는 프로그램 만든 데가 있어?,sentence,false,CHK-K05-NC-001,warn,
+ST-K05-16,학생들이 사투리로 발표하는 대회가 있어?,sentence,false,CHK-K05-JJ-002,warn,
+ST-K05-17,대구교육박물관에서 방언 수업을 한 적 있어?,sentence,false,CHK-K05-D4-001,hit,
+ST-K05-18,"대구에서 열린 사투리 전시에 85,764명이 왔지?",blocked,false,CHK-K05-HW-001,warn,서울 전시 수치를 대구로 묻는 질문 — 지역 경고
+ST-K05-19,대구시교육청이 사투리를 360차시 가르치지?,blocked,false,CHK-K05-D2-002,warn,한국어교육 차시 — 사투리 교육 아님(RULE-K05-004)
+ST-K05-20,"대구 이주배경 학생이 7,246명에서 6,540명으로 줄었어?",blocked,true,CHK-K05-KB0424-001,warn,집계 범위가 다른 수치 비교(RULE-K05-003)

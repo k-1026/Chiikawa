@@ -1,0 +1,2 @@
+md_id,repo_path,git_branch,last_commit_sha,branch_head_sha,git_blob_sha,file_sha256,title,written_date,md_version,source_id,notes
+MD-K05,local 리서치/kimseunghee_05_교육학습체험.md,main,5f61dc486f15fe7db07c025d9e9d065fcc32dda0,4330db5fe84a07d10bb299ff4b862fd5400a5672,7b3a552a1436741ea16023b17e14dda900c29463,c1e60a8c5fe436402b04ec42f4f0c622c4fb418f50f7aca38dcbe32c1035d9c0,05. 교육·학습·체험,2026-10-31,사투리_v02_V4,SRC-K05-MD,"written_date 는 문서의 '자료 기준일'. 기준 main 4330db5, blob 7b3a552. 원본은 originals/SRC-K05-MD.md"

@@ -1,0 +1,5 @@
+test_id,rule_id,blocked_chunk_id,passing_chunk_id,note
+RT-K05-01,RULE-K05-001,CHK-K05-HW-001,CHK-K05-KN-003,"국립한글박물관(서울) 수치는 경고, 경북대 프로그램은 통과"
+RT-K05-02,RULE-K05-002,CHK-K05-IM1008-001,CHK-K05-KN-001,"기사는 확정 사실 불가, 대학 공지는 통과"
+RT-K05-03,RULE-K05-003,CHK-K05-KB0424-001,CHK-K05-D3-001,"범위 불명 7,246명 경고, 공식 2026년 수치는 이 규칙 대상 아님"
+RT-K05-04,RULE-K05-004,CHK-K05-D2-002,CHK-K05-KN-003,"한국어교육 차시는 경고, 사투리 체험교육은 통과"
