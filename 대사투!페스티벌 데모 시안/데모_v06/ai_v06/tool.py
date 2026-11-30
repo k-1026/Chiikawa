@@ -1,12 +1,19 @@
 """서브에이전트가 쓰는 도구: search_docs, web_search, query_table (명세 TOOL_SPECS + 함수 TOOL_FUNCS)."""
 import csv
 
-from google import genai
-
+from agent_core import basic_tools, models
 from config import GEMINI_API_KEY, GEMINI_MODEL, TABLE_CSV, rgh  # config 가 docs 경로를 등록한다
 
-_client = genai.Client(api_key=GEMINI_API_KEY)
 TOP_K = 4
+_client = None  # rgh 의 함수 모양을 맞추기 위한 자리. 검색용 변환은 아래 _embed_texts 가 한다.
+
+
+def _embed_texts(client, texts, task_type, partial_path=None):
+    import numpy as np
+    return np.array(models.embed(texts, task_type), dtype='float32')
+
+
+rgh.embed_texts = _embed_texts  # SDK 대신 직접 호출 (DB 검색 kb_pg_v06 도 이 함수를 쓴다)
 
 
 def search_docs(query: str) -> str:
@@ -21,10 +28,8 @@ def search_docs(query: str) -> str:
 
 
 def web_search(query: str) -> str:
-    """구글 검색으로 최신 외부 정보를 찾아 답변한다. (기존 11.17 web_search 와 같은 방식)"""
-    interaction = _client.interactions.create(
-        model=GEMINI_MODEL, input=query, tools=[{"type": "google_search"}])
-    return interaction.output_text
+    """구글 검색으로 최신 외부 정보를 찾아 답변한다."""
+    return models.GeminiModel(GEMINI_API_KEY, GEMINI_MODEL).web_search(query)
 
 
 def query_table(keyword: str, column: str = "") -> str:
@@ -66,3 +71,6 @@ TOOL_SPECS = {
             "required": ["keyword"]},
     },
 }
+
+TOOL_FUNCS.update(basic_tools.FUNCS)
+TOOL_SPECS.update(basic_tools.SPECS)

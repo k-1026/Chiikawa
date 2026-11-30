@@ -4,7 +4,7 @@
 import json
 import os
 import re
-import time
+from pathlib import Path
 
 from plan_schema_v06 import FIXED, TEMPLATE, NARRATIVE_CHAPTERS, NARR_MAX, apply_fixed, normalize_plan, condition_values
 
@@ -24,28 +24,12 @@ GUIDE = {
     'goods': (4, 900, '□ 컨셉과 굿즈의 연결 / □ 선택 품목과 선정 이유 / □ 제작·검수 방식 / □ 현장 운영과 결과 기록. 선택한 시안이 없으면 선정 기준만 쓴다'),
 }
 
-SYSTEM = """너는 대구 사투리 축제 '대사투! 페스티벌' 기획안의 설명 글을 쓰는 공공 축제 기획 담당자다.
-'자료'에 있는 내용만 사실로 사용한다.
+def _instructions():
+    text = (Path(__file__).resolve().parent.parent / 'ai_v06' / '정의' / 'narrative_writer.md').read_text(encoding='utf-8')
+    return text.split('\n---\n', 1)[1].strip()
 
-작성 규칙
-1. 장마다 첫 줄은 '▶ '로 시작하는 핵심 요약 1~2문장이다.
-2. 이어서 줄 표시를 지켜 쓴다: '□ 제목', '○ 항목: 내용', '- 세부 내용'. 한 줄에 하나씩, 표시 없는 긴 문단은 장마다 2개 이하.
-3. ○ 항목은 이유와 운영 방법이 드러나는 1~3문장으로 구체적으로 쓴다. 공공기관 기획서의 간결한 평서문(~한다, ~함)을 쓴다.
-4. 자료에 없는 숫자(인원·금액·시각·횟수·기간), 기관·업체·사람 이름, 실적, 협약, 법령 조항을 만들지 않는다.
-   자료에 없지만 운영에 필요한 제안은 문장 끝에 [제안]을, 정해지지 않은 것은 '협의 예정'이라고 쓴다.
-5. 자료의 [가정]·[추정] 표시는 그대로 유지한다.
-6. 저장한 조건(conditions)이 다른 어떤 값보다 우선한다. 기간·장소·주최·컨셉·프로그램을 바꾸지 않는다.
-7. 표에 있는 값을 문장으로 그대로 되풀이하지 않는다. 같은 문장을 반복해 분량을 늘리지 않는다.
-8. 12~16시에는 야외 핵심 프로그램을 두지 않는 원칙을 지킨다. 할매 말투·지역 비하 표현을 쓰지 않는다.
-9. 분량이 중요하다. 각 장은 지정한 글자 수 이상(최대 120%)으로 쓴다. □ 마다 ○ 를 2개 이상 두고, ○ 마다 '무엇을 · 왜 · 어떻게 · 누가 확인하는지'를 2~3문장으로 설명한다. 필요한 ○ 아래에는 '- ' 세부 실행 내용을 1~3개 붙인다.
-10. 운영 방법·진행 순서·인력 구성·준비물·접수 방식·대안처럼 자료에 없는 실행 내용은 모두 문장 끝에 [제안]을 붙인다.
-11. 그늘막·그늘 텐트는 햇빛을 피하는 시설이므로 비를 피하는 대안으로 쓰지 않는다. 우천·강풍 대안은 기상 확인 뒤 축소·연기·중단을 판단하는 것을 먼저 쓰고, 실내 장소는 확정 자료가 없으면 '협의 예정'으로 쓴다.
-12. 공공데이터를 인용할 때는 기관 이름과 '몇 년 관측값/언제 기준'을 함께 쓴다. 과거 날씨를 개최 연도의 예보처럼 쓰지 않고, 상가 수를 참여 업체 수로 쓰지 않는다. 8장 폭염에는 날씨 관측값을, 6장 협력에는 상권 자료를 근거로 쓴다.
-13. 대키미와 외지몽은 이 축제의 마스코트다. 대구광역시나 기관의 공식 마스코트라고 쓰지 않는다.
-14. 날씨 관측값은 어느 해 몇 월 며칠부터 며칠까지의 값인지 함께 쓴다. 며칠의 평균을 '8월 평균'처럼 쓰지 않는다.
-15. 인력·장비의 인원수와 수량은 자료에 없으면 쓰지 않고 '협의 후 확정'으로 쓴다. 축제 규모(예상 관람객)에 맞지 않는 '대규모' 같은 표현을 쓰지 않는다.
-16. 지도의 색은 장소 이름이 아니다. 색을 말할 때는 '(배치도 분홍색)'처럼 괄호로만 쓴다.
-출력은 JSON 객체 하나다. 키는 요청한 장 키, 값은 그 장의 글(줄바꿈 포함 문자열)이다."""
+
+SYSTEM = _instructions()
 
 
 def facts(plan, conditions, goods):
@@ -65,21 +49,19 @@ def facts(plan, conditions, goods):
     }
 
 
+def _core():
+    import sys
+    from pathlib import Path
+    folder = str(Path(__file__).resolve().parent.parent / 'ai_v06')
+    if folder not in sys.path:
+        sys.path.append(folder)
+    from agent_core import models, parallel
+    return models, parallel
+
+
 def _call(prompt, system):
-    from google import genai
-    from google.genai import types
-    key, model = os.getenv('GEMINI_API_KEY'), os.getenv('GEMINI_MODEL')
-    if not key or not model:
-        raise RuntimeError('AI 설정이 없습니다.')
-    client = genai.Client(api_key=key)
-    config = types.GenerateContentConfig(system_instruction=system, temperature=0.4, response_mime_type='application/json', max_output_tokens=16000)
-    for attempt in range(4):   # 혼잡(503)·일시 오류는 잠시 쉬었다가 다시 시도한다
-        try:
-            return client.models.generate_content(model=model, contents=prompt, config=config).text or ''
-        except Exception as e:
-            if getattr(e, 'code', None) not in (500, 503) or attempt == 3:
-                raise
-            time.sleep(4 * (attempt + 1))
+    models, _ = _core()   # 혼잡(503)·한도(429)·일시 오류의 재시도는 연결부가 한다
+    return models.default_model().ask(prompt, system=system, temperature=0.4, json_mode=True, max_tokens=16000)
 
 
 def _parse(raw):
@@ -117,8 +99,7 @@ def write(plan, conditions, goods, keys, call=_call):
     """keys 에 있는 장의 설명 글을 {키: 글}로 돌려준다."""
     titles = dict(NARRATIVE_CHAPTERS)
     data = json.dumps(facts(plan, conditions, goods), ensure_ascii=False)
-    out = {}
-    for group in groups(set(keys)):
+    def write_group(group):
         ask = '\n'.join('- %s (%s, 약 %d자): %s' % (k, titles[k], GUIDE[k][1], GUIDE[k][2]) for k in group)
         result = _parse(call('## 자료\n%s\n\n## 이번에 쓸 장\n%s' % (data, ask), SYSTEM))
         drafts = {k: _as_text(result.get(k)) for k in group if _as_text(result.get(k))}
@@ -129,5 +110,17 @@ def write(plan, conditions, goods, keys, call=_call):
                 drafts.update({k: _as_text(longer.get(k)) for k in short if len(_as_text(longer.get(k))) > len(drafts[k])})
             except Exception:
                 pass   # 보강에 실패해도 먼저 쓴 글은 남긴다
-        out.update(drafts)
+        return drafts
+
+    # 장 묶음끼리는 서로의 글이 필요 없으므로 동시에 쓴다. 일부가 실패해도 성공한 장은 돌려준다.
+    _, parallel = _core()
+    results = parallel.run_all([(lambda g=g: write_group(g)) for g in groups(set(keys))])
+    out, errors = {}, []
+    for ok, value in results:
+        if ok:
+            out.update(value)
+        else:
+            errors.append(value)
+    if errors and not out:
+        raise errors[0]
     return out
