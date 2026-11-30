@@ -32,6 +32,14 @@ services:
         sync: false
       - key: YOUTUBE_API_KEY
         sync: false
-      # YouTube 업로드 로그인용 공개 값(…apps.googleusercontent.com). 클라이언트 보안 비밀번호는 넣지 않는다.
-      - key: GOOGLE_CLIENT_ID
+      # SNS 게시. SNS_TOKEN_KEY(연결 토큰 암호화 키)가 없으면 SNS 기능 전체가 꺼지고, 나머지는 해당 SNS 만 끈다.
+      - key: SNS_TOKEN_KEY
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_ID
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_SECRET
+        sync: false
+      - key: IG_APP_ID
+        sync: false
+      - key: IG_APP_SECRET
         sync: false

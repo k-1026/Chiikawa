@@ -1,178 +1,518 @@
-// 영상 업로드: 버튼을 누르면 이 브라우저에서 YouTube 로 바로 올린다.
-// 영상과 구글 로그인 토큰은 우리 서버로 보내지 않고 저장하지도 않는다(토큰은 이 탭의 메모리에만 둔다).
-// 구글 로그인 창은 클릭한 그 순간에 열어야 막히지 않으므로, upClick 은 첫 await 전에 requestAccessToken 을 부른다.
-const UP_SCOPE = 'https://www.googleapis.com/auth/youtube.upload'
-const UP_INIT = 'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status'
-const UP_GSI = 'https://accounts.google.com/gsi/client'
+// SNS 게시: 파일을 3MiB 조각으로 우리 서버에 보내면, 서버가 최고관리자가 연결한 공식 계정에 게시한다.
+// 확인 창에서 [게시하기]를 누르기 전에는 아무것도 보내지 않는다. 작업 번호가 같으면 서버는 두 번 게시하지 않는다.
+const UP_CHUNK = 3 * 1024 * 1024
+const UP_VIDEO_MAX = 100 * 1024 * 1024, UP_IMAGE_MAX = 8 * 1024 * 1024, UP_PIXEL_MAX = 16000000
+const UP_POLL = 3000, UP_CHUNK_WAIT = 240000
+const UP_PROVIDERS = [['youtube', '유튜브'], ['instagram', '인스타그램']]
+const UP_CARDS = {
+  ytvideo: {provider: 'youtube', kind: 'video', title: '유튜브 영상', label: '유튜브에 업로드'},
+  reel: {provider: 'instagram', kind: 'reel', title: '인스타그램 릴스', label: '릴스 업로드'},
+  carousel: {provider: 'instagram', kind: 'carousel', title: '인스타그램 캐러셀', label: '캐러셀 업로드'}}
+const UP_KINDS = {video: '영상', reel: '릴스', carousel: '캐러셀'}
 const UP_PRIVACY = [['private', '비공개', '나만 볼 수 있어요'], ['unlisted', '일부 공개', '링크를 아는 사람만 봐요'], ['public', '공개', '누구나 볼 수 있어요']]
-const UP_UNSURE = '업로드가 끝났는지 확인하지 못했어요. YouTube Studio 에 같은 영상이 있는지 먼저 확인한 뒤 다시 눌러 주세요.'
+const UP_STATES = {uploading: '올리는 중', processing: 'SNS 가 처리 중', publishing: '게시 중', done: '게시했어요', failed: '게시하지 못했어요', unknown: '결과 확인 필요'}
+const UP_UNKNOWN = '게시됐는지 확인하지 못했어요. 계정에서 먼저 확인해 주세요.'
+const UP_UNSURE = '게시 요청이 접수됐는지 확인하지 못했어요. 인터넷 연결을 확인해 주세요. 파일을 그대로 두고 다시 누르면 먼저 확인하므로 두 번 올라가지 않아요.'
+const UP_BUSY = '진행 중인 게시가 있어요. 끝난 뒤에 올려 주세요.'
+const UP_STALE = new Error('로그인이 바뀌어 전송을 멈췄어요.')
 
+function upCard() { return {items: [], error: '', ai: true, title: '', desc: '', descFilled: false, privacy: '', kids: '', caption: '', requestId: '', sig: '', sent: false, job: null} }
 function upFresh(owner) {
-  return {owner, file: null, preview: '', title: '', desc: '', descFilled: false, privacy: 'private', kids: '', synthetic: false, agree: false,
-    token: '', expires: 0, busy: false, progress: 0, result: null, error: ''}
+  return {owner, status: null, jobs: [], loading: false, loadError: '', root: null, timer: 0, busy: '', progress: '', percent: 0,
+    agree: false, links: {}, linking: false, linkError: '', resolving: {}, cards: {ytvideo: upCard(), reel: upCard(), carousel: upCard()}}
 }
 let UP = upFresh(null)
+let UP_SEQ = 0
 
-function upStored(key) { try { return localStorage.getItem(key + ':' + UP.owner) || '' } catch (e) { return '' } }
-function upStore(key, value) { try { localStorage.setItem(key + ':' + UP.owner, value) } catch (e) {} }
-
-// 다른 사람이 같은 브라우저에서 로그인하면 앞사람의 영상·구글 연결을 버린다.
+// 다른 사람이 같은 브라우저에서 로그인하면 앞사람의 파일·작업을 버린다. 진행 중이던 전송은 UP 이 바뀐 것을 보고 멈춘다.
 function upSync() {
   const id = S.user ? S.user.id : null
   if (UP.owner === id) return
   upForget()
   UP = upFresh(id)
-  UP.kids = upStored('up-kids')
-  UP.agree = upStored('up-agree') === '1'
+  try { UP.agree = localStorage.getItem('up-agree:' + id) === '1' } catch (e) {}
 }
 function upForget() {
-  if (UP.preview && typeof URL !== 'undefined') URL.revokeObjectURL(UP.preview)
+  Object.values(UP.cards).forEach(card => card.items.forEach(item => URL.revokeObjectURL(item.url)))
+  clearTimeout(UP.timer)
   UP = upFresh(null)
 }
-function upClientId() { return (S.status && S.status.features && S.status.features.google_client_id) || '' }
-function upToken() { return UP.token && Date.now() < UP.expires ? UP.token : null }
+function upRedraw() { if (S.page === 'upload') render() }
 
-function upProblem() {
-  const f = UP.file, title = UP.title.trim()
-  if (!f) return '올릴 영상 파일을 골라 주세요.'
-  if (!String(f.type).startsWith('video/') || !f.size) return '영상 파일만 올릴 수 있어요. MP4 파일을 권해요.'
-  if (!title) return '제목을 적어 주세요.'
-  if (title.length > 100) return '제목은 100자까지 적을 수 있어요.'
-  if (new TextEncoder().encode(UP.desc).length > 5000) return '설명이 너무 길어요(한글 약 1,600자까지).'
-  if (/[<>]/.test(title + UP.desc)) return '제목과 설명에는 < > 기호를 쓸 수 없어요.'
-  if (!UP_PRIVACY.some(([id]) => id === UP.privacy)) return '공개 범위를 골라 주세요.'
-  if (UP.kids !== 'yes' && UP.kids !== 'no') return '어린이용 영상인지 골라 주세요. YouTube 가 꼭 묻는 항목이에요.'
-  if (!UP.agree) return 'YouTube 이용 안내에 동의해 주세요.'
+function upActive(job) { return ['uploading', 'processing', 'publishing'].includes(job.state) }
+function upAccount(provider) { return (UP.status && UP.status.accounts[provider]) || {} }
+function upAccountName(provider) { const a = upAccount(provider); return a.connected ? a.name || a.account_id : '연결 안 됨' }
+function upSignature(card, accountId) { return [accountId, ...card.items.map(item => item.key)].join('|') }
+// 이 카드에서 보낸 작업이 지금 고른 파일·계정 그대로인지
+function upOwnJob(key) {
+  const card = UP.cards[key]
+  return card.job && card.job.id === card.requestId && card.sig === upSignature(card, upAccount(UP_CARDS[key].provider).account_id) ? card.job : null
+}
+
+// 업로드 단추를 켤 수 없는 이유 한 줄. 비어 있으면 켠다.
+function upReason(key) {
+  const status = UP.status
+  if (!status) return UP.loadError || '계정 상태를 확인하는 중이에요.'
+  if (!status.enabled) return 'SNS 게시 기능이 아직 준비되지 않았어요. 최고관리자에게 문의해 주세요.'
+  if (!status.can_post) return 'SNS 게시 권한이 필요해요. 최고관리자에게 요청해 주세요.'
+  const account = upAccount(UP_CARDS[key].provider)
+  if (!account.connected) return !account.configured ? '이 SNS 의 앱 설정이 아직 없어요. 운영자에게 알려 주세요.' : '연결된 계정이 없어요. ' + (status.is_owner ? '위 계정 연결에서 연결해 주세요.' : '최고관리자에게 계정 연결을 요청해 주세요.')
+  if (account.needs_reconnect) return '계정을 다시 연결해야 해요. ' + (status.is_owner ? '위 계정 연결에서 다시 연결해 주세요.' : '최고관리자에게 요청해 주세요.')
+  if (UP.busy && UP.busy !== key) return '다른 게시물을 보내는 중이에요. 끝난 뒤에 올려 주세요.'
+  const own = upOwnJob(key)
+  if (own && own.state === 'done') return '이미 게시했어요. 다른 게시물을 올리려면 파일을 새로 골라 주세요.'
+  if (own && own.state === 'unknown') return '게시 결과를 먼저 확인해 주세요.'
+  // 최고관리자의 작업 목록에는 다른 사람 것도 섞여 있어 내 것인지 알 수 없다. 겹치면 서버가 거절한다.
+  if ((own && upActive(own)) || (!status.is_owner && UP.jobs.some(upActive))) return UP_BUSY
   return ''
 }
 
-function upBody() {
-  return {snippet: {title: UP.title.trim(), description: UP.desc, categoryId: '22'},
-    status: {privacyStatus: UP.privacy, selfDeclaredMadeForKids: UP.kids === 'yes', containsSyntheticMedia: UP.synthetic}}
+// ---- 서버에서 읽기 ----
+function upApply(job) {
+  const at = UP.jobs.findIndex(j => j.id === job.id)
+  if (at < 0) UP.jobs.unshift(job)
+  else UP.jobs[at] = job
+  for (const card of Object.values(UP.cards)) {
+    if (!card.requestId || card.requestId !== job.id) continue
+    card.job = job
+    card.items.forEach(item => { item.upload = null })   // 작업이 생기면 서버의 파일은 그 작업이 쓰고 지운다
+    // 실패한 작업의 번호로 다시 보내면 서버는 그 작업을 그대로 돌려주므로 다음에는 새 번호를 쓴다
+    if (job.state === 'failed') { card.requestId = ''; card.sent = false }
+  }
 }
 
-function upSignIn() {
-  const oauth = typeof google !== 'undefined' && google.accounts && google.accounts.oauth2
-  if (!oauth) return Promise.reject(new Error('구글 로그인 도구를 아직 불러오지 못했어요. 잠시 후 다시 눌러 주세요. 광고 차단 기능이 있으면 꺼 주세요.'))
-  return new Promise((resolve, reject) => {
-    const client = oauth.initTokenClient({client_id: upClientId(), scope: UP_SCOPE,
-      callback: answer => {
-        if (!answer || answer.error || !answer.access_token) return reject(new Error('구글 로그인에서 동의하지 않아 올리지 않았어요.'))
-        if (!oauth.hasGrantedAllScopes(answer, UP_SCOPE)) return reject(new Error('YouTube 업로드 권한을 허용하지 않아 올리지 않았어요. 다시 눌러 권한을 허용해 주세요.'))
-        UP.token = answer.access_token
-        UP.expires = Date.now() + (Number(answer.expires_in) || 3600) * 1000 - 60000
-        resolve(UP.token)
-      },
-      error_callback: e => reject(new Error(e && e.type === 'popup_failed_to_open' ? '구글 로그인 창이 막혔어요. 브라우저의 팝업을 허용한 뒤 다시 눌러 주세요.' : '구글 로그인 창이 닫혀 올리지 않았어요.'))})
-    client.requestAccessToken()
-  })
+async function upLoad() {
+  const mine = UP
+  if (mine.loading) return
+  mine.loading = true
+  const [status, jobs] = await Promise.allSettled([api('/api/sns/status'), api('/api/sns/jobs')])
+  if (UP !== mine) return
+  mine.loading = false
+  if (status.status === 'fulfilled' && status.value.accounts) { mine.status = status.value; mine.loadError = '' }
+  else mine.loadError = '계정 상태를 확인하지 못했어요. [새로고침]을 눌러 주세요.'
+  if (jobs.status === 'fulfilled') {
+    // 목록을 읽는 사이에 만든 작업은 지우지 않는다
+    const listed = jobs.value.jobs || []
+    mine.jobs = [...mine.jobs.filter(j => !listed.some(l => l.id === j.id) && Object.values(mine.cards).some(c => c.requestId === j.id)), ...listed]
+    listed.forEach(upApply)
+  }
+  upRedraw()
+  upPoll()
 }
 
-async function upStartError(response) {
-  let reason = ''
-  try { reason = (await response.json()).error.errors[0].reason } catch (e) {}
-  if (response.status === 401) { UP.token = ''; return '구글 로그인이 만료됐어요. 버튼을 다시 눌러 주세요.' }
-  if (reason === 'quotaExceeded' || reason === 'uploadLimitExceeded') return 'YouTube 업로드 한도를 넘었어요. 내일 다시 시도해 주세요.'
-  if (reason === 'youtubeSignupRequired') return '이 구글 계정에는 YouTube 채널이 없어요. 채널을 만든 뒤 다시 눌러 주세요.'
-  return 'YouTube 가 업로드를 받지 않았어요(오류 ' + response.status + (reason ? ' · ' + reason : '') + ').'
+async function upFindJob(id) {
+  try { return (await api('/api/sns/jobs/' + id)).job }
+  catch (e) { if (e.status === 404) return null; throw e }
 }
 
-async function upSend(file, body, token) {
-  let start
-  try {
-    start = await fetch(UP_INIT, {method: 'POST', body: JSON.stringify(body), headers: {Authorization: 'Bearer ' + token,
-      'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Length': String(file.size), 'X-Upload-Content-Type': file.type}})
-  } catch (e) { throw new Error('YouTube 에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.') }
-  if (!start.ok) throw new Error(await upStartError(start))
-  const address = start.headers.get('Location') || ''
-  if (!address.startsWith('https://www.googleapis.com/upload/youtube/')) throw new Error('YouTube 가 올릴 주소를 알려 주지 않았어요. 다시 눌러 주세요.')
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest()
-    xhr.open('PUT', address)
-    xhr.setRequestHeader('Authorization', 'Bearer ' + token)
-    xhr.setRequestHeader('Content-Type', file.type)
-    xhr.upload.onprogress = e => { if (e.lengthComputable) upShowProgress(Math.round(e.loaded / e.total * 100)) }
-    xhr.onerror = xhr.onabort = () => reject(new Error(UP_UNSURE))
-    xhr.onload = () => {
-      let video = null
-      try { video = JSON.parse(xhr.responseText) } catch (e) {}
-      if ((xhr.status === 200 || xhr.status === 201) && video && /^[A-Za-z0-9_-]{6,20}$/.test(video.id || '')) return resolve(video)
-      reject(new Error(UP_UNSURE))
-    }
-    xhr.send(file)
-  })
-}
-
-function upShowProgress(percent) {
-  UP.progress = percent
-  const bar = document.getElementById('up-progress'), text = document.getElementById('up-progress-text')
-  if (bar) bar.value = percent
-  if (text) text.textContent = percent < 100 ? '올리는 중… ' + percent + '%' : 'YouTube 가 받은 영상을 확인하는 중…'
-}
-
-function upRedraw() { if (S.page === 'upload') render() }
-
-async function upClick() {
-  upSync()
-  if (UP.busy) return
-  if (UP.result) { UP.error = '이 영상은 이미 올렸어요. 다른 영상을 올리려면 파일을 새로 골라 주세요.'; return upRedraw() }
-  UP.error = upProblem()
-  if (!UP.error && !upClientId()) UP.error = '구글 연결 설정 전이라 아직 올릴 수 없어요.'
-  if (UP.error) return upRedraw()
-  const mine = UP, file = UP.file, body = upBody()
-  UP.busy = true
-  UP.progress = 0
-  try {
-    const signIn = upToken() ? null : upSignIn()   // 클릭 직후 바로 로그인 창을 연다
-    upRedraw()
-    if (signIn) await signIn
+// 중단된 작업은 조회해야 정리되므로, 업로드 화면이 열려 있는 동안 진행 중인 작업을 3초마다 묻는다.
+function upPoll() {
+  const mine = UP
+  if (mine.timer || S.page !== 'upload' || !mine.jobs.some(upActive)) return
+  mine.timer = setTimeout(async () => {
     if (UP !== mine) return
-    const video = await upSend(file, body, mine.token)
-    mine.result = {id: video.id, privacy: (video.status && video.status.privacyStatus) || body.status.privacyStatus}
-    if (UP === mine) feedback('YouTube 에 올렸어요.')
+    if (S.page !== 'upload') { mine.timer = 0; return }
+    let ended = false, stop = false
+    for (const old of mine.jobs.filter(upActive)) {
+      try {
+        const job = (await api('/api/sns/jobs/' + old.id)).job
+        if (UP !== mine) return
+        upApply(job)
+        if (!upActive(job)) ended = true
+      } catch (e) {
+        if (UP !== mine) return
+        if (e.status === 404) { mine.jobs = mine.jobs.filter(j => j.id !== old.id); ended = true }
+        if (e.status === 401 || e.status === 403) stop = true
+      }
+    }
+    mine.timer = 0
+    if (ended) { upRedraw(); upLoad() }   // 단추 상태가 바뀌고, 계정이 '다시 연결 필요'가 됐을 수 있다
+    else upShowJobs()
+    if (!stop) upPoll()
+  }, UP_POLL)
+}
+
+// ---- 파일 고르기 ----
+function upPick(key, files) {
+  const card = UP.cards[key], many = UP_CARDS[key].kind === 'carousel'
+  const picked = Array.from(files || [])
+  if (UP.busy || !picked.length) return
+  if (!many) card.items.forEach(item => URL.revokeObjectURL(item.url))
+  const added = (many ? picked : picked.slice(0, 1)).map(file => ({file, key: ++UP_SEQ, url: URL.createObjectURL(file), upload: null, width: 0, height: 0}))
+  card.items = many ? card.items.concat(added) : added
+  card.job = null
+  card.error = ''
+  if (key === 'ytvideo' && !card.title.trim()) card.title = picked[0].name.replace(/\.[^.]+$/, '').replace(/[<>]/g, '').slice(0, 100)
+  upRedraw()
+}
+function upMove(key, index, step) {
+  const items = UP.cards[key].items, to = index + step
+  if (UP.busy || to < 0 || to >= items.length) return
+  ;[items[index], items[to]] = [items[to], items[index]]
+  upRedraw()
+}
+function upRemove(key, index) {
+  if (UP.busy) return
+  UP.cards[key].items.splice(index, 1).forEach(item => URL.revokeObjectURL(item.url))
+  upRedraw()
+}
+
+// ---- 항목 검사 (서버와 같은 제한. 글자 수는 서버처럼 코드 포인트로 센다) ----
+function upMediaProblem(key) {
+  const items = UP.cards[key].items
+  if (UP_CARDS[key].kind !== 'carousel') {
+    if (!items.length) return '올릴 MP4 영상 파일을 골라 주세요.'
+    const f = items[0].file
+    if (!f.size || !(f.type === 'video/mp4' || (!f.type && /\.mp4$/i.test(f.name)))) return 'MP4 영상 파일만 올릴 수 있어요.'
+    return f.size > UP_VIDEO_MAX ? '영상은 100MB 이하만 올릴 수 있어요.' : ''
+  }
+  if (items.length < 2 || items.length > 10) return '이미지는 2장부터 10장까지 올릴 수 있어요. 지금 ' + items.length + '장이에요.'
+  for (const [i, {file, width, height}] of items.entries()) {
+    const at = (i + 1) + '번 이미지: '
+    if (!file.size || !['image/jpeg', 'image/png'].includes(file.type)) return at + 'JPEG 또는 PNG 파일만 올릴 수 있어요.'
+    if (file.size > UP_IMAGE_MAX) return at + '이미지는 8MB 이하만 올릴 수 있어요.'
+    if (width && width * 5 !== height * 4) return at + '4:5 비율(권장 1080×1350)만 올릴 수 있어요.'
+    if (width * height > UP_PIXEL_MAX) return at + '화소 수가 너무 많아요. 1080×1350 크기로 올려 주세요.'
+  }
+  return ''
+}
+
+function upProblem(key) {
+  const card = UP.cards[key], media = upMediaProblem(key)
+  if (media) return media
+  if (key !== 'ytvideo') {
+    if ([...card.caption].length > 2200 || /\p{Cs}/u.test(card.caption)) return '게시 문구는 2200자 이하로 입력해 주세요.'
+    const count = mark => (card.caption.match(new RegExp(mark + '(?=[\\p{L}\\p{N}_])', 'gu')) || []).length
+    return count('#') > 30 || count('@') > 20 ? '게시 문구의 해시태그(#)는 30개, 계정 태그(@)는 20개까지 넣을 수 있어요.' : ''
+  }
+  const title = card.title.trim()
+  if (!title || [...title].length > 100 || /[<>\p{Cs}]/u.test(title)) return '제목은 1~100자로, < > 기호 없이 입력해 주세요.'
+  if (new TextEncoder().encode(card.desc).length > 5000 || /[<>\p{Cs}]/u.test(card.desc)) return '설명은 < > 기호 없이 5000바이트(한글 약 1,600자) 이하로 입력해 주세요.'
+  if (!UP_PRIVACY.some(([id]) => id === card.privacy)) return '공개 범위를 골라 주세요.'
+  if (card.kids !== 'yes' && card.kids !== 'no') return '아동용 영상인지 골라 주세요.'
+  return UP.agree ? '' : 'YouTube 이용 안내에 동의해 주세요.'
+}
+
+// ---- 게시 ----
+function upClick(key) {
+  upSync()
+  const card = UP.cards[key]
+  if (UP.busy || upReason(key)) return upRedraw()
+  card.error = upProblem(key)
+  if (card.error) return upRedraw()
+  // 확인 창에 보여 준 내용과 계정 그대로 보낸다. 그 사이에 연결 계정이 바뀌면 서버가 거절한다.
+  const fields = key === 'ytvideo'
+    ? {title: card.title.trim(), description: card.desc, privacy: card.privacy, kids: card.kids === 'yes', ai: card.ai}
+    : {caption: card.caption, ai: card.ai}
+  upConfirm(UP, {key, accountId: upAccount(UP_CARDS[key].provider).account_id, name: upAccountName(UP_CARDS[key].provider), items: card.items.slice(), fields})
+  upRedraw()
+}
+
+function upConfirm(mine, shot) {
+  const dialog = $('#guide'), spec = UP_CARDS[shot.key], close = () => dialog.close()
+  let used = false
+  const send = () => {
+    if (used) return
+    used = true
+    close()
+    return upPublish(mine, shot)
+  }
+  const what = [UP_PROVIDERS.find(([id]) => id === spec.provider)[1], UP_KINDS[spec.kind]]
+  if (spec.kind === 'carousel') what.push(shot.items.length + '장')
+  if (shot.fields.privacy) what.push('공개 범위: ' + UP_PRIVACY.find(([id]) => id === shot.fields.privacy)[1])
+  dialog.replaceChildren(el('div', {class: 'guide-head'}, el('h2', {id: 'guide-title'}, shot.name + ' 계정에 게시합니다'), button('닫기', close, 'button subtle')),
+    p(what.join(' · ')), el('div', {class: 'info-box warning'}, '공개된 게시물은 되돌리기 어려워요. 계정과 내용을 확인해 주세요.'),
+    el('div', {class: 'row'}, button('취소', close, 'button secondary'), button('게시하기', send, 'button')))
+  dialog.showModal()
+}
+
+async function upPublish(mine, shot) {
+  if (UP !== mine || mine.busy) return
+  const card = mine.cards[shot.key], spec = UP_CARDS[shot.key]
+  const guard = () => { if (UP !== mine) throw UP_STALE }
+  mine.busy = shot.key
+  card.error = ''
+  upProgress(0, '보낼 준비를 하는 중…')
+  upRedraw()
+  try {
+    // 같은 파일·계정의 재시도는 같은 번호, 하나라도 바뀌면 새 번호
+    const sig = upSignature({items: shot.items}, shot.accountId)
+    if (card.sig !== sig || !card.requestId) { card.requestId = crypto.randomUUID(); card.sig = sig; card.sent = false; card.job = null }
+    const requestId = card.requestId
+    if (card.sent) {   // 앞서 보낸 요청이 접수됐으면 아무것도 다시 보내지 않는다
+      const found = await upFindJob(requestId).catch(() => { throw new Error(UP_UNSURE) })
+      guard()
+      if (found) return upApply(found)
+    }
+    const total = shot.items.reduce((sum, item) => sum + item.file.size, 0), ids = []
+    let before = 0
+    for (const item of shot.items) {
+      ids.push(await upSendFile(item, spec.kind === 'carousel' ? 'image' : 'video', guard, sent => {
+        const percent = Math.round((before + sent) / total * 100)
+        upProgress(percent, '서버로 보내는 중… ' + percent + '% · 끝날 때까지 이 창을 닫지 마세요.')
+      }))
+      before += item.file.size
+    }
+    upProgress(100, '게시를 요청하는 중…')
+    card.sent = true
+    let job
+    try {
+      job = (await api('/api/sns/publish', {request_id: requestId, confirmed: true, provider: spec.provider, kind: spec.kind, account_id: shot.accountId, file_ids: ids, ...shot.fields})).job
+    } catch (e) {
+      guard()
+      // 답을 못 받았거나 거절됐다. 작업이 생겼는지 먼저 확인한다
+      job = await upFindJob(requestId).catch(() => { throw new Error(UP_UNSURE) })
+      guard()
+      if (!job) {
+        if (e.status === 404) shot.items.forEach(item => { item.upload = null })   // 서버에서 파일이 사라졌다
+        throw e
+      }
+    }
+    guard()
+    upApply(job)
   } catch (e) {
-    mine.error = e.message
+    if (UP !== mine) return
+    card.error = e.message
+    upLoad()   // 연결 계정이 바뀌었거나 막는 작업이 있을 수 있다
   } finally {
-    mine.busy = false
+    if (UP === mine) { mine.busy = ''; upRedraw(); upPoll() }
+  }
+}
+
+// 파일 하나를 보내고 서버의 파일 ID 를 돌려준다. 보내다 만 파일은 이어 보낸다. 다 보낸 파일은 마지막 조각을 다시 보내
+// 서버에 남아 있는지 확인하고(서버는 같은 조각을 두 번 받아도 된다), 사라졌으면 새로 올린다.
+async function upSendFile(item, kind, guard, onSent) {
+  const size = item.file.size, last = Math.floor((size - 1) / UP_CHUNK) * UP_CHUNK
+  for (;;) {
+    const reused = !!item.upload
+    try {
+      if (!item.upload) {
+        const made = await api('/api/sns/files', {kind, size})
+        guard()
+        item.upload = {id: made.id, at: 0}
+      }
+      const upload = item.upload
+      for (let offset = upload.at; offset < size; offset += UP_CHUNK) {
+        await upChunk(upload.id, offset, item.file.slice(offset, offset + UP_CHUNK))
+        guard()
+        upload.at = Math.min(offset + UP_CHUNK, last)
+        onSent(Math.min(offset + UP_CHUNK, size))
+      }
+      return upload.id
+    } catch (e) {
+      if ([400, 404, 409, 413, 415].includes(e.status)) item.upload = null
+      if (!(reused && (e.status === 404 || e.status === 409))) throw e
+    }
+  }
+}
+
+async function upChunk(id, offset, piece) {
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), UP_CHUNK_WAIT)
+  let response, answer
+  try {
+    response = await fetch('/api/sns/files/' + id + '?offset=' + offset, {method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: {'Content-Type': 'application/octet-stream', 'X-CSRF-Token': S.csrf}, body: piece, signal: controller.signal})
+    answer = await response.json()
+  } catch (e) {
+    const error = new Error('파일을 보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.')
+    if (response && !response.ok) error.status = response.status
+    throw error
+  } finally {
+    clearTimeout(timer)
+  }
+  if (!response.ok) throw Object.assign(new Error(answer.error || '파일을 보내지 못했어요. 다시 눌러 주세요.'), {status: response.status})
+  return answer
+}
+
+function upProgress(percent, text) {
+  UP.percent = percent
+  UP.progress = text
+  const bar = document.getElementById('up-progress'), label = document.getElementById('up-progress-text')
+  if (bar) bar.value = percent
+  if (label) label.textContent = text
+}
+
+async function upResolve(id) {
+  const mine = UP
+  if (mine.resolving[id]) return
+  mine.resolving[id] = true
+  try {
+    const job = (await api('/api/sns/jobs/' + id + '/resolve', {not_posted: true})).job
+    if (UP !== mine) return
+    upApply(job)
+    Object.values(mine.cards).forEach(card => { card.error = '' })
+  } catch (e) {
+    if (UP !== mine) return
+    feedback(e.message, true)
+    upLoad()
+  } finally {
+    delete mine.resolving[id]
     upRedraw()
   }
 }
 
-function upDisconnect() {
-  const token = UP.token
-  UP.token = ''
-  UP.expires = 0
-  if (token && typeof google !== 'undefined') google.accounts.oauth2.revoke(token, done => feedback(done && done.successful === false ? '연결 해제를 확인하지 못했어요. 구글 계정 보안 설정에서 해제해 주세요.' : '구글 연결을 해제했어요.', !!(done && done.successful === false)))
+// ---- 계정 연결 (최고관리자) ----
+function upSafeAuth(url) { return typeof url === 'string' && (url.startsWith('https://accounts.google.com/o/oauth2/') || url.startsWith('https://www.instagram.com/oauth/')) }
+
+async function upLink(action) {
+  const mine = UP
+  if (mine.linking) return
+  mine.linking = true
+  mine.linkError = ''
   upRedraw()
+  try { await action(mine) }
+  catch (e) { if (UP === mine) mine.linkError = e.message }
+  finally { if (UP === mine) { mine.linking = false; upRedraw() } }
+}
+function upConnect(provider) {
+  if (UP.linking) return
+  // 새 창은 클릭한 그 순간에 열어야 막히지 않는다. 빈 창을 먼저 열고 주소를 나중에 넣는다.
+  const popup = window.open('', '_blank')
+  if (!popup) { UP.linkError = '새 창이 막혔어요. 브라우저의 팝업을 허용한 뒤 다시 눌러 주세요.'; return upRedraw() }
+  return upLink(async mine => {
+    try {
+      const answer = await api('/api/sns/connect/start', {provider})
+      if (UP !== mine || !upSafeAuth(answer.url)) throw new Error('연결 주소를 확인하지 못했어요. 다시 눌러 주세요.')
+      popup.opener = null
+      popup.location.replace(answer.url)
+      mine.links[provider] = answer.state
+    } catch (e) {
+      popup.close()
+      throw e
+    }
+  })
+}
+function upFinish(provider) {
+  return upLink(async mine => {
+    let answer
+    try { answer = await api('/api/sns/connect/finish', {state: mine.links[provider]}) }
+    catch (e) { delete mine.links[provider]; throw e }
+    if (UP !== mine) return
+    if (answer.pending) throw new Error('아직 승인을 받지 못했어요. 새 창에서 승인을 마친 뒤 [연결 확인]을 다시 눌러 주세요.')
+    delete mine.links[provider]
+    mine.status = answer
+    feedback('계정을 연결했어요.')
+  })
+}
+function upDisconnect(provider) {
+  if (!confirm(upAccountName(provider) + ' 계정 연결을 해제할까요? 해제하면 다시 연결할 때까지 게시할 수 없어요.')) return
+  return upLink(async mine => {
+    const answer = await api('/api/sns/disconnect', {provider})
+    if (UP !== mine) return
+    mine.status = answer
+    delete mine.links[provider]
+    feedback('계정 연결을 해제했어요.')
+  })
 }
 
-function upPick(file) {
-  if (UP.busy) return
-  if (UP.preview) URL.revokeObjectURL(UP.preview)
-  UP.file = file || null
-  UP.preview = file ? URL.createObjectURL(file) : ''
-  UP.result = null
-  UP.error = ''
-  if (file && !UP.title.trim()) UP.title = file.name.replace(/\.[^.]+$/, '').replace(/[<>]/g, '').slice(0, 100)
-  upRedraw()
+// ---- 화면 ----
+function upSafeLink(url) { return /^https:\/\/(youtu\.be|(www\.)?instagram\.com)\//.test(url || '') }
+
+function upJobView(job) {
+  const spec = Object.values(UP_CARDS).find(c => c.provider === job.provider && c.kind === job.kind)
+  return el('div', {class: 'info-box' + (job.state === 'failed' || job.state === 'unknown' ? ' warning' : ''), role: 'status'},
+    el('strong', {}, (spec ? spec.title : job.provider) + ' · ' + (UP_STATES[job.state] || job.state)),
+    el('small', {class: 'muted'}, ' ' + new Date(job.created_at * 1000).toLocaleString('ko-KR')),
+    job.state === 'unknown' ? p(UP_UNKNOWN) : job.note ? p(job.note) : null,
+    job.state === 'done' && upSafeLink(job.link) ? outsideLink('게시물 보기', job.link) : null,
+    job.state === 'unknown' ? button('올라가지 않은 것을 확인했어요', () => upResolve(job.id), 'button secondary small') : null)
+}
+function upRecentList() { return UP.jobs.length ? UP.jobs.map(upJobView) : [p(UP.loading ? '최근 작업을 불러오는 중이에요.' : '표시할 게시 작업이 없어요.', 'hint')] }
+// 진행 상태만 바뀔 때는 화면 전체를 다시 그리지 않는다(입력 중인 칸과 미리보기를 지킨다).
+function upShowJobs() {
+  const recent = document.getElementById('up-recent')
+  if (recent) recent.replaceChildren(...upRecentList())
+  for (const [key, card] of Object.entries(UP.cards)) {
+    const box = document.getElementById('up-state-' + key)
+    if (box && card.job) box.replaceChildren(upJobView(card.job))
+  }
 }
 
-// 구글 로그인 창이 클릭에 바로 열리도록, 업로드 화면을 열 때 미리 불러온다.
-function upLoadGoogle() {
-  if (!upClientId() || document.querySelector('script[src="' + UP_GSI + '"]')) return
-  const script = document.createElement('script')
-  script.src = UP_GSI
-  script.async = true
-  script.onerror = () => { script.remove(); feedback('구글 로그인 도구를 불러오지 못했어요. 광고 차단 기능이나 인터넷 연결을 확인해 주세요.', true) }
-  document.head.append(script)
+function upAccounts() {
+  const status = UP.status
+  const rows = !status ? [p(UP.loadError || '계정 상태를 확인하는 중이에요.', 'hint')] : UP_PROVIDERS.map(([provider, label]) => {
+    const account = upAccount(provider)
+    const owner = status.is_owner
+    return el('div', {class: 'row', id: 'up-account-' + provider}, el('strong', {}, label), el('span', {}, upAccountName(provider)),
+      account.needs_reconnect ? el('span', {class: 'pill warn'}, '다시 연결 필요') : null,
+      owner ? button('계정 연결', () => upConnect(provider), 'button secondary small', {disabled: UP.linking || !status.enabled || !account.configured}) : null,
+      owner && UP.links[provider] ? button('연결 확인', () => upFinish(provider), 'button small', {disabled: UP.linking}) : null,
+      owner && account.connected ? button('연결 해제', () => upDisconnect(provider), 'button secondary small', {disabled: UP.linking}) : null)
+  })
+  return el('section', {class: 'card up-card'}, el('h2', {}, '계정 연결'), ...rows,
+    status && status.is_owner ? p('[계정 연결]을 누르면 새 창이 열려요. 승인을 마치고 창을 닫은 뒤 [연결 확인]을 눌러 주세요.', 'hint') : p('계정 연결과 해제는 최고관리자만 할 수 있어요.', 'hint'),
+    UP.linkError ? el('div', {class: 'form-error', role: 'alert'}, UP.linkError) : null)
 }
 
+function upCheck(checked, onChange, label) {
+  const input = el('input', {type: 'checkbox', disabled: !!UP.busy, onchange: e => onChange(e.target.checked)})
+  input.checked = checked
+  return el('label', {class: 'check-label'}, input, el('span', {}, label))
+}
 function upRadios(name, options, chosen, onPick) {
   return el('div', {class: 'up-options', role: 'radiogroup'}, ...options.map(([id, label, hint]) => {
-    const input = el('input', {type: 'radio', name, value: id, disabled: UP.busy, onchange: () => onPick(id)})
+    const input = el('input', {type: 'radio', name, value: id, disabled: !!UP.busy, onchange: () => onPick(id)})
     input.checked = chosen === id
     return el('label', {class: 'check-label'}, input, el('span', {}, label, hint ? el('small', {class: 'muted'}, ' · ' + hint) : null))
   }))
+}
+function upArea(id, label, value, onInput) {
+  const area = el('textarea', {id, rows: 4, disabled: !!UP.busy, oninput: e => onInput(e.target.value)})
+  area.value = value
+  return el('div', {class: 'field'}, el('label', {for: id}, label), area)
+}
+function upSize(file) { return (file.size / 1048576).toFixed(1) + 'MB' }
+
+function upMedia(key) {
+  const card = UP.cards[key], many = UP_CARDS[key].kind === 'carousel', id = 'up-file-' + key
+  const input = el('input', {id, type: 'file', accept: many ? 'image/jpeg,image/png' : 'video/mp4,.mp4', multiple: many, disabled: !!UP.busy,
+    onchange: e => upPick(key, e.target.files)})
+  // 화면을 다시 그려도 파일 칸에 고른 영상 이름이 남게 한다
+  if (!many && card.items.length && typeof DataTransfer !== 'undefined') { try { const kept = new DataTransfer(); kept.items.add(card.items[0].file); input.files = kept.files } catch (e) {} }
+  const field = el('div', {class: 'field'}, el('label', {for: id}, many ? '이미지 파일 (JPEG·PNG, 4:5 비율, 8MB 이하, 2~10장)' : 'MP4 영상 파일 (100MB 이하)'), input)
+  if (!many) return [field, ...card.items.flatMap(item => [p('선택한 영상: ' + item.file.name + ' · ' + upSize(item.file), 'hint'),
+    el('video', {class: 'up-preview', src: item.url, controls: true, playsinline: true, preload: 'metadata'})])]
+  return [field, ...card.items.map((item, i) => el('div', {class: 'field'},
+    el('div', {class: 'row'}, el('img', {src: item.url, alt: (i + 1) + '번 이미지 미리보기', width: 80, onload: e => { item.width = e.target.naturalWidth; item.height = e.target.naturalHeight }}),
+      el('span', {}, (i + 1) + '. ' + item.file.name + ' · ' + upSize(item.file))),
+    el('div', {class: 'row'}, button('위로', () => upMove(key, i, -1), 'button secondary small', {disabled: !!UP.busy || i === 0, 'aria-label': (i + 1) + '번 이미지 위로'}),
+      button('아래로', () => upMove(key, i, 1), 'button secondary small', {disabled: !!UP.busy || i === card.items.length - 1, 'aria-label': (i + 1) + '번 이미지 아래로'}),
+      button('빼기', () => upRemove(key, i), 'button secondary small', {disabled: !!UP.busy, 'aria-label': (i + 1) + '번 이미지 빼기'}))))]
+}
+
+function upYoutubeFields(card) {
+  const title = el('input', {id: 'up-title', maxlength: 200, value: card.title, disabled: !!UP.busy, placeholder: '영상 제목', oninput: e => { card.title = e.target.value }})
+  return [el('div', {class: 'field'}, el('label', {for: 'up-title'}, '제목 (100자까지)'), title),
+    upArea('up-desc', '설명 · 해시태그 (미리 채워 둔 내용은 고칠 수 있어요)', card.desc, v => { card.desc = v }),
+    el('div', {class: 'field'}, el('label', {}, '공개 범위'), upRadios('up-privacy', UP_PRIVACY, card.privacy, id => { card.privacy = id })),
+    el('div', {class: 'field'}, el('label', {}, '아동용으로 만든 영상인가요?'), upRadios('up-kids', [['no', '아니요'], ['yes', '예']], card.kids, id => { card.kids = id }))]
+}
+
+function upTerms() {
+  return el('details', {class: 'ref-terms', open: !UP.agree}, el('summary', {}, 'YouTube 업로드 이용 안내'), el('ul', {},
+    el('li', {}, '이 업로드는 YouTube API 서비스를 써요. 올리면 ', outsideLink('YouTube 서비스 약관', 'https://www.youtube.com/t/terms'), '에 동의하게 돼요. Google 의 정보 처리는 ', outsideLink('Google 개인정보처리방침', 'http://www.google.com/policies/privacy'), '을 따라요.'),
+    el('li', {}, '영상·제목·설명은 대사투 서버를 거쳐 YouTube 로 보내요. 서버에 잠시 둔 영상 파일은 게시 작업이 끝나면 지우고, 게시에 쓰지 않은 파일도 시간이 지나면 지워요. 서버에는 게시한 사람·상태·링크 같은 작업 기록이 남아요.'),
+    el('li', {}, '올라가는 곳은 최고관리자가 연결한 축제 공식 채널이에요. 서버는 영상 업로드와 채널 확인에 쓰는 Google 권한 정보를 암호화해 보관해요. 연결 해제는 최고관리자가 위 “연결 해제”나 ', outsideLink('Google 계정 권한 설정', 'https://security.google.com/settings/security/permissions'), '에서 할 수 있어요.'),
+    el('li', {}, '이 브라우저에는 이 동의 여부만 기억해요. 문의는 대사투 운영 팀에 해 주세요.'),
+    el('li', {}, '권리가 있는 영상·음악만 올려 주세요. 남의 영상이나 음원은 올리지 마세요.')),
+    upCheck(UP.agree, on => { UP.agree = on; try { localStorage.setItem('up-agree:' + UP.owner, on ? '1' : '') } catch (e) {} }, 'YouTube 서비스 약관에 동의하고 위 안내를 확인했어요.'))
+}
+
+function upCardView(key) {
+  const spec = UP_CARDS[key], card = UP.cards[key], reason = upReason(key), sending = UP.busy === key
+  const bar = el('progress', {id: 'up-progress', max: 100, value: UP.percent})
+  return el('section', {class: 'card up-card'}, el('h2', {}, spec.title),
+    p('대상 계정: ' + (UP.status ? upAccountName(spec.provider) : '확인 중'), 'hint'),
+    reason && !sending ? el('div', {class: 'info-box warning'}, reason) : null,
+    ...upMedia(key),
+    ...(key === 'ytvideo' ? upYoutubeFields(card) : [upArea('up-caption-' + key, '게시 문구 (2200자, # 30개·@ 20개까지)', card.caption, v => { card.caption = v })]),
+    el('div', {class: 'field'}, upCheck(card.ai, on => { card.ai = on }, 'AI 사용 표시 (AI 로 만들었거나 고친 내용이 있어요)')),
+    p('영상·음원·글꼴·인물을 쓸 권리가 있는지 확인하세요.', 'hint'),
+    key === 'ytvideo' ? upTerms() : null,
+    card.error ? el('div', {class: 'form-error', role: 'alert'}, card.error) : null,
+    el('div', {id: 'up-state-' + key}, card.job ? upJobView(card.job) : null),
+    sending ? el('div', {class: 'up-progress', role: 'status'}, bar, el('span', {id: 'up-progress-text'}, UP.progress)) : null,
+    button(sending ? '보내는 중…' : spec.label, () => upClick(key), 'button wide up-button', {id: 'up-go-' + key, disabled: !!reason || !!UP.busy}))
 }
 
 function upDefaultDescription() {
@@ -182,49 +522,15 @@ function upDefaultDescription() {
 
 function uploadView() {
   upSync()
-  upLoadGoogle()
-  if (!UP.descFilled) { UP.descFilled = true; if (!UP.desc) UP.desc = upDefaultDescription() }
-  const ready = !!upClientId()
-  const file = el('input', {id: 'up-file', type: 'file', accept: 'video/*', disabled: UP.busy, onchange: e => upPick(e.target.files[0])})
-  // 화면을 다시 그려도 파일 칸에 고른 파일 이름이 남게 한다
-  if (UP.file && typeof DataTransfer !== 'undefined') { try { const kept = new DataTransfer(); kept.items.add(UP.file); file.files = kept.files } catch (e) {} }
-  const title = el('input', {id: 'up-title', maxlength: 100, value: UP.title, disabled: UP.busy, placeholder: '영상 제목', oninput: e => { UP.title = e.target.value }})
-  const desc = el('textarea', {id: 'up-desc', rows: 4, disabled: UP.busy, oninput: e => { UP.desc = e.target.value }})
-  desc.value = UP.desc
-  const synthetic = el('input', {type: 'checkbox', disabled: UP.busy, onchange: e => { UP.synthetic = e.target.checked }})
-  synthetic.checked = UP.synthetic
-  const agree = el('input', {type: 'checkbox', disabled: UP.busy, onchange: e => { UP.agree = e.target.checked; upStore('up-agree', UP.agree ? '1' : '') }})
-  agree.checked = UP.agree
-  const terms = el('details', {class: 'ref-terms', open: !UP.agree}, el('summary', {}, 'YouTube 업로드 이용 안내'), el('ul', {},
-    el('li', {}, '이 업로드는 YouTube API 서비스를 써요. 올리면 ', outsideLink('YouTube 서비스 약관', 'https://www.youtube.com/t/terms'), '에 동의하게 돼요. Google 의 정보 처리는 ', outsideLink('Google 개인정보처리방침', 'http://www.google.com/policies/privacy'), '을 따라요.'),
-    el('li', {}, '영상·제목·설명은 이 브라우저에서 YouTube 로 바로 보내요. 대사투 서버는 영상과 구글 로그인 정보를 받지도 저장하지도 않아요.'),
-    el('li', {}, '요청하는 권한은 YouTube 업로드 하나예요. 로그인 정보는 이 화면을 닫거나 로그아웃하면 지워져요. 동의 취소는 아래 “구글 연결 해제”나 ', outsideLink('Google 계정 권한 설정', 'https://security.google.com/settings/security/permissions'), '에서 할 수 있어요.'),
-    el('li', {}, '이 브라우저에는 어린이용 선택과 이 동의 여부만 기억해요. 문의는 대사투 운영 팀에 해 주세요.'),
-    el('li', {}, '권리가 있는 영상·음악만 올려 주세요. 남의 영상이나 음원은 올리지 마세요.')),
-    el('label', {class: 'check-label'}, agree, el('span', {}, 'YouTube 서비스 약관에 동의하고 위 안내를 확인했어요.')))
-  const done = UP.result ? el('div', {class: 'info-box up-done', role: 'status'},
-    el('strong', {}, '업로드했어요 · 공개 범위: ' + ((UP_PRIVACY.find(([id]) => id === UP.result.privacy) || [])[1] || UP.result.privacy)),
-    el('div', {class: 'row'}, outsideLink('영상 보기', 'https://youtu.be/' + UP.result.id), outsideLink('YouTube Studio 에서 확인', 'https://studio.youtube.com/video/' + UP.result.id + '/edit')),
-    p('YouTube 가 처리하는 동안은 영상이 바로 재생되지 않을 수 있어요.', 'hint')) : null
-  const youtube = el('section', {class: 'card up-card'},
-    el('h2', {}, 'YouTube'),
-    ready ? null : el('div', {class: 'info-box warning'}, '구글 연결 설정 전이라 업로드 버튼이 꺼져 있어요. 운영자가 구글 클라이언트 ID 를 서버에 넣으면 켜져요.'),
-    el('div', {class: 'field'}, el('label', {for: 'up-file'}, '영상 파일'), file, UP.file ? p('선택한 영상: ' + UP.file.name + ' · ' + (UP.file.size / 1048576).toFixed(1) + 'MB', 'hint') : null),
-    UP.preview ? el('video', {class: 'up-preview', src: UP.preview, controls: true, playsinline: true, preload: 'metadata'}) : null,
-    el('div', {class: 'field'}, el('label', {for: 'up-title'}, '제목'), title),
-    el('div', {class: 'field'}, el('label', {for: 'up-desc'}, '설명 · 해시태그 (미리 채워 둔 내용은 고칠 수 있어요)'), desc),
-    el('div', {class: 'field'}, el('label', {}, '공개 범위'), upRadios('up-privacy', UP_PRIVACY, UP.privacy, id => { UP.privacy = id })),
-    el('div', {class: 'field'}, el('label', {}, '어린이용으로 만든 영상인가요?'), upRadios('up-kids', [['no', '아니요'], ['yes', '예']], UP.kids, id => { UP.kids = id; upStore('up-kids', id) })),
-    el('div', {class: 'field'}, el('label', {class: 'check-label'}, synthetic, el('span', {}, 'AI 등으로 만들었고, 실제 있었던 일처럼 보이는 장면이 있어요. (캐릭터 애니메이션처럼 누가 봐도 만든 장면이면 보통 해당하지 않아요)'))),
-    terms,
-    UP.error ? el('div', {class: 'form-error', role: 'alert'}, UP.error) : null,
-    done,
-    UP.busy ? el('div', {class: 'up-progress', role: 'status'}, el('progress', {id: 'up-progress', max: 100, value: UP.progress}), el('span', {id: 'up-progress-text'}, UP.progress ? '올리는 중… ' + UP.progress + '%' : '구글 로그인과 업로드를 준비하는 중…')) : null,
-    button(UP.busy ? '업로드 중…' : 'YouTube에 업로드', upClick, 'button wide up-button', {disabled: !ready || UP.busy || !!UP.result}),
-    p('버튼을 누르면 위 내용 그대로 내 YouTube 채널에 바로 올라가요. 처음에는 구글 로그인 창이 열리고, 동의하면 이어서 올라가요. 업로드가 끝날 때까지 이 창을 닫지 마세요.', 'hint'),
-    UP.token ? button('구글 연결 해제', upDisconnect, 'text-link') : null)
-  const instagram = el('section', {class: 'card up-card'}, el('h2', {}, 'Instagram'), el('span', {class: 'pill warn'}, '준비 중'), p('인스타그램 업로드는 아직 연결하지 않았어요.', 'hint'))
-  return el('div', {}, heading('영상 업로드', '만든 영상을 버튼 한 번으로 내 YouTube 채널에 올려요.'), youtube, instagram)
+  const youtube = UP.cards.ytvideo
+  if (!youtube.descFilled) { youtube.descFilled = true; youtube.desc = upDefaultDescription() }
+  const opening = !(UP.root && UP.root.isConnected)   // 다른 화면에서 들어왔으면 앞서 그린 화면은 떨어져 있다
+  const root = el('div', {}, heading('SNS 업로드', '파일을 넣고 업로드를 누르면 연결된 축제 공식 계정에 게시해요.', [button('새로고침', upLoad, 'button secondary')]),
+    upAccounts(), ...Object.keys(UP_CARDS).map(upCardView),
+    el('section', {class: 'card up-card'}, el('h2', {}, '최근 작업'), el('div', {id: 'up-recent'}, ...upRecentList())))
+  UP.root = root
+  if (opening) upLoad()
+  return root
 }
 
 window.addEventListener('beforeunload', e => { if (UP.busy) { e.preventDefault(); e.returnValue = '' } })
