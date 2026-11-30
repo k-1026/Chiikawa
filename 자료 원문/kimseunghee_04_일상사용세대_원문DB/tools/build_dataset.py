@@ -692,6 +692,11 @@ def main():
             if pool:
                 break
         overall = min(pool, key=rank.index) if pool else "unverifiable"
+        # 단, 대체 공식 근거(보고서 원표·논문 본문)가 불일치·적용 범위 다름·과도한 일반화를 보이면
+        # 원래 출처(기사) 판정보다 우선한다(기사와는 맞지만 원자료와 다른 경우를 가리지 않게).
+        severe = [l[4] for l in mine if l[3] == ALT and l[4] in ("mismatch", "overgeneralization", "scope_mismatch")]
+        if severe and (overall not in rank or rank.index(min(severe, key=rank.index)) < rank.index(overall)):
+            overall = min(severe, key=rank.index)
         claim_rows.append(dict(c, md_id=MD_ID, stale="true" if STALE else "false", is_external="false" if c["claim_type"] == "proposal" else "true",
                                overall_verdict=overall, overall_verdict_ko=VERDICT_KO[overall], evidence_count=len(vs)))
 
