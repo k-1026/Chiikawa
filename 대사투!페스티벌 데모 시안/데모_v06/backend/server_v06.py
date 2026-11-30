@@ -151,6 +151,7 @@ class Handler(BaseHTTPRequestHandler):
                 if p=='/api/admin/users':
                     with STORE.db() as db:users=[STORE.public(dict(r)) for r in db.execute('SELECT * FROM users ORDER BY created_at DESC')]
                     return self.output({'users':users})
+                if p=='/api/admin/test-domains':return self.output({'domains':STORE.test_domains()})
                 if p=='/api/admin/audit':
                     with STORE.db() as db:events=[dict(r) for r in db.execute('SELECT a.*,u.name as actor_name FROM audit a LEFT JOIN users u ON u.id=a.actor ORDER BY a.id DESC LIMIT 300')]
                     return self.output({'events':events})

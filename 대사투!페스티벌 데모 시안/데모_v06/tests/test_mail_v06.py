@@ -149,6 +149,43 @@ class SignupFlow(unittest.TestCase):
                 self.store.mail_test(owner, 'me@gmail.com')
         self.assertEqual(e.exception.status, 429)
 
+    def join(self, org, eid, contact):
+        return self.store.register({'org_id': org, 'employee_id': eid, 'name': '박시험', 'method': 'email',
+                                    'contact': contact, 'password': 'long-password-123', 'consent': True})
+
+    def set_test_domains(self, domains):
+        with self.store.db() as db:
+            db.execute('UPDATE orgs SET domains=? WHERE id=?', (json.dumps(domains), '_mailtest'))
+
+    def test_saved_test_domain_allows_signup_to_any_org_until_cleared(self):
+        self.assertEqual(self.store.test_domains(), [])
+        for org in ['daegu', 'dgfca']:
+            with self.assertRaises(Error):
+                self.join(org, 'T1', 'me@gmail.com')
+        self.set_test_domains(['gmail.com'])
+        self.assertEqual(self.store.test_domains(), ['gmail.com'])
+        for org in ['daegu', 'dgfca']:      # 도메인이 있는 기관과 비어 있는 기관 모두
+            user = self.join(org, 'T1', 'me@gmail.com')
+            self.assertEqual((user['status'], user['verified']), ('pending', 0))
+        self.join('daegu', 'T2', 'lee@korea.kr')      # 원래 기관 도메인은 그대로
+        with self.assertRaises(Error):
+            self.join('daegu', 'T3', 'me@naver.com')
+        self.set_test_domains([])
+        with self.assertRaises(Error):
+            self.join('daegu', 'T4', 'me@gmail.com')
+
+    def test_test_domain_signup_is_marked_in_audit_and_row_is_hidden(self):
+        self.set_test_domains(['gmail.com'])
+        status = self.store.status()
+        self.assertNotIn('_mailtest', [o['id'] for o in status['orgs']])
+        self.assertNotIn('gmail.com', json.dumps(status))
+        self.join('daegu', 'T5', 'me@gmail.com')
+        with self.store.db() as db:
+            detail = db.execute("SELECT detail FROM audit WHERE action='registration' ORDER BY id DESC LIMIT 1").fetchone()[0]
+        self.assertIn('테스트 도메인', detail)
+        with self.assertRaises(Error):
+            self.join('_mailtest', 'T6', 'me@gmail.com')
+
 
 if __name__ == '__main__':
     unittest.main()

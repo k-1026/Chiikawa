@@ -54,6 +54,9 @@ def totp_counter(secret,code,last=-1):
         if c>last and hmac.compare_digest(totp(secret,t),str(code)): return c
     return None
 
+# 메일 시험용 도메인을 담는 숨은 줄. ORGS 에 없으므로 기관 목록·가입 선택에는 나오지 않는다.
+TEST_ORG=('_mailtest','메일 테스트 도메인')
+
 class Store:
     def __init__(self,path,url=None,schema='daesatu'):
         self.path=Path(path);self.path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
@@ -87,7 +90,7 @@ class Store:
                 db.execute("ALTER TABLE users ADD COLUMN role_label TEXT NOT NULL DEFAULT ''")
             if 'direct_login' not in [r[1] for r in db.execute('PRAGMA table_info(users)')]:
                 db.execute('ALTER TABLE users ADD COLUMN direct_login INTEGER NOT NULL DEFAULT 0')
-            db.executemany('INSERT OR IGNORE INTO orgs(id,name) VALUES(?,?)',ORGS)
+            db.executemany('INSERT OR IGNORE INTO orgs(id,name) VALUES(?,?)',list(ORGS)+[TEST_ORG])
         if not self.pg and self.path.exists():os.chmod(self.path,0o600)
         self.bootstrap=self.path.parent/'owner_setup_token.txt'
         with self.db() as db: has_owner=db.execute("SELECT 1 FROM users WHERE role='owner'").fetchone()
@@ -123,6 +126,11 @@ class Store:
         orgs=[r for r in orgs if r['id'] in dict(ORGS)]
         for r in orgs:r['domains']=json.loads(r['domains'])
         return {'setup_required':not bool(owner),'providers':{'email':mail_v06.script_configured() or bool(os.getenv('SMTP_HOST') and os.getenv('SMTP_FROM')),'phone':all(os.getenv(k) for k in ['TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_FROM'])},'orgs':orgs}
+
+    def test_domains(self):
+        """저장해 둔 동안에는 어느 기관이든 이 도메인의 메일로 가입을 신청할 수 있다(승인은 그대로 필요)."""
+        with self.db() as db:row=db.execute('SELECT domains FROM orgs WHERE id=?',(TEST_ORG[0],)).fetchone()
+        return json.loads(row[0]) if row else []
 
     def user(self,uid):
         with self.db() as db: row=db.execute('SELECT * FROM users WHERE id=?',(uid,)).fetchone()
@@ -168,8 +176,9 @@ class Store:
             contact=contact.lower()
             if not re.fullmatch(r'[^\s@]{1,64}@(?:[a-z0-9-]+\.)+[a-z]{2,63}',contact):raise Error('올바른 기관 이메일 주소를 입력해 주세요.')
             with self.db() as db:domains=json.loads(db.execute('SELECT domains FROM orgs WHERE id=?',(org,)).fetchone()[0])
-            if not domains:raise Error('기관 이메일 도메인 확인이 필요합니다. 운영자에게 문의해 주세요.')
-            if contact.rsplit('@',1)[1] not in domains:raise Error('선택한 기관에서 승인한 이메일 도메인이 아닙니다.')
+            host=contact.rsplit('@',1)[1];testing=self.test_domains();by_test=host not in domains and host in testing
+            if not domains and not testing:raise Error('기관 이메일 도메인 확인이 필요합니다. 운영자에게 문의해 주세요.')
+            if host not in domains and not by_test:raise Error('선택한 기관에서 승인한 이메일 도메인이 아닙니다.')
         elif method=='phone':
             contact=re.sub(r'[\s()-]','',contact)
             if contact.startswith('010'):contact='+82'+contact[1:]
@@ -181,7 +190,7 @@ class Store:
             with self.db() as db:
                 cur=db.execute('INSERT INTO users(org_id,employee_id,name,password,method,contact,consent_at,created_at) VALUES(?,?,?,?,?,?,?,?)',(org,eid,name,hashed,method,contact,now(),now()));uid=cur.lastrowid
         except sqlite3.IntegrityError: raise Error('이미 등록된 기관·사원번호입니다. 로그인해 주세요.',409)
-        self.event(uid,'registration',uid,'운영자 열람·처리 안내 동의');return self.user(uid)
+        self.event(uid,'registration',uid,'운영자 열람·처리 안내 동의'+(' · 메일 테스트 도메인으로 신청' if method=='email' and by_test else ''));return self.user(uid)
 
     def login(self,b,ip):
         self.limit('login:'+ip,12,900)
