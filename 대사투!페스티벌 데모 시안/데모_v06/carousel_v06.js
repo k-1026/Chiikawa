@@ -1,0 +1,98 @@
+/* 마케팅 AI: 인스타 게시물(캐러셀). 문구 만들기 → 고치기 → 브라우저에서 이미지 만들기 → 내려받기. 도우미(el, api 등)는 app_v06.js 의 것을 쓴다. */
+const CAR_FIELDS=[['topic','알리고 싶은 주제 (필수)','예: 대구 사투리로 축제 알리기',100],['name','행사 이름','',100],['date','날짜·시간','확정한 것만',100],['place','장소','확정한 것만',200],['price','요금','확정한 것만',100],['join','참여 방법','확정한 것만',200],['extra','더 알릴 내용','AI 는 여기 적은 사실만 써요',500]];
+const CAR_ROLE={cover:'표지',stake:'왜 봐야 하나',idea:'핵심',recap:'요약',cta:'행동 요청'};
+const CAR_W=1080,CAR_H=1350;
+const CAR_ACCENT='#2457d6',CAR_INK='#101828',CAR_PAPER='#fffaf0';
+const CAR_FONT="'Pretendard','Noto Sans KR','Apple SD Gothic Neo',sans-serif";
+
+const carNumbers=text=>(String(text).replace(/(\d),(?=\d{3})/g,'$1').match(/\d+/g)||[]).map(n=>n.replace(/^0+(?=\d)/,''));
+const carLength=text=>Array.from(String(text).trim()).length;
+const carBlank=/○|◯|\{\{|\}\}|\[[^\]]*\]|OO/;
+function carTags(text){return [...new Set(String(text).split(/[\s,]+/).map(w=>w.replace(/^#+/,'')).filter(Boolean).map(w=>'#'+w))]}
+function carCaption(c){return [c.text.trim(),c.hashtags.join(' ')].filter(Boolean).join('\n\n')}
+function carLimits(role){return role==='cover'?[18,40]:role==='recap'?[22,160]:[22,70]}
+
+/* 이미지를 만들기 전에 고쳐야 할 점. 담당자가 고친 글도 다시 본다. */
+function carProblems(draft,input){const out=[];const known=new Set(carNumbers(Object.values(input).join(' ')));
+ const facts=(where,text)=>{const unknown=[...new Set(carNumbers(text).filter(n=>!known.has(n)))];if(unknown.length)out.push(where+': 입력에 없는 숫자('+unknown.join(', ')+')가 있어요. 지우거나 위 입력 칸에 적고 문구를 다시 만들어 주세요.');if(carBlank.test(text))out.push(where+': 채우지 않은 빈칸이 있어요.')};
+ draft.slides.forEach((s,i)=>{const at=(i+1)+'번째 장';const [head,body]=carLimits(s.role);
+  if(!s.headline.trim())out.push(at+' 제목이 비었어요.');if(carLength(s.headline)>head)out.push(at+' 제목은 '+head+'자 이하로 줄여 주세요.');
+  else if(s.role==='cover'&&s.headline.trim().split(/\s+/).length>6)out.push(at+' 제목은 6어절 이하로 줄여 주세요.');
+  if(carLength(s.body)>body)out.push(at+' 본문은 '+body+'자 이하로 줄여 주세요.');facts(at,s.headline+'\n'+s.body)});
+ const c=draft.caption;if(!c.text.trim())out.push('게시 글이 비었어요.');if(/https?:\/\/|www\./i.test(c.text))out.push('게시 글의 링크는 눌리지 않아요. 링크를 지워 주세요.');
+ if(c.hashtags.length>5)out.push('해시태그는 5개까지만 쓸 수 있어요.');if(carLength(carCaption(c))>2200)out.push('게시 글은 2200자 이하로 줄여 주세요.');
+ facts('게시 글',carCaption(c));facts('대체 글',draft.alt);return out}
+
+/* 어절 단위 줄바꿈. 한 줄보다 긴 낱말만 글자 단위로 자른다. */
+function carWrap(measure,text,width){const lines=[];for(const paragraph of String(text).split('\n')){let line='';for(const word of paragraph.split(/\s+/).filter(Boolean)){const next=line?line+' '+word:word;if(measure(next)<=width){line=next;continue}if(line){lines.push(line);line=''}for(const ch of Array.from(word)){if(line&&measure(line+ch)>width){lines.push(line);line=ch}else line+=ch}}if(line)lines.push(line)}return lines}
+
+/* 정한 칸에 들어갈 때까지 글자를 줄인다. 가장 작은 크기에서도 안 들어가면 오류. */
+function carBlock(ctx,text,{x,y,width,height,size,min,weight,color,align='left'}){let lines,line;for(;;size-=2){ctx.font=weight+' '+size+'px '+CAR_FONT;lines=carWrap(s=>ctx.measureText(s).width,text,width);line=Math.round(size*1.35);if(lines.length*line<=height)break;if(size-2<min)throw new Error('글이 칸보다 길어요. 줄을 줄여 주세요.')}
+ ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='top';lines.forEach((t,i)=>ctx.fillText(t,x,y+i*line));return y+lines.length*line}
+
+/* 캐릭터 그림은 성체 최종 디자인의 정면 두 장만 쓴다. 배경이 흰색이라 흰 칸 위에 놓는다. */
+const CAR_ART=['assets_v06/marketing/daekimi_front.png','assets_v06/marketing/oejimong_front.png'];
+function carLoadArt(){return Promise.all(CAR_ART.map(src=>new Promise((done,fail)=>{const img=new Image();img.onload=()=>done(img);img.onerror=()=>fail(new Error('캐릭터 이미지를 불러오지 못했어요. 다시 눌러 주세요.'));img.src=src})))}
+function carPanel(ctx,art){ctx.fillStyle='#ffffff';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(96,790,888,440,48);else ctx.rect(96,790,888,440);ctx.fill();art.forEach((img,i)=>ctx.drawImage(img,110+i*430,795,430,430))}
+
+/* 표지·마지막 장은 글을 가운데에 두고 아래에 캐릭터를 놓는다. 나머지 장은 글과 색으로만 그린다. */
+function carDraw(canvas,slide,index,total,handle,art){canvas.width=CAR_W;canvas.height=CAR_H;const ctx=canvas.getContext('2d');const bold=slide.role==='cover'||slide.role==='cta';
+ ctx.fillStyle=bold?CAR_ACCENT:CAR_PAPER;ctx.fillRect(0,0,CAR_W,CAR_H);const ink=bold?'#ffffff':CAR_INK;
+ if(!bold){ctx.fillStyle=CAR_ACCENT;ctx.fillRect(0,0,CAR_W,24)}
+ try{
+  if(bold){const cover=slide.role==='cover';const end=carBlock(ctx,slide.headline,{x:CAR_W/2,y:180,width:840,height:330,size:cover?112:88,min:cover?64:56,weight:800,color:ink,align:'center'});ctx.fillStyle=ink;ctx.fillRect(CAR_W/2-60,end+30,120,10);carBlock(ctx,slide.body,{x:CAR_W/2,y:end+76,width:840,height:750-end-76,size:48,min:30,weight:500,color:ink,align:'center'});carPanel(ctx,art)}
+  else{const end=carBlock(ctx,slide.headline,{x:96,y:230,width:888,height:260,size:80,min:52,weight:800,color:ink});ctx.fillStyle=CAR_ACCENT;ctx.fillRect(96,end+28,120,10);
+   carBlock(ctx,slide.body,{x:96,y:end+90,width:888,height:1170-end-90,size:slide.role==='recap'?48:54,min:32,weight:500,color:ink})}
+ }catch(e){throw new Error((index+1)+'번째 장: '+e.message)}
+ ctx.textBaseline='alphabetic';ctx.fillStyle=ink;ctx.font='700 34px '+CAR_FONT;ctx.textAlign='right';ctx.fillText((index+1)+' / '+total,CAR_W-72,96);
+ if(handle){ctx.textAlign='left';ctx.fillText(handle,72,CAR_H-52)}}
+
+function carState(){if(!S.car||S.car.user!==S.user.id)S.car={user:S.user.id,input:Object.fromEntries(CAR_FIELDS.map(f=>[f[0],''])),handle:'',draft:null,used:null,files:[],busy:'',error:''};return S.car}
+function carDropFiles(c){for(const f of c.files)URL.revokeObjectURL(f.url);c.files=[]}
+function carForget(){if(S.car)carDropFiles(S.car);S.car=null}
+
+async function carRender(c){try{await document.fonts?.ready}catch(e){}
+ const art=await carLoadArt();
+ const draft=c.draft,handle=c.handle.trim()?'@'+c.handle.trim().replace(/^@+/,''):'';const files=[];
+ for(const [i,slide] of draft.slides.entries()){const canvas=document.createElement('canvas');carDraw(canvas,slide,i,draft.slides.length,handle,art);const blob=await new Promise(done=>canvas.toBlob(done,'image/jpeg',0.92));if(!blob)throw new Error('이미지를 만들지 못했어요.');canvas.className='car-shot';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',(i+1)+'번째 장: '+slide.headline);files.push({canvas,blob,url:URL.createObjectURL(blob),name:'daesatu-insta-'+String(i+1).padStart(2,'0')+'.jpg'})}
+ return files}
+
+/* 만든 이미지를 번호 순서 그대로 업로드 화면의 캐러셀 게시 카드에 넣는다. 보내지는 않는다. 장 수·크기·글자 수는 게시 카드가 확인한다. */
+function carToUpload(){const c=carState();if(!c.files.length){feedback('먼저 캐러셀 이미지를 만들어 주세요.',true);return}
+ upSync();const why=upHold('carousel');if(why){feedback(why,true);return}
+ upFill('carousel',c.files.map(f=>new File([f.blob],f.name,{type:'image/jpeg'})),{caption:carCaption(c.draft.caption)});
+ for(const item of UP.cards.carousel.items){item.width=CAR_W;item.height=CAR_H}
+ feedback('이미지를 게시 카드에 넣었어요. 순서와 게시 문구를 확인해 주세요.')}
+
+async function carSaveAll(files){for(const f of files){const a=el('a',{href:f.url,download:f.name});document.body.append(a);a.click();a.remove();await new Promise(done=>setTimeout(done,400))}}
+async function carCopy(text){try{await navigator.clipboard.writeText(text);feedback('복사했어요.')}catch(e){feedback('복사하지 못했어요. 글을 직접 선택해 복사해 주세요.',true)}}
+
+function carouselStudio(){const c=carState();const status=el('div',{role:'status'});const editor=el('div',{});const output=el('div',{});
+ const here=()=>S.car===c&&S.w;
+ const make=button('문구 만들기',generate,'button');
+ const inputs=CAR_FIELDS.map(([key,label,hint,max])=>{const attrs={id:'f-car-'+key,maxlength:max,placeholder:hint,value:c.input[key],oninput:e=>{c.input[key]=e.target.value}};const node=key==='extra'?el('textarea',{...attrs,rows:3},c.input[key]):el('input',{type:'text',...attrs});return el('div',{class:'field'},el('label',{for:'f-car-'+key},label),node)});
+ const handle=el('input',{id:'f-car-handle',type:'text',maxlength:30,placeholder:'예: daesatu_official (비워도 돼요)',value:c.handle,oninput:e=>{c.handle=e.target.value;changed()}});
+ let notes=null,drawButton=null;
+ function paintStatus(){make.disabled=c.busy!=='';make.textContent=c.draft?'문구 다시 만들기':'문구 만들기';status.replaceChildren(...(c.busy==='write'?[p('문구를 쓰고 있어요. 1분쯤 걸릴 수 있어요.','hint')]:c.error?[el('div',{class:'form-error',role:'alert'},c.error)]:[]))}
+ function check(){if(!notes)return;const found=carProblems(c.draft,c.used);notes.replaceChildren(...(found.length?[el('div',{class:'info-box warning'},el('strong',{},'이미지를 만들기 전에 고쳐 주세요'),el('ul',{},...found.map(t=>el('li',{},t))))]:[]));drawButton.disabled=found.length>0||c.busy!==''}
+ function changed(){if(c.files.length){carDropFiles(c);paintOutput()}check()}
+ function paintEditor(){notes=null;editor.replaceChildren();if(!c.draft)return;const d=c.draft;
+  const field=(id,label,value,set,rows)=>el('div',{class:'field'},el('label',{for:id},label),rows?el('textarea',{id,rows,oninput:e=>{set(e.target.value);changed()}},value):el('input',{id,type:'text',value,oninput:e=>{set(e.target.value);changed()}}));
+  const cards=d.slides.map((s,i)=>el('fieldset',{class:'car-slide'},el('legend',{},(i+1)+' / '+d.slides.length+' · '+CAR_ROLE[s.role]),field('f-car-h'+i,'제목',s.headline,v=>{s.headline=v}),field('f-car-b'+i,'본문',s.body,v=>{s.body=v},s.role==='recap'?5:2)));
+  notes=el('div',{role:'status'});drawButton=button('이 문구로 이미지 만들기',draw,'button');
+  editor.append(el('section',{class:'card'},el('h2',{},'2. 문구 고치기'),p('날짜·장소·금액·이름이 맞는지 직접 확인해 주세요. 입력에 없는 숫자는 걸러지지만, 지어낸 말까지는 자동으로 찾지 못해요.','hint'),...cards,
+   field('f-car-caption','게시 글',d.caption.text,v=>{d.caption.text=v},8),field('f-car-tags','해시태그 (5개까지)',d.caption.hashtags.join(' '),v=>{d.caption.hashtags=carTags(v)}),field('f-car-alt','표지 대체 글 (화면을 읽어 주는 도구용)',d.alt,v=>{d.alt=v},2),notes,drawButton));check()}
+ function paintOutput(){output.replaceChildren();if(!c.files.length)return;
+  output.append(el('section',{class:'card'},el('h2',{},'3. 내려받기'),el('div',{class:'car-grid'},...c.files.map(f=>el('figure',{},f.canvas,el('figcaption',{},el('a',{class:'button secondary small',href:f.url,download:f.name},'내려받기'))))),
+   el('div',{class:'row'},button('캐러셀 업로드하기',carToUpload,'button'),button('전부 내려받기',()=>carSaveAll(c.files)),button('게시 글 복사',()=>carCopy(carCaption(c.draft.caption))),button('대체 글 복사',()=>carCopy(c.draft.alt))),
+   p('업로드 화면에서 연결된 인스타그램 계정에 게시할 수 있어요. 계정 연결 전이면 내려받아 번호 순서대로 직접 올리고, AI 를 썼다는 표시를 켜 주세요. 이 결과는 저장되지 않아서 새로고침하면 사라져요.','hint')))}
+ async function generate(){if(c.busy)return;c.error='';if(c.input.topic.trim().length<2){c.error='알리고 싶은 주제를 2자 이상 적어 주세요.';paintStatus();return}
+  if(c.draft&&!confirm('지금 문구를 버리고 새로 만들까요?'))return;c.busy='write';paintStatus();check();const sent={...c.input};
+  try{const r=await api('/api/marketing/carousel',sent,100000);carDropFiles(c);c.draft=r;c.used=sent}catch(e){c.error=e.message}finally{c.busy=''}
+  if(!here())return;if(editor.isConnected){paintStatus();paintEditor();paintOutput()}else if(S.page==='insta')render()}
+ async function draw(){if(c.busy||carProblems(c.draft,c.used).length)return;c.busy='draw';c.error='';carDropFiles(c);paintOutput();paintStatus();check();const draft=c.draft,before=JSON.stringify([draft,c.handle]);
+  try{const files=await carRender(c);if(c.draft!==draft||JSON.stringify([draft,c.handle])!==before){for(const f of files)URL.revokeObjectURL(f.url)}else c.files=files}catch(e){c.error=e.message}finally{c.busy=''}
+  if(!here())return;paintStatus();check();paintOutput();if(c.files.length)output.scrollIntoView({block:'start'})}
+ paintStatus();paintEditor();paintOutput();
+ return el('div',{},heading('인스타 캐러셀 만들기','넘겨 보는 게시물의 문구를 AI 가 쓰고, 번호가 붙은 이미지로 만들어요.'),
+  el('section',{class:'card'},el('h2',{},'1. 알릴 내용'),...inputs,el('div',{class:'field'},el('label',{for:'f-car-handle'},'계정 이름 (이미지 아래에 표시)'),handle),make,status,p('누르면 위에 적은 내용을 AI(Google Gemini)에 보내요. 공개하면 안 되는 정보는 적지 마세요. 계정 이름은 보내지 않아요.','hint')),editor,output)}

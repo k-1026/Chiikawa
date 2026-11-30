@@ -2,6 +2,8 @@
 const fs = require('fs'), vm = require('vm'), assert = require('assert')
 const code = fs.readFileSync(__dirname + '/../upload_v06.js', 'utf8')
 const app = fs.readFileSync(__dirname + '/../app_v06.js', 'utf8')
+const marketing = fs.readFileSync(__dirname + '/../marketing_v06.js', 'utf8')
+const carousel = fs.readFileSync(__dirname + '/../carousel_v06.js', 'utf8')
 const MB = 1024 * 1024
 
 // 화면 흉내: el() 이 만드는 나무만 있으면 된다
@@ -28,9 +30,13 @@ const job = (id, state, more = {}) => ({id, provider: 'youtube', kind: 'video', 
 function file(name, size, type) { return {name, size, type, slice(a, b) { return {name, from: a, to: Math.min(b, size)} }} }
 const video = (size = 10, name = '대키미_춤.mp4') => file(name, size, 'video/mp4')
 const image = i => file('card' + i + '.png', 100 + i, 'image/png')
+class FakeFile { constructor(parts, name, {type = ''} = {}) { Object.assign(this, {parts, name, type, size: parts[0].size}) } slice(a, b) { return {name: this.name, from: a, to: Math.min(b, this.size)} } }
+const SHORTS = {width: 1080, height: 1920, seconds: 20}
+const VIDEO_URL = 'https://cdn.example.net/out/mascot.mp4'
+const mascot = (more = {}) => ({id: 'm1', state: 'completed', festival_name: '두류 <사투리> 축제', character: 'both', seconds: 10, at: 1000, video_id: 'abc123def45', video_url: VIDEO_URL, expires_at: null, ...more})
 
 async function world(opts = {}) {
-  const log = {api: [], chunks: [], revoked: [], timers: [], feedback: [], opened: [], confirms: [], listeners: {}}
+  const log = {api: [], chunks: [], revoked: [], timers: [], feedback: [], opened: [], confirms: [], listeners: {}, probes: [], videoFetches: []}
   const server = {status: status(opts), jobs: [], files: new Map(), made: 0, publish: null, chunk: null, finish: null, connect: null, uuid: 0}
   const dialog = el('dialog'); dialog.open = false
   dialog.showModal = () => { dialog.open = true }; dialog.close = () => { dialog.open = false }
@@ -58,6 +64,12 @@ async function world(opts = {}) {
     throw fail('요청한 기능을 찾을 수 없습니다.', 404)
   }
   const fetch = async (url, o) => {
+    if (url.startsWith('https://')) {   // 완성한 마스코트 영상(다른 주소)
+      log.videoFetches.push({url, ...o})
+      const answer = server.video ? await server.video() : {ok: true, blob: {size: 10, type: 'video/mp4'}}
+      if (answer === 'refused') throw new TypeError('Failed to fetch')
+      return {ok: answer.ok, status: answer.ok ? 200 : 403, blob: async () => answer.blob}
+    }
     const [, id, offset] = url.match(/^\/api\/sns\/files\/([0-9a-f]{32})\?offset=(\d+)$/)
     log.chunks.push({id, offset: Number(offset), from: o.body.from, to: o.body.to, name: o.body.name, headers: o.headers, method: o.method})
     const answer = server.chunk && server.chunk(id, Number(offset))
@@ -68,18 +80,25 @@ async function world(opts = {}) {
     return {ok: true, status: 200, json: async () => ({received: o.body.to, ready: o.body.to === record.size})}
   }
   const popup = () => ({opener: 'app', closed: false, location: {replace(url) { log.opened.push({url, opener: this.owner.opener}) }}, close() { this.closed = true }})
-  const ctx = {api, fetch, el, button, p, TextEncoder, console, AbortController,
+  const createElement = tag => {
+    if (tag === 'canvas') return {tag: 'canvas', attrs: {}, children: [], setAttribute() {}, toBlob(done) { done({size: 200 + (server.canvases = (server.canvases || 0) + 1), type: 'image/jpeg'}) }}
+    assert.strictEqual(tag, 'video')
+    const probe = {videoWidth: 0, videoHeight: 0, duration: 0, set src(url) { this.url = url; log.probes.push(this) }}
+    return probe
+  }
+  const ctx = {api, fetch, el, button, p, TextEncoder, console, AbortController, File: FakeFile,
     heading: (title, desc, actions = []) => el('div', {}, el('h1', {}, title), p(desc), actions),
     outsideLink: (label, url) => el('a', {href: url}, label),
     feedback: (text, bad) => log.feedback.push({text, bad}),
-    S: {user: {id: 7}, csrf: 'CSRF-1', page: 'upload', w: {}},
+    S: {user: {id: 7}, csrf: 'CSRF-1', page: 'upload', w: {marketing: {jobs: []}}},
+    route: page => { ctx.S.page = page; ctx.render() },
     $: s => s === '#guide' ? dialog : null,
     confirm: text => { log.confirms.push(text); return opts.confirm !== false },
     crypto: {randomUUID: () => '00000000-0000-4000-8000-' + String(++server.uuid).padStart(12, '0')},
     URL: {createObjectURL: f => 'blob:' + f.name, revokeObjectURL: u => log.revoked.push(u)},
     setTimeout: (fn, ms) => { log.timers.push({fn, ms}); return log.timers.length }, clearTimeout: id => { if (log.timers[id - 1]) log.timers[id - 1].cleared = true },
     localStorage: {getItem: () => null, setItem() {}},
-    document: {getElementById: id => root && all(root, n => n.attrs.id === id)[0] || null},
+    document: {createElement, getElementById: id => root && all(root, n => n.attrs.id === id)[0] || null},
     window: {addEventListener: (name, fn) => { log.listeners[name] = fn }, open: () => { if (opts.blocked) return null; const w = popup(); w.location.owner = w; log.popup = w; return w }}}
   ctx.render = () => {
     const next = ctx.S.page === 'upload' ? vm.runInContext('uploadView()', ctx) : null
@@ -87,12 +106,17 @@ async function world(opts = {}) {
     root = next
     if (root) root.isConnected = true
   }
-  vm.createContext(ctx); vm.runInContext(code, ctx)
+  vm.createContext(ctx); [code, marketing, carousel].forEach(source => vm.runInContext(source, ctx))
   const run = c => vm.runInContext(c, ctx)
   const w = {log, server, ctx, run, dialog,
     screen: () => textOf(root),
     nodes: test => all(root, test),
     go: key => root && all(root, n => n.attrs.id === 'up-go-' + key)[0],
+    // 게시물 종류 단추를 눌러 그 카드가 있는 화면으로 간다
+    async view(key) { const label = {ytvideo: '유튜브 쇼츠', reel: '인스타 릴스', carousel: '인스타 캐러셀'}[key]; const [b] = all(root, n => n.tag === 'button' && textOf(n).startsWith(label) && 'aria-pressed' in n.attrs); assert.ok(b, '화면 단추 없음: ' + label); b.attrs.onclick(); await flush() },
+    // 브라우저가 고른 영상의 크기·길이를 읽어 낸 것처럼 한다
+    async read(meta = SHORTS) { for (const probe of log.probes.splice(0)) { if (meta.failed) probe.onerror(); else { Object.assign(probe, {videoWidth: meta.width, videoHeight: meta.height, duration: meta.seconds}); probe.onloadedmetadata() } } await flush() },
+    card: key => run('UP.cards["' + key + '"]'),
     buttons: (label, within) => all(within || root, n => n.tag === 'button' && textOf(n) === label),
     async click(label, within) { const [b] = w.buttons(label, within); assert.ok(b, '단추 없음: ' + label); assert.ok(!b.disabled, '꺼진 단추: ' + label); await b.attrs.onclick(); await flush() },
     leave() { ctx.S.page = 'home'; ctx.render() },
@@ -109,6 +133,8 @@ async function world(opts = {}) {
 
 function readyYoutube(w, size) {
   w.pick('ytvideo', [video(size)])
+  w.ctx.meta = {...SHORTS}
+  w.run('UP.cards.ytvideo.items[0].meta = meta')   // 크기·길이는 이미 읽은 상태
   w.run('Object.assign(UP.cards.ytvideo, {title: " 대키미 춤 ", desc: "설명", privacy: "private", kids: "no"}); UP.agree = true')
 }
 
@@ -121,7 +147,7 @@ const tests = {
     w.leave(); await w.enter()
     assert.strictEqual(w.log.api.filter(c => c.path === '/api/sns/jobs').length, 2)
     assert.ok(w.screen().includes('대사투 공식 채널') && w.screen().includes('daesatu_fest'))
-    for (const name of ['유튜브 영상', '인스타그램 릴스', '인스타그램 캐러셀', '계정 연결', '최근 작업']) assert.ok(w.screen().includes(name), name)
+    for (const name of ['YouTube Shorts', '계정 연결', '최근 작업']) assert.ok(w.screen().includes(name), name)
   },
   async a_job_in_progress_is_polled_until_it_ends() {
     const w = await world(); w.leave(); w.server.jobs = [job('J'.repeat(36), 'processing')]; await w.enter()
@@ -138,6 +164,250 @@ const tests = {
     w.leave(); const before = w.log.api.length; await w.tick(); await w.tick()
     assert.strictEqual(w.log.api.length, before)
     await w.enter(); assert.strictEqual(await w.tick(), 1, '다시 열면 이어서 묻는다')
+  },
+  // ---- 유튜브는 쇼츠만 ----
+  async only_shorts_shaped_videos_are_sent() {
+    for (const meta of ['{width: 1920, height: 1080, seconds: 20}', '{width: 1080, height: 1920, seconds: 180.5}', '{width: 0, height: 0, seconds: 20}', '{width: 1080, height: 1920, seconds: Infinity}', '{failed: true}', 'null']) {
+      const w = await world(); readyYoutube(w); w.run('UP.cards.ytvideo.items[0].meta = ' + meta); await w.upload('ytvideo')
+      assert.ok(!w.dialog.open, meta); assert.strictEqual(w.posts().length + w.log.chunks.length, 0, meta); assert.ok(w.run('UP.cards.ytvideo.error'), meta)
+    }
+    for (const meta of ['{width: 1080, height: 1080, seconds: 180}', '{width: 720, height: 1280, seconds: 3}']) {
+      const w = await world(); readyYoutube(w); w.run('UP.cards.ytvideo.items[0].meta = ' + meta); await w.publish('ytvideo')
+      assert.strictEqual(w.published().length, 1, meta)
+    }
+  },
+  async the_picked_video_is_read_and_the_shorts_reason_is_shown() {
+    const w = await world(); assert.ok(w.screen().includes('YouTube Shorts') && w.screen().includes('쇼츠만 올려요. 세로나 정사각형, 3분 이하'))
+    readyYoutube(w); w.log.probes.length = 0
+    w.pick('ytvideo', [video()]); await w.upload('ytvideo')
+    assert.ok(!w.dialog.open); assert.strictEqual(w.card('ytvideo').error, '영상의 크기와 길이를 확인하는 중이에요. 잠시 후 다시 눌러 주세요.')
+    await w.read({width: 1920, height: 1080, seconds: 20})
+    assert.ok(w.screen().includes('쇼츠는 세로나 정사각형 영상만 올릴 수 있어요. 이 영상은 가로 영상이에요.') && w.screen().includes('1920×1080 · 20초'))
+    w.pick('ytvideo', [video()]); await w.read({width: 1080, height: 1920, seconds: 200})
+    assert.strictEqual(w.card('ytvideo').error, '쇼츠는 3분 이하만 올릴 수 있어요.')
+    w.pick('ytvideo', [video()]); await w.read({failed: true})
+    assert.strictEqual(w.card('ytvideo').error, '이 브라우저에서 영상의 크기와 길이를 읽지 못했어요. MP4 파일로 바꿔 다시 골라 주세요.')
+    await w.upload('ytvideo'); assert.ok(!w.dialog.open); assert.strictEqual(w.posts().length, 0)
+    // 먼저 고른 파일의 결과가 늦게 와도 지금 파일에 쓰지 않는다
+    w.pick('ytvideo', [video(10, 'old.mp4')]); const [old] = w.log.probes.splice(0); w.pick('ytvideo', [video(10, 'new.mp4')])
+    Object.assign(old, {videoWidth: 1080, videoHeight: 1920, duration: 5}); old.onloadedmetadata(); await flush()
+    await w.upload('ytvideo'); assert.ok(!w.dialog.open && w.card('ytvideo').error.includes('확인하는 중'))
+    await w.read(); assert.strictEqual(w.card('ytvideo').error, ''); await w.publish('ytvideo'); assert.strictEqual(w.published().length, 1)
+  },
+  async the_shorts_rule_is_not_applied_to_reels() {
+    const w = await world(); w.pick('reel', [video()]); assert.strictEqual(w.log.probes.length, 0)
+    await w.upload('reel'); assert.ok(w.dialog.open, w.card('reel').error)
+  },
+  // ---- 세 화면 ----
+  async one_view_at_a_time_and_account_connection_stays() {
+    const w = await world({owner: true})
+    assert.ok(w.screen().includes('업로드') && !w.screen().includes('SNS 업로드'))
+    for (const key of ['ytvideo', 'reel', 'carousel']) {
+      await w.view(key)
+      assert.deepStrictEqual(['ytvideo', 'reel', 'carousel'].filter(k => w.go(k)), [key])
+      assert.strictEqual(w.nodes(n => n.attrs['aria-pressed'] === 'true').length, 1)
+      assert.strictEqual(w.buttons('연결 해제').length, 2, key); assert.ok(w.screen().includes('계정 연결') && w.screen().includes('최근 작업'))
+    }
+    assert.strictEqual(w.log.api.length, 2, '화면을 바꿀 때는 서버에 다시 묻지 않는다')
+  },
+  async switching_views_keeps_each_cards_state() {
+    const w = await world(); readyYoutube(w)
+    await w.view('carousel'); w.pick('carousel', [image(1), image(2)]); w.run('UP.cards.carousel.caption = "축제 안내"')
+    await w.view('reel'); w.run('UP.cards.reel.ai = false')
+    await w.view('ytvideo')
+    assert.strictEqual(w.nodes(n => n.attrs.id === 'up-title')[0].attrs.value, ' 대키미 춤 ')
+    assert.ok(w.screen().includes('대키미_춤.mp4'))
+    await w.view('carousel'); assert.ok(w.screen().includes('1. card1.png') && w.screen().includes('2. card2.png'))
+    assert.strictEqual(w.nodes(n => n.attrs.id === 'up-caption-carousel').length, 1)
+    assert.strictEqual(w.card('reel').ai, false); assert.deepStrictEqual(w.log.revoked, [])
+  },
+  async switching_views_does_not_break_an_upload_in_progress() {
+    const w = await world(); readyYoutube(w, 7 * MB); const seen = []
+    w.server.chunk = (id, offset) => {
+      if (offset !== 3 * MB) return null
+      w.run('UP.tab = "reels"'); w.ctx.render()
+      seen.push(w.go('reel').disabled, w.screen().includes('다른 게시물을 보내는 중'), !w.nodes(n => n.attrs.id === 'up-progress').length, w.screen().includes('유튜브 쇼츠 · 보내는 중'))
+      w.run('UP.tab = "shorts"'); w.ctx.render()
+      seen.push(w.go('ytvideo').disabled, w.nodes(n => n.attrs.id === 'up-progress')[0].attrs.value)
+    }
+    await w.publish('ytvideo')
+    assert.deepStrictEqual(seen, [true, true, true, true, true, 43])
+    assert.strictEqual(w.published().length, 1); assert.strictEqual(w.log.chunks.length, 3)
+    await w.view('carousel'); w.server.jobs[0].state = 'done'; assert.strictEqual(await w.tick(), 1, '다른 화면에서도 작업 상태를 묻는다')
+    await w.view('ytvideo'); assert.ok(w.screen().includes('게시했어요'))
+  },
+  async an_open_confirmation_survives_redraws() {
+    const w = await world({owner: true}); w.leave(); w.server.jobs = [job('J'.repeat(36), 'processing')]; await w.enter(); readyYoutube(w)
+    await w.upload('ytvideo'); assert.ok(w.dialog.open)
+    w.server.jobs[0].state = 'done'; await w.tick(); w.ctx.render(); await flush()
+    assert.ok(w.dialog.open); await w.click('게시하기', w.dialog); assert.strictEqual(w.published().length, 1)
+  },
+  async a_failure_on_a_hidden_card_is_announced() {
+    const w = await world(); readyYoutube(w)
+    w.server.chunk = () => { w.run('UP.tab = "carousel"'); w.ctx.render(); return 'network' }
+    await w.publish('ytvideo')
+    assert.ok(w.log.feedback.some(f => f.bad && f.text.includes('YouTube Shorts') && f.text.includes('파일을 보내지 못했어요')))
+  },
+  // ---- 완성한 마스코트 영상을 게시 카드로 ----
+  async a_finished_mascot_video_goes_into_the_shorts_card() {
+    const w = await world(); await w.view('carousel'); w.leave(); w.ctx.job = mascot()
+    await w.run('mktToUpload(job)'); await flush()
+    assert.deepStrictEqual(w.log.videoFetches.map(c => [c.url, c.referrerPolicy]), [[VIDEO_URL, 'no-referrer']])
+    assert.strictEqual(w.ctx.S.page, 'upload'); assert.strictEqual(w.run('UP.tab'), 'shorts'); assert.ok(w.go('ytvideo'))
+    const card = w.card('ytvideo')
+    assert.deepStrictEqual([card.items.length, card.items[0].file.name, card.items[0].file.type, card.title, card.desc, card.ai, card.descFilled],
+      [1, 'daesatu-shorts.mp4', 'video/mp4', '두류 사투리 축제', '두류 사투리 축제\n\n#대구 #대구사투리 #대키미 #외지몽', true, true])
+    assert.strictEqual(w.posts().length + w.log.chunks.length, 0, '넣기만 하고 보내지 않는다')
+    assert.ok(w.log.feedback.some(f => !f.bad && f.text.includes('넣었어요')))
+    await w.read(); w.run('Object.assign(UP.cards.ytvideo, {privacy: "private", kids: "no"}); UP.agree = true'); await w.publish('ytvideo')
+    assert.strictEqual(w.published()[0].body.ai, true)
+  },
+  async a_finished_mascot_video_goes_into_the_reel_card() {
+    const w = await world(); w.ctx.S.w.marketing.jobs = [mascot(), mascot({id: 'm2', state: 'queued'})]
+    await w.view('reel'); w.run('UP.cards.reel.ai = false')
+    assert.strictEqual(w.nodes(n => n.tag === 'video' && n.attrs.src === VIDEO_URL).length, 1, '완성한 영상만')
+    assert.strictEqual(w.nodes(n => n.tag === 'a' && n.attrs.href === VIDEO_URL && textOf(n) === '영상 내려받기').length, 1)
+    assert.strictEqual(w.buttons('게시 글 복사').length, 1)
+    await w.click('릴스 카드에 넣기')
+    const card = w.card('reel')
+    assert.deepStrictEqual([card.items[0].file.name, card.items[0].file.type, card.caption, card.ai, w.run('UP.tab')],
+      ['daesatu-reels.mp4', 'video/mp4', '두류 <사투리> 축제\n\n#대구 #대구사투리 #대키미 #외지몽', true, 'reels'])
+    assert.strictEqual(w.log.probes.length, 0); assert.strictEqual(w.card('ytvideo').items.length, 0); assert.strictEqual(w.posts().length, 0)
+    await w.publish('reel'); assert.strictEqual(w.published()[0].body.kind, 'reel')
+  },
+  async a_refused_video_fetch_shows_the_manual_way() {
+    for (const answer of ['refused', {ok: false, blob: null}, {ok: true, blob: {size: 0, type: 'video/mp4'}}, {ok: true, blob: {size: 50, type: 'text/html'}}]) {
+      for (const [key, tab] of [['ytvideo', 'shorts'], ['reel', 'reels']]) {
+        const w = await world(); readyYoutube(w); w.pick('reel', [video()]); w.leave(); w.ctx.job = mascot(); w.server.video = () => answer
+        await w.run('mktToUpload(job, "' + key + '")'); await flush()
+        const note = JSON.stringify(answer) + ' ' + key
+        assert.strictEqual(w.ctx.S.page, 'upload', note); assert.strictEqual(w.run('UP.tab'), tab, note)
+        assert.strictEqual(w.card(key).items.length, 0, '앞서 고른 다른 영상을 새 제목으로 올리지 않는다 ' + note)
+        assert.ok(w.screen().includes('영상을 바로 가져오지 못했어요') && w.screen().includes('파일 칸에서 골라'), note)
+        assert.ok(w.nodes(n => n.tag === 'a' && n.attrs.href === VIDEO_URL && textOf(n) === '영상 내려받기').length >= 1, note)
+        assert.ok(w.log.feedback.some(f => f.bad && f.text.includes('내려받')), note)
+        assert.ok((key === 'ytvideo' ? w.card(key).title : w.card(key).caption).includes('축제'), note)
+        w.pick(key, [video()]); assert.ok(!w.screen().includes('영상을 바로 가져오지 못했어요'), '파일을 고르면 안내를 치운다')
+      }
+    }
+  },
+  async a_slow_video_fetch_is_given_up_and_says_so() {
+    const w = await world(); w.leave(); w.ctx.job = mascot(); let release
+    w.server.video = () => new Promise(done => { release = done })
+    const running = w.run('mktToUpload(job)'); await flush()
+    assert.ok(w.log.feedback.some(f => f.text.includes('가져오는 중')))
+    const again = w.run('mktToUpload(job)'); await again; assert.ok(w.log.feedback.at(-1).bad, '두 번 눌러도 조용히 넘기지 않는다'); assert.strictEqual(w.log.videoFetches.length, 1)
+    const limit = w.log.timers.find(t => t.ms === 60000); assert.ok(limit); limit.fn(); assert.ok(w.log.videoFetches[0].signal.aborted)
+    release('refused'); await running; await flush()
+    assert.ok(w.screen().includes('영상을 바로 가져오지 못했어요'))
+  },
+  async a_busy_card_is_left_alone() {
+    const untouched = (w, key, name) => { assert.strictEqual(w.card(key).items[0].file.name, name); assert.deepStrictEqual(w.log.revoked, []); assert.ok(w.log.feedback.at(-1).bad, '이유를 알린다') }
+    // 보내는 중
+    const w = await world(); readyYoutube(w); w.ctx.job = mascot()
+    w.server.chunk = () => { w.run('mktToUpload(job); mktToUpload(job, "reel")') }
+    await w.publish('ytvideo')
+    assert.strictEqual(w.log.videoFetches.length, 0); assert.strictEqual(w.card('ytvideo').items[0].file.name, '대키미_춤.mp4'); assert.strictEqual(w.card('reel').items.length, 0)
+    assert.ok(w.log.feedback.some(f => f.bad && f.text.includes('끝난 뒤')))
+    // 게시 작업이 끝나지 않았거나 결과를 모름
+    for (const state of ['uploading', 'unknown']) {
+      w.server.jobs[0].state = state; w.run('UP.cards.ytvideo.job.state = "' + state + '"')
+      await w.run('mktToUpload(job)'); assert.strictEqual(w.log.videoFetches.length, 0, state); untouched(w, 'ytvideo', '대키미_춤.mp4')
+    }
+    await w.run('mktToUpload(job, "reel")'); await flush(); assert.strictEqual(w.card('reel').items.length, 1, '다른 카드는 쓸 수 있다')
+    // 확인 창이 떠 있음
+    const x = await world(); readyYoutube(x); x.ctx.job = mascot(); await x.upload('ytvideo')
+    await x.run('mktToUpload(job)'); assert.strictEqual(x.log.videoFetches.length, 0); untouched(x, 'ytvideo', '대키미_춤.mp4'); assert.ok(x.dialog.open)
+    // 가져오는 사이에 확인 창이 열림
+    const y = await world(); readyYoutube(y); y.ctx.job = mascot(); let release
+    y.server.video = () => new Promise(done => { release = done })
+    const running = y.run('mktToUpload(job)'); await flush(); await y.upload('ytvideo'); release({ok: true, blob: {size: 10, type: 'video/mp4'}}); await running; await flush()
+    untouched(y, 'ytvideo', '대키미_춤.mp4'); assert.strictEqual(y.card('ytvideo').title, ' 대키미 춤 '); assert.ok(y.dialog.open)
+    // 가져오는 사이에 다른 사람이 로그인
+    const z = await world(); z.ctx.job = mascot(); z.server.video = () => new Promise(done => { release = done })
+    const late = z.run('mktToUpload(job)'); await flush(); z.run('upForget()'); z.ctx.S.user = {id: 8}; z.ctx.S.w = {marketing: {jobs: []}}; z.ctx.render(); await flush()
+    release({ok: true, blob: {size: 10, type: 'video/mp4'}}); await late; await flush()
+    assert.strictEqual(z.run('UP.cards.ytvideo.items.length + UP.cards.ytvideo.title'), '0')
+  },
+  async a_card_with_an_unconfirmed_request_is_left_alone() {
+    const w = await world(); readyYoutube(w); w.ctx.job = mascot(); let offline = false
+    w.server.publish = body => { w.server.jobs.unshift(job(body.request_id, 'publishing')); offline = true; throw new TypeError('Failed to fetch') }
+    w.server.override = path => { if (offline && path !== '/api/sns/publish') throw new TypeError('Failed to fetch') }
+    await w.publish('ytvideo'); assert.ok(w.card('ytvideo').error.includes('확인하지 못했어요'))
+    await w.run('mktToUpload(job)'); await flush()
+    assert.strictEqual(w.log.videoFetches.length, 0); assert.strictEqual(w.card('ytvideo').items[0].file.name, '대키미_춤.mp4')
+    assert.ok(w.log.feedback.at(-1).bad && w.log.feedback.at(-1).text.includes('확인'))
+    // 서버에서 작업을 찾으면 보통의 진행 중 카드가 되고, 끝나면 다시 쓸 수 있다
+    offline = false; w.server.override = null; await w.click('새로고침'); w.server.jobs[0].state = 'done'; await w.tick()
+    await w.run('mktToUpload(job)'); await flush(); assert.strictEqual(w.card('ytvideo').items[0].file.name, 'daesatu-shorts.mp4')
+    // 서버가 분명히 거절한 것은 확인하지 못한 요청이 아니다
+    const x = await world(); readyYoutube(x); x.ctx.job = mascot(); x.server.publish = () => { throw fail('진행 중인 게시가 있어요.', 429) }
+    await x.publish('ytvideo'); await x.run('mktToUpload(job)'); await flush(); assert.strictEqual(x.card('ytvideo').items[0].file.name, 'daesatu-shorts.mp4')
+  },
+  async marketing_job_cards_offer_the_publishing_cards() {
+    const w = await world(); w.ctx.job = mascot()
+    const labels = where => { w.ctx.where = where; const card = w.run('mktJob(job, () => {}, where)'); return {card, text: textOf(card), buttons: all(card, n => n.tag === 'button').map(textOf)} }
+    const shorts = labels('shorts'), reels = labels('reels'), both = labels('all')
+    assert.ok(shorts.buttons.includes('쇼츠 업로드하기') && !shorts.buttons.includes('릴스 업로드하기'))
+    assert.ok(reels.buttons.includes('릴스 업로드하기') && !reels.buttons.includes('쇼츠 업로드하기') && reels.buttons.includes('릴스 게시 글 복사'))
+    assert.ok(both.buttons.includes('쇼츠 업로드하기') && both.buttons.includes('릴스 업로드하기'))
+    assert.ok(reels.text.includes('업로드 화면에서 연결된 인스타그램 계정에 게시') && reels.text.includes('연결 전이면'))
+    const [go] = all(reels.card, n => n.tag === 'button' && textOf(n) === '릴스 업로드하기'); w.leave(); await go.attrs.onclick(); await flush()
+    assert.strictEqual(w.card('reel').items.length, 1); assert.strictEqual(w.run('UP.tab'), 'reels')
+  },
+  // ---- 만든 캐러셀을 게시 카드로 ----
+  async generated_carousel_images_go_into_the_card_in_order_as_jpeg() {
+    const w = await world(); await w.view('carousel'); assert.ok(w.screen().includes('아직 만든 캐러셀이 없어요'))
+    w.pick('carousel', [image(1), image(2)]); w.run('UP.cards.carousel.ai = false; UP.cards.carousel.caption = "예전 글"')
+    w.run('carDraw = () => {}; carLoadArt = async () => []')
+    await w.run('(async () => { const c = carState(); c.draft = {slides: ["cover", "stake", "idea", "idea", "recap", "cta"].map(role => ({role, headline: "제목", body: "본문"})), caption: {text: " 첫 줄 ", hashtags: ["#대구"]}, alt: "대체"}; c.files = await carRender(c) })()')
+    w.ctx.render()
+    for (const label of ['전부 내려받기', '게시 글 복사', '대체 글 복사']) assert.strictEqual(w.buttons(label).length, 1, label)
+    assert.strictEqual(w.nodes(n => n.tag === 'a' && /^\d번 내려받기$/.test(textOf(n))).length, 6)
+    await w.click('게시 카드에 이미지 넣기')
+    const card = w.card('carousel'), names = [1, 2, 3, 4, 5, 6].map(i => 'daesatu-insta-0' + i + '.jpg')
+    assert.deepStrictEqual(Array.from(card.items, i => i.file.name), names, '붙이지 않고 번호 순서로 바꿔 넣는다')
+    assert.ok(card.items.every(i => i.file.type === 'image/jpeg' && i.width === 1080 && i.height === 1350))
+    assert.deepStrictEqual(Array.from(card.items, i => i.file.size), [201, 202, 203, 204, 205, 206])
+    assert.deepStrictEqual([card.caption, card.ai], ['첫 줄\n\n#대구', true]); assert.deepStrictEqual(w.log.revoked, ['blob:card1.png', 'blob:card2.png'])
+    assert.strictEqual(w.posts().length, 0); assert.strictEqual(w.run('UP.tab'), 'carousel')
+    await w.upload('carousel'); assert.ok(w.dialog.open && textOf(w.dialog).includes('6장'), card.error); assert.strictEqual(w.posts().length, 0)
+    // 확인 창이 떠 있거나 보내는 중이면 건드리지 않는다
+    const kept = card.items.slice(); w.run('carToUpload()'); assert.deepStrictEqual(card.items.slice(), kept); assert.ok(w.log.feedback.at(-1).bad)
+    await w.click('게시하기', w.dialog)
+    assert.deepStrictEqual(w.log.chunks.map(c => c.name), names); assert.strictEqual(w.published()[0].body.ai, true)
+    w.run('carToUpload()'); assert.deepStrictEqual(card.items.slice(), kept, '게시가 끝나기 전'); assert.ok(w.log.feedback.at(-1).bad)
+  },
+  async generated_images_still_meet_the_server_limits() {
+    for (const [change, part] of [['c.files = c.files.slice(0, 1)', '2장부터 10장'], ['c.files = Array.from({length: 11}, () => c.files[0])', '2장부터 10장'],
+      ['c.files[1] = {...c.files[1], blob: {size: 8 * 1048576 + 1}}', '8MB'], ['c.draft.caption.text = "가".repeat(2201)', '2200자']]) {
+      const w = await world()
+      w.run('{ const c = carState(); c.draft = {caption: {text: "글", hashtags: []}, alt: ""}; c.files = [1, 2].map(i => ({name: i + ".jpg", url: "u" + i, blob: {size: 9}})); ' + change + ' }')
+      w.run('carToUpload()'); await w.upload('carousel')
+      assert.ok(!w.dialog.open && w.card('carousel').error.includes(part), change + ' / ' + w.card('carousel').error); assert.strictEqual(w.posts().length, 0)
+    }
+  },
+  // ---- 인스타그램에 게시할 수 없을 때 ----
+  async manual_instagram_steps_stay_when_the_site_cannot_post() {
+    const off = {connected: false, name: '', account_id: ''}
+    for (const [opts, manual] of [[{enabled: false, canPost: false, youtube: off, instagram: off}, true], [{instagram: off}, true], [{instagram: {needs_reconnect: true}}, true], [{canPost: false}, true], [{}, false]]) {
+      const w = await world(opts); w.ctx.S.w.marketing.jobs = [mascot()]
+      w.run('carState().files = [{name: "1.jpg", url: "u", blob: {size: 1}, canvas: {tag: "canvas", attrs: {}, children: []}}]; carState().draft = {caption: {text: "글", hashtags: []}, alt: "대체"}')
+      for (const key of ['reel', 'carousel']) {
+        await w.view(key)
+        const note = JSON.stringify(opts) + ' ' + key
+        assert.strictEqual(w.screen().includes('아래 순서대로 직접 올려'), manual, note)
+        assert.strictEqual(w.nodes(n => n.tag === 'a' && n.attrs.href === 'https://www.instagram.com/').length, manual ? 1 : 0, note)
+        assert.ok(w.buttons('게시 글 복사').length === 1 && w.nodes(n => n.tag === 'a' && textOf(n).includes('내려받기')).length >= 1, note)
+        assert.ok(w.go(key), note); assert.strictEqual(w.go(key).disabled, manual, note)
+        assert.ok(!w.screen().includes('준비 중') && !w.screen().includes('올리지는 않아요'), note)
+      }
+    }
+  },
+  async the_screens_no_longer_say_the_site_cannot_upload_to_instagram() {
+    for (const [name, source] of [['upload', code], ['marketing', marketing], ['carousel', carousel], ['app', app]])
+      for (const gone of ['자동 업로드 준비 중', '사이트가 직접 올리지 않아요', '사이트가 인스타그램에 올리지는 않아요', '아직 사이트가 인스타그램에']) assert.ok(!source.includes(gone), name + ' ' + gone)
+    assert.ok(app.includes("['upload','업로드']") && !app.includes('SNS 업로드') && !code.includes('SNS 업로드') && !marketing.includes('SNS 업로드'))
   },
   async nothing_is_sent_until_confirmed() {
     const w = await world(); readyYoutube(w)
@@ -168,10 +438,13 @@ const tests = {
     const w = await world()
     assert.deepStrictEqual(w.run('[UP.cards.ytvideo.privacy, UP.cards.ytvideo.kids, UP.cards.ytvideo.ai, UP.cards.reel.ai, UP.cards.carousel.ai].join("|")'), '||true|true|true')
     assert.strictEqual(w.nodes(n => n.attrs.type === 'radio' && n.checked).length, 0)
-    assert.strictEqual(w.nodes(n => n.attrs.type === 'checkbox' && n.checked).length, 3, 'AI 표시 세 개만 켜짐')
     assert.ok(w.screen().includes('영상·음원·글꼴·인물을 쓸 권리가 있는지 확인하세요.'))
     const links = w.nodes(n => n.tag === 'a').map(n => n.attrs.href)
     assert.ok(links.includes('https://www.youtube.com/t/terms') && links.includes('http://www.google.com/policies/privacy'))
+    for (const key of ['ytvideo', 'reel', 'carousel']) {
+      await w.view(key)
+      assert.strictEqual(w.nodes(n => n.attrs.type === 'checkbox' && n.checked).length, 1, 'AI 표시 하나만 켜짐 ' + key)
+    }
   },
   async the_same_limits_as_the_server_stop_the_upload() {
     const w = await world()
@@ -193,7 +466,7 @@ const tests = {
     assert.strictEqual(w.posts().length, 0)
   },
   async carousel_order_is_what_user_arranged() {
-    const w = await world(); w.pick('carousel', [image(1), image(2)]); w.pick('carousel', [image(3), image(4)])
+    const w = await world(); await w.view('carousel'); w.pick('carousel', [image(1), image(2)]); w.pick('carousel', [image(3), image(4)])
     w.run('upMove("carousel", 2, -1)'); w.run('upMove("carousel", 0, 1)'); w.run('upRemove("carousel", 3)'); w.run('upMove("carousel", 0, -1)')
     assert.deepStrictEqual(w.log.revoked, ['blob:card4.png'])
     const text = w.screen()
@@ -216,7 +489,7 @@ const tests = {
       const w = await world(); w.pick('carousel', [image(1), image(2)]); w.run(change); await w.upload('carousel')
       assert.ok(!w.dialog.open && w.run('UP.cards.carousel.error').includes('2번'), change)
     }
-    const w = await world(); w.pick('carousel', [image(1), image(2)])
+    const w = await world(); await w.view('carousel'); w.pick('carousel', [image(1), image(2)])
     w.nodes(n => n.tag === 'img')[0].attrs.onload({target: {naturalWidth: 1200, naturalHeight: 1200}})
     await w.upload('carousel'); assert.ok(w.run('UP.cards.carousel.error').includes('4:5'), '미리보기에서 읽은 크기로 확인한다')
   },
@@ -270,7 +543,7 @@ const tests = {
     assert.strictEqual(w.server.made, 1)
     assert.strictEqual(w.log.chunks.length, 1, '남아 있는지 마지막 조각만 다시 보내 확인')
     // 파일이 바뀌면 새 번호
-    w.pick('ytvideo', [video(11, 'other.mp4')]); await w.publish('ytvideo')
+    w.pick('ytvideo', [video(11, 'other.mp4')]); await w.read(); await w.publish('ytvideo')
     assert.notStrictEqual(w.published()[2].body.request_id, ids[0])
     // 계정이 바뀌면 새 번호
     w.run('UP.status.accounts.youtube.account_id = "UC-9"'); await w.publish('ytvideo')
@@ -330,13 +603,16 @@ const tests = {
       [{youtube: {needs_reconnect: true}, instagram: {needs_reconnect: true}}, '다시 연결'],
       [{youtube: {connected: false, configured: false}, instagram: {connected: false, configured: false}}, '앱 설정이 아직 없어요']]) {
       const w = await world(opts)
-      for (const key of ['ytvideo', 'reel', 'carousel']) assert.ok(w.go(key).disabled, reason + ' ' + key)
-      assert.ok(w.screen().includes(reason), reason)
+      for (const key of ['ytvideo', 'reel', 'carousel']) {
+        await w.view(key)
+        assert.ok(w.go(key).disabled, reason + ' ' + key)
+        assert.ok(w.screen().includes(reason), reason + ' ' + key)
+      }
       assert.strictEqual(w.buttons('계정 연결').length + w.buttons('연결 해제').length, 0)
       readyYoutube(w); await w.upload('ytvideo'); assert.ok(!w.dialog.open); assert.strictEqual(w.posts().length, 0)
     }
     const ok = await world()
-    for (const key of ['ytvideo', 'reel', 'carousel']) assert.ok(!ok.go(key).disabled)
+    for (const key of ['ytvideo', 'reel', 'carousel']) { await ok.view(key); assert.ok(!ok.go(key).disabled, key) }
   },
   async a_server_without_sns_shows_a_disabled_screen() {
     const w = await world(); w.leave(); w.run('upForget()'); w.server.override = () => { throw fail('요청한 기능을 찾을 수 없습니다.', 404) }; await w.enter()

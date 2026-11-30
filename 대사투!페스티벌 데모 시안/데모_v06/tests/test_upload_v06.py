@@ -47,6 +47,23 @@ class Upload(unittest.TestCase):
         self.assertNotIn('accounts.google.com', policy)
         self.assertNotIn('www.googleapis.com', policy)
 
+    def test_server_keeps_both_the_marketing_and_the_publishing_settings(self):
+        server = read(ROOT / 'backend' / 'server_v06.py')
+        policy = re.search(r"'Content-Security-Policy',\"([^\"]+)\"", server)[1]
+        rules = {part.split()[0]: part.split()[1:] for part in policy.split(';')}
+        self.assertIn('https:', rules['media-src'])   # 완성한 마스코트 영상 미리보기
+        cleaned = re.search(r'for key in \(([^)]*)\):', server)[1]
+        for name in SNS_ENV + ('HF_API_KEY_ID', 'HF_API_KEY_SECRET', 'GEMINI_VIDEO_MODEL', 'PUBLIC_ORIGIN'):
+            self.assertIn("'%s'" % name, cleaned)
+        self.assertIn("'video':video_connected()", server)
+        for name in ('upload_v06.js', 'marketing_v06.js', 'carousel_v06.js'):
+            self.assertIn(name, PUBLIC_FILES)
+            self.assertIn("'/%s'" % name, server)
+            self.assertIn('src="%s"' % name, read(ROOT / 'index_v06.html'))
+        for name in ('HF_API_KEY_ID', 'HF_API_KEY_SECRET'):
+            self.assertIn(name + '=', read(ROOT / '.env.example').splitlines())
+            self.assertRegex(read(REPO / 'render.yaml'), r'- key: %s\n\s+sync: false\n' % name)
+
     def test_server_settings_list_the_five_sns_variables_without_values(self):
         render = read(REPO / 'render.yaml')
         example = read(ROOT / '.env.example').splitlines()

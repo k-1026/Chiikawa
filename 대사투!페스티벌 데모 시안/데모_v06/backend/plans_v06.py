@@ -159,6 +159,8 @@ def open_version(store, u, version_id, current):
         w['source'] = None
     full = {'messages': [], 'conditions': {}, 'plan': None, 'goods': []}
     full.update(w)
+    import marketing_v06
+    marketing_v06.keep(current, full)
     return store.save_workspace(u['id'], full), (snap.get('goods_ids') or []) if mine else None
 
 

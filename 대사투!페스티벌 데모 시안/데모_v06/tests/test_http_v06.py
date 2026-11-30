@@ -89,6 +89,46 @@ class HttpTests(unittest.TestCase):
             self.assertEqual(self.call('/reference_v06.html')[0],200)
             ai.assert_not_called()
 
+    def test_marketing_video_routes_and_results_survive_a_new_plan(self):
+        from unittest.mock import patch
+        import os
+        import marketing_v06 as M
+        from test_marketing_v06 import Studio,Watch,LINK
+        user=server.STORE.provision_manager('마케팅화면담당','Market-private-2026!')
+        request={'link':LINK,'character':'both'}
+        self.assertEqual(self.call('/api/marketing/prepare',request)[0],403)   # 로그인·CSRF 없이
+        self.session();_,raw,_=self.call('/api/login',{'employee_id':user['name'],'password':'Market-private-2026!'})
+        self.csrf=json.loads(raw)['csrf']
+        with patch.dict(os.environ,{'AI_ENABLED':'0'}):self.assertEqual(self.call('/api/marketing/prepare',request)[0],503)
+        studio=Studio(reply={'status':'completed','video':{'url':'https://cdn.example/r.mp4'}})
+        with patch.dict(os.environ,{'AI_ENABLED':'1'}),patch.object(M,'_watch',Watch()),patch.object(M.H,'from_env',lambda env=None:studio):
+            _,raw,_=self.call('/api/status');self.assertTrue(json.loads(raw)['features']['video'])
+            code,raw,_=self.call('/api/marketing/prepare',request);self.assertEqual(code,200,raw);job=json.loads(raw)['id']
+            self.assertEqual(self.call('/api/marketing/confirm',{'id':job})[0],200)
+            code,raw,_=self.call('/api/marketing/status',{'id':job});self.assertEqual(json.loads(raw)['marketing']['jobs'][0]['state'],'completed')
+        # 화면의 작업 저장 요청으로는 마케팅 칸을 바꿀 수 없고, 새 기획을 만들어도 남는다
+        for change in [{'marketing':{'jobs':[]}},{'reset':True}]:
+            code,raw,_=self.call('/api/workspace',change);self.assertEqual(code,200)
+            self.assertEqual([j['id'] for j in json.loads(raw)['marketing']['jobs']],[job])
+        code,raw,_=self.call('/api/marketing/delete',{'id':job});self.assertEqual(code,200)
+        self.assertEqual(json.loads(raw)['marketing']['jobs'],[])
+        self.assertEqual(self.call('/marketing_v06.js')[0],200)
+
+    def test_carousel_route_needs_login_and_returns_slides(self):
+        from unittest.mock import patch
+        import os
+        import carousel_v06 as C
+        from test_carousel_v06 import Write,answer,BODY
+        user=server.STORE.provision_manager('게시물담당','Carousel-private-2026!')
+        self.assertEqual(self.call('/api/marketing/carousel',BODY)[0],403)
+        self.session();_,raw,_=self.call('/api/login',{'employee_id':user['name'],'password':'Carousel-private-2026!'})
+        self.csrf=json.loads(raw)['csrf']
+        with patch.dict(os.environ,{'AI_ENABLED':'0'}):self.assertEqual(self.call('/api/marketing/carousel',BODY)[0],503)
+        with patch.dict(os.environ,{'AI_ENABLED':'1'}),patch.object(C,'_ask',Write(answer())):
+            code,raw,_=self.call('/api/marketing/carousel',BODY);self.assertEqual(code,200,raw)
+            self.assertEqual(json.loads(raw)['slides'][0]['role'],'cover')
+        self.assertEqual(self.call('/carousel_v06.js')[0],200)
+
     def test_anonymous_private_paths_denied(self):
         self.session()
         for p in ['/api/workspace','/api/admin/users','/reference_v06.html']:

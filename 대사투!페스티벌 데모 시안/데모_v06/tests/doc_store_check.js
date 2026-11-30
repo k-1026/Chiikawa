@@ -3,10 +3,12 @@ const fs = require('fs'), vm = require('vm'), assert = require('assert')
 const code = fs.readFileSync(__dirname + '/../docs_v06.js', 'utf8')
 
 // 서버: 내용(fields.v)이 같으면 같은 지문. 브라우저가 같은 지문을 갖고 있으면 파일을 다시 보내지 않는다.
-function server(log, {fail = false} = {}) {
+function server(log, {fail = false, cuts = 0} = {}) {
   return async (url, o) => {
     const body = JSON.parse(o.body); log.calls.push({url, body})
     await new Promise(r => setImmediate(r))
+    // 중간 연결이 오래 걸린 요청을 끊는 경우: JSON 이 아닌 502
+    if (log.calls.length <= cuts) return {ok: false, status: 502, headers: {get: () => null}, json: async () => { throw new Error('html') }}
     if (fail) return {ok: false, status: 503, headers: {get: () => null}, json: async () => ({error: '문서 변환에 실패했습니다.'})}
     const key = url.split('fmt=')[1] + ':' + body.fields.v + ':' + body.part
     const same = body.have === key
@@ -59,6 +61,14 @@ const tests = {
   async a_broken_store_still_gives_the_file() {
     const w = world(); w.run('DOC.disk = {get: async () => { throw new Error("no") }, set: async () => { throw new Error("no") }, keys: async () => { throw new Error("no") }, del: async () => {}}')
     assert.strictEqual((await w.get('pdf', 1)).blob, 'FILE pdf:1:full')
+  },
+  async a_cut_connection_is_waited_for_again() {
+    const w = world(new Map(), {cuts: 1})
+    assert.deepStrictEqual([(await w.get('pdf', 1)).blob, w.log.calls.length], ['FILE pdf:1:full', 2])
+  },
+  async it_gives_up_after_three_cut_connections() {
+    const w = world(new Map(), {cuts: 9})
+    await assert.rejects(w.get('pdf', 1), /문서를 만들지 못했습니다/); assert.strictEqual(w.log.calls.length, 3)
   },
   async errors_are_reported_and_can_be_retried() {
     const w = world(new Map(), {fail: true})

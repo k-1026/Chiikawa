@@ -44,13 +44,17 @@ try:
 except ImportError:pass
 def clean_env():
     """환경변수 값에 '이름=' 이나 따옴표가 같이 붙어 들어온 경우(복사 실수)를 바로잡는다. 값은 출력하지 않는다."""
-    for key in ('DATABASE_URL','GEMINI_API_KEY','GEMINI_MODEL','EMBEDDING_MODEL','EMBEDDING_DIM','CF_ACCOUNT_ID','CF_API_TOKEN','EMAIL_SCRIPT_URL','EMAIL_SCRIPT_SECRET','YOUTUBE_API_KEY','SNS_TOKEN_KEY','GOOGLE_OAUTH_CLIENT_ID','GOOGLE_OAUTH_CLIENT_SECRET','IG_APP_ID','IG_APP_SECRET','PUBLIC_ORIGIN','PUBLIC_WEB_ORIGINS'):
+    for key in ('DATABASE_URL','GEMINI_API_KEY','GEMINI_MODEL','EMBEDDING_MODEL','EMBEDDING_DIM','CF_ACCOUNT_ID','CF_API_TOKEN','EMAIL_SCRIPT_URL','EMAIL_SCRIPT_SECRET','YOUTUBE_API_KEY','HF_API_KEY_ID','HF_API_KEY_SECRET','GEMINI_VIDEO_MODEL','SNS_TOKEN_KEY','GOOGLE_OAUTH_CLIENT_ID','GOOGLE_OAUTH_CLIENT_SECRET','IG_APP_ID','IG_APP_SECRET','PUBLIC_ORIGIN','PUBLIC_WEB_ORIGINS'):
         v=os.environ.get(key)
         if v is None:continue
         c=v.strip().strip('"\'').strip()
         if c.startswith(key+'='):c=c[len(key)+1:].strip().strip('"\'').strip()
         if c!=v:os.environ[key]=c
 clean_env()
+
+def video_connected():
+    import higgs_v06
+    return bool(higgs_v06.from_env())
 
 DRAIN_MAX=4*1024*1024;DRAIN_SECONDS=10
 STORE=None
@@ -101,7 +105,7 @@ class Handler(BaseHTTPRequestHandler):
     def headers_base(self,code,mime,length,cookie=None,content_range=None,ranges=False):
         self.send_response(code);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(length))
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','same-origin');self.send_header('X-Frame-Options','SAMEORIGIN')
-        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data: blob: https://i.ytimg.com; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'self' blob: https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'")
+        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data: blob: https://i.ytimg.com; media-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'self' blob: https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'")
         if ranges or mime.startswith('video/'):
             self.send_header('Accept-Ranges','bytes')
             if content_range:self.send_header('Content-Range',content_range)
@@ -144,7 +148,7 @@ class Handler(BaseHTTPRequestHandler):
                 raw,_=STORE.new_session(old=self.raw_session());u=None
             session=STORE.session(raw)
             return self.output({'user':STORE.public(u),'csrf':session['csrf'],'owner_challenge':False},cookie=raw)
-        if p=='/api/status':return self.output({**STORE.status(),'features':{'ai':os.getenv('AI_ENABLED','1').lower() not in ['0','false','off'],'reference_search':bool(os.getenv('YOUTUBE_API_KEY'))}})
+        if p=='/api/status':return self.output({**STORE.status(),'features':{'ai':os.getenv('AI_ENABLED','1').lower() not in ['0','false','off'],'reference_search':bool(os.getenv('YOUTUBE_API_KEY')),'video':video_connected()}})
         if p=='/api/me':
             raw=None
             if not session:
@@ -192,7 +196,7 @@ class Handler(BaseHTTPRequestHandler):
                 page_cookie=self.raw_session();STORE.renew_session(page_cookie)
             else:page_cookie,_=STORE.new_session(old=self.raw_session())
             f=ROOT/'index_v06.html'
-        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/upload_v06.js','/docs_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
+        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/upload_v06.js','/docs_v06.js','/marketing_v06.js','/carousel_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
         elif p.startswith('/assets_v06/'):
             f=(ROOT/p[1:]).resolve()
             if not f.is_relative_to((ROOT/'assets_v06').resolve()) or f.suffix.lower() not in ['.png','.jpg','.webp','.svg','.mp4','.vtt']:raise Error('찾을 수 없습니다.',404)
@@ -296,6 +300,25 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/api/references':
             import youtube_v06 as Y
             return self.output(Y.handle(STORE,u,b))
+        if p.startswith('/api/marketing/'):
+            import marketing_v06 as M
+            if p in ['/api/marketing/confirm','/api/marketing/status','/api/marketing/delete']:
+                if p.endswith('status'):STORE.limit('vstat:'+str(u['id']),600,3600)
+                return self.output(getattr(M,p.rsplit('/',1)[1])(STORE,u,b,user_lock(u['id'])))
+            if p=='/api/marketing/carousel':
+                if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다.',503)
+                STORE.limit('ai:'+str(u['id']),30,3600)
+                if not _SEM.acquire(blocking=False):raise Error('다른 기획 작업을 처리 중입니다. 잠시 후 다시 시도해 주세요.',429)
+                try:
+                    import carousel_v06 as C
+                    return self.output(C.create(b))
+                finally:_SEM.release()
+            if p=='/api/marketing/prepare':
+                if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다.',503)
+                STORE.limit('ai:'+str(u['id']),30,3600)
+                if not _SEM.acquire(blocking=False):raise Error('다른 기획 작업을 처리 중입니다. 잠시 후 다시 시도해 주세요.',429)
+                try:return self.output(M.prepare(STORE,u,b,user_lock(u['id'])))
+                finally:_SEM.release()
         if p.startswith('/api/admin/'):
             STORE.require_owner(u)
             if p=='/api/admin/mail-test':return self.output(STORE.mail_test(u,b.get('to')))
@@ -354,7 +377,9 @@ class Handler(BaseHTTPRequestHandler):
                         if key in b:w[key]=b[key]
                     if isinstance(b.get('plan'),dict):w['plan']=apply_fixed(normalize_plan(w['plan']))
                     if 'conditions' in b:w['condition_inputs']=w['conditions']
-                    if b.get('reset') is True:w={'messages':[],'conditions':{},'plan':None,'goods':[]};STORE.event(u['id'],'workspace_reset')
+                    if b.get('reset') is True:
+                        import marketing_v06 as M
+                        w=M.keep(w,{'messages':[],'conditions':{},'plan':None,'goods':[]});STORE.event(u['id'],'workspace_reset')
                 return self.output(STORE.save_workspace(u['id'],w))
         if p in ['/api/chat','/api/chat/edit','/api/plan']:
             if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다. 기획 결과에서 빈 양식으로 직접 작성할 수 있습니다.',503)

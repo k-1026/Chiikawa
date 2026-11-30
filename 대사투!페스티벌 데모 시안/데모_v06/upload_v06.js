@@ -5,20 +5,23 @@ const UP_VIDEO_MAX = 100 * 1024 * 1024, UP_IMAGE_MAX = 8 * 1024 * 1024, UP_PIXEL
 const UP_POLL = 3000, UP_CHUNK_WAIT = 240000
 const UP_PROVIDERS = [['youtube', '유튜브'], ['instagram', '인스타그램']]
 const UP_CARDS = {
-  ytvideo: {provider: 'youtube', kind: 'video', title: '유튜브 영상', label: '유튜브에 업로드'},
+  ytvideo: {provider: 'youtube', kind: 'video', title: 'YouTube Shorts', label: '유튜브에 업로드'},
   reel: {provider: 'instagram', kind: 'reel', title: '인스타그램 릴스', label: '릴스 업로드'},
   carousel: {provider: 'instagram', kind: 'carousel', title: '인스타그램 캐러셀', label: '캐러셀 업로드'}}
+// 업로드 화면의 세 갈래: [화면, 단추 글자, 보여 줄 게시 카드]
+const UP_TABS = [['shorts', '유튜브 쇼츠', 'ytvideo'], ['reels', '인스타 릴스', 'reel'], ['carousel', '인스타 캐러셀', 'carousel']]
 const UP_KINDS = {video: '영상', reel: '릴스', carousel: '캐러셀'}
 const UP_PRIVACY = [['private', '비공개', '나만 볼 수 있어요'], ['unlisted', '일부 공개', '링크를 아는 사람만 봐요'], ['public', '공개', '누구나 볼 수 있어요']]
 const UP_STATES = {uploading: '올리는 중', processing: 'SNS 가 처리 중', publishing: '게시 중', done: '게시했어요', failed: '게시하지 못했어요', unknown: '결과 확인 필요'}
 const UP_UNKNOWN = '게시됐는지 확인하지 못했어요. 계정에서 먼저 확인해 주세요.'
 const UP_UNSURE = '게시 요청이 접수됐는지 확인하지 못했어요. 인터넷 연결을 확인해 주세요. 파일을 그대로 두고 다시 누르면 먼저 확인하므로 두 번 올라가지 않아요.'
+const UP_LOST = new Error(UP_UNSURE)   // 게시 요청이 접수됐는지 모름
 const UP_BUSY = '진행 중인 게시가 있어요. 끝난 뒤에 올려 주세요.'
 const UP_STALE = new Error('로그인이 바뀌어 전송을 멈췄어요.')
 
-function upCard() { return {items: [], error: '', ai: true, title: '', desc: '', descFilled: false, privacy: '', kids: '', caption: '', requestId: '', sig: '', sent: false, job: null} }
+function upCard() { return {items: [], error: '', notice: '', unsure: false, ai: true, title: '', desc: '', descFilled: false, privacy: '', kids: '', caption: '', requestId: '', sig: '', sent: false, job: null} }
 function upFresh(owner) {
-  return {owner, status: null, jobs: [], loading: false, loadError: '', root: null, timer: 0, busy: '', progress: '', percent: 0,
+  return {owner, tab: 'shorts', status: null, jobs: [], loading: false, loadError: '', root: null, timer: 0, busy: '', progress: '', percent: 0,
     agree: false, links: {}, linking: false, linkError: '', resolving: {}, cards: {ytvideo: upCard(), reel: upCard(), carousel: upCard()}}
 }
 let UP = upFresh(null)
@@ -38,6 +41,7 @@ function upForget() {
   UP = upFresh(null)
 }
 function upRedraw() { if (S.page === 'upload') render() }
+function upShown() { return UP_TABS.find(([id]) => id === UP.tab) || UP_TABS[0] }
 
 function upActive(job) { return ['uploading', 'processing', 'publishing'].includes(job.state) }
 function upAccount(provider) { return (UP.status && UP.status.accounts[provider]) || {} }
@@ -75,6 +79,7 @@ function upApply(job) {
   for (const card of Object.values(UP.cards)) {
     if (!card.requestId || card.requestId !== job.id) continue
     card.job = job
+    card.unsure = false
     card.items.forEach(item => { item.upload = null })   // 작업이 생기면 서버의 파일은 그 작업이 쓰고 지운다
     // 실패한 작업의 번호로 다시 보내면 서버는 그 작업을 그대로 돌려주므로 다음에는 새 번호를 쓴다
     if (job.state === 'failed') { card.requestId = ''; card.sent = false }
@@ -138,12 +143,72 @@ function upPick(key, files) {
   const picked = Array.from(files || [])
   if (UP.busy || !picked.length) return
   if (!many) card.items.forEach(item => URL.revokeObjectURL(item.url))
-  const added = (many ? picked : picked.slice(0, 1)).map(file => ({file, key: ++UP_SEQ, url: URL.createObjectURL(file), upload: null, width: 0, height: 0}))
+  const added = (many ? picked : picked.slice(0, 1)).map(file => ({file, key: ++UP_SEQ, url: URL.createObjectURL(file), upload: null, width: 0, height: 0, meta: null}))
   card.items = many ? card.items.concat(added) : added
   card.job = null
   card.error = ''
+  card.notice = ''
+  card.unsure = false
+  if (key === 'ytvideo') upProbe(added[0])
   if (key === 'ytvideo' && !card.title.trim()) card.title = picked[0].name.replace(/\.[^.]+$/, '').replace(/[<>]/g, '').slice(0, 100)
   upRedraw()
+}
+// 유튜브 쇼츠만 올린다: 세로 또는 정사각형, 3분 이하. 쇼츠로 분류할지는 YouTube 가 정한다.
+function upShapeProblem(item) {
+  const m = item.meta
+  if (!m) return '영상의 크기와 길이를 확인하는 중이에요. 잠시 후 다시 눌러 주세요.'
+  if (m.failed || !m.width || !m.height || !Number.isFinite(m.seconds)) return '이 브라우저에서 영상의 크기와 길이를 읽지 못했어요. MP4 파일로 바꿔 다시 골라 주세요.'
+  if (m.width > m.height) return '쇼츠는 세로나 정사각형 영상만 올릴 수 있어요. 이 영상은 가로 영상이에요.'
+  if (m.seconds > 180) return '쇼츠는 3분 이하만 올릴 수 있어요.'
+  return ''
+}
+function upReadMeta(url) {
+  return new Promise(resolve => {
+    const probe = document.createElement('video')
+    probe.preload = 'metadata'
+    probe.onloadedmetadata = () => resolve({width: probe.videoWidth, height: probe.videoHeight, seconds: probe.duration})
+    probe.onerror = () => resolve({failed: true})
+    probe.src = url
+  })
+}
+function upProbe(item) {
+  const mine = UP
+  upReadMeta(item.url).then(meta => {
+    // 그 사이에 다른 파일을 골랐거나 로그인이 바뀌었으면 버린다
+    if (UP !== mine || mine.cards.ytvideo.items[0] !== item) return
+    item.meta = meta
+    mine.cards.ytvideo.error = upShapeProblem(item)
+    upRedraw()
+  })
+}
+
+// ---- 마케팅 화면에서 만든 결과물을 게시 카드에 넣기 ----
+// 카드를 지금 바꾸면 안 되는 이유. 비어 있으면 넣어도 된다.
+function upHold(key) {
+  if (UP.busy) return '게시물을 보내는 중이에요. 끝난 뒤에 눌러 주세요.'
+  const dialog = $('#guide')
+  if (dialog && dialog.open) return '열려 있는 창을 닫은 뒤에 눌러 주세요.'
+  if (UP.cards[key].unsure) return '앞서 보낸 게시 요청을 확인하지 못한 카드예요. 업로드 화면에서 파일을 그대로 두고 업로드를 다시 눌러 먼저 확인해 주세요.'
+  const job = UP.cards[key].job
+  if (job && job.state === 'unknown') return '이 게시 카드의 결과를 먼저 확인해 주세요. 업로드 화면에서 확인한 뒤에 눌러 주세요.'
+  if (job && upActive(job)) return '이 게시 카드의 게시가 아직 끝나지 않았어요. 업로드 화면에서 끝난 것을 확인한 뒤에 눌러 주세요.'
+  return ''
+}
+// 카드의 파일을 통째로 바꾸고 그 화면을 연다. 넣기만 하고 보내지 않는다. 만든 결과물은 AI 를 쓴 것이라 AI 표시를 켠다.
+// files 가 비어 있으면(영상을 가져오지 못함) 앞서 고른 파일을 새 글과 섞어 올리지 않도록 카드를 비운다.
+function upFill(key, files, fields, notice = '') {
+  const card = UP.cards[key]
+  card.items.forEach(item => URL.revokeObjectURL(item.url))
+  card.items = []
+  card.job = null
+  card.error = ''
+  Object.assign(card, fields, {ai: true})
+  upPick(key, files)
+  card.notice = notice
+  UP.tab = UP_TABS.find(tab => tab[2] === key)[0]
+  route('upload')
+  const section = document.getElementById('up-card-' + key)
+  if (section && section.scrollIntoView) section.scrollIntoView({block: 'start'})
 }
 function upMove(key, index, step) {
   const items = UP.cards[key].items, to = index + step
@@ -164,7 +229,8 @@ function upMediaProblem(key) {
     if (!items.length) return '올릴 MP4 영상 파일을 골라 주세요.'
     const f = items[0].file
     if (!f.size || !(f.type === 'video/mp4' || (!f.type && /\.mp4$/i.test(f.name)))) return 'MP4 영상 파일만 올릴 수 있어요.'
-    return f.size > UP_VIDEO_MAX ? '영상은 100MB 이하만 올릴 수 있어요.' : ''
+    if (f.size > UP_VIDEO_MAX) return '영상은 100MB 이하만 올릴 수 있어요.'
+    return key === 'ytvideo' ? upShapeProblem(items[0]) : ''
   }
   if (items.length < 2 || items.length > 10) return '이미지는 2장부터 10장까지 올릴 수 있어요. 지금 ' + items.length + '장이에요.'
   for (const [i, {file, width, height}] of items.entries()) {
@@ -232,6 +298,7 @@ async function upPublish(mine, shot) {
   const guard = () => { if (UP !== mine) throw UP_STALE }
   mine.busy = shot.key
   card.error = ''
+  card.unsure = false
   upProgress(0, '보낼 준비를 하는 중…')
   upRedraw()
   try {
@@ -240,7 +307,7 @@ async function upPublish(mine, shot) {
     if (card.sig !== sig || !card.requestId) { card.requestId = crypto.randomUUID(); card.sig = sig; card.sent = false; card.job = null }
     const requestId = card.requestId
     if (card.sent) {   // 앞서 보낸 요청이 접수됐으면 아무것도 다시 보내지 않는다
-      const found = await upFindJob(requestId).catch(() => { throw new Error(UP_UNSURE) })
+      const found = await upFindJob(requestId).catch(() => { throw UP_LOST })
       guard()
       if (found) return upApply(found)
     }
@@ -261,7 +328,7 @@ async function upPublish(mine, shot) {
     } catch (e) {
       guard()
       // 답을 못 받았거나 거절됐다. 작업이 생겼는지 먼저 확인한다
-      job = await upFindJob(requestId).catch(() => { throw new Error(UP_UNSURE) })
+      job = await upFindJob(requestId).catch(() => { throw UP_LOST })
       guard()
       if (!job) {
         if (e.status === 404) shot.items.forEach(item => { item.upload = null })   // 서버에서 파일이 사라졌다
@@ -273,6 +340,8 @@ async function upPublish(mine, shot) {
   } catch (e) {
     if (UP !== mine) return
     card.error = e.message
+    card.unsure = e === UP_LOST   // 다시 확인하려다 또 못 읽으면 같은 오류라 그대로 남는다
+    if (S.page !== 'upload' || upShown()[2] !== shot.key) feedback(spec.title + ': ' + e.message, true)   // 그 카드가 안 보이면 따로 알린다
     upLoad()   // 연결 계정이 바뀌었거나 막는 작업이 있을 수 있다
   } finally {
     if (UP === mine) { mine.busy = ''; upRedraw(); upPoll() }
@@ -470,8 +539,11 @@ function upMedia(key) {
   // 화면을 다시 그려도 파일 칸에 고른 영상 이름이 남게 한다
   if (!many && card.items.length && typeof DataTransfer !== 'undefined') { try { const kept = new DataTransfer(); kept.items.add(card.items[0].file); input.files = kept.files } catch (e) {} }
   const field = el('div', {class: 'field'}, el('label', {for: id}, many ? '이미지 파일 (JPEG·PNG, 4:5 비율, 8MB 이하, 2~10장)' : 'MP4 영상 파일 (100MB 이하)'), input)
-  if (!many) return [field, ...card.items.flatMap(item => [p('선택한 영상: ' + item.file.name + ' · ' + upSize(item.file), 'hint'),
-    el('video', {class: 'up-preview', src: item.url, controls: true, playsinline: true, preload: 'metadata'})])]
+  const shorts = key === 'ytvideo'
+  const shape = m => shorts && m && !m.failed && Number.isFinite(m.seconds) ? ' · ' + m.width + '×' + m.height + ' · ' + Math.round(m.seconds) + '초' : ''
+  if (!many) return [field, shorts && !card.items.length ? p('쇼츠만 올려요. 세로나 정사각형, 3분 이하 영상을 골라 주세요. 쇼츠로 보여 줄지는 YouTube 가 정해요.', 'hint') : null,
+    ...card.items.flatMap(item => [p('선택한 영상: ' + item.file.name + ' · ' + upSize(item.file) + shape(item.meta), 'hint'),
+      el('video', {class: 'up-preview', src: item.url, controls: true, playsinline: true, preload: 'metadata'})])]
   return [field, ...card.items.map((item, i) => el('div', {class: 'field'},
     el('div', {class: 'row'}, el('img', {src: item.url, alt: (i + 1) + '번 이미지 미리보기', width: 80, onload: e => { item.width = e.target.naturalWidth; item.height = e.target.naturalHeight }}),
       el('span', {}, (i + 1) + '. ' + item.file.name + ' · ' + upSize(item.file))),
@@ -498,17 +570,54 @@ function upTerms() {
     upCheck(UP.agree, on => { UP.agree = on; try { localStorage.setItem('up-agree:' + UP.owner, on ? '1' : '') } catch (e) {} }, 'YouTube 서비스 약관에 동의하고 위 안내를 확인했어요.'))
 }
 
+function upFetchNotice(url) {
+  return el('div', {class: 'info-box warning', role: 'alert'},
+    p('영상을 바로 가져오지 못했어요. [영상 내려받기]로 저장한 뒤(새 창에서 영상이 열리면 그 창에서 저장해 주세요) 아래 파일 칸에서 골라 주세요.'),
+    el('a', {class: 'button secondary small', href: url, target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer', download: 'daesatu-video.mp4'}, '영상 내려받기'))
+}
+
+// ---- 인스타그램: 만든 결과물과 직접 올리는 방법 ----
+function upCanPost(provider) {
+  const status = UP.status, account = upAccount(provider)
+  return !!(status && status.enabled && status.can_post && account.connected && !account.needs_reconnect)
+}
+// 사이트가 게시할 수 없을 때(계정 연결 전, SNS 기능 꺼짐, 권한 없음)에는 직접 올리는 순서를 보여 준다.
+function upByHand(steps) {
+  if (upCanPost('instagram')) return [p('게시 카드에 넣으면 연결된 계정에 게시할 수 있어요. 내려받아 직접 올려도 돼요.', 'hint')]
+  return [p((UP.status ? '지금은 이 화면에서 인스타그램에 게시할 수 없어요. 이유는 아래 게시 카드에 있어요.' : '계정 상태를 아직 확인하지 못했어요.') + ' 아래 순서대로 직접 올려 주세요.', 'hint'),
+    el('ol', {class: 'area-flow'}, ...steps.map(t => el('li', {}, t))), p(outsideLink('인스타그램 열기', 'https://www.instagram.com/'))]
+}
+function upReelsMaterials() {
+  const done = mktJobs().filter(j => j.state === 'completed')
+  const items = done.map(job => el('div', {class: 'up-item'}, el('strong', {}, job.festival_name + ' · ' + mktName(job.character)),
+    el('video', {class: 'up-preview', src: job.video_url, controls: true, playsinline: true, preload: 'metadata', referrerpolicy: 'no-referrer'}),
+    el('div', {class: 'row'}, button('릴스 카드에 넣기', () => mktToUpload(job, 'reel'), 'button'),
+      el('a', {class: 'button secondary', href: job.video_url, target: '_blank', rel: 'noopener noreferrer', download: 'daesatu-reels.mp4'}, '영상 내려받기'), button('게시 글 복사', () => carCopy(mktReelCaption(job))))))
+  return el('section', {class: 'card up-card'}, el('h2', {}, '완성한 마스코트 영상'),
+    ...upByHand(['영상을 내려받아요.', '게시 글을 복사해요.', '인스타그램에서 릴스로 올리고, AI 로 만든 영상이라는 표시를 켜요.']),
+    ...(items.length ? items : [p('아직 완성한 영상이 없어요. 가지고 있는 MP4 는 아래 게시 카드에서 직접 골라도 돼요.', 'hint'), el('div', {class: 'row'}, button('릴스 만들러 가기', () => { mktState().insta = 'reels'; route('insta') }, 'button'))]))
+}
+function upCarouselMaterials() {
+  const c = carState()
+  const body = c.files.length ? [el('div', {class: 'car-grid'}, ...c.files.map((f, i) => el('figure', {}, f.canvas, el('figcaption', {}, el('a', {class: 'button secondary small', href: f.url, download: f.name}, (i + 1) + '번 내려받기'))))),
+    el('div', {class: 'row'}, button('게시 카드에 이미지 넣기', carToUpload, 'button'), button('전부 내려받기', () => carSaveAll(c.files)), button('게시 글 복사', () => carCopy(carCaption(c.draft.caption))), button('대체 글 복사', () => carCopy(c.draft.alt)))]
+    : [p('아직 만든 캐러셀이 없어요. 캐러셀은 저장되지 않아서 새로고침하면 다시 만들어야 해요. 가지고 있는 이미지는 아래 게시 카드에서 직접 골라도 돼요.', 'hint'), el('div', {class: 'row'}, button('캐러셀 만들러 가기', () => { mktState().insta = 'carousel'; route('insta') }, 'button'))]
+  return el('section', {class: 'card up-card'}, el('h2', {}, '만든 캐러셀 이미지'),
+    ...upByHand(['이미지를 모두 내려받아요.', '게시 글을 복사해요.', '인스타그램 새 게시물에서 여러 장을 번호 순서대로 고르고, 4:5 비율로 올리고, AI 를 썼다는 표시를 켜요.']), ...body)
+}
+
 function upCardView(key) {
   const spec = UP_CARDS[key], card = UP.cards[key], reason = upReason(key), sending = UP.busy === key
   const bar = el('progress', {id: 'up-progress', max: 100, value: UP.percent})
-  return el('section', {class: 'card up-card'}, el('h2', {}, spec.title),
+  return el('section', {class: 'card up-card', id: 'up-card-' + key}, el('h2', {}, spec.title),
     p('대상 계정: ' + (UP.status ? upAccountName(spec.provider) : '확인 중'), 'hint'),
     reason && !sending ? el('div', {class: 'info-box warning'}, reason) : null,
+    card.notice ? upFetchNotice(card.notice) : null,
     ...upMedia(key),
     ...(key === 'ytvideo' ? upYoutubeFields(card) : [upArea('up-caption-' + key, '게시 문구 (2200자, # 30개·@ 20개까지)', card.caption, v => { card.caption = v })]),
     el('div', {class: 'field'}, upCheck(card.ai, on => { card.ai = on }, 'AI 사용 표시 (AI 로 만들었거나 고친 내용이 있어요)')),
     p('영상·음원·글꼴·인물을 쓸 권리가 있는지 확인하세요.', 'hint'),
-    key === 'ytvideo' ? upTerms() : null,
+    key === 'ytvideo' ? upTerms() : p('게시하면 파일과 게시 문구가 대사투 서버를 거쳐 인스타그램으로 가요. 인스타그램이 파일을 가져갈 수 있게 잠깐 로그인 없이 열리는 임시 주소를 만들어요. 서버의 파일은 게시 작업이 끝나면 지우고, 게시에 쓰지 않은 파일도 시간이 지나면 지워요. 서버에는 게시한 사람·상태·링크 같은 작업 기록이 남아요.', 'hint'),
     card.error ? el('div', {class: 'form-error', role: 'alert'}, card.error) : null,
     el('div', {id: 'up-state-' + key}, card.job ? upJobView(card.job) : null),
     sending ? el('div', {class: 'up-progress', role: 'status'}, bar, el('span', {id: 'up-progress-text'}, UP.progress)) : null,
@@ -525,8 +634,12 @@ function uploadView() {
   const youtube = UP.cards.ytvideo
   if (!youtube.descFilled) { youtube.descFilled = true; youtube.desc = upDefaultDescription() }
   const opening = !(UP.root && UP.root.isConnected)   // 다른 화면에서 들어왔으면 앞서 그린 화면은 떨어져 있다
-  const root = el('div', {}, heading('SNS 업로드', '파일을 넣고 업로드를 누르면 연결된 축제 공식 계정에 게시해요.', [button('새로고침', upLoad, 'button secondary')]),
-    upAccounts(), ...Object.keys(UP_CARDS).map(upCardView),
+  // 한 번에 한 종류만 보여 준다. 고른 파일·입력·진행 상태는 UP 에 있어서 화면을 바꿔도 남는다.
+  const [tab, , key] = upShown()
+  const chooser = el('div', {class: 'ig-kinds', role: 'group', 'aria-label': '올릴 게시물 종류'}, ...UP_TABS.map(([id, text, card]) =>
+    button(text + (UP.busy === card ? ' · 보내는 중' : ''), () => { if (UP.tab !== id) { UP.tab = id; render() } }, 'button' + (tab === id ? '' : ' secondary'), {'aria-pressed': String(tab === id)})))
+  const root = el('div', {}, heading('업로드', '게시물 종류를 골라요. 계정이 연결돼 있으면 확인 창을 거쳐 축제 공식 계정에 게시해요.', [button('새로고침', upLoad, 'button secondary')]),
+    upAccounts(), chooser, tab === 'reels' ? upReelsMaterials() : tab === 'carousel' ? upCarouselMaterials() : null, upCardView(key),
     el('section', {class: 'card up-card'}, el('h2', {}, '최근 작업'), el('div', {id: 'up-recent'}, ...upRecentList())))
   UP.root = root
   if (opening) upLoad()
