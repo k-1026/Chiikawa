@@ -7,5 +7,6 @@ ISS-K05-005,resolved,CLM-K05-0506-02,SRC-K05-JJE-20260615,"05-06 본문 확인: 
 ISS-K05-006,overgeneralization,CLM-K05-0505-03,SRC-K05-HANGEUL-PRESS-20240418,'굿즈 판매 없음'은 보도자료에 없는 내용(추첨 증정만 있음),MD 표현을 '보도자료에 판매 언급 없음'으로 수정
 ISS-K05-007,broken_links,,SRC-K05-HANGEUL-PRESS-20240418,MD의 보도자료 URL(curr_menu_cd=0106010400)은 없는 페이지 — 현재 주소 0106010700. [00_개요.md] 링크도 없는 경로,MD 링크 수정
 ISS-K05-008,name_mismatch,CLM-K05-0507-01,SRC-K05-NIKL-CONTEST-2020,"울산대 작품명: 공고 '사투리 표준 변환기', 기사 '형태소/의미 분석을 통한 사투리 문장 변환 및 퀴즈 프로그램'",공식 명칭 병기
-ISS-K05-009,not_retrieved,,SRC-K05-DGE-20220622,대구교육박물관 방언 인문학 교실(2022) 보도자료 본문은 hwp 첨부 — 미확보(제목만 보관),첨부 hwp 확보
+ISS-K05-009,resolved,CLM-K05-S0-01,SRC-K05-DGE-20220622,"대구교육박물관 방언 인문학 교실(2022) 첨부 hwp 확보 — '소통을 위한 사투리 공부방' 총 20회, 무료",MD에 대구 사투리 교육 사례로 추가
+ISS-K05-011,repost_source,,SRC-K05-KNU-NOTICE-2026,경북대 공지 보관본은 컴퓨터학부 게시판에 옮겨 실린 글 — 박물관 누리집 원 게시물은 찾지 못함,원 공지 URL 확인되면 교체
 ISS-K05-010,ocr_unreviewed,,,OCR 대상 없음. hwpx 첨부는 본문 XML에서 글자 추출,

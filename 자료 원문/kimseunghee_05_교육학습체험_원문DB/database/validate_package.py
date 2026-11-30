@@ -162,6 +162,10 @@ def run(quiet=False):
             problems.append(f"{c['chunk_id']}: 대조 안 된 청크가 pending 이 아님")
         # 보관 원문 재대조
         if s["original_status"] == "stored":
+            if s["source_id"] not in cache and s["original_file_path"].lower().endswith(".hwp"):
+                sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+                from hwp5 import hwp_text
+                cache[s["source_id"]] = squash(hwp_text(os.path.join(PKG, s["original_file_path"])))
             if s["source_id"] not in cache and s["original_file_path"].lower().endswith(".hwpx"):
                 import zipfile
                 _z = zipfile.ZipFile(os.path.join(PKG, s["original_file_path"]))

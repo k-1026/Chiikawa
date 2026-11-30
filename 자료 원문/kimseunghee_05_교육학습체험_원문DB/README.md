@@ -7,7 +7,7 @@
 | 항목 | 값 |
 |---|---|
 | 근거 청크가 있는 외부 주장 비율 | **20/20 (100%)** |
-| 승인 청크 | **27개, 2,156자** |
+| 승인 청크 | **31개, 2,616자** |
 | 서지·메타 정보만 담은 청크 | **0** |
 
 주요 판정: 05-01 경북대 공지 확인(백일장은 두 달짜리 교육 프로그램의 일부), 05-03 '지난해'는 2025년, 05-05 '굿즈 판매 없음'은 보도자료에 없는 내용, 05-06 본문 확인(15개 팀 112명). 자세한 내용은 `docs/데이터사전.md`.
@@ -29,9 +29,9 @@
 | `docs/데이터사전.md` | 상세 문서 — 시리즈 대상 목록, 지표, 불일치·미확인, 규칙, 에이전트 연결 제안, 데이터 사전 |
 | `data/` | 적재 CSV 11개 + `rule_tests.csv`, `search_tests.csv` |
 | `json/` | MD 고정 양식, 코드값 |
-| `originals/` | 보관 원문 10개(보도자료·공지·공고 페이지 8, 제주 보도자료 hwpx, 원본 MD) |
+| `originals/` | 보관 원문 10개(보도자료·공지·공고 페이지 7, 제주 보도자료 hwpx, 대구교육박물관 보도자료 hwp, 원본 MD) |
 | `database/migrations/` | 001~005(K04와 같은 kb 공통 마이그레이션) |
-| `database/` | `load_kb.py`, `validate_package.py`, `verify_after_load.sql`, `run_search_tests.py` |
+| `database/` | `load_kb.py`, `validate_package.py`, `verify_after_load.sql`, `run_search_tests.py`, `hwp5.py`(hwp 글자 추출) |
 | `tools/build_dataset.py` | 생성기(ID·판정 고정, stale 자동 판정) |
 | `.gitattributes`, `.gitignore` | 원문 SHA-256 보호. **최상위에 둘 것** |
 

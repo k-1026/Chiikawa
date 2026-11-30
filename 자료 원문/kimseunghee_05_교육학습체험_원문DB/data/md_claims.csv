@@ -20,4 +20,4 @@ CLM-K05-0507-01,MD-K05,2. 타지역 참고 ② 기사,05-07,fact,true,"울산대
 CLM-K05-0507-02,MD-K05,2. 타지역 참고 ② 기사,05-07,fact,true,명사·부사·용언만 변환,②,대학저널 2020-10-12,match,일치,1,false
 CLM-K05-J-01,MD-K05,3. 판정,05-01,proposal,false,"05-01: 고유성 O, 지속성 △, 활용성 X → 정보(자산 후보)",,작성자 판정,interpretation,해석·제안,1,false
 CLM-K05-J-02,MD-K05,3. 판정,05-05,proposal,false,05-05: 사투리 전시·테스트형 콘텐츠의 공공 선례 — 벤치마크 정보(대구 아님),,작성자 판정,interpretation,해석·제안,1,false
-CLM-K05-S0-01,MD-K05,0. 핵심 요약,미확인,fact,true,대구 사투리를 가르치거나 체험시키는 상시 프로그램은 확인하지 못함,,작성자 검색,scope_mismatch,적용 범위 다름,3,false
+CLM-K05-S0-01,MD-K05,0. 핵심 요약,미확인,fact,true,대구 사투리를 가르치거나 체험시키는 상시 프로그램은 확인하지 못함,,작성자 검색,scope_mismatch,적용 범위 다름,4,false
