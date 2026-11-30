@@ -8,8 +8,8 @@
 | # | 기능 | 실사이트 | 상태 | 바로 반영하려면 |
 |---|---|---|---|---|
 | A | 참고 영상 검색 | 켜짐 | 완성·배포됨 | 없음 |
-| B | 영상 업로드(유튜브, 브라우저에서 직접) | 화면만 있고 버튼 꺼짐 | `GOOGLE_CLIENT_ID` 없음, 실제 업로드 시험 안 함 | C 로 교체 예정 |
-| C | 계정 연결 후 업로드: 유튜브·인스타 릴스·인스타 캐러셀 | 없음 | **구현 중** (5절) | 구현 → DB → 키 → 배포 승인 → 연결 시험 |
+| B | 영상 업로드(유튜브, 브라우저에서 직접) | 화면만 있고 버튼 꺼짐 | `GOOGLE_CLIENT_ID` 없음, 실제 업로드 시험 안 함. `claude/sns-publish` 코드에서는 C 로 교체함 | C 배포 때 교체 |
+| C | 계정 연결 후 업로드: 유튜브·인스타 릴스·인스타 캐러셀 | 없음 | **코드·설정 안내 작성, 배포 전**, 실제 연결 시험 안 함 (5절) | 전체 검토·main 합치기 → DB → 키 → 배포 승인 → 연결 시험 (10절) |
 | D | 캐러셀 자동 생성 | 없음 | 설계만 승인 | 구현 계획 작성부터 |
 | E | 참고 영상 → 대키미·외지몽 영상 생성 | 없음 | 시험용 스크립트만 완성, 실제 생성 0회 | 실제 시험 → 사이트용 설계·구현 |
 | F | 내 마케팅 결과물 | "준비 중" 안내만 | 저장 기능 없음 | 설계부터 |
@@ -24,7 +24,7 @@
 | 탭 | 주소 | 지금 | 목표 |
 |---|---|---|---|
 | 새 마케팅 만들기 | `#refs` | 참고 영상 검색 | 검색 → (E) 영상 만들기, (D) 캐러셀 만들기 |
-| 영상 업로드 | `#upload` | 유튜브 카드(꺼짐) + 인스타 "준비 중" | 계정 연결 + 카드 3개 (C) |
+| 영상 업로드 (C 코드에서는 **SNS 업로드**) | `#upload` | 유튜브 카드(꺼짐) + 인스타 "준비 중" | 계정 연결 + 카드 3개 (C, 코드 완료·배포 전) |
 | 내 마케팅 결과물 | `#mktmine` | 빈 안내 화면 | 만든 문구·이미지·영상 보관 (F) |
 
 데모 사이트 작업 순서(2026-11-26 결정): 내용 확정 → 기능 시험 → 데모 사이트 반영 → 디자인 한 번에.
@@ -45,22 +45,26 @@
 
 브라우저에서 Google 로그인 후 YouTube 로 직접 전송. 서버에는 `GOOGLE_CLIENT_ID` 만 있다. 확인한 두 사이트(`daesatu-festival-v06`, `daesatu-festival-web`) 모두 이 값이 비어 있다.
 **2026-11-30 결정: "로그인 된 상태로 업로드를 누르면 해당 계정에 게시, 유튜브·인스타 둘 다" → C 로 교체한다.**
+`claude/sns-publish` 에서는 이 방식과 `GOOGLE_CLIENT_ID` 를 없앴다(`2b8ea89`). 위 내용은 아직 배포돼 있는 코드 기준이다.
 
-## 5. C. 계정 연결 후 업로드 (구현 중)
+## 5. C. 계정 연결 후 업로드 (코드 완료, 배포·연결 시험 전)
 
 - 설계: `docs/superpowers/specs/2026-11-30-marketing-sns-publish-design.md`
 - 계획: `docs/superpowers/plans/2026-11-30-marketing-sns-publish.md` (8단계, 경로·시험·값 상세)
+- 설정 안내(설정 순서·운영 제한·끄는 법): `V6/deploy/SNS_연결_설정안내.md`
+- 코드: `V6/backend/sns_*_v06.py`, `V6/upload_v06.js`
+- API: `GET /api/sns/status`·`/api/sns/jobs`·`/api/sns/jobs/<id>`, `POST /api/sns/connect/start`·`/connect/finish`·`/disconnect`·`/posters`·`/files`·`/files/<id>?offset=`·`/publish`·`/jobs/<id>/resolve`. 로그인 없는 경로는 `GET /sns/callback/<youtube|instagram>`, 임시 파일 주소 `GET·HEAD /sns/media/<이름>`
 - 브랜치: `claude/sns-publish` (로컬, 푸시 안 함, 기준 `2ee7b8f`)
 
 흐름: 최고관리자가 공식 계정을 한 번 연결 → 최고관리자와 게시 권한을 받은 사용자가 파일 선택 → 업로드 → "○○ 계정에 게시합니다" 확인 → 게시 → 상태·링크.
 
 | 카드 | 파일 | 입력 |
 |---|---|---|
-| 유튜브 영상 | MP4 100MiB 이하 | 제목(1~100자), 설명, 공개 범위(기본 선택 없음), 아동용(기본 선택 없음), AI 표시(기본 켜짐) |
+| 유튜브 영상 | MP4 100MiB 이하 | 제목(1~100자), 설명(5000바이트), 공개 범위(기본 선택 없음), 아동용(기본 선택 없음), AI 표시(기본 켜짐), YouTube 이용 안내 동의 |
 | 인스타 릴스 | MP4 100MiB 이하 | 게시 문구(2200자, 태그 30개, @ 20개), AI 표시 |
-| 인스타 캐러셀 | JPEG/PNG 2~10장, 4:5 | 순서, 게시 문구, AI 표시 |
+| 인스타 캐러셀 | JPEG/PNG 2~10장, 장당 8MiB 이하, 4:5 | 순서, 게시 문구, AI 표시 |
 
-결과를 알 수 없으면 "확인 필요"로 두고 자동으로 다시 올리지 않는다.
+결과를 알 수 없으면 "결과 확인 필요"로 두고 자동으로 다시 올리지 않는다. 동시에 진행하는 게시는 1인 1건, 서버 2건.
 
 ### 구현 진행
 | 단계 | 내용 | 상태 |
@@ -70,9 +74,9 @@
 | 3 | 연결·권한 서버 경로 | 완료·검토 통과 (`5e8ab56`) |
 | 4 | 파일 조각 받기·임시 공개 주소 | 완료·검토 통과 (`937ea48`, `df6d2c3`). Render 실제 메모리 확인 안 함 |
 | 5 | 게시 작업·유튜브 업로드 | 완료·검토 통과 (`8126cb1`). 실제 유튜브·PostgreSQL 시험 안 함 |
-| 6 | 인스타그램 릴스·캐러셀 | 진행 중 |
-| 7 | 업로드 화면 교체 | 대기 |
-| 8 | 설정 안내·실제 연결 시험 | 대기 |
+| 6 | 인스타그램 릴스·캐러셀 | 완료·검토 통과 (`49c1e5e`). 실제 인스타그램 호출 시험 안 함 |
+| 7 | 업로드 화면 교체 | 완료·검토 통과 (`2b8ea89`). 가짜 서버 자동 시험, 실제 연결·게시 안 함 |
+| 8 | 설정 안내·실제 연결 시험 | 설정 안내 작성함. **실제 연결 시험 안 함** |
 
 ## 6. D. 캐러셀 자동 생성 (설계 5절만 있음)
 
@@ -122,9 +126,10 @@ python3 -m spike.marketing_video.run generate --run 이름 --daekimi <png…> --
 | 참고 영상 검색 | YouTube Data API v3 | `YOUTUBE_API_KEY` | 설정됨 |
 | 기획 AI·(D)문구 | Gemini | `GEMINI_API_KEY`, `GEMINI_MODEL` | AI 기능 켜짐 |
 | 토큰 암호화 | — | `SNS_TOKEN_KEY` | 필요 |
+| SNS 리디렉션·임시 파일 주소 | — | `PUBLIC_ORIGIN` | `render.yaml` 에 값 있음. Render 화면의 값은 확인 필요(끝에 `/` 없이) |
 | 유튜브 연결·업로드 | Google OAuth(웹 애플리케이션) + YouTube Data API v3 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | 필요 |
 | 인스타 연결·게시 | Instagram API with Instagram Login | `IG_APP_ID`, `IG_APP_SECRET` | 필요 |
-| (B) 옛 업로드 | Google Identity Services | `GOOGLE_CLIENT_ID` | C 반영 때 없앰 |
+| (B) 옛 업로드 | Google Identity Services | `GOOGLE_CLIENT_ID` | C 코드에서 없앰(`2b8ea89`). C 배포 뒤에는 쓰지 않음 |
 | (E) 영상 분석 | Gemini 영상 분석 | `GEMINI_API_KEY`, `GEMINI_VIDEO_MODEL` | 시험 때 필요 |
 | (E) 영상 생성 | Higgsfield API | `HF_API_KEY_ID`, `HF_API_KEY_SECRET` | 필요, 유료 |
 
@@ -132,22 +137,27 @@ python3 -m spike.marketing_video.run generate --run 이름 --daekimi <png…> --
 
 ## 10. C 를 실사이트에 반영하는 순서
 
-1. 8단계 구현과 전체 검토, 전체 시험 통과
-2. Supabase SQL Editor 에서 `V6/supabase/007_sns.sql` 실행
-3. Google Cloud OAuth 클라이언트(리디렉션 `https://daesatu-festival-api.onrender.com/sns/callback/youtube`, 동의 화면 Production. Testing 이면 갱신 토큰 7일 만료)
-4. Meta 개발자 앱(리디렉션 `…/sns/callback/instagram`), 프로페셔널 계정(시험용 먼저) 추가
-5. Render 에 키 5개 입력
-6. **승인 후** `main` 푸시 (Render·Vercel 자동 배포). 로그인·기획안·관리 화면이 그대로인지 확인
-7. 시험 계정 연결 → 3MiB 조각 전송이 Vercel 중계를 통과하는지 확인
-8. 게시 시험(건마다 승인): 유튜브 비공개 → 릴스 → 캐러셀, 큰 파일
-9. 공식 계정 연결. 공식 계정에는 시험 게시물을 올리지 않는다
+값과 화면 순서는 `V6/deploy/SNS_연결_설정안내.md` 를 따른다.
 
-2번 전에 배포해도 기존 기능은 동작하고 SNS 기능만 꺼지도록 만든다.
+1. 전체 브랜치 검토, 전체 시험 통과. **`origin/main` 합치기가 필요하다:** 2026-11-30 에 로컬에 받아 둔 `origin/main`(`c7a4f57`)은 기준 `2ee7b8f` 뒤로 2개 커밋이 더 있고, 시험 병합에서 `backend/server_v06.py`, `tests/upload_flow_check.js`, `upload_v06.js` 3개 파일이 충돌한다. 합친 뒤 전체 시험을 다시 한다
+2. Supabase SQL Editor 에서 `V6/supabase/007_sns.sql` 실행
+3. `SNS_TOKEN_KEY` 를 만들어 Render 에 입력
+4. Google Cloud OAuth 클라이언트(리디렉션 `https://daesatu-festival-api.onrender.com/sns/callback/youtube`, 동의 화면 Production. Testing 이면 갱신 토큰 7일 만료)
+5. Meta 개발자 앱(리디렉션 `https://daesatu-festival-api.onrender.com/sns/callback/instagram`), 프로페셔널 계정(시험용 먼저) 추가
+6. Render 에 나머지 4개 값 입력, `PUBLIC_ORIGIN` 확인
+7. **승인 후** `main` 푸시 (Render·Vercel 자동 배포). 로그인·기획안·관리 화면이 그대로인지 확인
+8. 시험 계정 연결 → 3MiB 조각 전송이 Vercel 중계를 통과하는지 확인
+9. 게시 시험(건마다 승인): 유튜브 비공개 → 릴스 → 캐러셀, 큰 파일
+10. 공식 계정 연결. 공식 계정에는 시험 게시물을 올리지 않는다
+
+2번 전에 배포해도 기존 기능은 동작하고 SNS 기능만 꺼지도록 만들었다(자동 시험 기준, 실서버 확인 안 함).
 
 ## 11. 확인하지 못한 것·정할 것
 
-- 인스타 앱 역할·Live 모드 조건, `youtube.upload` 검증 등급
-- Vercel 중계의 조각 전송, Render 무료 서버에서 100MiB 처리
+- 인스타 앱 역할·Live 모드 조건, `youtube.upload` 검증 요건과 할당량
+- `007_sns.sql` 의 실제 PostgreSQL 실행, 실제 Google·Meta 호출
+- Vercel 중계의 3MiB 조각 전송, Render 무료 서버(Python 3.12)에서 100MiB 처리
+- 인스타그램이 `is_ai_generated` 를 받아들이고 AI 표시가 보이는지
 - 8절의 3D 방향과 사용자별 계정 연동 원칙을 지금도 유지하는지
 - 챌린지 미표시 처리
 - F·G 의 범위
