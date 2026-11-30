@@ -1,0 +1,6 @@
+test_id,rule_id,blocked_chunk_id,passing_chunk_id,note
+RT-K06-01,RULE-K06-001,CHK-K06-KY-001,CHK-K06-DS-001,"경남·부산 사전은 경고, 대구시 보도자료는 통과"
+RT-K06-02,RULE-K06-002,CHK-K06-IM2021-001,CHK-K06-DG-001,"기사는 확정 사실 불가, 진흥원 보도자료는 통과"
+RT-K06-03,RULE-K06-003,CHK-K06-KY-001,CHK-K06-DG-004,상품 소개 수치는 확정 사실 불가
+RT-K06-04,RULE-K06-004,CHK-K06-DG-004,CHK-K06-DS-001,"관광 웹드라마 조회수는 경고, 대구사투리 영상 언급은 이 규칙 대상 아님"
+RT-K06-05,RULE-K06-005,CHK-K06-IM0308-001,CHK-K06-NG-001,"2024년 조회수는 시점 경고, 협약 사실은 대상 아님"

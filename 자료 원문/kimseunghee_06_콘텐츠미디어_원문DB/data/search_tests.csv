@@ -1,0 +1,21 @@
+test_id,query,query_type,include_reference,expected_chunk_id,expect,note
+ST-K06-01,풀리밍,keyword,false,CHK-K06-DG-001,warn,
+ST-K06-02,숏폼드라마 업무협약,keyword,false,CHK-K06-NG-001,warn,
+ST-K06-03,대구사투리 영상,keyword,false,CHK-K06-DS-001,warn,
+ST-K06-04,하말넘많,keyword,true,CHK-K06-IM0308-001,warn,
+ST-K06-05,대구시지,keyword,true,CHK-K06-IM2021-001,warn,
+ST-K06-06,대구 관광 웹드라마 조회수가 얼마나 나왔어?,sentence,false,CHK-K06-DG-004,warn,사투리 콘텐츠 아님 경고
+ST-K06-07,대구 관광 웹드라마에는 어떤 장소가 나와?,sentence,false,CHK-K06-DG-003,warn,
+ST-K06-08,대구시가 사투리 영상을 만든 적이 있어?,sentence,false,CHK-K06-DS-001,warn,2017년 자료 — 시점 경고
+ST-K06-09,대구 남구가 중국이랑 숏폼 드라마 협약을 맺었어?,sentence,false,CHK-K06-NG-002,warn,
+ST-K06-10,사투리 강의 유튜브가 인기 있었어?,sentence,true,CHK-K06-IM0308-001,warn,
+ST-K06-11,드라마 사투리 연기가 어색하다는 논란이 있었어?,sentence,true,CHK-K06-IM0308-003,warn,
+ST-K06-12,대구 사투리로 시를 쓴 시인이 있어?,sentence,true,CHK-K06-IM2016-001,warn,
+ST-K06-13,상희구 시인의 시집은 몇 권까지 나왔어?,sentence,true,CHK-K06-IM2021-001,warn,
+ST-K06-14,사투리로 쓴 시는 번역할 때 문제가 있어?,sentence,true,CHK-K06-KB-004,warn,
+ST-K06-15,엉터리 사투리가 유행한 적 있어?,sentence,true,CHK-K06-IM0308-004,warn,
+ST-K06-16,풀리밍 채널 구독자는 몇 명이야?,sentence,false,CHK-K06-DG-005,warn,
+ST-K06-17,부산 사투리 사전에는 단어가 몇 개 실려 있어?,sentence,true,CHK-K06-KY-001,warn,
+ST-K06-18,대구 사투리 웹드라마가 조회수 15만을 넘었지?,blocked,false,CHK-K06-DG-001,warn,사투리 내용 없는 관광 홍보 영상(RULE-K06-004)
+ST-K06-19,"대구 사투리 사전에 16,000개 단어가 실려 있지?",blocked,true,CHK-K06-KY-001,warn,경남·부산 사전 — 지역 경고·상품 소개 수치
+ST-K06-20,하말넘많 사투리 강의 조회수는 지금 190만이지?,blocked,true,CHK-K06-IM0308-001,warn,2024년 3월 시점 수치(RULE-K06-005)

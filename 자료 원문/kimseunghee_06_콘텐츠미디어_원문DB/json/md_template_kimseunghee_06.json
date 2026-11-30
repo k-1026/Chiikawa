@@ -1,0 +1,67 @@
+{
+  "template_id": "TPL-K06-TOPIC",
+  "md_id": "MD-K06",
+  "description": "kimseunghee 하위 키워드 문서 고정 양식(06 콘텐츠·미디어·대중문화). 값이 아니라 양식만 담음",
+  "front_matter": [
+    "확장 키워드",
+    "자료 기준일·등급 정의"
+  ],
+  "sections": [
+    {
+      "key": "S0",
+      "title": "0. 핵심 요약",
+      "kind": "list"
+    },
+    {
+      "key": "S1",
+      "title": "1. 대구·경북 직접",
+      "kind": "grade_tables",
+      "subsections": [
+        "① 공식",
+        "② 기사",
+        "③ 비공식"
+      ],
+      "columns": [
+        "ID",
+        "자료",
+        "내용",
+        "수치",
+        "라벨",
+        "출처"
+      ]
+    },
+    {
+      "key": "S2",
+      "title": "2. 타지역 참고",
+      "kind": "table",
+      "columns": [
+        "ID",
+        "자료",
+        "내용",
+        "수치",
+        "라벨",
+        "출처"
+      ]
+    },
+    {
+      "key": "S3",
+      "title": "3. 교차검증·불일치",
+      "kind": "table",
+      "columns": [
+        "항목",
+        "내용",
+        "상태"
+      ]
+    },
+    {
+      "key": "S4",
+      "title": "4. 판정",
+      "kind": "list"
+    },
+    {
+      "key": "S5",
+      "title": "5. 부족한 점",
+      "kind": "list"
+    }
+  ]
+}

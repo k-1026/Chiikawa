@@ -1,0 +1,2 @@
+md_id,repo_path,git_branch,last_commit_sha,branch_head_sha,git_blob_sha,file_sha256,title,written_date,md_version,source_id,notes
+MD-K06,local 리서치/kimseunghee_06_콘텐츠미디어.md,main,5f61dc486f15fe7db07c025d9e9d065fcc32dda0,c061df125eac40bcd1b697b2030e2cce31375325,964975ff5d449bf63963e8afb23dba2b7fa0c10b,cf00a10ab44108589eff04815d78a5be5fd2c337b195ebd465d9169bb83edc29,06. 콘텐츠·미디어·대중문화,2026-10-31,사투리_v02_V4,SRC-K06-MD,"written_date 는 문서의 '자료 기준일'. 기준 main c061df1, blob 964975f. 원본은 originals/SRC-K06-MD.md"

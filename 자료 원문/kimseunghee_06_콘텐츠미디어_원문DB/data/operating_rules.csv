@@ -1,0 +1,6 @@
+rule_id,rule_scope,rule_text,enforcement,condition_text,rule_source_id,rule_chunk_id,target_chunk_ids,match_column,match_operator,match_value,warning_text,scope_md_id,approval_status
+RULE-K06-001,region,대구가 아닌 지역(경상권 전체·경남·부산) 자료는 대구의 사실로 쓰지 않는다.,warn,region <> '대구',SRC-K06-MD,,,region,<>,대구,대구가 아닌 지역 자료 — 대구 사실로 쓰지 말 것,MD-K06,approved
+RULE-K06-002,source_grade,언론 기사·칼럼(B)은 확정 사실로 답하지 않는다.,block_as_fact,source_grade = 'B',,,,source_grade,=,B,언론 보도·칼럼 기준 — 확정 사실로 답하지 말 것,MD-K06,approved
+RULE-K06-003,source_grade,민간 상품 소개(D)의 수치는 확정 사실로 답하지 않는다.,block_as_fact,source_grade = 'D',,,,source_grade,=,D,출판사·판매처 소개 문구 — 검증된 수치 아님,MD-K06,approved
+RULE-K06-004,topic,관광 홍보 숏폼·업무협약 자료는 사투리 콘텐츠 성과가 아니다. 사투리 콘텐츠 사례·성과로 쓰지 않는다.,warn,대상 청크 지정,SRC-K06-MD,CHK-K06-MD-002,CHK-K06-DG-001;CHK-K06-DG-002;CHK-K06-DG-003;CHK-K06-DG-004;CHK-K06-DG-005;CHK-K06-DG-006;CHK-K06-DG-007;CHK-K06-NG-001;CHK-K06-NG-002;CHK-K06-DS-002;CHK-K06-IM0309-001;CHK-K06-IM0309-002;CHK-K06-IM0309-003,,,,사투리 내용이 없는 관광 홍보 자료 — 사투리 콘텐츠 성과로 쓰지 말 것,MD-K06,approved
+RULE-K06-005,time,조회수·구독자·권수처럼 시점에 따라 바뀌는 수치는 기준 시점과 함께만 답한다.,warn,대상 청크 지정,,,CHK-K06-IM0308-001;CHK-K06-IM2016-001;CHK-K06-IM2016-002;CHK-K06-DS-001;CHK-K06-DS-002;CHK-K06-DG-005,,,,특정 시점 수치 — 기준 시점(기사·보도자료 날짜)을 함께 말할 것,MD-K06,approved

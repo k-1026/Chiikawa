@@ -1,0 +1,1526 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+
+
+
+
+
+<!DOCTYPE html>
+<html xml:lang="ko" lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html;charset=UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" id="viewport" content="width=device-width,initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <meta name="format-detection" content="telephone=no">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="대구문화예술진흥원 > 알림·참여 > 진흥원 소식 > 보도자료">
+    <meta name="keywords" content="대구문화예술진흥원, 대구문화예술진흥원 보도자료">
+    <title>
+        대구문화예술진흥원 > 알림·참여 > 진흥원 소식 > 보도자료
+    </title>
+    <!-- favicon -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/images/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon/favicon-16x16.png">
+
+    <link rel="stylesheet" href="/css/site/aos.css">
+    <link rel="stylesheet" href="/css/site/slick.css">
+    <link rel="stylesheet" href="/css/site/common.css?_t=1">
+    <link rel="stylesheet" href="/css/site/layout.css">
+    <link rel="stylesheet" href="/css/site/contents.css?_t=1">
+
+
+    <script src="/js/jquery/jquery-1.12.4.min.js"type="text/javascript"></script>
+   
+    <script src="/js/jquery/slick.js" type="text/javascript"></script>
+    <script src="/js/jquery/aos.js"type="text/javascript"></script>
+    <script src="/resources/js/mobile_menu.js" type="text/javascript" ></script>
+    <script src="/js/cmmn/seCommon.js" type="text/javascript" ></script>
+    <script src="/js/jquery/jquery.rwdImageMaps.min.js" type="text/javascript" ></script>
+    <script>
+        AOS.init();
+    </script>
+    <script>
+        var currentURL = window.location.href;
+        var urlParams = new URL(location.href).searchParams;
+
+        if (currentURL.includes("/detail/")) {
+            document.title += " > 상세보기";
+        }
+
+        if (currentURL.endsWith("/form")) {
+            document.title += " > 글쓰기";
+        }
+
+        $(document).ready(function() {
+            $('img[usemap]').rwdImageMaps();
+
+            var activeText = $('.tabs li.active a').text();
+            if (currentURL.includes("/project_intro")) {
+                document.title += " > " + activeText;
+            }
+            if (currentURL.includes("/part_project")) {
+                document.title += " > " + activeText;
+            }
+            if (currentURL.includes("/map_list")) {
+                document.title += " > " + activeText;
+            }
+        });
+
+        function fn_search() {
+            if($('[name=searchKeyword]').val() == ''){
+                alert('검색어를 입력하세요.');
+                $('[name=searchCondition]').focus();
+                return;
+            }
+            if($('[name=searchKeyword]').val().indexOf("'") !== -1 || $('[name=searchKeyword]').val().indexOf(";") !== -1){
+                alert('검색열에 허용되지 않는 문자열이 포함되어 있습니다.');
+                $('[name=searchCondition]').focus();
+                return;
+            }
+            $('[name=searchFrm]').submit();
+        };
+
+    </script>
+</head>
+<body>
+    
+
+
+
+
+
+<script>
+    $(document).ready(function () {
+        $(".project-page").click(function () {
+            $(".project-list-layer").addClass("active");
+            $(".section05").css("opacity,1");
+        });
+
+        $("#close-list").click(function () {
+            $(".project-list-layer").removeClass("active");
+        });
+    });
+
+    AOS.init();
+</script>
+<script>
+    var _menuInfo = {
+        activeMenuSeq: '1677115336704',
+        activeMenu: undefined,
+        menuSeqToMenu: {},
+        menuSeqToChildren: {},
+        getActualLinkInfo: function (currentMenu) {
+            var url = '';
+            var target = '';
+
+            if (currentMenu.menu_type != 'MNT_004') {
+                if (currentMenu.menu_type == 'MNT_002') {
+                    url = currentMenu.link + '/list';
+                } else {
+                    url = currentMenu.link;
+                }
+
+                if (currentMenu.type === 'LNK_001') {
+                    target = '';
+                } else {
+                    target = '_blank';
+                }
+
+                return {
+                    url: url,
+                    target: target
+                };
+            }
+
+            var children = _menuInfo.menuSeqToChildren[currentMenu.seq];
+
+            if (children) {
+                for (var childIndex = 0; childIndex < children.length; childIndex++) {
+                    var childMenu = children[childIndex];
+
+                    if (childMenu.type === 'LNK_001') {
+                        target = '';
+                    } else {
+                        target = '_blank';
+                    }
+
+                    if (childMenu.menu_type == 'MNT_002') {
+                        url = childMenu.link + '/list';
+                    } else if (childMenu.menu_type == 'MNT_004') {
+                        var linkInfo = _menuInfo.getActualLinkInfo(childMenu);
+
+                        if (linkInfo && linkInfo.url) {
+                            url = linkInfo.url;
+                            target = linkInfo.target;
+                        }
+
+                        if (!url) {
+                            url = childMenu.link;
+                        }
+                    } else {
+                        url = childMenu.link;
+                    }
+
+                    return {
+                        url: url,
+                        target: target
+                    };
+                }
+            } else {
+                //console.log('invalid menu : ', currentMenu);
+            }
+
+            return {
+                url: '#',
+                target: ''
+            };
+
+            
+        }
+    };
+
+    $(document).ready(function () {
+        var getActualLink = function (currentMenu, depth2, depth3, depth4) {
+            var html = '';
+
+            var linkInfo = _menuInfo.getActualLinkInfo(currentMenu);
+
+            html += linkInfo.url + '"';
+            if (linkInfo.target) {
+                html += ' target="' + linkInfo.target + '"';
+            }
+            html += '>';
+
+            return html;
+        };
+
+        var menu_array = new Array();
+        $('.header_drop').each(function (i, v) {
+            $.ajax({
+                url: '/menu/list',
+                type: 'post',
+                async: false,
+                data: {
+                    menu_info_seq: '1',
+                    menu_seq: $(v).data('parent-seq'),
+                    flag: 'child'
+                },
+                dataType: 'json',
+                success: function (res) {
+                    var parent = new Array();
+                    var child = new Array();
+                    var last_child = new Array();
+                    res.forEach(function (v, i) {
+                        var menuItem = undefined;
+
+                        switch (v.menu_depth) {
+                            case '1':
+                                menuItem = {
+                                    seq: v.menu_seq,
+                                    title: v.menu_title,
+                                    parent: v.prt_seq,
+                                    link: v.menu_link,
+                                    type: v.menu_link_type,
+                                    menu_type: v.menu_type,
+                                    child_yn: v.child_yn,
+                                    menu_depth: v.menu_depth
+                                };
+                                parent.push(menuItem);
+                                break;
+                            case '2':
+                                menuItem = {
+                                    seq: v.menu_seq,
+                                    parent: v.prt_seq,
+                                    title: v.menu_title,
+                                    link: v.menu_link,
+                                    type: v.menu_link_type,
+                                    menu_type: v.menu_type,
+                                    menu_depth: v.menu_depth
+                                };
+                                child.push(menuItem);
+                                break;
+                            case '3':
+                                menuItem = {
+                                    seq: v.menu_seq,
+                                    parent: v.prt_seq,
+                                    title: v.menu_title,
+                                    link: v.menu_link,
+                                    type: v.menu_link_type,
+                                    menu_type: v.menu_type,
+                                    menu_depth: v.menu_depth
+                                };
+                                last_child.push(menuItem);
+                                break;
+                        }
+
+                        if (menuItem) {
+                            if (menuItem.seq === _menuInfo.activeMenuSeq) {
+                                _menuInfo.activeMenu = menuItem;
+                            }
+
+                            if (menuItem.parent) {
+                                var childList = _menuInfo.menuSeqToChildren[menuItem.parent];
+
+                                if (! childList) {
+                                    childList = [];
+                                    _menuInfo.menuSeqToChildren[menuItem.parent] = childList;
+                                }
+
+                                childList.push(menuItem);
+                            }
+
+                            _menuInfo.menuSeqToMenu[menuItem.seq] = menuItem
+                        }
+                    });
+                    menu_array.push({parent: parent, child: child, last_child: last_child});
+                }
+            });
+        });
+        var prevParent = 0;
+
+        menu_array.forEach(function (v, i) {
+            prevParent = 0;
+            var parent = v.parent;
+            //console.log(v.parent);
+            var child = v.child;
+            var last_child = v.last_child;
+            //console.table(v.child);
+            var menu_content = '';
+            var m_menu_content = '';
+//            parent.forEach(function(sv, si) {
+//                if(prevParent == 0){
+//                    prevParent = sv.parent;
+//                }
+//                prevParent = sv.parent;
+//            });
+
+            if (parent && parent.length > 0) {
+                var $menu = $('.header_drop[data-parent-seq="' + parent[0].parent + '"], ul.depth2[data-parent-seq="' + parent[0].parent + '"]').prev();
+                if ($menu.is('a') && ($menu.attr('href') === '#' || $menu.attr('href') === '#none')) {
+                    // 최상단 메뉴에 링크 부여
+
+                    var topMenuLinkInfo = _menuInfo.getActualLinkInfo({
+                        seq: parent[0].parent,
+                        menu_type: 'MNT_004'
+                    });
+
+                    if (topMenuLinkInfo) {
+                        $menu.attr('href', topMenuLinkInfo.url);
+                        $menu.attr('target', topMenuLinkInfo.target);
+                    }
+                }
+            }
+
+            parent.forEach(function (sv, si) {
+                menu_content = '';
+                m_menu_content = '';
+                if (prevParent == 0) {
+                    prevParent = sv.parent;
+                }
+
+                if (prevParent == sv.parent) {
+                    if (sv.menu_type == 'MNT_002') {
+                        menu_content += '       <li><a href="';
+                        menu_content += sv.link + '/list';
+                        menu_content += '" title="' + (sv.type === 'LNK_001' ? '' : '새 창 열림') + '"';
+                        menu_content += ' target="' + (sv.type === 'LNK_001' ? '' : '_blank') + '">' + sv.title + '</a></li>';
+
+
+                        var checkers = "";
+                        if (sv.parent == '1586249001065') {
+                            checkers = "";
+                        } else {
+                            checkers = "";
+                        }
+
+                        if (sv.child_yn == 'Y') {
+                            m_menu_content += '       <li class="has"><a href="';
+                        } else {
+                            m_menu_content += '       <li><a href="';
+                        }
+
+                        m_menu_content += sv.link + '/list';
+                        m_menu_content += '" title="' + (sv.type === 'LNK_001' ? '' : '새 창 열림') + '"';
+                        m_menu_content += ' target="' + (sv.type === 'LNK_001' ? '' : '_blank') + '">' + checkers + sv.title + '</a></li>';
+                    } else if (sv.menu_type == 'MNT_004') { //분류형 메뉴일 때, 하위 첫번째 자식 정보(링크/타겟)를 세팅한다.
+                        menu_content += '   <li><a href="';
+                        if (sv.child_yn == 'Y') {
+                            m_menu_content += '       <li class="has"><a href="';
+                        } else {
+                            m_menu_content += '       <li><a href="';
+                        }
+                        var ii = 0;
+                        var mm = 0;
+
+                        var checkers = "";
+                        if (sv.parent == '1586249001065') {
+                            checkers = "";
+                        } else {
+                            checkers = "";
+                        }
+
+                        menu_content += getActualLink(sv, child, last_child);
+                        m_menu_content += getActualLink(sv, child, last_child);
+
+                        menu_content += sv.title + '</a></li>';
+                        m_menu_content += sv.title + '</a>';
+
+                        var menu_count = 0;
+
+                        /* mobile/sitemap은 3뎁스를 표시 */
+                        child.forEach(function (ssv2, ssi) {
+                            if (ssi == 0) {
+                                m_menu_content += '<ul class="depth3 open">';
+                            }
+                            if (sv.seq == ssv2.parent) {
+                                m_menu_content += '   <li><a href="';
+                                if (ssv2.menu_type == 'MNT_002') {
+                                    m_menu_content += ssv2.link + '/list';
+                                    m_menu_content += '" title="' + (ssv2.type === 'LNK_001' ? '' : '새 창 열림') + '"';
+                                    m_menu_content += ' target="' + (ssv2.type === 'LNK_001' ? '' : '_blank') + '">' + ssv2.title;
+                                } else if (ssv2.menu_type == 'MNT_004') {
+                                    m_menu_content += getActualLink(ssv2, last_child);
+                                    m_menu_content += ssv2.title;
+                                } else {
+                                    m_menu_content += ssv2.link;
+                                    m_menu_content += '" title="' + (ssv2.type === 'LNK_001' ? '' : '새 창 열림') + '"';
+                                    m_menu_content += ' target="' + (ssv2.type === 'LNK_001' ? '' : '_blank') + '">' + ssv2.title;
+                                }
+                                m_menu_content += '</a></li>';
+                            }
+                            menu_count++;
+                        });
+                        if (menu_count == 0) {
+                            m_menu_content += '</li>'
+                        } else {
+                            m_menu_content += '</ul></li>'
+                        }
+
+                    } else {
+                        menu_content += '       <li><a href="';
+                        menu_content += sv.link;
+                        menu_content += '" title="' + (sv.type == 'LNK_001' ? '' : '새 창 열림') + '"';
+                        menu_content += ' target="' + (sv.type == 'LNK_001' ? '' : '_blank') + '">' + sv.title + '</a></li>';
+
+                        var checkers = "";
+                        if (sv.parent == '1586249001065') {
+                            checkers = "";
+                        } else {
+                            checkers = "";
+                        }
+                        if (sv.child_yn == 'Y') {
+                            m_menu_content += '       <li class="has"><a href="';
+                        } else {
+                            m_menu_content += '       <li><a href="';
+                        }
+                        m_menu_content += sv.link;
+                        m_menu_content += '" title="' + (sv.type == 'LNK_001' ? '' : '새 창 열림') + '"';
+                        m_menu_content += ' target="' + (sv.type == 'LNK_001' ? '' : '_blank') + '">' + checkers + sv.title + '</a></li>';
+                    }
+
+
+                    // FIXME 부모가 마이페이지 코드일 경우 PC 버전에서는 노출시키지 않는다.
+                    if (sv.parent == '1586249001065') {
+                        $('.header_drop[data-parent-seq="' + sv.parent + '"] .menuadd').parent().html('');
+                        //$('.depth2[data-parent-seq="' + sv.parent + '"] .menuadd').append(m_menu_content);
+
+                        $('ul.depth2[data-parent-seq="' + sv.parent + '"]').append(m_menu_content);
+                    } else {
+                        $('.header_drop[data-parent-seq="' + sv.parent + '"] .menuadd').append(m_menu_content);
+                        //$('.depth2[data-parent-seq="' + sv.parent + '"] .menuadd').append(m_menu_content);
+
+                        $('ul.depth2[data-parent-seq="' + sv.parent + '"]').append(m_menu_content);
+                    }
+                } else {
+
+                }
+                prevParent = sv.parent;
+            });
+        });
+    });
+
+    function fn_search() {
+        if ($('[name=searchKeyword]').val() == '') {
+            alert('검색어를 입력하세요.');
+            $('[name=searchCondition]').focus();
+            return;
+        }
+        if ($('[name=searchKeyword]').val().indexOf("'") !== -1 || $('[name=searchKeyword]').val().indexOf(";") !== -1) {
+            alert('검색열에 허용되지 않는 문자열이 포함되어 있습니다.');
+            $('[name=searchCondition]').focus();
+            return;
+        }
+        $('[name=searchFrm]').submit();
+    }
+</script>
+
+<div id="skipNav">
+    <a href="#container">본문 바로가기</a>
+    <a href="#gnb">주메뉴 바로가기</a>
+</div>
+
+<header id="header" class="header">
+    <div class="top">
+        <div class="wrap">
+            <ul class="zoom">
+                <li class="zoom_plus"><a href="javascript:void(0);" onclick="zoom_control('plus');" title="화면확대">화면확대</a></li>
+                <li class="zoom_reset"><a href="javascript:void(0);" onclick="zoom_control('reset');" title="원래대로">원래대로</a></li>
+                <li class="zoom_minus"><a href="javascript:void(0);" onclick="zoom_control('minus');" title="화면축소">화면축소</a></li>
+            </ul>
+            <ul class="util_list">
+                
+                    <li class="util01"><a href="/login">로그인</a></li>
+                    <li class="util02"><a href="/join">회원가입</a></li>
+                
+                
+                <li class="lang"><a href="/eng/main">ENG</a></li>
+                <li class="sns">
+                    <a href="https://www.youtube.com/channel/UCCX5uUcV-kXY_Yd3kUkm2WQ" target="_blank" title="유튜브 새 창 열림"><img src="/images/layout/sns_youtube.svg" alt="유튜브"></a>
+                    <a href="https://www.instagram.com/dca_gram/" target="_blank" title="인스타그램 새 창 열림"><img src="/images/layout/sns_instagram.svg" alt="인스타그램"></a>
+                    <a href="https://blog.naver.com/daeguculture/" target="_blank" title="네이버블로그 새 창 열림"><img src="/images/layout/sns_blog.svg" alt="네이버블로그"></a>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="wrap">
+            <div class="logo">
+                <a href="/main"><span class="blind">대구문화예술진흥원 Daegu Foundation for Culture & Arts</span></a>
+                <span class="slogan"><img src="/images/layout/daegu_slogan2.svg" alt="변화와 성장 더 나은 내일"></span>
+            </div>
+            <nav id="gnb" class="gnb">
+                <ul class="depth01">
+                    
+                        <li>
+                            
+                            
+                                
+                                <a href="#"
+                                   target="">
+                                    
+                                    
+                                    <span>진흥원 소개</span>
+                                </a>
+                                <div class="depth02 header_drop" data-parent-seq="1677214324384" style="display: none;">
+                                    <div class="wrap">
+                                        <div class="m_tit" style="display: none;">
+                                            <h2>진흥원 소개</h2>
+                                            <span>문화가 자라고<br>예술이 피어나는 대구</span>
+                                        </div>
+                                        <ul class="menuadd">
+                                        </ul>
+                                    </div>
+                                </div>
+                        </li>
+                    
+                        <li>
+                            
+                            
+                                
+                                <a href="#"
+                                   target="">
+                                    
+                                    
+                                    <span>알림·참여</span>
+                                </a>
+                                <div class="depth02 header_drop" data-parent-seq="1677115016083" style="display: none;">
+                                    <div class="wrap">
+                                        <div class="m_tit" style="display: none;">
+                                            <h2>알림·참여</h2>
+                                            <span>문화가 자라고<br>예술이 피어나는 대구</span>
+                                        </div>
+                                        <ul class="menuadd">
+                                        </ul>
+                                    </div>
+                                </div>
+                        </li>
+                    
+                        <li>
+                            
+                            
+                                
+                                <a href="#"
+                                   target="">
+                                    
+                                    
+                                    <span>운영사업</span>
+                                </a>
+                                <div class="depth02 header_drop" data-parent-seq="167720080459" style="display: none;">
+                                    <div class="wrap">
+                                        <div class="m_tit" style="display: none;">
+                                            <h2>운영사업</h2>
+                                            <span>문화가 자라고<br>예술이 피어나는 대구</span>
+                                        </div>
+                                        <ul class="menuadd">
+                                        </ul>
+                                    </div>
+                                </div>
+                        </li>
+                    
+                        <li>
+                            
+                            
+                                
+                                <a href="#"
+                                   target="">
+                                    
+                                    
+                                    <span>운영공간</span>
+                                </a>
+                                <div class="depth02 header_drop" data-parent-seq="1744849708186" style="display: none;">
+                                    <div class="wrap">
+                                        <div class="m_tit" style="display: none;">
+                                            <h2>운영공간</h2>
+                                            <span>문화가 자라고<br>예술이 피어나는 대구</span>
+                                        </div>
+                                        <ul class="menuadd">
+                                        </ul>
+                                    </div>
+                                </div>
+                        </li>
+                    
+                        <li>
+                            
+                            
+                                
+                                <a href="#"
+                                   target="">
+                                    
+                                    
+                                    <span>공연/전시/관광</span>
+                                </a>
+                                <div class="depth02 header_drop" data-parent-seq="1677214302532" style="display: none;">
+                                    <div class="wrap">
+                                        <div class="m_tit" style="display: none;">
+                                            <h2>공연/전시/관광</h2>
+                                            <span>문화가 자라고<br>예술이 피어나는 대구</span>
+                                        </div>
+                                        <ul class="menuadd">
+                                        </ul>
+                                    </div>
+                                </div>
+                        </li>
+                    
+                        <li>
+                            
+                            
+                                
+                                <a href="#"
+                                   target="">
+                                    
+                                    
+                                    <span>메세나</span>
+                                </a>
+                                <div class="depth02 header_drop" data-parent-seq="1677214313654" style="display: none;">
+                                    <div class="wrap">
+                                        <div class="m_tit" style="display: none;">
+                                            <h2>메세나</h2>
+                                            <span>문화가 자라고<br>예술이 피어나는 대구</span>
+                                        </div>
+                                        <ul class="menuadd">
+                                        </ul>
+                                    </div>
+                                </div>
+                        </li>
+                    
+                        <li>
+                            
+                            
+                                
+                                <a href="#"
+                                   target="">
+                                    
+                                    
+                                    <span>정보공개</span>
+                                </a>
+                                <div class="depth02 header_drop" data-parent-seq="167721433628" style="display: none;">
+                                    <div class="wrap">
+                                        <div class="m_tit" style="display: none;">
+                                            <h2>정보공개</h2>
+                                            <span>문화가 자라고<br>예술이 피어나는 대구</span>
+                                        </div>
+                                        <ul class="menuadd">
+                                        </ul>
+                                    </div>
+                                </div>
+                        </li>
+                    
+                </ul>
+            </nav>
+            <div class="gnb_util">
+                <div class="btn_wrap">
+                    <button class="btn_search"><span class="sr-only">검색</span></button>
+                    <div class="search_area" style="display: none;">
+                        <div class="inner">
+                            <div class="search_tit">
+                                <h3>통합검색</h3>
+                            </div>
+                            <form id="searchFrm" name="searchFrm" action="/search/list" method="GET">
+                                <div id="t_search" class="search_inp">
+                                    <input name="searchKeyword" id="searchKeyword" type="text"
+                                           placeholder="검색어를 입력하세요." title="검색어 입력">
+                                    <span class="blind">검색어를 입력하세요.</span>
+                                    <p class="search_btn"><a href="javascript:fn_search();"><span class="sr-only">검색</span></a></p>
+                                </div>
+                            <div>
+</div></form>
+                            <button class="search_close"><span class="sr-only">닫기</span></button>
+                        </div>
+                    </div>
+                    <button class="btn_ham"><span class="sr-only">전체메뉴</span></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="full_menu" style="display: none;">
+        <div class="full_top">
+            <div class="wrap">
+                <div class="logo"><img src="/images/layout/dgfca_logo.svg"></div>
+                <button class="menu_close"><span class="sr-only">닫기</span></button>
+            </div>
+        </div>
+        <div class="full_bottom">
+            <div class="wrap">
+                <ul class="depth1">
+                    
+                        <li class="parent_li  ">
+                            <a href="#none"><span>진흥원 소개</span></a>
+                            <ul class="depth2" data-parent-seq="1677214324384">
+
+                            </ul>
+                        </li>
+                    
+                        <li class="parent_li active ">
+                            <a href="#none"><span>알림·참여</span></a>
+                            <ul class="depth2" data-parent-seq="1677115016083">
+
+                            </ul>
+                        </li>
+                    
+                        <li class="parent_li  ">
+                            <a href="#none"><span>운영사업</span></a>
+                            <ul class="depth2" data-parent-seq="167720080459">
+
+                            </ul>
+                        </li>
+                    
+                        <li class="parent_li  ">
+                            <a href="#none"><span>운영공간</span></a>
+                            <ul class="depth2" data-parent-seq="1744849708186">
+
+                            </ul>
+                        </li>
+                    
+                        <li class="parent_li  ">
+                            <a href="#none"><span>공연/전시/관광</span></a>
+                            <ul class="depth2" data-parent-seq="1677214302532">
+
+                            </ul>
+                        </li>
+                    
+                        <li class="parent_li  ">
+                            <a href="#none"><span>메세나</span></a>
+                            <ul class="depth2" data-parent-seq="1677214313654">
+
+                            </ul>
+                        </li>
+                    
+                        <li class="parent_li  ">
+                            <a href="#none"><span>정보공개</span></a>
+                            <ul class="depth2" data-parent-seq="167721433628">
+
+                            </ul>
+                        </li>
+                    
+                </ul>
+            </div>
+        </div>
+    </div>
+</header>
+
+
+
+
+
+
+    <div class="container">
+        
+
+
+
+
+
+<script type="text/javascript">
+    function fn_openMenu(e){
+        if($(e).parent().hasClass('active')){
+            $(e).next().slideUp();
+            $('.lnb_depth01>li').removeClass('active');
+        }else{
+            $('.lnb_depth02').slideUp();
+            $(e).next().slideDown();
+            $('.lnb_depth01>li').removeClass('active');
+            $(e).parent().addClass('active');
+        }
+    }
+</script>
+
+
+
+<div class="lnb">
+    <div class="wrap">
+        <ul class="snb_list">
+            <li class="home"><a href="/"><span class="blind">Home</span></a></li>
+
+            
+                
+                    <li class="depth" id="depth1" data-snb-menu_seq="1677115016083">
+                        <a href="javascript:void(0);" title="펼치기">
+                                        <span>
+                                                알림·참여
+                                        </span>
+                        </a>
+                        <ul style="display: none;" class="first">
+                            
+                                
+                                    <li class=" " data-snb-list-menu_seq="1677214324384">
+                                        <a href="#none"
+                                            
+                                        ><span>진흥원 소개</span></a>
+                                    </li>
+                                
+                                    <li class="active " data-snb-list-menu_seq="1677115016083">
+                                        <a href="#none"
+                                            
+                                                aria-label="알림·참여 선택됨"
+                                            
+                                        ><span>알림·참여</span></a>
+                                    </li>
+                                
+                                    <li class=" " data-snb-list-menu_seq="167720080459">
+                                        <a href="#none"
+                                            
+                                        ><span>운영사업</span></a>
+                                    </li>
+                                
+                                    <li class=" " data-snb-list-menu_seq="1744849708186">
+                                        <a href="#none"
+                                            
+                                        ><span>운영공간</span></a>
+                                    </li>
+                                
+                                    <li class=" " data-snb-list-menu_seq="1677214302532">
+                                        <a href="#none"
+                                            
+                                        ><span>공연/전시/관광</span></a>
+                                    </li>
+                                
+                                    <li class=" " data-snb-list-menu_seq="1677214313654">
+                                        <a href="#none"
+                                            
+                                        ><span>메세나</span></a>
+                                    </li>
+                                
+                                    <li class=" " data-snb-list-menu_seq="167721433628">
+                                        <a href="#none"
+                                            
+                                        ><span>정보공개</span></a>
+                                    </li>
+                                
+                            
+                        </ul>
+                    </li>
+                
+            
+                
+                    <li class="depth" id="depth2" data-snb-menu_seq="1677115258286">
+                        <a href="javascript:void(0);" title="펼치기">
+                                        <span>
+                                                진흥원 소식
+                                        </span>
+                        </a>
+                        <ul style="display: none;" class="first">
+                            
+                        </ul>
+                    </li>
+                
+            
+                
+                    <li class="depth" id="depth3" data-snb-menu_seq="1677115336704">
+                        <a href="javascript:void(0);" title="펼치기">
+                                        <span>
+                                                보도자료
+                                        </span>
+                        </a>
+                        <ul style="display: none;" class="first">
+                            
+                        </ul>
+                    </li>
+                
+            
+        </ul>
+    </div>
+</div>
+
+
+        <div class="content" id="container">
+            <div class="wrap">
+                
+
+
+
+
+
+
+<script>
+
+    $(document).ready(function(){
+    });
+
+    function goList(){
+        $('#articleFrm').attr('action', '/article/REPORT_NEWS/list');
+        $('#articleFrm').submit();
+    }
+
+</script>
+
+<form id="articleFrm" name="articleFrm" action="/article/REPORT_NEWS/form" method="post" enctype="multipart/form-data">
+    <input id="article_seq" name="article_seq" type="hidden" value="12976"/>
+    <input id="pageIndex" name="pageIndex" type="hidden" value="1"/>
+    <input id="flag" name="flag" type="hidden" value=""/>
+    <input id="searchCondition" name="searchCondition" type="hidden" value=""/>
+    <input id="searchKeyword" name="searchKeyword" type="hidden" value=""/>
+    <input id="bbs_order" name="bbs_order" type="hidden" value=""/>
+    <input id="prt_seq" name="prt_seq" type="hidden" value="0"/>
+    <input id="searchOrderBy" name="searchOrderBy" type="hidden" value=""/>
+<div>
+</div></form>
+
+<div class="content_area">
+    <div class="sub_top">
+        <h2 class="sub_tit">
+            
+            
+                
+                
+                    보도자료
+                
+            
+        </h2>
+    </div>
+
+    
+
+    <!-- board_view -->
+    <div class="board_detail">
+        <ul class="board_tit">
+            
+            <li><span class="tit"> 대구시·대구문화예술진흥원, 웹드라마(풀리밍) 협업으로 대구관광 홍보</span></li>
+            <li>
+                <span>2025-11-17</span>
+                <span>
+                    
+                    
+                        관광본부 관광콘텐츠팀
+                    
+                </span>
+            </li>
+            
+        </ul>
+
+        <div class="board_content">
+            <div class="board_video">
+                
+            </div>
+            <table style="border-collapse:collapse;table-layout:fixed;border-top:none;border-left:none;border-bottom:none;border-right:none;">
+	<tbody>
+		<tr>
+			<td style="width:434px;height:62px;padding:1.41pt 1.41pt 1.41pt 1.41pt;border-top:none;border-left:none;border-bottom:none;border-right:solid #000000 1.70pt;background:#ffffff;vertical-align:middle;">
+			<p style="text-align:center;word-break:keep-all;text-autospace:none;letter-spacing:1.0pt;font-size:26.0pt;"><img alt="" src="/cmmn/fileView?path=/ckeditor//REPORT_NEWS&amp;physical=1766466435984.png&amp;contentType=image" style="width: 400px;" /></p>
+			</td>
+			<td style="width:242px;height:62px;padding:1.41pt 1.41pt 1.41pt 1.41pt;border-top:solid #000000 1.70pt;border-left:solid #000000 1.70pt;border-bottom:solid #000000 1.70pt;border-right:solid #000000 1.70pt;background:#000080;vertical-align:middle;">
+			<p style="text-align:center;word-break:keep-all;text-autospace:none;color:#ffffff;"><span style="letter-spacing:1pt;"><span style="font-size:26pt;"><span style="font-family:hy헤드라인m;">보도자료</span></span></span></p>
+			</td>
+		</tr>
+	</tbody>
+</table>
+
+<table style="border-collapse:collapse;table-layout:fixed;border-top:none;border-left:none;border-bottom:none;border-right:none;">
+	<tbody>
+		<tr>
+			<td style="width:86px;height:29px;padding:1.41pt 1.41pt 1.41pt 1.41pt;border-top:solid #000000 1.70pt;border-left:solid #000000 1.70pt;border-bottom:solid #000000 0.56pt;border-right:solid #000000 0.56pt;vertical-align:middle;">
+			<p style="line-height:150%;text-align:center;word-break:keep-all;text-autospace:none;"><span style="font-weight:bold;"><span style="font-size:13.0pt;"><span style="font-family:맑은 고딕;">보도일시</span></span></span></p>
+			</td>
+			<td style="width:297px;height:29px;padding:1.41pt 1.41pt 1.41pt 1.41pt;border-top:solid #000000 1.70pt;border-left:solid #000000 0.56pt;border-bottom:solid #000000 0.56pt;border-right:solid #000000 0.56pt;vertical-align:middle;">
+			<p style="text-align:center;word-break:keep-all;text-autospace:none;"><span style="font-weight:bold;"><span style="color:#ff0000;"><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">배포 후</span></span></span></span> <span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">즉시 보도해 주시기 바랍니다</span></span><span style="letter-spacing:0pt;"><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">.</span></span></span></p>
+			</td>
+			<td style="width:93px;height:29px;padding:1.41pt 1.41pt 1.41pt 1.41pt;border-top:solid #000000 1.70pt;border-left:solid #000000 0.56pt;border-bottom:solid #000000 0.56pt;border-right:solid #000000 0.56pt;vertical-align:middle;">
+			<p style="text-align:center;word-break:keep-all;text-autospace:none;"><span style="font-weight:bold;"><span style="font-size:13.0pt;"><span style="font-family:맑은 고딕;">배포일시</span></span></span></p>
+			</td>
+			<td style="width:199px;height:29px;padding:1.41pt 1.41pt 1.41pt 1.41pt;border-top:solid #000000 1.70pt;border-left:solid #000000 0.56pt;border-bottom:solid #000000 0.56pt;border-right:solid #000000 1.70pt;vertical-align:middle;">
+			<p style="text-align:center;word-break:keep-all;text-autospace:none;"><span style="letter-spacing:0pt;"><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">2025. 11. 17.(</span></span></span><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">월</span></span><span style="letter-spacing:0pt;"><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">)</span></span></span></p>
+			</td>
+		</tr>
+		<tr>
+			<td rowspan="2" style="width:86px;height:65px;padding:1.41pt 1.41pt 1.41pt 1.41pt;border-top:solid #000000 0.56pt;border-left:solid #000000 1.70pt;border-bottom:solid #000000 0.56pt;border-right:solid #000000 0.56pt;vertical-align:middle;">
+			<p style="line-height:150%;text-align:center;word-break:keep-all;text-autospace:none;"><span style="font-weight:bold;"><span style="font-size:13.0pt;"><span style="font-family:맑은 고딕;">담당부서</span></span></span></p>
+			</td>
+			<td style="width:297px;height:32px;padding:1.41pt 1.41pt 1.41pt 1.41pt;border-top:solid #000000 0.56pt;border-left:solid #000000 0.56pt;border-bottom:solid #000000 0.56pt;border-right:solid #000000 0.56pt;vertical-align:middle;">
+			<p style="text-align:center;word-break:keep-all;text-autospace:none;"><span style="letter-spacing:-0.3pt;"><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">관광본부 관광콘텐츠팀 장정아 팀장</span></span></span></p>
+			</td>
+			<td style="width:93px;height:32px;padding:1.41pt 1.41pt 1.41pt 1.41pt;border-top:solid #000000 0.56pt;border-left:solid #000000 0.56pt;border-bottom:solid #000000 0.56pt;border-right:solid #000000 0.56pt;vertical-align:middle;">
+			<p style="text-align:center;word-break:keep-all;text-autospace:none;"><span style="letter-spacing:-0.3pt;font-weight:bold;"><span style="font-size:13.0pt;"><span style="font-family:맑은 고딕;">연락처</span></span></span></p>
+			</td>
+			<td style="width:199px;height:32px;padding:1.41pt 1.41pt 1.41pt 1.41pt;border-top:solid #000000 0.56pt;border-left:solid #000000 0.56pt;border-bottom:solid #000000 0.56pt;border-right:solid #000000 1.70pt;vertical-align:middle;">
+			<p style="text-align:center;word-break:keep-all;text-autospace:none;"><span style="letter-spacing:-0.3pt;"><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">053-430-7330</span></span></span></p>
+			</td>
+		</tr>
+		<tr>
+			<td style="width:297px;height:32px;padding:1.41pt 1.41pt 1.41pt 1.41pt;border-top:solid #000000 0.56pt;border-left:solid #000000 0.56pt;border-bottom:solid #000000 0.56pt;border-right:solid #000000 0.56pt;vertical-align:middle;">
+			<p style="text-align:center;word-break:keep-all;text-autospace:none;"><span style="letter-spacing:-0.3pt;"><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">관광본부 관광콘텐츠팀 박현정 대리</span></span></span></p>
+			</td>
+			<td style="width:93px;height:32px;padding:1.41pt 1.41pt 1.41pt 1.41pt;border-top:solid #000000 0.56pt;border-left:solid #000000 0.56pt;border-bottom:solid #000000 0.56pt;border-right:solid #000000 0.56pt;vertical-align:middle;">
+			<p style="text-align:center;word-break:keep-all;text-autospace:none;"><span style="letter-spacing:-0.9pt;font-weight:bold;"><span style="font-size:13.0pt;"><span style="font-family:맑은 고딕;">연락처</span></span></span></p>
+			</td>
+			<td style="width:199px;height:32px;padding:1.41pt 1.41pt 1.41pt 1.41pt;border-top:solid #000000 0.56pt;border-left:solid #000000 0.56pt;border-bottom:solid #000000 0.56pt;border-right:solid #000000 1.70pt;vertical-align:middle;">
+			<p style="text-align:center;word-break:keep-all;text-autospace:none;"><span style="letter-spacing:-0.3pt;"><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">053-430-7333</span></span></span></p>
+			</td>
+		</tr>
+		<tr>
+			<td style="width:86px;height:29px;padding:1.41pt 1.41pt 1.41pt 1.41pt;border-top:solid #000000 0.56pt;border-left:solid #000000 1.70pt;border-bottom:solid #000000 1.70pt;border-right:solid #000000 0.56pt;vertical-align:middle;">
+			<p style="line-height:150%;text-align:center;word-break:keep-all;text-autospace:none;"><span style="font-weight:bold;"><span style="font-size:13.0pt;"><span style="font-family:맑은 고딕;">내 용</span></span></span></p>
+			</td>
+			<td style="width:297px;height:29px;padding:1.41pt 1.41pt 1.41pt 1.41pt;border-top:solid #000000 0.56pt;border-left:solid #000000 0.56pt;border-bottom:solid #000000 1.70pt;border-right:solid #000000 0.56pt;vertical-align:middle;">
+			<p style="text-align:center;word-break:keep-all;text-autospace:none;"><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">쪽수</span></span><span style="letter-spacing:0pt;"><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">: 2</span></span></span><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">쪽</span></span><span style="letter-spacing:0pt;"><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">, </span></span></span><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">사진</span></span>: <span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">있음</span></span><span style="letter-spacing:0pt;"><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">( </span></span></span><span style="letter-spacing:0pt;"><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">○ </span></span></span><span style="letter-spacing:0pt;"><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">)/</span></span></span><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">없음</span></span><span style="letter-spacing:0pt;"><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">( )</span></span></span></p>
+			</td>
+			<td colspan="2" style="width:292px;height:29px;padding:1.41pt 1.41pt 1.41pt 1.41pt;border-top:solid #000000 0.56pt;border-left:solid #000000 0.56pt;border-bottom:solid #000000 1.70pt;border-right:solid #000000 1.70pt;vertical-align:middle;">
+			<p style="text-align:center;word-break:keep-all;text-autospace:none;"><span style="letter-spacing:0pt;"><span style="font-size:11.0pt;"><span style="font-family:맑은 고딕;">-</span></span></span></p>
+			</td>
+		</tr>
+	</tbody>
+</table>
+
+<p>&nbsp;</p>
+
+<table style="border-collapse: collapse; table-layout: fixed; border-width: initial; border-style: none; border-color: initial;">
+	<tbody>
+		<tr>
+			<td style="width:680px;height:104px;padding:1.41pt 5.10pt 1.41pt 5.10pt;border-top:solid #1c3d62 0.85pt;border-left:none;border-bottom:solid #1c3d62 2.55pt;border-right:none;vertical-align:middle;">
+			<p style="margin-left:22.6pt;text-indent:-22.6pt;word-break:keep-all;"><span style="letter-spacing:-1.2pt;font-weight:bold;"><span style="font-size:18.0pt;"><span style="font-family:hy견고딕;">대구시</span></span></span><span style="letter-spacing:-1.2pt;font-weight:bold;"><span style="font-size:18.0pt;"><span style="font-family:hy견고딕;">&middot;</span></span></span><span style="letter-spacing:-1.2pt;font-weight:bold;"><span style="font-size:18.0pt;"><span style="font-family:hy견고딕;">대구문화예술진흥원</span></span></span><span style="letter-spacing:-1.5pt;font-weight:bold;"><span style="font-size:18.0pt;"><span style="font-family:hy견고딕;">, </span></span></span><span style="letter-spacing:-1.5pt;font-weight:bold;"><span style="font-size:18.0pt;"><span style="font-family:hy견고딕;">웹드라마</span></span></span><span style="letter-spacing:-1.5pt;font-weight:bold;"><span style="font-size:18.0pt;"><span style="font-family:hy견고딕;">(</span></span></span><span style="letter-spacing:-1.5pt;font-weight:bold;"><span style="font-size:18.0pt;"><span style="font-family:hy견고딕;">풀리밍</span></span></span><span style="letter-spacing:-1.5pt;font-weight:bold;"><span style="font-size:18.0pt;"><span style="font-family:hy견고딕;">) </span></span></span><span style="letter-spacing:-1.5pt;font-weight:bold;"><span style="font-size:18.0pt;"><span style="font-family:hy견고딕;">협업으로 대구관광 홍보</span></span></span></p>
+
+			<p style="margin-left:22.6pt;text-indent:-22.6pt;text-autospace:none;"><span style="letter-spacing:-1.5pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">▸ </span></span></span><span style="letter-spacing:-1.0pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">&lsquo;P</span></span></span><span style="letter-spacing:-1.0pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">가 </span></span></span><span style="letter-spacing:-1.0pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">J</span></span></span><span style="letter-spacing:-1.0pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">가 되는 법</span></span></span><span style="letter-spacing:-1.0pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">(</span></span></span><span style="letter-spacing:-1.0pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">대구여행</span></span></span><span style="letter-spacing:-1.0pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">1</span></span></span><span style="letter-spacing:-1.0pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">편</span></span></span><span style="letter-spacing:-1.0pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">)&rsquo; </span></span></span><span style="letter-spacing:-1.0pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">업로드 단 일주일 만에 조회수 </span></span></span><span style="letter-spacing:-1.0pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">15</span></span></span><span style="letter-spacing:-1.0pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">만 회 돌파</span></span></span></p>
+
+			<p style="margin-left:22.6pt;text-indent:-22.6pt;text-autospace:none;"><span style="letter-spacing:-1.5pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">▸ </span></span></span><span style="letter-spacing:-1.8pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">젊은층 타겟 웹드라마 채널 </span></span></span><span style="letter-spacing:-1.8pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">&lsquo;</span></span></span><span style="letter-spacing:-1.8pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">풀리밍</span></span></span><span style="letter-spacing:-1.8pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">&rsquo;, </span></span></span><span style="letter-spacing:-1.8pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">커플여행 이야기로 자연스럽게 대구관광 노출</span></span></span></p>
+			</td>
+		</tr>
+	</tbody>
+</table>
+
+<p style="line-height:170%;text-autospace:none;"><span style="letter-spacing:-1.1pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">대구광역시와 대구문화예술진흥원은 지난 </span></span></span><span style="letter-spacing:-1.1pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">11</span></span></span><span style="letter-spacing:-1.1pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">월 </span></span></span><span style="letter-spacing:-1.1pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">1</span></span></span><span style="letter-spacing:-1.1pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">일</span></span></span><span style="letter-spacing:-1.1pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">(</span></span></span><span style="letter-spacing:-1.1pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">토</span></span></span><span style="letter-spacing:-1.1pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">), 15</span></span></span><span style="letter-spacing:-1.1pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">일</span></span></span><span style="letter-spacing:-1.1pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">(</span></span></span><span style="letter-spacing:-1.1pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">토</span></span></span><span style="letter-spacing:-1.1pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">) </span></span></span><span style="letter-spacing:-1.1pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">이틀에 걸쳐 채널 </span></span></span><span style="letter-spacing:-1.1pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">&lsquo;</span></span></span><span style="letter-spacing:-1.1pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">풀리밍</span></span></span><span style="letter-spacing:-1.1pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">&rsquo;</span></span></span><span style="letter-spacing:-0.8pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">과 협업하여 대구관광 홍보를 위한 웹드라마를 공개해</span></span></span><span style="letter-spacing:-0.8pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">, </span></span></span><span style="letter-spacing:-0.8pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">단 일주일만에 조회수 </span></span></span><span style="letter-spacing:-0.8pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">15</span></span></span><span style="letter-spacing:-0.8pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">만 회를 돌파하며 폭발적인 반응을 이끌어 냈다</span></span></span><span style="letter-spacing:-0.8pt;font-weight:bold;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">.</span></span></span></p>
+
+<p style="line-height:170%;text-autospace:none;letter-spacing:-0.8pt;font-weight:bold;font-size:15.0pt;">&nbsp;</p>
+
+<p style="line-height:170%;text-autospace:none;"><span style="letter-spacing:-1.1pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">□ </span></span></span><span style="letter-spacing:-1.1pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">유튜브 채널 </span></span></span><span style="letter-spacing:-1.1pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">&lsquo;</span></span></span><span style="letter-spacing:-1.1pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">풀리밍</span></span></span><span style="letter-spacing:-1.1pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">(FLIMING)&rsquo;</span></span></span><span style="letter-spacing:-1.1pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">은 구독자 약 </span></span></span><span style="letter-spacing:-1.1pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">9</span></span></span><span style="letter-spacing:-1.1pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">만 명으로 떠오르고 있는 채널이지만</span></span></span> <span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">커플들의 설레는 사랑 이야기를 실감나게 전달하여 유튜브 구독자들에게 호평을 얻고 있다</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">.</span></span></span></p>
+
+<p style="line-height:170%;text-autospace:none;letter-spacing:-0.8pt;font-size:15.0pt;">&nbsp;</p>
+
+<p style="line-height:170%;text-autospace:none;"><span style="letter-spacing:-1.1pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">□ </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">이번에 제작하는 대구여행 이야기는 총 </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">2</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">편으로 대구의 주요 관광지를 배경으로 커플의 설레고 풋풋한 여행 이야기를 영상에 담았다</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">. </span></span></span></p>
+
+<p style="line-height:170%;text-autospace:none;letter-spacing:-0.8pt;font-size:15.0pt;">&nbsp;</p>
+
+<p style="line-height:170%;text-autospace:none;"><span style="letter-spacing:-1.1pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">□ </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">대구여행편에서 이야기 전개를 통해 대구관광 주요 명소인 서문시장</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">, </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">이월드</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">, </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">수성못</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">, </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">대구 벽화 골목</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">, </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">주요 카페 및 호텔 등을 자연스럽게 노출하며 구독자들에게 대구여행의 매력을 전달하였다</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">.</span></span></span></p>
+
+<p style="line-height:170%;text-autospace:none;letter-spacing:-0.8pt;font-size:15.0pt;">&nbsp;</p>
+
+<p style="line-height:170%;text-autospace:none;"><span style="letter-spacing:-1.1pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">□ </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">지난 </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">11</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">월 </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">1</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">일</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">(</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">토</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">) </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">공개한 대구여행 </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">1</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">편은 단 일주일 만에 조회수 </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">15</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">만을 기록하였고</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">, </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">이어 </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">15</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">일에 공개한 </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">2</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">편 또한 단시간에 조회수가 급증하고 있다</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">.</span></span></span></p>
+
+<p style="line-height:170%;text-autospace:none;"><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">구독자들은 </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">&ldquo;</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">우유커플 대구여행이라니</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">.. </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">저도 대구 가보고 싶어요</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">&rdquo;, &ldquo;</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">서문시장이 다 나오네요</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">, </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">가격 완전 저렴하고 맛난게 많아 다시 가봐야지</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">&rdquo; </span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">등 대구에 대한 뜨거운 반응을 보였다</span></span></span><span style="letter-spacing:-0.8pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">.</span></span></span></p>
+
+<p style="line-height:170%;text-autospace:none;letter-spacing:-0.8pt;font-size:15.0pt;">&nbsp;</p>
+
+<p style="line-height:170%;text-autospace:none;"><span style="letter-spacing:-1.1pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">□ </span></span></span><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">대구문화예술진흥원 관광본부 강성길 본부장은 </span></span><span style="letter-spacing:0pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">&ldquo;</span></span></span><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">요즘 </span></span><span style="letter-spacing:0pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">MZ </span></span></span><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">세대들은 짧은 시간에 소비할 수 있는 숏폼 콘텐츠 수요가 많아</span></span><span style="letter-spacing:0pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">, </span></span></span><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">관광 마케팅 또한 이러한 트렌드에 발맞춰 자연스럽게 대구관광을 매력적으로 녹여낼 수 있도록 노력하겠다</span></span><span style="letter-spacing:0pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">.&rdquo;</span></span></span><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">라고 밝혔다</span></span><span style="letter-spacing:0pt;"><span style="font-size:15.0pt;"><span style="font-family:한컴바탕확장;">.</span></span></span></p>
+
+<div data-hjsonver="1.0" data-jsonlen="87614" id="hwpEditorBoardContent">&nbsp;</div>
+
+        </div>
+        <ul class="board_file">
+            
+                
+                
+                    <li style="color: #777;">첨부파일 없음</li>
+                
+            
+        </ul>
+
+    </div>
+
+    <div class="btn_area">
+        <a href="/article/REPORT_NEWS/list?pageIndex=1" class="btn st01"><span>목록</span></a>
+    </div>
+</div>
+
+                
+
+
+
+
+
+<script type="text/javascript">
+
+
+    function surveyProc(){
+        if(confirm("입력하신 정보로 등록하시겠습니까?")){
+            $.ajax({
+                url: '/survey/proc',
+                type: 'post',
+                data: {
+                    grade: $('input[name="grade"]:checked').val(),
+                    comment: $("#comment").val(),
+                    menu_seq: 1677115336704
+                },
+                dataType: 'json',
+                success:function(res){
+                    alert(res.rMsg);
+                    $("input:radio[id='grade3']").prop("checked", true);
+                    $("#comment").val('');
+                }
+            });
+        }
+
+
+    }
+
+</script>
+
+<div class="survey_wrap">
+    <span>지금 보고 계시는 화면의 정보와 사용 편의성에 만족하십니까?</span>
+    <div class="check">
+    <form id="surveyFrm" name="surveyFrm" action="/article/REPORT_NEWS/detail/12976" method="post" enctype="multipart/form-data">
+        <ul>
+            <li class="deco_check">
+                <input name="grade" id="grade1" type="radio" value="5">
+                <label for="grade1">매우만족</label>
+            </li>
+            <li class="deco_check">
+                <input name="grade" id="grade2" type="radio" value="4">
+                <label for="grade2">만족</label>
+            </li>
+            <li class="deco_check">
+                <input name="grade" id="grade3" type="radio" value="3" checked="checked">
+                <label for="grade3">보통</label>
+            </li>
+            <li class="deco_check">
+                <input name="grade" id="grade4" type="radio" value="2">
+                <label for="grade4">불만족</label>
+            </li>
+            <li class="deco_check">
+                <input name="grade" id="grade5" type="radio" value="1">
+                <label for="grade5">매우불만족</label>
+            </li>
+        </ul>
+    </div>
+    <div class="opinion">
+        <textarea name="comment" id="comment" cols="" rows="1" title="의견 입력"></textarea>
+        <a href="#" onclick="javascript:surveyProc();">의견등록</a>
+    </div>
+    <div>
+</div></form>
+</div>
+            </div>
+        </div>
+    </div>
+
+    
+
+
+
+
+
+
+<footer class="footer">
+    <div class="floating">
+        <ul class="list">
+            <li>
+                <a href="https://daeguartscenter.or.kr/" title="대구문화예술회관 새 창 열림" target="_blank" class="item">
+                    <div>
+                        <span class="front">대구문화예술회관</span>
+                        <span class="back"><img src="/images/main/site01.jpg" alt="대구문화예술회관"></span>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a href="https://www.daeguconcerthouse.or.kr/" title="대구콘서트하우스 새 창 열림" target="_blank" class="item">
+                    <div>
+                        <span class="front">대구콘서트하우스</span>
+                        <span class="back"><img src="/images/main/site02.jpg" alt="대구콘서트하우스"></span>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a href="http://www.daeguoperahouse.org/" title="대구오페라하우스 새 창 열림" target="_blank" class="item">
+                    <div>
+                        <span class="front">대구오페라하우스</span>
+                        <span class="back"><img src="/images/main/site03.jpg" alt="대구오페라하우스"></span>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a href="http://www.daeguartfactory.kr/" title="대구예술발전소 새 창 열림" target="_blank" class="item">
+                    <div>
+                        <span class="front">대구예술발전소</span>
+                        <span class="back"><img src="/images/main/site05.jpg" alt="대구예술발전소"></span>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a href="https://daeguartway.kr/" title="대구아트웨이 새 창 열림" target="_blank" class="item">
+                    <div>
+                        <span class="front">대구아트웨이</span>
+                        <span class="back"><img src="/images/main/site07.jpg" alt="대구아트웨이"></span>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a href="https://dgpf.or.kr" title="대구공연예술연습공간 새 창 열림" target="_blank" class="item">
+                    <div>
+                        <span class="front">대구공연예술연습공간</span>
+                        <span class="back"><img src="/images/main/site08.jpg" alt="대구공연예술연습공간"></span>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a href="https://dccc.or.kr/" title="대구생활문화센터 새 창 열림" target="_blank" class="item">
+                    <div>
+                        <span class="front">대구생활문화센터</span>
+                        <span class="back"><img src="/images/main/site09.jpg" alt="대구생활문화센터"></span>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a href="http://dgarte.or.kr/" title="대구문화예술교육지원센터 새 창 열림" target="_blank" class="item">
+                    <div>
+                        <span class="front">대구문화예술교육지원센터</span>
+                        <span class="back"><img src="/images/main/site11.jpg" alt="대구문화예술교육지원센터"></span>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a href="https://www.artistcenter.or.kr/" title="대구예술인지원센터 새 창 열림" target="_blank" class="item">
+                    <div>
+                        <span class="front">대구예술인지원센터</span>
+                        <span class="back"><img src="/images/main/site12.jpg" alt="대구예술인지원센터"></span>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a href="https://www.dmhm.or.kr/" title="대구근대역사관 새 창 열림" target="_blank" class="item">
+                    <div>
+                        <span class="front">대구근대역사관</span>
+                        <span class="back"><img src="/images/main/site14.jpg" alt="대구근대역사관"></span>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a href="https://www.bangjja.or.kr/" title="대구방짜유기박물관 새 창 열림" target="_blank" class="item">
+                    <div>
+                        <span class="front">대구방짜유기박물관</span>
+                        <span class="back"><img src="/images/main/site15.jpg" alt="대구방짜유기박물관"></span>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a href="https://www.hyangto.or.kr/" title="대구향토역사관 새 창 열림" target="_blank" class="item">
+                    <div>
+                        <span class="front">대구향토역사관</span>
+                        <span class="back"><img src="/images/main/site16.jpg" alt="대구향토역사관"></span>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a href="https://fantasiafesta.or.kr/" title="판타지아대구페스타 새 창 열림" target="_blank" class="item">
+                    <div>
+                        <span class="front">판타지아대구페스타</span>
+                        <span class="back"><img src="/images/main/site20.jpg" alt="2026 판타지아대구페스타"></span>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a href="https://www.pwf.or.kr/" title="파워풀대구페스티벌 새 창 열림" target="_blank" class="item">
+                    <div>
+                        <span class="front">파워풀대구페스티벌</span>
+                        <span class="back"><img src="/images/main/site22.jpg" alt="파워풀대구페스티벌"></span>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a href="https://www.daeguphoto.com/index.php" title="대구사진비엔날레 새 창 열림" target="_blank" class="item">
+                    <div>
+                        <span class="front">대구사진비엔날레</span>
+                        <span class="back"><img src="/images/main/site21.jpg" alt="대구사진비엔날레"></span>
+                    </div>
+                </a>
+            </li>
+        </ul>
+        <div class="scroll_top">
+            <button class="btn"><span class="blind">상단으로</span></button>
+        </div>
+    </div>
+
+    <div class="banner">
+        <div class="wrap">
+            <div class="banner_control">
+                <button type="button" class="banner_prev"><span class="sr-only">이전</span></button>
+                <button type="button" class="banner_stop"><span class="sr-only">정지</span></button>
+                <button type="button" class="banner_play" style="display: none;"><span class="sr-only">재생</span></button>
+                <button type="button" class="banner_next"><span class="sr-only">다음</span></button>
+            </div>
+            <div class="banner_content">
+                <div class="banner-item"><a href="https://daeguartscenter.or.kr/" target="_blank" title="대구문화예술회관 새 창 열림"><img src="/images/main/site01.jpg" alt="대구문화예술회관"></a></div>
+                <div class="banner-item"><a href="https://concerthouse.daegu.go.kr/" target="_blank" title="대구콘서트하우스 새 창 열림"><img src="/images/main/site02.jpg" alt="대구콘서트하우스"></a></div>
+                <div class="banner-item"><a href="http://www.daeguoperahouse.org/" target="_blank" title="대구오페라하우스 새 창 열림"><img src="/images/main/site03.jpg" alt="대구오페라하우스"></a></div>
+
+                <div class="banner-item"><a href="http://www.daeguartfactory.kr/" target="_blank" title="대구예술발전소 새 창 열림"><img src="/images/main/site05.jpg" alt="대구예술발전소"></a></div>
+                <div class="banner-item"><a href="https://daeguartway.kr/" target="_blank" title="대구아트웨이 새 창 열림"><img src="/images/main/site07.jpg" alt="대구아트웨이"></a></div>
+                <div class="banner-item"><a href="https://dgpf.or.kr" target="_blank" title="대구공연예술연습공간 새 창 열림"><img src="/images/main/site08.jpg" alt="대구공연예술연습공간"></a></div>
+                <div class="banner-item"><a href="https://dccc.or.kr/" target="_blank" title="대구생활문화센터 새 창 열림"><img src="/images/main/site09.jpg" alt="대구생활문화센터"></a></div>
+                <div class="banner-item"><a href="http://dgarte.or.kr/" target="_blank" title="대구문화예술교육지원센터 새 창 열림"><img src="/images/main/site11.jpg" alt="대구문화예술교육지원센터"></a></div>
+                <div class="banner-item"><a href="https://www.artistcenter.or.kr/" target="_blank" title="대구예술인지원센터 새 창 열림"><img src="/images/main/site12.jpg" alt="대구예술인지원센터"></a></div>
+                <div class="banner-item"><a href="https://www.dmhm.or.kr/" target="_blank" title="대구근대역사관 새 창 열림"><img src="/images/main/site14.jpg" alt="대구근대역사관"></a></div>
+                <div class="banner-item"><a href="https://www.bangjja.or.kr/" target="_blank" title="대구방짜유기박물관 새 창 열림"><img src="/images/main/site15.jpg" alt="대구방짜유기박물관"></a></div>
+                <div class="banner-item"><a href="https://www.hyangto.or.kr/" target="_blank" title="대구향토역사관 새 창 열림"><img src="/images/main/site16.jpg" alt="대구향토역사관"></a></div>
+                <div class="banner-item"><a href="https://fantasiafesta.or.kr/" target="_blank" title="판타지아대구페스타 새 창 열림"><img src="/images/main/site20.jpg" alt="판타지아대구페스타"></a></div>
+                <div class="banner-item"><a href="https://www.daeguphoto.com/index.php" target="_blank" title="대구사진비엔날레 새 창 열림"><img src="/images/main/site21.jpg" alt="대구사진비엔날레"></a></div>
+            </div>
+            <script>
+
+                $('.banner_content').on('init reInit afterChange', function () {
+                    // Slick이 자동 부여한 tabindex 모두 제거
+                    $('.banner_content .slick-slide').removeAttr('tabindex');
+                });
+
+                $('.banner_content').slick({
+                    infinite: true,
+                    autoplay:true,
+                    arrows: true,
+                    playText: '재생',
+                    pauseText: '정지',
+                    prevArrow: $('.banner_prev'),
+                    nextArrow: $('.banner_next'),
+                    slidesToShow: 5,
+                    slidesToScroll: 1,
+                    responsive: [
+                        {
+                            breakpoint: 1280,
+                            settings: {
+                                slidesToShow: 3,
+                                slidesToScroll: 1,
+                                infinite: true
+                            }
+                        },
+                        {
+                            breakpoint: 900,
+                            settings: {
+                                slidesToShow: 2,
+                                slidesToScroll: 1,
+                                infinite: true
+                            }
+                        },
+                        {
+                            breakpoint: 500,
+                            settings: {
+                                slidesToShow: 1,
+                                slidesToScroll: 1,
+                                infinite: true
+                            }
+                        }
+                    ]
+
+                });
+                $('.banner_stop').click(function(){
+                    $('.banner_content').slick('slickPause');
+                    $('.banner_play').show();
+                    $('.banner_stop').hide();
+
+                });
+                $('.banner_play').click(function(){
+                    $('.banner_content').slick('play');
+                    $('.banner_stop').show();
+                    $('.banner_play').hide();
+                });
+            </script>
+        </div>
+    </div>
+
+    <div class="top">
+        <div class="wrap">
+            <div class="ft_logo">
+                <img src="/images/layout/dgfca_logo.svg" alt="대구문화예술진흥원 Daegu Foundation for culture & art">
+                <div class="webC">
+                    <a href="/page/305"><img src="/images/contents/family_logo.png" alt="가족 친화 인증 마크"></a>
+                    <a href="/pdf/web2026.pdf" target="_blank" title="새 창 열림"><img src="/images/layout/web2026.png" alt="(사)한국장애인단체총연합회 한국웹접근성인증평가원 웹 접근성 우수사이트 인증마크(WA인증마크)"></a>
+                </div>
+            </div>
+            <div class="ft_info">
+                <div class="ft_txt">
+                    <dl>
+                        <dt>ADDRESS</dt>
+                        <dd>(우)42672 대구광역시 달서구 공원순환로 201 대구문화예술진흥원</dd>
+                    </dl>
+                    <dl>
+                        <dt>TEL</dt>
+                        <dd>053.430.1200</dd>
+                        <dt>FAX</dt>
+                        <dd>053.430.1229</dd>
+                    </dl>
+                </div>
+                <div class="rel_list">
+                    <button class="btn_rel" aria-expanded="false">유관기관 홈페이지</button>
+                    <ul class="list_item">
+                        <li><a href="https://www.daegu.go.kr/intro.jsp" target="_blank" title="새 창 열림">대구광역시</a></li>
+                        <li><a href="http://www.mcst.go.kr/main.jsp" target="_blank" title="새 창 열림">문화체육관광부</a></li>
+                        <li><a href="http://www.arko.or.kr/" target="_blank" title="새 창 열림">한국문화예술위원회</a></li>
+                        <li><a href="https://www.nts.go.kr/nts/main.do" target="_blank" title="새 창 열림">국세청</a></li>
+                        <li><a href="https://www.acrc.go.kr/acrc/index.do" target="_blank" title="새 창 열림">국민권익위원회</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom">
+        <div class="wrap">
+            <ul class="ft_nav">
+                <li><a href="/privacy_policy">개인정보처리방침</a></li>
+                <li><a href="/video_manage_policy">영상정보처리기기운영관리방침</a></li>
+                <li><a href="/email_policy">이메일 무단수집거부</a></li>
+                <li><a href="/map_list ">찾아오시는 길</a></li>
+            </ul>
+            <ul class="copy">
+                <li>
+                    <span><img src="/images/layout/footer_img01.png" alt="Cleaneye Job+ 지방공공기관 통합채용정보공개시스템"></span>
+                    <span><img src="/images/layout/footer_img02.png" alt="국민권익위원회"></span>
+                </li>
+                <li>
+                    <span>COPYRIGHT (C) DGFCA. ALL RIGHTS RESERVED.</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+</footer>
+
+
+
+
+
+
+
+<script type="text/javascript" charset="utf-8">
+    $(document).ready(function () {
+        $('.lnb li[data-snb-menu_seq]').each(function (index, elem) {
+            var menu_seq = $(elem).attr('data-snb-menu_seq');
+            var menu = _menuInfo.menuSeqToMenu[menu_seq];
+
+            if (! menu) {
+                return;
+            }
+
+            var children = _menuInfo.menuSeqToChildren[menu.parent];
+
+            if (! children) {
+                return;
+            }
+
+            var html = '';
+
+            children.forEach(function (item) {
+                html += '<li class="' + (item.seq == menu_seq ? 'active' : '') + '" data-snb-list-menu_seq="' + item.seq + '">';
+
+                var linkInfo = _menuInfo.getActualLinkInfo(_menuInfo.menuSeqToMenu[item.seq]);
+
+                html += '<a href="' + linkInfo.url + '" ' + (item.seq == menu_seq ? 'aria-label="'+item.title+' 선택됨"' : '');
+                if (linkInfo.target) {
+                    html += ' target="' + linkInfo.target + '"';
+                }
+                html += '>' + item.title + '</a>';
+                html += '</li>';
+            });
+
+            $(elem).find('ul').html(html);
+        });
+
+        $('#depth1 ul [data-snb-list-menu_seq]').each(function (index, elem) {
+            var depth1Menu_seq = $(elem).attr('data-snb-list-menu_seq');
+
+            var children = _menuInfo.menuSeqToChildren[depth1Menu_seq];
+
+            if (children && children.length) {
+                var linkInfo = _menuInfo.getActualLinkInfo(children[0]);
+
+                if (linkInfo && linkInfo.url) {
+                    $(elem).find('> a').attr('href', linkInfo.url).attr('target', linkInfo.target);
+                }
+            }
+        });
+    });
+
+    const $relButton = $('.btn_rel');
+    const $relList = $('.list_item');
+    let relOpen = false;
+
+    // 버튼 클릭 또는 Enter 키로 토글
+    $relButton.on('click keydown', function (e) {
+        // 엔터키만 허용 (스페이스는 무시)
+        if (e.type === 'click' || e.key === 'Enter' || e.keyCode === 13) {
+            e.preventDefault();
+            relOpen = !relOpen;
+            $relList.toggle(relOpen);
+            $relButton.attr('aria-expanded', relOpen);
+
+            if (relOpen) {
+                $relList.find('a:first').focus();
+            } else {
+                $relButton.focus();
+            }
+        }
+    });
+
+    // 리스트 안에서 Tab 순환 막기 (접근성 유지)
+    $relList.on('keydown', function (e) {
+        const $focusEls = $relList.find('a');
+        const first = $focusEls.first()[0];
+        const last = $focusEls.last()[0];
+
+        if (e.key === 'Tab') {
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                $relButton.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                $relButton.focus();
+            }
+        }
+    });
+
+    // 바깥 클릭 시 닫기
+    $(document).on('click', function (e) {
+        if (relOpen && !$(e.target).closest('.rel_list').length) {
+            $relList.hide();
+            relOpen = false;
+            $relButton.attr('aria-expanded', 'false');
+        }
+    });
+
+</script>
+
+
+
+<script type="text/javascript" src="//wcs.naver.net/wcslog.js"></script>
+<script type="text/javascript">
+if(!wcs_add) var wcs_add = {};
+wcs_add["wa"] = "e771eef8d948d8";
+if(window.wcs) {
+  wcs_do();
+}
+</script>
+</body>
+</html>

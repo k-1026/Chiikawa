@@ -1,0 +1,15 @@
+record_id,domain,subject,metric,value_numeric,value_text,unit,currency,vat_basis,quantity_basis,base_year,period_start,period_end,value_status,source_id,chunk_id,claim_id,note,approval_status
+FIG-K06-001,statistic,풀리밍 협업 웹드라마 1편,공개 일주일 조회수,150000,조회수 15만,views,,not_stated,,2025,2025-11-01,,reported,SRC-K06-DGFCA-20251117,CHK-K06-DG-004,CLM-K06-0604-02,1편(11월 1일 공개) 기준 일주일 수치,approved
+FIG-K06-002,statistic,풀리밍 채널,구독자 수,90000,구독자 약 9만 명,persons,,not_stated,,2025,,,reported,SRC-K06-DGFCA-20251117,CHK-K06-DG-005,,약 9만(어림값),approved
+FIG-K06-003,statistic,풀리밍 협업 웹드라마,편 수,2,총 2편,episodes,,not_stated,,2025,,,reported,SRC-K06-DGFCA-20251117,CHK-K06-DG-002,CLM-K06-0604-01,,approved
+FIG-K06-004,statistic,'하말넘많' 사투리 강의 영상(기사 캡션),조회수,,190만회를 넘는,views,,not_stated,,2024,,,reported,SRC-K06-NEWS-IM-20240308,CHK-K06-IM0308-001,CLM-K06-0601-01,하한값(190만 이상) — 숫자 칸 비움,reference_only
+FIG-K06-005,statistic,상희구 '대구' 연작 시집(2016 기사),수록 시,,500여 편,poems,,not_stated,,2015,,,reported,SRC-K06-NEWS-IM-20160106,CHK-K06-IM2016-001,CLM-K06-0602-01,어림값 — 숫자 칸 비움,reference_only
+FIG-K06-006,statistic,상희구 '대구' 연작 시집,발간 권수(2015년까지),5,5집,volumes,,not_stated,,2015,,,reported,SRC-K06-NEWS-IM-20160106,CHK-K06-IM2016-001,CLM-K06-0602-01,,reference_only
+FIG-K06-007,statistic,상희구 대구시지,완간 권수,10,10권,volumes,,not_stated,,2021,,,reported,SRC-K06-NEWS-IM-20211005,CHK-K06-IM2021-001,,,reference_only
+FIG-K06-008,statistic,상희구 대구시지,복원 어휘(평가),,9천700여 어휘,words,,not_stated,,2021,,,reported,SRC-K06-NEWS-IM-20211005,CHK-K06-IM2021-002,,어림값 — 숫자 칸 비움,reference_only
+FIG-K06-009,statistic,경상남도 & 부산 사투리 사전,경상남도 방언 수록 수,,"약 16,000개",words,,not_stated,,2025,,,reported,SRC-K06-KYOBO-SATURI,CHK-K06-KY-001,CLM-K06-0605-01,출판사 소개 어림값,reference_only
+FIG-K06-010,statistic,경상남도 & 부산 사투리 사전,부산 방언 수록 수,,약 530개,words,,not_stated,,2025,,,reported,SRC-K06-KYOBO-SATURI,CHK-K06-KY-001,CLM-K06-0605-01,출판사 소개 어림값,reference_only
+FIG-K06-011,statistic,대구관광 SNS '제멋대로 대구로드',블로그 누적 방문자,11000000,"1,100만명",persons,,not_stated,,2017,,,reported,SRC-K06-DAEGU-SNS-2017,CHK-K06-DS-002,,채널 전체 수치 — 사투리 콘텐츠 수치 아님,approved
+FIG-K06-012,statistic,'하말넘많' 사투리 강의 영상(현재 조회수),조회수,,,views,,not_stated,,,,,unconfirmed,,,,"Aside 보고만 있음(3,135,434회, 2026-11-30) — 유튜브 페이지를 보관하지 못해 미확인 처리",pending
+FIG-K06-013,statistic,풀리밍 대구여행 1·2편(현재 조회수),조회수,,,views,,not_stated,,,,,unconfirmed,,,,"Aside 보고만 있음(1편 219,943회, 2편 110,610회, 2026-11-30) — 미보관",pending
+FIG-K06-014,statistic,대구 사투리 콘텐츠 판매 실적,판매 수치,,,count,,not_stated,,,,,not_available,,,,공식 자료 없음,pending
