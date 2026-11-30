@@ -344,6 +344,90 @@ const tests = {
     const x = await world(); readyYoutube(x); x.ctx.job = mascot(); x.server.publish = () => { throw fail('진행 중인 게시가 있어요.', 429) }
     await x.publish('ytvideo'); await x.run('mktToUpload(job)'); await flush(); assert.strictEqual(x.card('ytvideo').items[0].file.name, 'daesatu-shorts.mp4')
   },
+  async input_made_during_the_fetch_is_kept() {
+    const mine = {title: '내가 쓴 제목', caption: '내가 쓴 글'}
+    const changes = [
+      ['ytvideo', w => { w.pick('ytvideo', [video(10, '내영상.mp4')]); w.run('UP.cards.ytvideo.title = "내가 쓴 제목"') }],
+      ['ytvideo', w => w.run('UP.cards.ytvideo.desc = "내가 쓴 설명"')],
+      ['reel', w => w.run('UP.cards.reel.caption = "내가 쓴 글"')],
+      ['reel', w => w.run('UP.cards.reel.ai = false')],
+      ['reel', w => w.pick('reel', [video(10, '내영상.mp4')])]]
+    for (const answer of [{ok: true, blob: {size: 10, type: 'video/mp4'}}, 'refused']) {
+      for (const [i, [key, change]] of changes.entries()) {
+        const note = i + ' ' + JSON.stringify(answer)
+        const w = await world(); w.leave(); w.ctx.job = mascot(); let release
+        w.server.video = () => new Promise(done => { release = done })
+        const running = w.run('mktToUpload(job, "' + key + '")'); await flush()
+        await w.enter(); change(w)
+        const state = () => JSON.stringify([Array.from(w.card(key).items, x => x.file.name), w.card(key).title, w.card(key).desc, w.card(key).caption, w.card(key).ai])
+        const before = state(); release(answer); await running; await flush()
+        assert.strictEqual(state(), before, note); assert.deepStrictEqual(w.log.revoked, [], note)
+        assert.ok(w.log.feedback.at(-1).bad && w.log.feedback.at(-1).text.includes('그대로 뒀어요') && w.log.feedback.at(-1).text.includes('영상 내려받기'), note)
+        await w.view(key)
+        assert.ok(w.screen().includes('그대로 뒀어요'), note)
+        assert.ok(w.nodes(n => n.tag === 'a' && n.attrs.href === VIDEO_URL && textOf(n) === '영상 내려받기').length >= 1, note)
+        w.pick(key, [video()]); assert.ok(!w.screen().includes('그대로 뒀어요'), '파일을 고르면 안내를 치운다 ' + note)
+      }
+    }
+  },
+  async opening_the_upload_screen_during_the_fetch_is_not_a_change() {
+    const w = await world(); w.run('upForget()'); w.ctx.S.page = 'insta'; w.ctx.job = mascot(); let release
+    w.server.video = () => new Promise(done => { release = done })
+    const running = w.run('mktToUpload(job)'); await flush(); await w.enter()
+    release({ok: true, blob: {size: 10, type: 'video/mp4'}}); await running; await flush()
+    assert.deepStrictEqual([w.card('ytvideo').items.length, w.card('ytvideo').title], [1, '두류 사투리 축제'])
+  },
+  async another_user_without_logout_hears_nothing_about_the_fetch() {
+    for (const answer of [{ok: true, blob: {size: 10, type: 'video/mp4'}}, 'refused']) {
+      for (const redrawn of [false, true]) {
+        const w = await world(); w.leave(); w.ctx.job = mascot(); let release
+        w.server.video = () => new Promise(done => { release = done })
+        const running = w.run('mktToUpload(job)'); await flush()
+        w.ctx.S.user = {id: 8}
+        if (redrawn) w.run('mktState()')
+        const said = w.log.feedback.length
+        release(answer); await running; await flush()
+        assert.deepStrictEqual([w.ctx.S.page, w.log.feedback.length, w.card('ytvideo').items.length, w.card('ytvideo').title], ['home', said, 0, ''], JSON.stringify(answer) + redrawn)
+      }
+    }
+  },
+  async shorts_that_cannot_be_posted_show_the_manual_way_without_waiting() {
+    const closed = [{enabled: false}, {canPost: false}, {youtube: {connected: false, name: '', account_id: ''}}, {youtube: {needs_reconnect: true}}]
+    const links = (w, href) => w.nodes(n => n.tag === 'a' && n.attrs.href === href)
+    for (const opts of closed) {
+      for (const loaded of [true, false]) {
+        const note = JSON.stringify(opts) + loaded
+        const w = await world(opts); if (!loaded) w.run('upForget()')
+        w.ctx.S.w.marketing.jobs = [mascot()]; await w.view('carousel'); w.leave(); w.ctx.job = mascot()
+        if (!loaded) w.run('upForget()')
+        w.server.video = () => 'refused'
+        await w.run('mktToUpload(job)'); await flush()
+        assert.strictEqual(w.log.videoFetches.length, 0, note)
+        assert.deepStrictEqual([w.ctx.S.page, w.run('UP.tab'), w.card('ytvideo').items.length, w.card('ytvideo').title, w.run('S.mkt.busy')], ['upload', 'shorts', 0, '', ''], note)
+        assert.ok(w.screen().includes('직접 올려 주세요'), note)
+        assert.strictEqual(links(w, VIDEO_URL).filter(n => textOf(n) === '영상 내려받기' && n.attrs.rel === 'noopener noreferrer').length, 1, note)
+        assert.strictEqual(links(w, 'https://studio.youtube.com/').length, 1, note)
+        assert.ok(w.log.feedback.at(-1).bad && w.log.feedback.at(-1).text.includes('직접'), note)
+      }
+    }
+  },
+  async an_unknown_or_outdated_status_does_not_block_shorts() {
+    const studio = w => w.nodes(n => n.tag === 'a' && n.attrs.href === 'https://studio.youtube.com/').length
+    // 상태를 읽지 못하면 '게시할 수 없음'으로 보지 않는다
+    const w = await world(); w.run('upForget()'); w.ctx.job = mascot()
+    w.server.override = path => { if (path === '/api/sns/status') throw fail('x') }
+    await w.run('mktToUpload(job)'); await flush()
+    assert.strictEqual(w.log.videoFetches.length, 1); assert.strictEqual(w.card('ytvideo').items.length, 1); assert.strictEqual(studio(w), 0)
+    // 앞서 연결 전이었어도 지금 연결됐으면 가져온다
+    const x = await world({youtube: {connected: false}}); assert.strictEqual(studio(x), 1)
+    x.server.status = status(); x.ctx.job = mascot(); await x.run('mktToUpload(job)'); await flush()
+    assert.strictEqual(x.card('ytvideo').items.length, 1); assert.strictEqual(studio(x), 0)
+    // 게시할 수 있는 상태에는 수동 안내가 없다
+    const y = await world(); assert.strictEqual(studio(y), 0)
+    // 릴스는 유튜브 상태와 상관없이 카드에 넣는다
+    const z = await world({youtube: {connected: false}}); z.ctx.job = mascot(); await z.run('mktToUpload(job, "reel")'); await flush()
+    assert.strictEqual(z.card('reel').items.length, 1)
+  },
   async marketing_job_cards_offer_the_publishing_cards() {
     const w = await world(); w.ctx.job = mascot()
     const labels = where => { w.ctx.where = where; const card = w.run('mktJob(job, () => {}, where)'); return {card, text: textOf(card), buttons: all(card, n => n.tag === 'button').map(textOf)} }

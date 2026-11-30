@@ -19,7 +19,7 @@ const UP_LOST = new Error(UP_UNSURE)   // 게시 요청이 접수됐는지 모�
 const UP_BUSY = '진행 중인 게시가 있어요. 끝난 뒤에 올려 주세요.'
 const UP_STALE = new Error('로그인이 바뀌어 전송을 멈췄어요.')
 
-function upCard() { return {items: [], error: '', notice: '', unsure: false, ai: true, title: '', desc: '', descFilled: false, privacy: '', kids: '', caption: '', requestId: '', sig: '', sent: false, job: null} }
+function upCard() { return {items: [], error: '', notice: '', kept: false, unsure: false, ai: true, title: '', desc: '', descFilled: false, privacy: '', kids: '', caption: '', requestId: '', sig: '', sent: false, job: null} }
 function upFresh(owner) {
   return {owner, tab: 'shorts', status: null, jobs: [], loading: false, loadError: '', root: null, timer: 0, busy: '', progress: '', percent: 0,
     agree: false, links: {}, linking: false, linkError: '', resolving: {}, cards: {ytvideo: upCard(), reel: upCard(), carousel: upCard()}}
@@ -148,6 +148,7 @@ function upPick(key, files) {
   card.job = null
   card.error = ''
   card.notice = ''
+  card.kept = false
   card.unsure = false
   if (key === 'ytvideo') upProbe(added[0])
   if (key === 'ytvideo' && !card.title.trim()) card.title = picked[0].name.replace(/\.[^.]+$/, '').replace(/[<>]/g, '').slice(0, 100)
@@ -205,9 +206,37 @@ function upFill(key, files, fields, notice = '') {
   Object.assign(card, fields, {ai: true})
   upPick(key, files)
   card.notice = notice
+  card.kept = false
   UP.tab = UP_TABS.find(tab => tab[2] === key)[0]
   route('upload')
   const section = document.getElementById('up-card-' + key)
+  if (section && section.scrollIntoView) section.scrollIntoView({block: 'start'})
+}
+// 카드를 손으로 바꿨는지 비교하는 값. 설명의 기본값은 화면을 처음 열 때 채워지므로 먼저 채운다.
+function upSnapshot(key) {
+  upDefaults()
+  const card = UP.cards[key]
+  return JSON.stringify([card.items.map(item => item.key), card.title, card.desc, card.caption, card.ai])
+}
+// 손으로 바꾼 카드는 그대로 두고, 완성 영상을 받는 방법만 카드에 보여 준다.
+function upKeep(key, url) {
+  Object.assign(UP.cards[key], {notice: url, kept: true})
+  upRedraw()
+}
+// 유튜브에 게시할 수 없다고 알고 있거나 아직 모르면 새로 묻는다. 한 번도 읽지 못했으면 '모름'이라 막지 않는다.
+async function upYoutubeBlocked() {
+  const mine = UP
+  if (upCanPost('youtube')) return false
+  try {
+    const status = await api('/api/sns/status', undefined, 10000)
+    if (UP === mine && status.accounts) mine.status = status
+  } catch (e) {}
+  return !!mine.status && !upCanPost('youtube')
+}
+function upOpenHand() {
+  UP.tab = 'shorts'
+  route('upload')
+  const section = document.getElementById('up-hand-youtube')
   if (section && section.scrollIntoView) section.scrollIntoView({block: 'start'})
 }
 function upMove(key, index, step) {
@@ -570,9 +599,9 @@ function upTerms() {
     upCheck(UP.agree, on => { UP.agree = on; try { localStorage.setItem('up-agree:' + UP.owner, on ? '1' : '') } catch (e) {} }, 'YouTube 서비스 약관에 동의하고 위 안내를 확인했어요.'))
 }
 
-function upFetchNotice(url) {
+function upFetchNotice(url, kept) {
   return el('div', {class: 'info-box warning', role: 'alert'},
-    p('영상을 바로 가져오지 못했어요. [영상 내려받기]로 저장한 뒤(새 창에서 영상이 열리면 그 창에서 저장해 주세요) 아래 파일 칸에서 골라 주세요.'),
+    p((kept ? '직접 바꾼 내용은 그대로 뒀어요. 완성 영상을 쓰려면 ' : '영상을 바로 가져오지 못했어요. ') + '[영상 내려받기]로 저장한 뒤(새 창에서 영상이 열리면 그 창에서 저장해 주세요) 아래 파일 칸에서 골라 주세요.'),
     el('a', {class: 'button secondary small', href: url, target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer', download: 'daesatu-video.mp4'}, '영상 내려받기'))
 }
 
@@ -586,6 +615,16 @@ function upByHand(steps) {
   if (upCanPost('instagram')) return [p('게시 카드에 넣으면 연결된 계정에 게시할 수 있어요. 내려받아 직접 올려도 돼요.', 'hint')]
   return [p((UP.status ? '지금은 이 화면에서 인스타그램에 게시할 수 없어요. 이유는 아래 게시 카드에 있어요.' : '계정 상태를 아직 확인하지 못했어요.') + ' 아래 순서대로 직접 올려 주세요.', 'hint'),
     el('ol', {class: 'area-flow'}, ...steps.map(t => el('li', {}, t))), p(outsideLink('인스타그램 열기', 'https://www.instagram.com/'))]
+}
+// 유튜브에 게시할 수 없다고 확인된 때만 보여 준다. 상태를 아직 모를 때는 보여 주지 않는다.
+function upYoutubeByHand() {
+  if (!UP.status || upCanPost('youtube')) return null
+  const done = mktJobs().filter(j => j.state === 'completed')
+  return el('section', {class: 'card up-card', id: 'up-hand-youtube'}, el('h2', {}, '직접 올리는 방법'),
+    p('지금은 이 화면에서 유튜브에 게시할 수 없어요. 이유는 아래 게시 카드에 있어요. 영상을 내려받아 YouTube Studio 에서 직접 올려 주세요. AI 로 만든 영상이라는 표시를 켜 주세요.', 'hint'),
+    ...done.map(job => el('div', {class: 'row'}, el('span', {}, job.festival_name + ' · ' + mktName(job.character)),
+      el('a', {class: 'button secondary small', href: job.video_url, target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer', download: 'daesatu-shorts.mp4'}, '영상 내려받기'))),
+    p(outsideLink('YouTube Studio 열기', 'https://studio.youtube.com/')))
 }
 function upReelsMaterials() {
   const done = mktJobs().filter(j => j.state === 'completed')
@@ -612,7 +651,7 @@ function upCardView(key) {
   return el('section', {class: 'card up-card', id: 'up-card-' + key}, el('h2', {}, spec.title),
     p('대상 계정: ' + (UP.status ? upAccountName(spec.provider) : '확인 중'), 'hint'),
     reason && !sending ? el('div', {class: 'info-box warning'}, reason) : null,
-    card.notice ? upFetchNotice(card.notice) : null,
+    card.notice ? upFetchNotice(card.notice, card.kept) : null,
     ...upMedia(key),
     ...(key === 'ytvideo' ? upYoutubeFields(card) : [upArea('up-caption-' + key, '게시 문구 (2200자, # 30개·@ 20개까지)', card.caption, v => { card.caption = v })]),
     el('div', {class: 'field'}, upCheck(card.ai, on => { card.ai = on }, 'AI 사용 표시 (AI 로 만들었거나 고친 내용이 있어요)')),
@@ -629,17 +668,21 @@ function upDefaultDescription() {
   return (concept ? concept + '\n\n' : '') + '#대구 #대구사투리 #대키미 #외지몽'
 }
 
-function uploadView() {
-  upSync()
+function upDefaults() {
   const youtube = UP.cards.ytvideo
   if (!youtube.descFilled) { youtube.descFilled = true; youtube.desc = upDefaultDescription() }
+}
+
+function uploadView() {
+  upSync()
+  upDefaults()
   const opening = !(UP.root && UP.root.isConnected)   // 다른 화면에서 들어왔으면 앞서 그린 화면은 떨어져 있다
   // 한 번에 한 종류만 보여 준다. 고른 파일·입력·진행 상태는 UP 에 있어서 화면을 바꿔도 남는다.
   const [tab, , key] = upShown()
   const chooser = el('div', {class: 'ig-kinds', role: 'group', 'aria-label': '올릴 게시물 종류'}, ...UP_TABS.map(([id, text, card]) =>
     button(text + (UP.busy === card ? ' · 보내는 중' : ''), () => { if (UP.tab !== id) { UP.tab = id; render() } }, 'button' + (tab === id ? '' : ' secondary'), {'aria-pressed': String(tab === id)})))
   const root = el('div', {}, heading('업로드', '게시물 종류를 골라요. 계정이 연결돼 있으면 확인 창을 거쳐 축제 공식 계정에 게시해요.', [button('새로고침', upLoad, 'button secondary')]),
-    upAccounts(), chooser, tab === 'reels' ? upReelsMaterials() : tab === 'carousel' ? upCarouselMaterials() : null, upCardView(key),
+    upAccounts(), chooser, tab === 'reels' ? upReelsMaterials() : tab === 'carousel' ? upCarouselMaterials() : upYoutubeByHand(), upCardView(key),
     el('section', {class: 'card up-card'}, el('h2', {}, '최근 작업'), el('div', {id: 'up-recent'}, ...upRecentList())))
   UP.root = root
   if (opening) upLoad()

@@ -27,10 +27,17 @@ async function mktFetchVideo(url,name){const stop=new AbortController(),timer=se
  catch(e){return null}finally{clearTimeout(timer)}}
 async function mktToUpload(job,target='ytvideo'){const m=mktState();if(m.busy){feedback('다른 작업이 끝난 뒤에 눌러 주세요.',true);return}
  upSync();const mine=UP;let why=upHold(target);if(why){feedback(why,true);return}
- m.busy='upload';feedback('영상을 가져오는 중이에요…');
- let file=null;try{file=await mktFetchVideo(job.video_url,target==='reel'?'daesatu-reels.mp4':'daesatu-shorts.mp4')}finally{m.busy=''}
- if(!S.w||UP!==mine)return;
+ /* 기다리는 사이에 계정이 바뀌면(로그아웃 없이 다른 사람이 로그인한 것 포함) 아무것도 하지 않는다 */
+ const gone=()=>!S.w||UP!==mine||S.mkt!==m||S.user?.id!==m.user;
+ const before=upSnapshot(target);  /* 누를 때의 카드. 그 뒤에 손으로 바꾼 것은 덮지 않는다 */
+ m.busy='upload';let file=null,blocked=false;
+ try{if(target==='ytvideo')blocked=await upYoutubeBlocked();
+  if(!blocked&&!gone()){feedback('영상을 가져오는 중이에요…');file=await mktFetchVideo(job.video_url,target==='reel'?'daesatu-reels.mp4':'daesatu-shorts.mp4')}}
+ finally{m.busy=''}
+ if(gone())return;
+ if(blocked){upOpenHand();feedback('지금은 이 화면에서 유튜브에 게시할 수 없어요. 업로드 화면의 안내대로 영상을 내려받아 직접 올려 주세요.',true);return}
  why=upHold(target);if(why){feedback(why,true);return}  /* 가져오는 사이에 카드를 쓰기 시작했을 수 있다 */
+ if(upSnapshot(target)!==before){upKeep(target,job.video_url);feedback('영상을 가져오는 사이에 바꾼 내용이 있어 그대로 뒀어요. 완성 영상은 업로드 화면의 [영상 내려받기]로 저장한 뒤 파일 칸에서 골라 주세요.',true);return}
  const text=mktReelCaption(job);
  const fields=target==='reel'?{caption:text}:{title:Array.from(job.festival_name.replace(/[<>]/g,'')).slice(0,100).join(''),desc:text.replace(/[<>]/g,''),descFilled:true};
  upFill(target,file?[file]:[],fields,file?'':job.video_url);
