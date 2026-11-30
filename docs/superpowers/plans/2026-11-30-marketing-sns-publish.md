@@ -211,7 +211,7 @@ IG 응답은 `data` 배열로 감싼 모양과 평평한 모양을 둘 다 읽�
 - Modify: `V6/backend/sns_api_v06.py`
 
 **Interfaces:**
-- Consumes: `Sns`, `Connect.access_token`, `Files.take/delete/unlock`
+- Consumes: `Sns`, `Connect.access(provider) -> (account_id, token)`, `Files.take/delete/unlock`. **전송 직전에 `access()` 로 받은 `account_id` 가 작업의 `account_id` 와 같은지 비교하고, 그 id 와 그 토큰으로만 보낸다.** `access_token()` 과 `account()` 를 따로 읽지 않는다 (Task 6 도 같음)
 - Produces: `class Publisher(sns, connect, files, http, origin: Callable[[], str], sleep=time.sleep, spawn=<daemon thread>, instance=<token_hex(8)>)`: `submit(user, body) -> dict`, `status(user, job_id) -> dict`, `recent(user) -> list`, `resolve(user, job_id) -> dict`. 공개 작업 모양 `{id, provider, kind, state, link, note, created_at, updated_at}`
 - 경로: `POST /api/sns/publish` → `{job}` · `GET /api/sns/jobs` → `{jobs}` · `GET /api/sns/jobs/<id>` → `{job}` · `POST /api/sns/jobs/<id>/resolve {not_posted:true}`
 
