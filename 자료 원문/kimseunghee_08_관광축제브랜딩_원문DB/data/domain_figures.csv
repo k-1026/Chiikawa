@@ -1,0 +1,13 @@
+record_id,domain,subject,metric,value_numeric,value_text,unit,currency,vat_basis,quantity_basis,base_year,period_start,period_end,value_status,source_id,chunk_id,claim_id,note,approval_status
+FIG-K08-001,statistic,웨일스 National Eisteddfod 2025(Wrexham),주간 방문객,175000,"175,000 visitors",persons,,not_stated,,2025,,,reported,SRC-K08-WREXHAM-EISTEDDFOD,CHK-K08-WX-001,CLM-K08-0811-01,렉섬 카운슬 발표. 집계 방법 없음,approved
+FIG-K08-002,statistic,웨일스 National Eisteddfod 2025(Wrexham),행사 전 예상 방문객,,"about 170,000 visitors",persons,,not_stated,,2025,,,reported,SRC-K08-NEWS-BNW-20250401,CHK-K08-BNW-002,CLM-K08-0811-02,어림값·예상치 — 숫자 칸 비움,reference_only
+FIG-K08-003,statistic,웨일스 National Eisteddfod 2025(Wrexham),행사 전 경제효과 추정,,up to £16 million,GBP,,not_stated,,2025,,,reported,SRC-K08-NEWS-BNW-20250401,CHK-K08-BNW-001,CLM-K08-0811-02,상한값·주최 측 발언 — 숫자 칸 비움. 통화는 영국 파운드,reference_only
+FIG-K08-004,statistic,Royal National Mòd 2019(Glasgow),지역 경제효과,3200000,£3.2 million,GBP,,not_stated,,2019,2019-10-11,2019-10-19,reported,SRC-K08-BNG-MOD2019,CHK-K08-GD-001,CLM-K08-0810-01,주최 측 의뢰 평가(STR & The Glamis Consultancy). 산정 방법 없음. 통화는 영국 파운드,approved
+FIG-K08-005,statistic,Royal National Mòd 2019(Glasgow),방문 인원,,"over 12,000 people",persons,,not_stated,,2019,,,reported,SRC-K08-BNG-MOD2019,CHK-K08-GD-002,CLM-K08-0810-01,하한값 — 숫자 칸 비움,approved
+FIG-K08-006,statistic,Royal National Mòd 2023(Paisley),지역 경제효과,1700000,£1.7 million,GBP,,not_stated,,2023,,,reported,SRC-K08-NEWS-EVENTSBASE-20240315,CHK-K08-EB-001,CLM-K08-0810-02,주최 측 의뢰 평가(Glamis Consultancy)를 옮긴 기사,reference_only
+FIG-K08-007,statistic,Royal National Mòd 2023(Paisley),참가 인원,,"Around 8,410 attendees",persons,,not_stated,,2023,,,reported,SRC-K08-NEWS-EVENTSBASE-20240315,CHK-K08-EB-003,CLM-K08-0810-02,어림값 — 숫자 칸 비움,reference_only
+FIG-K08-008,statistic,거제 야호 티셔츠(KREAM),구매 리뷰 수,,300개가 넘는,items,,not_stated,,2026,,,reported,SRC-K08-NEWS-HK-20260913,CHK-K08-HK2-002,CLM-K08-0808-01,하한값 — 숫자 칸 비움. 판매량 아님,reference_only
+FIG-K08-009,statistic,통영아가씨클럽 티셔츠,구매자 중 관광객 비율(업체 발언),80,80%,percent,,not_stated,,2026,,,reported,SRC-K08-NEWS-HK-20260913,CHK-K08-HK2-003,CLM-K08-0808-02,통계가 아니라 업체 관계자 발언,reference_only
+FIG-K08-010,statistic,전라도 사투리 볼펜(라한호텔 전주산책),판매량,,,items,,not_stated,,,,,not_available,SRC-K08-NEWS-HK-20260415,,CLM-K08-0807-02,기사에 수치·기간·집계 기준 없음,pending
+FIG-K08-011,statistic,대구 외래관광객(2024),외래관광객 수,,,persons,,not_stated,,2024,,,unconfirmed,,,CLM-K08-0802-03,MD 의 26.2만 vs 39만 — 두 값 모두 출처를 찾지 못함,pending
+FIG-K08-012,operation,앞산전망대 사투리 퀴즈 미디어보드,이용 수치,,,persons,,not_stated,,,,,not_available,SRC-K08-NEWS-IM-20260323,,CLM-K08-0801-02,기사에 없음. 운영 여부·설치 시기도 없음,pending

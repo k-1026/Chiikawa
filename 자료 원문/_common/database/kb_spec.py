@@ -145,7 +145,13 @@ TEST_FILES = {"rule_tests.csv": "test_id", "search_tests.csv": "test_id"}
 # 자기 참조: 부모가 먼저 들어가도록 정렬
 SELF_PARENT = {"kb.source_sections": "parent_section_id"}
 # DB 가 채우는 컬럼(CSV 에 없어야 한다)
-DB_ONLY_COLUMNS = {"loaded_at", "embedding", "embedding_model", "embedded_text_hash", "embedding_input_hash", "search_text"}
+DB_ONLY_COLUMNS = {"loaded_at", "embedding", "embedding_model", "embedded_text_hash", "embedding_input_hash", "search_text",
+                   "parent_level", "block_level", "match_region", "match_source_id"}
+# 조건 규칙(match_column)별 허용 값. region·source_id 는 코드표·원문 표를 본다.
+MATCH_VALUES = {"source_grade": GRADES, "approval_status": APPROVAL,
+                "info_type": {"fact", "rule", "condition", "exception", "figure", "procedure", "example"},
+                "text_check": {"verified_in_stored_original", "verified_in_snapshot_not_stored",
+                               "reported_by_aside_not_stored", "not_found_in_original", "not_checked"}}
 
 
 def data_dir(pkg):

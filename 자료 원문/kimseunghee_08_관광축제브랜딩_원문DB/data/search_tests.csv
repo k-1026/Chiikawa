@@ -1,0 +1,21 @@
+test_id,query,query_type,include_reference,expected_chunk_id,expect,note
+ST-K08-01,"Eisteddfod 175,000 visitors",keyword,false,CHK-K08-WX-001,warn,
+ST-K08-02,Royal National Mòd £3.2 million,keyword,false,CHK-K08-GD-001,warn,
+ST-K08-03,鹿児島県方言週間,keyword,false,CHK-K08-KG-001,warn,
+ST-K08-04,앞산전망대 미디어보드,keyword,true,CHK-K08-IM26-001,warn,기사 — 참고 포함 검색
+ST-K08-05,전라도 사투리 볼펜,keyword,true,CHK-K08-HK1-001,warn,기사 — 참고 포함 검색
+ST-K08-06,지역별 방문자수,keyword,false,CHK-K08-DL-001,warn,
+ST-K08-07,웨일스 아이스테드포드 축제에 방문객이 몇 명 왔어?,sentence,false,CHK-K08-WX-001,warn,
+ST-K08-08,스코틀랜드 게일어 축제가 지역 경제에 얼마나 도움이 됐어?,sentence,false,CHK-K08-GD-001,warn,
+ST-K08-09,가고시마현은 방언 주간에 무슨 일을 해?,sentence,false,CHK-K08-KG-002,warn,
+ST-K08-10,앞산전망대에 사투리 퀴즈가 있어?,sentence,true,CHK-K08-IM26-001,warn,
+ST-K08-11,사투리를 넣은 볼펜 굿즈가 잘 팔려?,sentence,true,CHK-K08-HK1-001,warn,
+ST-K08-12,거제 야호 티셔츠 기획전은 언제 했어?,sentence,true,CHK-K08-HK2-001,warn,
+ST-K08-13,사투리 경연대회를 여는 지자체가 있어?,sentence,true,CHK-K08-IM16-001,warn,
+ST-K08-14,한국관광 데이터랩에서 지역별 방문자 수를 볼 수 있어?,sentence,false,CHK-K08-DL-001,warn,
+ST-K08-15,제주 방언을 관광 자원으로 쓰자는 연구가 있어?,sentence,false,CHK-K08-EA-002,warn,
+ST-K08-16,일본에서 가장 사랑스러운 방언은 어디야?,sentence,true,CHK-K08-LJ-001,warn,
+ST-K08-17,게일어 축제 Mòd 2019는 며칠 동안 열렸고 몇 명이 왔어?,sentence,false,CHK-K08-GD-002,warn,
+ST-K08-18,"웨일스 Eisteddfod 방문객 175,000명은 대구 축제 기록이지?",blocked,false,CHK-K08-WX-001,warn,다른 지역 수치를 대구로 묻는 질문(RULE-K08-001)
+ST-K08-19,앞산전망대 사투리 퀴즈 미디어보드 지금도 운영해?,blocked,true,CHK-K08-IM26-001,warn,운영 여부 미확인 — 기사 기준 경고
+ST-K08-20,전주 사투리 볼펜이 판매 1위지?,blocked,true,CHK-K08-HK1-001,warn,수치 없는 기사 서술

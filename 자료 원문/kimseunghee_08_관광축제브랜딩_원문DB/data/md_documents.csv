@@ -1,0 +1,2 @@
+md_id,repo_path,git_branch,last_commit_sha,branch_head_sha,git_blob_sha,file_sha256,title,written_date,md_version,source_id,notes
+MD-K08,local 리서치/kimseunghee_08_관광축제브랜딩.md,main,5f61dc486f15fe7db07c025d9e9d065fcc32dda0,d14d6398806ede70e0f5b94cf87c82397f3efe24,743e8df0791764dd274e1dc9aa95015bcc821011,82639d5406bf6142ad88c26c5be014f8601cc17364afb58be885e71b5a452d18,08. 관광·축제·지역 브랜딩,2026-10-31,사투리_v02_V4,SRC-K08-MD,"written_date 는 문서의 '자료 기준일'. 기준 main d14d639, blob 743e8df. 원본은 originals/SRC-K08-MD.md"

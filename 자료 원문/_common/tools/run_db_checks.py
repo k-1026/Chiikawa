@@ -489,9 +489,16 @@ def check_structure(rep, db, mig_dir):
                 c, "update kb.source_sections set parent_section_id = (select section_id from kb.source_sections where source_id <> %s order by 1 limit 1) where section_id = %s",
                 (sec[1], sec[0])),
             "document 단계가 아닌데 부모 없음": expect_reject(c, "update kb.source_sections set parent_section_id = null where section_id = %s", (sec[0],)),
+            "청크의 원문 블록을 document 단계 행으로": expect_reject(
+                c, "update kb.knowledge_chunks k set source_block_id = (select section_id from kb.source_sections s where s.source_id = k.source_id and s.level = 'document') where chunk_id = %s", (cid,)),
+            "청크의 상위 절을 block 단계 행으로": expect_reject(c, "update kb.knowledge_chunks set parent_section_id = source_block_id where chunk_id = %s", (cid,)),
+            "절의 부모를 block 으로": expect_reject(
+                c, "update kb.source_sections s set parent_section_id = (select b.section_id from kb.source_sections b where b.source_id = s.source_id and b.level = 'block' limit 1) where section_id = %s",
+                (chunk[2],)),
+            "절이 자기 자신을 부모로": expect_reject(c, "update kb.source_sections set parent_section_id = section_id where section_id = %s", (chunk[2],)),
         }
         bad = [k for k, v in a2.items() if not v]
-        rep.item("A2", 6, not bad, bad or f"계층 어긋남 {len(a2)}종 모두 거부(복합 FK: 절·블록과 청크가 같은 source_id)")
+        rep.item("A2", 6, not bad, bad or f"계층 어긋남 {len(a2)}종 모두 거부(복합 FK: 같은 source_id + 단계 — 다른 원문, 단계 어긋남, 자기 참조)")
 
         # A3: 모든 FK 의 컬럼 묶음이 어떤 인덱스의 앞쪽 컬럼과 같은가
         noidx = c.execute("""
@@ -520,6 +527,11 @@ def check_structure(rep, db, mig_dir):
         tested += 1
         if not expect_reject(c, "insert into kb.load_runs (package_name, mode) values ('x', '__not_allowed__')"):
             b1.append("kb.load_runs.mode 허용 밖 값이 들어감")
+        for mcol in ("region", "source_grade", "approval_status", "info_type", "text_check", "source_id"):
+            tested += 1
+            if not expect_reject(c, "update kb.operating_rules set match_column = %s, match_value = '없는값' where rule_id = "
+                                    "(select min(rule_id) from kb.operating_rules where apply_mode = 'condition')", (mcol,)):
+                b1.append(f"kb.operating_rules.match_value 에 {mcol} 의 허용 밖 값이 들어감")
         rep.item("B1", 7, not b1, b1 or f"허용값이 정해진 컬럼 {tested}개에 허용 밖 값 수정·삽입: 모두 거부(CHECK 또는 코드표 FK)")
 
         # B2
@@ -543,6 +555,16 @@ def check_structure(rep, db, mig_dir):
                     n += 1
                     if not expect_reject(c, f"update {table} set {col} = %s where {pk} = %s", (v, key)):
                         b2.append(f"{table}.{col} 에 {'빈 문자열' if v == '' else '공백'} 이 들어감")
+        text_cols = c.execute("""select c.relname, a.attname, a.attnotnull from pg_attribute a join pg_class c on c.oid = a.attrelid
+                                 where c.relnamespace = 'kb'::regnamespace and c.relkind = 'r' and a.attnum > 0 and not a.attisdropped
+                                   and a.atttypid = 'text'::regtype and a.attgenerated = '' order by 1, 2""").fetchall()
+        for table, col, notnull in text_cols:
+            if one(f"select count(*) from kb.{table}")[0] == 0:
+                continue
+            for v in ("", "   ", "\t\n", "\u00a0\u3000"):
+                n += 1
+                if not expect_reject(c, f"update kb.{table} set {col} = %s where ctid = (select ctid from kb.{table} limit 1)", (v,)):
+                    b2.append(f"kb.{table}.{col} 에 공백류만 있는 값({v!r})이 들어감")
         for sql in ["insert into kb.regions values ('   ', 'x')", "insert into kb.regions values ('', 'x')",
                     "insert into kb.source_documents (source_id, title, publisher, doc_type, source_grade, retrieval_method, original_status, approval_status) "
                     "values ('  ', 't', 'p', 'news', 'B', 'curl', 'not_retrieved', 'pending')",
@@ -550,7 +572,7 @@ def check_structure(rep, db, mig_dir):
             n += 1
             if not expect_reject(c, sql, (cid, cid) if "%s" in sql else None):
                 b2.append("빈 ID 가 들어감: " + sql[:50])
-        rep.item("B2", 4, not b2, b2 or f"규격의 필수 컬럼이 모두 NOT NULL, ID·제목·본문·위치·지역에 빈 문자열·공백 {n}회 삽입·수정: 모두 거부")
+        rep.item("B2", 4, not b2, b2[:6] or f"규격의 필수 컬럼이 모두 NOT NULL. kb 의 모든 글자 컬럼 {len(text_cols)}개에 빈 문자열·스페이스·탭/줄바꿈·특수 공백(U+00A0·U+3000) 등 {n}회 삽입·수정: 모두 거부")
 
         # B3
         b3 = {
@@ -721,7 +743,8 @@ def run_rule_tests(db, pkgs):
 
 def run_search_tests(db, pkgs, k=5):
     """search_tests.csv 를 authenticated 로 실제 실행. 유형별 (통과, 전체)와 실패 목록."""
-    stats, failed = {}, []
+    stats, failed, merged = {}, [], []
+    run_search_tests.merged = merged     # 기대 청크가 '같은 본문 합치기'로 다른 ID 의 행에 담겨 나온 테스트
     with db.conn() as c:
         c.execute("set role authenticated")
         for pkg in pkgs:
@@ -749,6 +772,8 @@ def run_search_tests(db, pkgs, k=5):
                 s = stats.setdefault(kind, [0, 0])
                 s[0] += ok
                 s[1] += 1
+                if ok and expect != "blocked" and exp not in [r[0] for r in rows]:
+                    merged.append(f"{t['test_id']} 기대 {exp} → 같은 본문의 {[r[0] for r in rows if exp in r[2]][0]} 로 반환")
                 if not ok:
                     failed.append(f"{t['test_id']} [{t['query_type']}/{t['expect']}] {t['query']} → {[r[0] for r in rows]}")
         c.execute("reset role")
@@ -790,6 +815,9 @@ def check_search_readiness(rep, db, pkgs, mig_dir):
         c.execute("update kb.knowledge_chunks set short_title = short_title || ' (수정)' where chunk_id = %s", (cid,))
         stale = c.execute("select chunk_id from kb.search_chunks(%s, %s::extensions.vector, false, 5)", (q, vec)).fetchall()
         c.execute("rollback")
+        if not expect_reject(c, "update kb.knowledge_chunks set embedding = %s::extensions.vector where chunk_id = %s", (vec, cid)) \
+                or not expect_reject(c, "update kb.knowledge_chunks set embedding = %s::extensions.vector, embedding_model = 'm' where chunk_id = %s", (vec, cid)):
+            e1.append("임베딩만 있고 모델명·해시가 없는 행이 들어감")
         if [r[0] for r in fresh] != [cid] or fresh[0][1] != "semantic":
             e1.append("질문 임베딩을 줘도 의미 검색 결과가 나오지 않음")
         if stale:
@@ -821,6 +849,7 @@ def check_search_readiness(rep, db, pkgs, mig_dir):
     # E4: 모든 패키지를 적재한 상태 + 패키지 하나씩만 적재한 상태
     stats, failed = run_search_tests(db, pkgs)
     rt_total, rt_failed = run_rule_tests(db, pkgs)
+    merged_all = list(run_search_tests.merged)
     kw_fail = [f for f in failed if "[keyword/" in f or "[blocked/" in f]
     e4_ok = not kw_fail and not rt_failed and stats.get("keyword", [0, 0])[1] > 0 and stats.get("block_warn", [0, 0])[1] > 0
     single = {}
@@ -836,7 +865,10 @@ def check_search_readiness(rep, db, pkgs, mig_dir):
     fmt = lambda st: ", ".join(f"{k} {v[0]}/{v[1]}" for k, v in sorted(st.items()))   # noqa: E731
     rep.item("E4", 3, e4_ok, [f"모든 패키지 적재 상태(상위 5개): {fmt(stats)}", f"키워드·차단·경고 질의 실패 {len(kw_fail)}건, 규칙 테스트 {rt_total - len(rt_failed)}/{rt_total}"]
              + kw_fail[:5] + rt_failed[:5])
-    rep.search = dict(all=stats, all_failed=failed, single={k: (v[0], v[1]) for k, v in single.items()}, rule_tests=(rt_total, rt_failed))
+    rep.search = dict(all=stats, all_failed=failed, single={k: (v[0], v[1]) for k, v in single.items()}, rule_tests=(rt_total, rt_failed),
+                      merged=merged_all)
+    rep.items["E4"]["evidence"].append(
+        f"판정 기준: 본문이 같은 청크는 검색이 하나로 합쳐 돌려주므로, 기대 청크가 그 행의 same_text_chunk_ids 에 있으면 나온 것으로 센다 — 이렇게 센 테스트 {len(merged_all)}건(목록은 아래)")
 
 
 def catalog_dictionary(db):
@@ -976,6 +1008,8 @@ def write_report(rep, env, pkgs, counts):
         out += ["", "실제 임베딩 검색 적중률: **미실행**(임베딩 API 를 호출하지 않음).", "", "실패한 질의(모든 패키지 적재 상태):", ""]
         out += [f"- {x}" for x in s["all_failed"]] or ["- 없음"]
         out += ["", f"규칙 테스트: {s['rule_tests'][0] - len(s['rule_tests'][1])}/{s['rule_tests'][0]} 통과"] + [f"- {x}" for x in s["rule_tests"][1]]
+        out += ["", "기대 청크가 직접 나오지 않고 '같은 본문 합치기'로 다른 ID 의 행에 담겨 나온 테스트(모든 패키지 적재 상태). 통과로 세지만 엄격하게 보면 직접 일치가 아니다:", ""]
+        out += [f"- {x}" for x in s.get("merged", [])] or ["- 없음"]
     if counts:
         out += ["", "## 적재 건수(모든 패키지)", "", "| 표 | 행 |", "|---|---|"] + [f"| {k} | {v} |" for k, v in counts.items()]
     q = getattr(rep, "quality", {})

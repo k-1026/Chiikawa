@@ -7,7 +7,7 @@
 
 | 위치 | 내용 |
 |---|---|
-| `database/migrations/` | 마이그레이션 3개(표·제약·표 권한 → 조회 함수·뷰와 그 권한 → 설명·보관 버킷). **이 폴더에만 있음** |
+| `database/migrations/` | 마이그레이션 4개(표·제약·표 권한 → 조회 함수·뷰와 그 권한 → 설명·보관 버킷 → 제약 보강). **이 폴더에만 있음** |
 | `database/codes/` | 코드표 CSV(지역, 검토 유형, 규칙 주제). 새 값이 필요하면 여기에 행을 추가 |
 | `database/load_kb.py` | 적재 스크립트(기본은 사전 점검, `--apply` 로 적재) |
 | `database/validate_package.py` | 패키지 오프라인 검증 |
@@ -51,7 +51,7 @@ python -I _common/tools/run_db_checks.py --self-test
 ```
 
 4. 실제 DB 적재(테스트용 Supabase 부터). 이 저장소에서는 **실행하지 않았습니다.**
-   1. `database/migrations/` 의 파일 3개를 이름 순서대로 적용
+   1. `database/migrations/` 의 파일 4개를 이름 순서대로 적용
    2. 환경변수 `SUPABASE_DB_URL`(필요하면 `KB_DB_ROLE=service_role`) 설정
    3. `python -I _common/database/load_kb.py --all --check-db` → `--all --apply`
    4. `_common/database/verify_after_load.sql` 실행

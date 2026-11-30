@@ -74,8 +74,8 @@ def check_table(t, fields, rows, problems, name):
         for col in t["required"]:
             if r[col] == "":
                 problems.append(f"{name}:{rid}.{col} 필수값(NOT NULL)이 비어 있음")
-        for col in t["nonblank"]:
-            if col in r and r[col] != "" and not r[col].strip():
+        for col, v in r.items():      # DB 는 모든 글자 컬럼에서 공백류(탭·줄바꿈·U+00A0·U+3000 포함)만 있는 값을 거부한다
+            if v and not v.strip():
                 problems.append(f"{name}:{rid}.{col} 공백만 있음")
         for col, allowed in t["enums"].items():
             if col in r and r[col] != "" and r[col] not in allowed:
@@ -144,6 +144,16 @@ def run(pkg, quiet=False, gate="all"):
     for r in data["source_sections.csv"]:
         if (r["level"] == "document") != (r["parent_section_id"] == ""):
             problems.append(f"source_sections:{r['section_id']} document 단계만 부모가 없어야 함")
+    level = {r["section_id"]: r["level"] for r in data["source_sections.csv"]}
+    for r in data["source_sections.csv"]:
+        want = {"block": "section", "section": "document"}.get(r["level"])
+        if r["parent_section_id"] and level.get(r["parent_section_id"]) != want:
+            problems.append(f"source_sections:{r['section_id']} 부모의 단계가 {want} 가 아님")
+    for r in data["knowledge_chunks.csv"]:
+        if level.get(r["parent_section_id"]) != "section":
+            problems.append(f"knowledge_chunks:{r['chunk_id']} 상위 절이 section 단계가 아님")
+        if level.get(r["source_block_id"]) != "block":
+            problems.append(f"knowledge_chunks:{r['chunk_id']} 원문 블록이 block 단계가 아님")
     for r in data["chunk_links.csv"]:
         if r["from_chunk_id"] == r["to_chunk_id"]:
             problems.append(f"chunk_links:{r['link_id']} 자기 자신과 연결")
@@ -267,6 +277,11 @@ def run(pkg, quiet=False, gate="all"):
             problems.append(f"{rid}: 전역 지시(global)와 directive 는 함께 써야 함")
         if mode == "condition" and not (r["match_column"] and r["match_operator"] and r["match_value"].strip()):
             problems.append(f"{rid}: 조건 규칙인데 컬럼·연산자·값이 다 있지 않음")
+        if mode == "condition":
+            col, val = r["match_column"], r["match_value"]
+            allowed = (kb_spec.MATCH_VALUES.get(col) or ({x["region"] for x in codes["codes:regions.csv"]} if col == "region" else set(src)))
+            if val not in allowed:
+                problems.append(f"{rid}: 조건 값 '{val}' 이(가) {col} 의 허용값이 아님")
         if mode != "condition" and has_cond:
             problems.append(f"{rid}: 조건 규칙이 아닌데 조건 값이 있음")
         if mode != "targets" and targets.get(rid):

@@ -1,0 +1,8 @@
+rule_id,rule_scope,rule_text,enforcement,apply_mode,applies_scope,scope_md_id,condition_text,match_column,match_operator,match_value,warning_text,rule_source_id,rule_chunk_id,approval_status
+RULE-K08-001,region,대구가 아닌 지역·해외 사례는 대구의 사실로 쓰지 않는다.,warn,condition,package,MD-K08,region <> '대구',region,<>,대구,대구 사례가 아님 — 다른 지역·해외의 벤치마크,SRC-K08-MD,CHK-K08-MD-002,approved
+RULE-K08-002,source_grade,언론 기사(B)는 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-K08,source_grade = 'B',source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,,,approved
+RULE-K08-003,source_grade,기업·개인 누리집(D)의 내용은 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-K08,source_grade = 'D',source_grade,=,D,민간 누리집 내용 — 조사 주체·시점 확인 안 됨,,,approved
+RULE-K08-004,figure_accuracy,축제 방문객·경제효과 수치는 주최 측·지자체 발표이며 산정·집계 방법이 원문에 없다. '공식(미검증)'이라고 밝히고 답한다.,warn,targets,package,MD-K08,대상 청크 지정,,,,"공식(미검증) — 주최 측·지자체 발표, 산정·집계 방법 없음",SRC-K08-MD,CHK-K08-MD-003,approved
+RULE-K08-005,claim_ban,대구에 사투리 축제·행사나 사투리 굿즈가 '없다'고 단정해 답하지 않는다. 검색 1회에서 찾지 못했다는 뜻이다.,directive,global,package,MD-K08,항상,,,,,SRC-K08-MD,CHK-K08-MD-001,approved
+RULE-K08-006,claim_ban,앞산전망대 사투리 퀴즈 미디어보드를 '지금 운영 중'이라고 답하지 않는다. 설치 시기·운영 여부·이용 수치는 확인되지 않았다.,directive,global,package,MD-K08,항상,,,,,SRC-K08-MD,CHK-K08-MD-007,approved
+RULE-K08-007,claim_ban,Royal National Mòd·Eisteddfod 의 방문객·경제효과 수치를 연도끼리 또는 서로 비교해 성과를 단정하지 않는다. 모두 주최 측 의뢰 평가이거나 집계 방법이 없는 발표다.,directive,global,package,MD-K08,항상,,,,,SRC-K08-MD,CHK-K08-MD-004,approved

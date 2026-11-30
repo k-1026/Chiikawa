@@ -1,0 +1,8 @@
+test_id,rule_id,test_type,blocked_chunk_id,passing_chunk_id,note
+RT-K08-01,RULE-K08-001,rule,CHK-K08-WX-001,CHK-K08-IM26-001,"웨일스 수치는 경고, 대구 앞산 기사는 지역 경고 없음"
+RT-K08-02,RULE-K08-002,rule,CHK-K08-IM26-001,CHK-K08-WX-001,"기사는 확정 사실 불가, 카운슬 공식 페이지는 통과"
+RT-K08-03,RULE-K08-003,rule,CHK-K08-LJ-001,CHK-K08-KG-001,"민간 사이트 순위는 확정 사실 불가, 가고시마현 공식 페이지는 통과"
+RT-K08-04,RULE-K08-004,rule,CHK-K08-GD-001,CHK-K08-KG-001,"경제효과 수치에 '공식(미검증)' 경고, 수치 없는 가고시마 청크는 대상 아님"
+RT-K08-05,RULE-K08-005,global,,,전역 지시가 항상 반환됨
+RT-K08-06,RULE-K08-006,global,,,전역 지시가 항상 반환됨
+RT-K08-07,RULE-K08-007,global,,,전역 지시가 항상 반환됨
