@@ -1,0 +1,10 @@
+rule_id,rule_scope,rule_text,enforcement,apply_mode,applies_scope,scope_md_id,condition_text,match_column,match_operator,match_value,warning_text,rule_source_id,rule_chunk_id,approval_status
+RULE-K14-001,region,대구가 아닌 지역·해외 사례는 대구의 사실로 쓰지 않는다. 대구와 직접 비교하지 않고 벤치마크로만 쓴다.,warn,condition,package,MD-K14,region <> '대구',region,<>,대구,대구 사례가 아님 — 다른 지역·해외의 벤치마크,SRC-K14-MD,CHK-K14-MD-006,approved
+RULE-K14-002,source_grade,언론 기사(B)는 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-K14,source_grade = 'B',source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,,,approved
+RULE-K14-003,source_grade,뉴스레터 등 민간 누리집(D)의 수치는 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-K14,source_grade = 'D',source_grade,=,D,민간 뉴스레터 수치 — 집계 주체·기준일 없음,,,approved
+RULE-K14-004,figure_accuracy,의회 연구 블로그가 옮겨 적은 수치는 2차 인용이다. 원 평가보고서를 확인하지 못했다는 점을 함께 밝힌다.,warn,targets,package,MD-K14,대상 청크 지정,,,,2차 인용 — 원 평가보고서는 확인하지 못함,SRC-K14-NIA-RESEARCH-20260723,CHK-K14-NI-001,approved
+RULE-K14-005,figure_accuracy,축제 방문객·경제효과 수치는 주최 측·지자체 발표이며 산정·집계 방법이 원문에 없다. '공식(미검증)'이라고 밝히고 답한다.,warn,targets,package,MD-K14,대상 청크 지정,,,,"공식(미검증) — 주최 측·지자체 발표, 산정·집계 방법 없음",SRC-K14-MD,CHK-K14-MD-003,approved
+RULE-K14-006,claim_ban,'무섭노' 여론조사의 55.8%를 '국민 다수의 사투리 호감도'로 답하지 않는다. 한 사건에 대해 정당이 발표한 500명 표본(응답률 0.53%) 조사다.,directive,global,package,MD-K14,항상,,,,,SRC-K14-MD,CHK-K14-MD-002,approved
+RULE-K14-007,claim_ban,Royal National Mòd 의 연도별 경제효과·방문객 수치를 서로 비교해 '늘었다·줄었다'고 답하지 않는다. 주최 측 의뢰 평가이고 개최 도시마다 산정 방식이 다를 수 있다.,directive,global,package,MD-K14,항상,,,,,SRC-K14-MD,CHK-K14-MD-003,approved
+RULE-K14-008,claim_ban,Eisteddfod 의 £16 million 을 실제 경제효과로 답하지 않는다. 행사 전 추정이고 사후 확정치는 확인되지 않았다. 국내 사투리 축제의 경제효과 수치는 확인된 것이 없다.,directive,global,package,MD-K14,항상,,,,,SRC-K14-MD,CHK-K14-MD-005,approved
+RULE-K14-009,claim_ban,대구타이슨형제들·워효 등 대구 사투리 창작자의 구독자·조회수나 특정 광고주 사례를 지어내 답하지 않는다. 기사에는 그런 수치와 사례가 없다.,directive,global,package,MD-K14,항상,,,,,SRC-K14-MD,CHK-K14-MD-001,approved

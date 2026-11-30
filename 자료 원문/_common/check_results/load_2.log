@@ -10,9 +10,9 @@
   통과(DB 가 거부할 오류 없음. [품질 오류]가 위에 있으면 적재는 하되 사람이 확인해야 함)
 2) 행 변환·형식 검사
   source_documents=58, md_documents=1, source_sections=233, knowledge_chunks=180, chunk_links=115, md_claims=113, evidence_links=175, domain_figures=103, domain_places=97, operating_rules=1, rule_targets=1, review_issues=23, review_issue_claims=24, review_issue_sources=25
-4) 적재 전 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+4) 적재 전 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
 5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
-6) 적재 후 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+6) 적재 후 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
   적재 완료(커밋됨)
 
 === kimseunghee_00_개요_원문DB
@@ -34,9 +34,9 @@
   통과(DB 가 거부할 오류 없음. [품질 오류]가 위에 있으면 적재는 하되 사람이 확인해야 함)
 2) 행 변환·형식 검사
   source_documents=17, md_documents=1, source_sections=66, knowledge_chunks=42, chunk_links=33, md_claims=23, evidence_links=39, domain_figures=21, domain_places=0, operating_rules=0, rule_targets=0, review_issues=13, review_issue_claims=12, review_issue_sources=11
-4) 적재 전 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+4) 적재 전 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
 5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
-6) 적재 후 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+6) 적재 후 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
   적재 완료(커밋됨)
 
 === kimseunghee_01_방언특성변이_원문DB
@@ -53,9 +53,9 @@
   통과(DB 가 거부할 오류 없음. [품질 오류]가 위에 있으면 적재는 하되 사람이 확인해야 함)
 2) 행 변환·형식 검사
   source_documents=11, md_documents=1, source_sections=48, knowledge_chunks=23, chunk_links=12, md_claims=20, evidence_links=26, domain_figures=5, domain_places=0, operating_rules=0, rule_targets=0, review_issues=9, review_issue_claims=7, review_issue_sources=9
-4) 적재 전 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+4) 적재 전 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
 5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
-6) 적재 후 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+6) 적재 후 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
   적재 완료(커밋됨)
 
 === kimseunghee_02_역사형성변화_원문DB
@@ -63,9 +63,9 @@
   통과(DB 가 거부할 오류 없음. [품질 오류]가 위에 있으면 적재는 하되 사람이 확인해야 함)
 2) 행 변환·형식 검사
   source_documents=14, md_documents=1, source_sections=41, knowledge_chunks=20, chunk_links=22, md_claims=8, evidence_links=18, domain_figures=5, domain_places=0, operating_rules=4, rule_targets=4, review_issues=7, review_issue_claims=5, review_issue_sources=6
-4) 적재 전 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+4) 적재 전 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
 5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
-6) 적재 후 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+6) 적재 후 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
   적재 완료(커밋됨)
 
 === kimseunghee_03_인식태도편견_원문DB
@@ -73,9 +73,9 @@
   통과(DB 가 거부할 오류 없음. [품질 오류]가 위에 있으면 적재는 하되 사람이 확인해야 함)
 2) 행 변환·형식 검사
   source_documents=17, md_documents=1, source_sections=62, knowledge_chunks=30, chunk_links=31, md_claims=18, evidence_links=31, domain_figures=12, domain_places=0, operating_rules=4, rule_targets=5, review_issues=10, review_issue_claims=7, review_issue_sources=9
-4) 적재 전 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+4) 적재 전 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
 5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
-6) 적재 후 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+6) 적재 후 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
   적재 완료(커밋됨)
 
 === kimseunghee_04_일상사용세대_원문DB
@@ -83,9 +83,9 @@
   통과(DB 가 거부할 오류 없음. [품질 오류]가 위에 있으면 적재는 하되 사람이 확인해야 함)
 2) 행 변환·형식 검사
   source_documents=12, md_documents=1, source_sections=57, knowledge_chunks=41, chunk_links=45, md_claims=16, evidence_links=37, domain_figures=20, domain_places=0, operating_rules=4, rule_targets=4, review_issues=10, review_issue_claims=7, review_issue_sources=9
-4) 적재 전 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+4) 적재 전 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
 5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
-6) 적재 후 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+6) 적재 후 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
   적재 완료(커밋됨)
 
 === kimseunghee_05_교육학습체험_원문DB
@@ -93,9 +93,9 @@
   통과(DB 가 거부할 오류 없음. [품질 오류]가 위에 있으면 적재는 하되 사람이 확인해야 함)
 2) 행 변환·형식 검사
   source_documents=17, md_documents=1, source_sections=70, knowledge_chunks=46, chunk_links=55, md_claims=22, evidence_links=37, domain_figures=17, domain_places=0, operating_rules=4, rule_targets=14, review_issues=11, review_issue_claims=8, review_issue_sources=10
-4) 적재 전 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+4) 적재 전 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
 5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
-6) 적재 후 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+6) 적재 후 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
   적재 완료(커밋됨)
 
 === kimseunghee_06_콘텐츠미디어_원문DB
@@ -103,9 +103,9 @@
   통과(DB 가 거부할 오류 없음. [품질 오류]가 위에 있으면 적재는 하되 사람이 확인해야 함)
 2) 행 변환·형식 검사
   source_documents=13, md_documents=1, source_sections=56, knowledge_chunks=34, chunk_links=37, md_claims=16, evidence_links=29, domain_figures=17, domain_places=0, operating_rules=5, rule_targets=20, review_issues=11, review_issue_claims=7, review_issue_sources=7
-4) 적재 전 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+4) 적재 전 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
 5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
-6) 적재 후 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+6) 적재 후 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
   적재 완료(커밋됨)
 
 === kimseunghee_07_AI디지털데이터_원문DB
@@ -113,9 +113,9 @@
   통과(DB 가 거부할 오류 없음. [품질 오류]가 위에 있으면 적재는 하되 사람이 확인해야 함)
 2) 행 변환·형식 검사
   source_documents=18, md_documents=1, source_sections=96, knowledge_chunks=50, chunk_links=60, md_claims=21, evidence_links=44, domain_figures=17, domain_places=0, operating_rules=7, rule_targets=8, review_issues=10, review_issue_claims=7, review_issue_sources=8
-4) 적재 전 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+4) 적재 전 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
 5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
-6) 적재 후 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+6) 적재 후 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
   적재 완료(커밋됨)
 
 === kimseunghee_08_관광축제브랜딩_원문DB
@@ -123,9 +123,9 @@
   통과(DB 가 거부할 오류 없음. [품질 오류]가 위에 있으면 적재는 하되 사람이 확인해야 함)
 2) 행 변환·형식 검사
   source_documents=15, md_documents=1, source_sections=67, knowledge_chunks=36, chunk_links=36, md_claims=27, evidence_links=42, domain_figures=12, domain_places=0, operating_rules=7, rule_targets=4, review_issues=11, review_issue_claims=9, review_issue_sources=8
-4) 적재 전 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+4) 적재 전 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
 5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
-6) 적재 후 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+6) 적재 후 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
   적재 완료(커밋됨)
 
 === kimseunghee_09_시민참여보존정책_원문DB
@@ -133,12 +133,22 @@
   통과(DB 가 거부할 오류 없음. [품질 오류]가 위에 있으면 적재는 하되 사람이 확인해야 함)
 2) 행 변환·형식 검사
   source_documents=21, md_documents=1, source_sections=84, knowledge_chunks=43, chunk_links=56, md_claims=19, evidence_links=47, domain_figures=8, domain_places=0, operating_rules=7, rule_targets=11, review_issues=12, review_issue_claims=11, review_issue_sources=15
-4) 적재 전 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+4) 적재 전 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
 5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
-6) 적재 후 건수 {"source_documents": 213, "md_documents": 11, "source_sections": 880, "knowledge_chunks": 545, "chunk_links": 502, "md_claims": 303, "evidence_links": 525, "domain_figures": 237, "domain_places": 97, "operating_rules": 43, "rule_targets": 71, "review_issues": 127, "review_issue_claims": 104, "review_issue_sources": 117}
+6) 적재 후 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
   적재 완료(커밋됨)
 
-적재: 성공 11 / 전체 11
+=== kimseunghee_14_SNS반응_유사축제효과_원문DB
+1) 패키지 검증
+  통과(DB 가 거부할 오류 없음. [품질 오류]가 위에 있으면 적재는 하되 사람이 확인해야 함)
+2) 행 변환·형식 검사
+  source_documents=13, md_documents=1, source_sections=59, knowledge_chunks=43, chunk_links=46, md_claims=22, evidence_links=50, domain_figures=20, domain_places=0, operating_rules=9, rule_targets=7, review_issues=12, review_issue_claims=10, review_issue_sources=8
+4) 적재 전 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
+5) 적재(upsert) — 코드표 {"regions": 16, "issue_types": 40, "rule_scopes": 25}
+6) 적재 후 건수 {"source_documents": 226, "md_documents": 12, "source_sections": 939, "knowledge_chunks": 588, "chunk_links": 548, "md_claims": 325, "evidence_links": 575, "domain_figures": 257, "domain_places": 97, "operating_rules": 52, "rule_targets": 78, "review_issues": 139, "review_issue_claims": 114, "review_issue_sources": 125}
+  적재 완료(커밋됨)
+
+적재: 성공 12 / 전체 12
 적재 후 _common/database/verify_after_load.sql 로 확인하세요. 임베딩은 비어 있습니다(적재 후 생성 필요).
 C:\Users\admin\Desktop\k뉴딜 팀 프로젝트\자료 원문\_common\database\load_kb.py:230: DeprecationWarning: os.path.commonprefix() is deprecated. Use os.path.commonpath() for longest path prefix.
   prefix = os.path.commonprefix(ids) if len(ids) > 1 else ""

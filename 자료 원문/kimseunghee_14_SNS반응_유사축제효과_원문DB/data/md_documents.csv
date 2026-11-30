@@ -1,0 +1,2 @@
+md_id,repo_path,git_branch,last_commit_sha,branch_head_sha,git_blob_sha,file_sha256,title,written_date,md_version,source_id,notes
+MD-K14,local 리서치/kimseunghee_14_SNS반응_유사축제효과.md,main,5f61dc486f15fe7db07c025d9e9d065fcc32dda0,13715baae3b29adfa13825619b9290b1a019da44,a6a49aa82edb0082df1837bd7c77dd0eb0627507,033cfb652570074717779c340373ea96e995e00e7dc546896c45a79ec104f3ad,14. SNS·반응 / 사투리·언어 축제 기대효과,2026-10-31,사투리_v02_V4,SRC-K14-MD,"written_date 는 문서의 '자료 기준일'. 기준 main 13715ba, blob a6a49aa. 원본은 originals/SRC-K14-MD.md"

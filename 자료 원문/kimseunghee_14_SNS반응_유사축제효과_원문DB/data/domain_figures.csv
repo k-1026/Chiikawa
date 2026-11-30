@@ -1,0 +1,21 @@
+record_id,domain,subject,metric,value_numeric,value_text,unit,currency,vat_basis,quantity_basis,base_year,period_start,period_end,value_status,source_id,chunk_id,claim_id,note,approval_status
+FIG-K14-001,statistic,'무섭노' 표현 여론조사(개혁연구원 실시·개혁신당 발표),'지역 사투리로 볼 수 있다' 응답,55.8,55.8%,percent,,not_stated,,2026,2026-07-06,2026-07-07,reported,SRC-K14-NEWS-MECON-20260707,CHK-K14-ME-001,CLM-K14-1401-01,"전국 500명, 응답률 0.53%. 정당 발표",reference_only
+FIG-K14-002,statistic,'무섭노' 표현 여론조사(개혁연구원 실시·개혁신당 발표),'일베식 표현으로 볼 수 있다' 응답,16.7,16.7%,percent,,not_stated,,2026,,,reported,SRC-K14-NEWS-MECON-20260707,CHK-K14-ME-001,CLM-K14-1401-01,,reference_only
+FIG-K14-003,statistic,'무섭노' 표현 여론조사(개혁연구원 실시·개혁신당 발표),논란 인지도,70.6,70.6%,percent,,not_stated,,2026,,,reported,SRC-K14-NEWS-MECON-20260707,CHK-K14-ME-003,CLM-K14-1401-01,,reference_only
+FIG-K14-004,statistic,'무섭노' 표현 여론조사(개혁연구원 실시·개혁신당 발표),말투로 정치 성향 단정은 '적절하지 않다' 응답,68.1,68.1%,percent,,not_stated,,2026,,,reported,SRC-K14-NEWS-MECON-20260707,CHK-K14-ME-004,CLM-K14-1401-01,,reference_only
+FIG-K14-005,statistic,'무섭노' 표현 여론조사(개혁연구원 실시·개혁신당 발표),표본 수,500,500명,persons,,not_stated,,2026,,,reported,SRC-K14-NEWS-MECON-20260707,CHK-K14-ME-002,CLM-K14-1401-02,,reference_only
+FIG-K14-006,statistic,'무섭노' 표현 여론조사(개혁연구원 실시·개혁신당 발표),응답률,0.53,0.53%,percent,,not_stated,,2026,,,reported,SRC-K14-NEWS-MECON-20260707,CHK-K14-ME-002,CLM-K14-1401-02,,reference_only
+FIG-K14-007,statistic,대구 달서구 웹드라마 '헤픈웨딩'(2023),조회수,,233만회,views,,not_stated,,2023,,,reported,SRC-K14-NEWS-KB-20240507,CHK-K14-KM-001,CLM-K14-1404-01,"만 단위 어림값 — 숫자 칸 비움. 달서구 발표, 사투리 무관",reference_only
+FIG-K14-008,statistic,피식대학 '경상도 호소인' 릴스,조회수,,440만회,views,,not_stated,,2024,,,reported,SRC-K14-MAILY-FARMING-20240214,CHK-K14-ML-001,CLM-K14-1405-01,만 단위 어림값 — 숫자 칸 비움. 집계 주체·플랫폼 없음,reference_only
+FIG-K14-009,statistic,Royal National Mòd 2019(Glasgow),지역 경제효과,3200000,£3.2 million,GBP,,not_stated,,2019,,,reported,SRC-K14-BNG-MOD2019,CHK-K14-GD-001,CLM-K14-M19-01,주최 측 의뢰 평가. 통화는 영국 파운드,approved
+FIG-K14-010,statistic,Royal National Mòd 2022(Perth),지역 경제효과,2500000,£2.5 million,GBP,,not_stated,,2022,,,reported,SRC-K14-NEWS-EVENTSBASE-20230203,CHK-K14-EP-001,CLM-K14-M22-01,기사에 산출 주체 없음,reference_only
+FIG-K14-011,statistic,Royal National Mòd 2023(Paisley),지역 경제효과,1700000,£1.7 million,GBP,,not_stated,,2023,,,reported,SRC-K14-NEWS-EVENTSBASE-20240315,CHK-K14-EB-001,CLM-K14-M23-01,주최 측 의뢰 평가(Glamis Consultancy),reference_only
+FIG-K14-012,statistic,Royal National Mòd 2024(Oban),지역 경제효과,3600000,£3.6 million,GBP,,not_stated,,2024,,,reported,SRC-K14-NIA-RESEARCH-20260723,CHK-K14-NI-001,CLM-K14-M24-01,2차 인용(의회 연구 블로그),approved
+FIG-K14-013,statistic,Royal National Mòd 2024(Oban),방문객,9000,"9,000 visitors",persons,,not_stated,,2024,,,reported,SRC-K14-NIA-RESEARCH-20260723,CHK-K14-NI-001,CLM-K14-M24-01,2차 인용,approved
+FIG-K14-014,statistic,Royal National Mòd 2025(Lochaber),지역 경제효과,3900000,£3.9 million,GBP,,not_stated,,2025,,,reported,SRC-K14-NIA-RESEARCH-20260723,CHK-K14-NI-003,CLM-K14-M25-01,2차 인용,approved
+FIG-K14-015,statistic,Royal National Mòd 2025(Lochaber),방문객,,"over 9,400 visitors",persons,,not_stated,,2025,,,reported,SRC-K14-NIA-RESEARCH-20260723,CHK-K14-NI-003,CLM-K14-M25-01,하한값 — 숫자 칸 비움,approved
+FIG-K14-016,statistic,웨일스 National Eisteddfod 2025(Wrexham),주간 방문객,175000,"175,000 visitors",persons,,not_stated,,2025,,,reported,SRC-K14-WREXHAM-EISTEDDFOD,CHK-K14-WX-001,CLM-K14-E25-01,렉섬 카운슬 발표. 집계 방법 없음,approved
+FIG-K14-017,statistic,웨일스 National Eisteddfod 2025(Wrexham),사후 경제효과 확정치,,,GBP,,not_stated,,2025,,,not_available,,,CLM-K14-E-NOTE,찾지 못함. £16 million 은 행사 전 추정,pending
+FIG-K14-018,statistic,웨일스 Eisteddfod 2024(Rhondda Cynon Taf),도심 방문객 증가(전년 대비),115554,"115,554 more visitors",persons,,not_stated,,2024,,,reported,SRC-K14-NIA-RESEARCH-20260723,CHK-K14-NI-004,CLM-K14-E24-01,2차 인용,approved
+FIG-K14-019,statistic,대구타이슨형제들·워효,구독자·조회수,,,views,,not_stated,,2026,,,not_available,SRC-K14-NEWS-IM-20260821,,CLM-K14-1403-02,기사에 없음. 플랫폼에서 직접 확인 필요,pending
+FIG-K14-020,statistic,국내 사투리 대회·축제,경제효과,,,KRW,KRW,not_stated,,,,,unconfirmed,,,CLM-K14-K-01,자료를 찾지 못함,pending

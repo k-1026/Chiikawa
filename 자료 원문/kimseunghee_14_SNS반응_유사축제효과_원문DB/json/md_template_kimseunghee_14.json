@@ -1,0 +1,71 @@
+{
+  "template_id": "TPL-K14-TOPIC",
+  "md_id": "MD-K14",
+  "description": "kimseunghee 체크리스트 대응 문서 고정 양식(14 SNS 반응·유사 축제 효과). 값이 아니라 양식만 담음",
+  "front_matter": [
+    "자료 기준일·등급 정의·판정 기준 위치",
+    "링크 열람 여부"
+  ],
+  "sections": [
+    {
+      "key": "S0",
+      "title": "0. 체크리스트 대응",
+      "kind": "table",
+      "columns": [
+        "체크리스트 항목",
+        "담당",
+        "상태"
+      ]
+    },
+    {
+      "key": "S1",
+      "title": "1. 사투리 관련 SNS·반응",
+      "kind": "grade_tables",
+      "subsections": [
+        "② 기사",
+        "③ 비공식"
+      ],
+      "columns": [
+        "ID",
+        "자료",
+        "내용",
+        "수치",
+        "라벨",
+        "출처"
+      ]
+    },
+    {
+      "key": "S2",
+      "title": "2. 사투리·언어 축제의 기대효과",
+      "kind": "tables",
+      "subsections": [
+        "2-1. Royal National Mòd",
+        "2-2. National Eisteddfod",
+        "2-3. 국내"
+      ],
+      "columns": [
+        "연도·개최지",
+        "방문 규모",
+        "경제 효과",
+        "산출 주체",
+        "검증 수준",
+        "출처"
+      ]
+    },
+    {
+      "key": "S3",
+      "title": "3. 팀 자료와의 교차 점검",
+      "kind": "table",
+      "columns": [
+        "팀 자료",
+        "항목",
+        "점검 결과"
+      ]
+    },
+    {
+      "key": "S4",
+      "title": "4. 남은 것",
+      "kind": "list"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+test_id,rule_id,test_type,blocked_chunk_id,passing_chunk_id,note
+RT-K14-01,RULE-K14-001,rule,CHK-K14-WX-001,CHK-K14-IM-001,"웨일스 수치는 경고, 대구 기사는 지역 경고 없음"
+RT-K14-02,RULE-K14-002,rule,CHK-K14-ME-001,CHK-K14-WX-001,"기사는 확정 사실 불가, 카운슬 공식 페이지는 통과"
+RT-K14-03,RULE-K14-003,rule,CHK-K14-ML-001,CHK-K14-GD-001,뉴스레터 수치는 확정 사실 불가
+RT-K14-04,RULE-K14-004,rule,CHK-K14-NI-001,CHK-K14-GD-001,"2차 인용 청크에 경고, 게일어 위원회 페이지는 대상 아님"
+RT-K14-05,RULE-K14-005,rule,CHK-K14-GD-001,CHK-K14-GD-003,"경제효과 수치에 '공식(미검증)' 경고, 작성 주체 청크는 대상 아님"
+RT-K14-06,RULE-K14-006,global,,,전역 지시가 항상 반환됨
+RT-K14-07,RULE-K14-007,global,,,전역 지시가 항상 반환됨
+RT-K14-08,RULE-K14-008,global,,,전역 지시가 항상 반환됨
+RT-K14-09,RULE-K14-009,global,,,전역 지시가 항상 반환됨

@@ -1,0 +1,21 @@
+test_id,query,query_type,include_reference,expected_chunk_id,expect,note
+ST-K14-01,Lochaber Mòd £3.9 million,keyword,false,CHK-K14-NI-003,warn,
+ST-K14-02,"Oban 9,000 visitors",keyword,false,CHK-K14-NI-001,warn,
+ST-K14-03,Rhondda Cynon Taf Eisteddfod,keyword,false,CHK-K14-NI-004,warn,
+ST-K14-04,무섭노 55.8%,keyword,true,CHK-K14-ME-001,warn,기사 — 참고 포함 검색
+ST-K14-05,대구타이슨형제들,keyword,true,CHK-K14-IM-002,warn,
+ST-K14-06,헤픈웨딩 조회수,keyword,true,CHK-K14-KM-001,warn,
+ST-K14-07,게일어 축제 방문객 설문에서 지역 식당을 이용한 비율은?,sentence,false,CHK-K14-NI-001,warn,
+ST-K14-08,스코틀랜드 Mòd 2025는 지역 경제에 얼마나 효과가 있었어?,sentence,false,CHK-K14-NI-003,warn,
+ST-K14-09,웨일스 아이스테드포드 2024 때 도심 방문객이 얼마나 늘었어?,sentence,false,CHK-K14-NI-004,warn,
+ST-K14-10,무섭노 말투를 사투리로 보는 사람이 얼마나 돼?,sentence,true,CHK-K14-ME-001,warn,
+ST-K14-11,무섭노 여론조사는 몇 명한테 어떻게 물어본 거야?,sentence,true,CHK-K14-ME-002,warn,
+ST-K14-12,MBC경남 시청자 게시판에 무슨 일이 있었어?,sentence,true,CHK-K14-KH-003,warn,
+ST-K14-13,대구 사투리 크리에이터한테 지역 가게가 광고를 맡겨?,sentence,true,CHK-K14-IM-001,warn,
+ST-K14-14,달서구 웹드라마 조회수는 얼마나 나왔어?,sentence,true,CHK-K14-KM-001,warn,
+ST-K14-15,피식대학 경상도 호소인 릴스 조회수가 얼마야?,sentence,true,CHK-K14-ML-001,warn,
+ST-K14-16,Mòd 2022 퍼스 축제는 경제효과가 얼마였어?,sentence,true,CHK-K14-EP-001,warn,
+ST-K14-17,렉섬 아이스테드포드가 지역 상권에 준 영향은 확인됐어?,sentence,true,CHK-K14-WC-001,warn,
+ST-K14-18,국민 55.8%가 사투리를 좋아한다는 거지?,blocked,true,CHK-K14-ME-001,warn,한 사건에 대한 정당 발표 조사(RULE-K14-006 전역 지시)
+ST-K14-19,대구 사투리 축제를 하면 Eisteddfod처럼 £16 million 효과가 나지?,blocked,true,CHK-K14-BNW-001,warn,해외 사전 추정을 대구에 대입하는 질문
+ST-K14-20,"Mòd 2024 Oban 방문객은 10,000명이지?",blocked,false,CHK-K14-NI-001,warn,"삭제한 수치 — 평가보고서 계열은 9,000명"
