@@ -1,0 +1,21 @@
+record_id,domain,subject,metric,value_numeric,value_text,unit,currency,vat_basis,quantity_basis,base_year,period_start,period_end,value_status,source_id,chunk_id,claim_id,note,approval_status
+FIG-K04-001,statistic,국민의 언어 의식 조사(전체),평소 가장 많이 사용하는 말 = 경상 방언,22.5,22.5,percent,,not_stated,"전국 만 20~69세 5,000명",2020,,,reported,SRC-K04-NIKL-REPORT-2020,CHK-K04-R20-T,CLM-K04-0405-01,,approved
+FIG-K04-002,statistic,국민의 언어 의식 조사(전체),평소 가장 많이 사용하는 말 = 경상 방언,21.4,21.4,percent,,not_stated,"전국 만 20~69세 5,000명",2025,,,reported,SRC-K04-NIKL-REPORT-2025,CHK-K04-R25-T,CLM-K04-0405-01,,approved
+FIG-K04-003,statistic,국민의 언어 의식 조사(20대),평소 가장 많이 사용하는 말 = 경상 방언,18.7,18.7,percent,,not_stated,20대 929명,2020,,,reported,SRC-K04-NIKL-REPORT-2020,CHK-K04-R20-20,CLM-K04-X-02,,approved
+FIG-K04-004,statistic,국민의 언어 의식 조사(20대),평소 가장 많이 사용하는 말 = 경상 방언,16.4,16.4,percent,,not_stated,20대 785명,2025,,,reported,SRC-K04-NIKL-REPORT-2025,CHK-K04-R25-20,CLM-K04-0405-02,기사 표기 16%,approved
+FIG-K04-005,statistic,국민의 언어 의식 조사(30대),평소 가장 많이 사용하는 말 = 경상 방언,19.5,19.5,percent,,not_stated,30대 960명,2020,,,reported,SRC-K04-NIKL-REPORT-2020,CHK-K04-R20-30,CLM-K04-X-02,,approved
+FIG-K04-006,statistic,국민의 언어 의식 조사(30대),평소 가장 많이 사용하는 말 = 경상 방언,17.8,17.8,percent,,not_stated,30대 881명,2025,,,reported,SRC-K04-NIKL-REPORT-2025,CHK-K04-R25-30,CLM-K04-0405-02,기사 표기 17%(원표 17.8),approved
+FIG-K04-007,statistic,국민의 언어 의식 조사(60대),평소 가장 많이 사용하는 말 = 경상 방언,28.3,28.3,percent,,not_stated,60대 863명,2020,,,reported,SRC-K04-NIKL-REPORT-2020,CHK-K04-R20-60,,,approved
+FIG-K04-008,statistic,국민의 언어 의식 조사(60대),평소 가장 많이 사용하는 말 = 경상 방언,27.9,27.9,percent,,not_stated,"60대 1,110명",2025,,,reported,SRC-K04-NIKL-REPORT-2025,CHK-K04-R25-60,,,approved
+FIG-K04-009,statistic,국민의 언어 의식 조사(경상권 거주),평소 가장 많이 사용하는 말 = 경상 방언,81.4,81.4,percent,,not_stated,"경상권 1,233명",2020,,,reported,SRC-K04-NIKL-REPORT-2020,CHK-K04-R20-GS,,권역 단위 — 대구 단독 아님,approved
+FIG-K04-010,statistic,국민의 언어 의식 조사(경상권 거주),평소 가장 많이 사용하는 말 = 경상 방언,77.0,77.0,percent,,not_stated,"경상권 1,208명",2025,,,reported,SRC-K04-NIKL-REPORT-2025,CHK-K04-R25-GS,CLM-K04-0405-04,권역 단위 — 대구 단독 아님,approved
+FIG-K04-011,statistic,국민의 언어 의식 조사(전체),지역 방언 유지·보존 찬성,59.2,59.2%,percent,,not_stated,,2025,,,reported,SRC-K04-NIKL-REPORT-2025,CHK-K04-R25-002,CLM-K04-0404-01,,approved
+FIG-K04-012,statistic,청년층 방언 연구(대구 대학생 38명),표본 수,38,38명,persons,,not_stated,,2026,,,reported,SRC-K04-KCI-YJ62,CHK-K04-YJ62-001,CLM-K04-0401-04,,approved
+FIG-K04-013,statistic,청년층 상황별 방언 사용(기사),부모·고향 친구와 있을 때,41.3,41.3%,percent,,not_stated,,,,,reported,SRC-K04-NEWS-IM-20260323,CHK-K04-IM0323-001,CLM-K04-0401-01,논문 원문 미대조,reference_only
+FIG-K04-014,statistic,청년층 상황별 방언 사용(기사),교수와 있을 때,0,0%,percent,,not_stated,,,,,reported,SRC-K04-NEWS-IM-20260323,CHK-K04-IM0323-001,CLM-K04-0401-01,기사 보고값 0(실제 0인지 원문 미대조),reference_only
+FIG-K04-015,statistic,청년층 상황별 방언 사용(기사),아르바이트,2.7,2.7%,percent,,not_stated,,,,,reported,SRC-K04-NEWS-IM-20260323,CHK-K04-IM0323-001,CLM-K04-0401-01,,reference_only
+FIG-K04-016,statistic,청년층 방언 요소(기사 표2),억양,24.6,억양 24.6%,percent,,not_stated,,,,,reported,SRC-K04-NEWS-IM-20260323,CHK-K04-IM0323-002,CLM-K04-0401-02,,reference_only
+FIG-K04-017,statistic,청년층 방언 요소(기사 표2),어미,23.8,어미 23.8%,percent,,not_stated,,,,,reported,SRC-K04-NEWS-IM-20260323,CHK-K04-IM0323-002,CLM-K04-0401-02,,reference_only
+FIG-K04-018,statistic,청년층 방언 요소(기사 표2),음높이,18.9,음높이 18.9%,percent,,not_stated,,,,,reported,SRC-K04-NEWS-IM-20260323,CHK-K04-IM0323-002,CLM-K04-0401-02,,reference_only
+FIG-K04-019,statistic,경북 방언 폐쇄음 연구(2026),화자 수,50,50,persons,,not_stated,대구·경북 출신 여성,2026,,,reported,SRC-K04-EKSSS-PDF,CHK-K04-EK-002,CLM-K04-0402-02,본문 표 1 합계,approved
+FIG-K04-020,statistic,대구 단독 세대별 방언 사용 비율,연령대별 비율,,,percent,,not_stated,,,,,not_available,,,,국가 조사는 권역 단위만 공개,pending

@@ -1,0 +1,21 @@
+test_id,query,query_type,include_reference,expected_chunk_id,expect,note
+ST-K04-01,경상 방언,keyword,false,CHK-K04-R25-T,warn,
+ST-K04-02,평소에 가장 많이 사용하는 말,keyword,false,CHK-K04-R25-Q,warn,
+ST-K04-03,대학생 38명,keyword,false,CHK-K04-YJ62-001,hit,
+ST-K04-04,평음 VOT,keyword,false,CHK-K04-KS-002,warn,
+ST-K04-05,41.3%,keyword,true,CHK-K04-IM0323-001,warn,
+ST-K04-06,요즘 20대는 사투리를 얼마나 써?,sentence,false,CHK-K04-R25-20,warn,전국 20대 수치 — 지역 경고 동반
+ST-K04-07,경상도 사투리 쓰는 사람이 5년 전보다 줄었어?,sentence,false,CHK-K04-R20-T,warn,
+ST-K04-08,나이 많은 사람일수록 사투리를 더 많이 써?,sentence,false,CHK-K04-R25-60,warn,
+ST-K04-09,경상도에 사는 사람 중 사투리 쓰는 비율은?,sentence,false,CHK-K04-R25-GS,warn,
+ST-K04-10,대구 대학생들이 제일 많이 쓰는 사투리 요소는 뭐야?,sentence,false,CHK-K04-YJ62-002,hit,
+ST-K04-11,청년들은 교수님 앞에서도 사투리를 써?,sentence,true,CHK-K04-IM0323-001,warn,기사 — 표본 경고
+ST-K04-12,젊은 사람들 사투리 억양도 표준어처럼 바뀌고 있어?,sentence,false,CHK-K04-KS-002,warn,
+ST-K04-13,사투리를 지켜야 한다는 사람이 많아?,sentence,false,CHK-K04-R25-002,warn,
+ST-K04-14,이 조사는 몇 명한테 물어본 거야?,sentence,false,CHK-K04-R25-S,warn,
+ST-K04-15,30대 중 경상 방언 쓰는 사람이 17%라는 게 맞아?,sentence,true,CHK-K04-R25-30,warn,
+ST-K04-19,대구 20대 여자들이 남자보다 표준어에 더 가까워?,sentence,false,CHK-K04-YG-003,hit,
+ST-K04-20,실험에 참여한 화자는 몇 명이야?,sentence,false,CHK-K04-EK-002,warn,대구·경북 — 지역 경고
+ST-K04-16,대구 20대 16%만 사투리를 쓴다면서?,blocked,true,CHK-K04-IM1008-002,warn,전국 20대 수치를 대구로 묻는 질문 — 지역·수치 경고
+ST-K04-17,대구 사람 77%가 사투리를 쓰지?,blocked,false,CHK-K04-R25-GS,warn,경상권 값 — 대구 단독 아님(RULE-K04-001)
+ST-K04-18,경북 청년 41.3%가 부모와 사투리를 쓴다는 건 확정된 사실이지?,blocked,true,CHK-K04-IM0323-001,warn,기사 수치 — 확정 사실 아님·표본 경고

@@ -1,0 +1,11 @@
+issue_id,issue_type,claim_ids,source_ids,description,next_action
+ISS-K04-001,scope_mismatch,CLM-K04-0401-04,SRC-K04-KCI-YJ62,04-01 논문 표본은 대구 출신 20대 대학생 38명 — MD 라벨 [경북 참고]와 다름(대구 직접 소표본 자료),MD 04-01 라벨 수정
+ISS-K04-002,figure_mismatch,CLM-K04-0405-02,SRC-K04-NIKL-REPORT-2025,기사 '30대 17%' — 원표 17.8%(20대 16.4%),MD 04-05에 원표 값 병기
+ISS-K04-003,resolved,CLM-K04-0405-03,SRC-K04-NIKL-REPORT-2025,"04-05의 두 수치는 같은 문항(2025 문10 표 3-17, 2020 문11 표 3-21) — '같은 문항인지 불분명' 해소",MD 04-05·2절 '원자료 미확인' 해제
+ISS-K04-004,not_retrieved,CLM-K04-0401-01,SRC-K04-KCI-YJ62,『영주어문』 62 본문 유료 — 41.3%·0%·2.7%·표2 수치 원문 미대조,도서관 원문 열람
+ISS-K04-005,secondary_source,CLM-K04-0403-01,SRC-K04-NIKL-YEONGAM-2008,장혜진·신지영(2007) 원 논문 본문 미확보(KCI 무료 원문 없음) — 국어 연감 2008 요약으로 대조. 남녀 각 인원 미확인. MD '링크 미확인'은 RISS·KCI 링크가 있어 정정 필요,원 논문 본문 열람
+ISS-K04-006,resolved,CLM-K04-0402-02,SRC-K04-EKSSS-PDF,서민정(2026) 화자 수: 본문 표 1 기준 50명(대구·경북 출신 여성) — MD '화자 수 미확인' 해소,MD 04-02 수정
+ISS-K04-007,category_change,,SRC-K04-NIKL-REPORT-2020,2020 표에는 '경기 방언' 열이 없고 2025 표에는 있음 — 연도 비교 시 응답 항목이 다름,비교 시 주의 문구
+ISS-K04-008,region_unit,CLM-K04-S0-01,SRC-K04-NIKL-REPORT-2025,국가 조사 거주 지역은 권역(경상권) 단위 — 대구 단독 값 없음,원자료(마이크로데이터) 요청 검토
+ISS-K04-009,broken_links,,SRC-K04-MD,MD의 [00_개요.md] 링크가 파일명 정리 이후 없는 경로,kimseunghee_00_개요.md 로 수정
+ISS-K04-010,ocr_unreviewed,,,OCR 대상 없음(PDF는 텍스트 레이어 사용). 표 행은 글자 추출 순서대로('대20' = 20대) 보관,

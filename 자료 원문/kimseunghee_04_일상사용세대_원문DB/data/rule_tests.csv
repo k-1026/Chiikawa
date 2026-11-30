@@ -1,0 +1,5 @@
+test_id,rule_id,blocked_chunk_id,passing_chunk_id,note
+RT-K04-01,RULE-K04-001,CHK-K04-R25-GS,CHK-K04-YJ62-001,"경상권 수치는 경고, 대구 표본 청크는 통과"
+RT-K04-02,RULE-K04-002,CHK-K04-IM1008-001,CHK-K04-R25-T,"기사는 확정 사실 불가, 보고서 표 통과"
+RT-K04-03,RULE-K04-003,CHK-K04-IM0323-001,CHK-K04-YJ62-002,"기사 '경북 청년' 수치 경고, 논문 초록은 이 규칙 대상 아님"
+RT-K04-04,RULE-K04-004,CHK-K04-IM1008-002,CHK-K04-R25-30,"기사 17% 경고, 원표 통과"

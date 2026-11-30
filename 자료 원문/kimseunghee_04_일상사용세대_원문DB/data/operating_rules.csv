@@ -1,0 +1,5 @@
+rule_id,rule_scope,rule_text,enforcement,condition_text,rule_source_id,rule_chunk_id,target_chunk_ids,match_column,match_operator,match_value,warning_text,scope_md_id,approval_status
+RULE-K04-001,region,대구가 아닌 지역(전국·경상권·경북) 자료는 대구의 사실로 일반화하지 않는다.,warn,region <> '대구',SRC-K04-MD,CHK-K04-MD-001,,region,<>,대구,대구가 아닌 지역 자료 — 대구 사실로 쓰지 말 것,MD-K04,approved
+RULE-K04-002,source_grade,언론 기사(B)는 확정 사실로 답하지 않는다.,block_as_fact,source_grade = 'B',,,,source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,MD-K04,approved
+RULE-K04-003,sample,'경북 청년'으로 보도된 상황별·요소별 수치는 논문 표본(대구 출신 20대 대학생 38명)과 함께만 인용한다.,warn,대상 청크 지정,SRC-K04-KCI-YJ62,CHK-K04-YJ62-001,CHK-K04-IM0323-001;CHK-K04-IM0323-002;CHK-K04-IM0323-003,,,,"표본은 대구 출신 20대 대학생 38명(기사는 '경북 청년') — 소표본, 일반화 금지",MD-K04,approved
+RULE-K04-004,figure_accuracy,기사의 '30대 17%'는 원표 17.8%다. 수치는 보고서 표(CHK-K04-R25-30) 값으로 답한다.,warn,대상 청크 지정,SRC-K04-NIKL-REPORT-2025,CHK-K04-R25-30,CHK-K04-IM1008-002,,,,"원표는 20대 16.4%, 30대 17.8% — 보고서 값으로 답할 것",MD-K04,approved

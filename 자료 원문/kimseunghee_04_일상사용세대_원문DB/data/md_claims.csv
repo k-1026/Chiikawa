@@ -1,0 +1,17 @@
+claim_id,md_id,md_section,row_key,claim_type,is_external,claim_text,md_stated_grade,md_stated_source,overall_verdict,overall_verdict_ko,evidence_count,stale
+CLM-K04-0401-01,MD-K04,1. 사용 양상 ① 공식·학술,04-01,figure,true,"상황별 방언 사용: 부모·고향 친구 각 41.3%, 교수 0%, 아르바이트 2.7%",①(기사 확인),매일신문,match,일치,2,false
+CLM-K04-0401-02,MD-K04,1. 사용 양상 ① 공식·학술,04-01,figure,true,"방언 요소별(표2): 억양 24.6%, 어미 23.8%, 음높이 18.9%, 말 빠르기 16.4%, 단어 12.2%, 발음 4.1%",①(기사 확인),매일신문,match,일치,2,false
+CLM-K04-0401-03,MD-K04,1. 사용 양상 ① 공식·학술,04-01,fact,true,기사 본문은 '억양과 음높이'라고 서술하나 표는 어미(23.8%)가 음높이(18.9%)보다 높음,,작성자 대조,match,일치,2,false
+CLM-K04-0401-04,MD-K04,1. 사용 양상 ① 공식·학술,04-01,fact,true,04-01은 [경북 참고] 자료(대구 직접 자료 아님),,작성자 라벨,scope_mismatch,적용 범위 다름,2,false
+CLM-K04-0402-01,MD-K04,1. 사용 양상 ① 공식·학술,04-02,fact,true,"경북 방언 어두 폐쇄음: 1950~2000년대생 비교, 젊은 화자일수록 서울 방언과 비슷해지는 경향(서민정, 2026-06-30)",①(초록),KoreaScience,faithful_summary,의미를 유지한 요약,4,false
+CLM-K04-0402-02,MD-K04,1. 사용 양상 ① 공식·학술,04-02,status,true,화자 수 미확인,,작성자 메모,mismatch,불일치,1,false
+CLM-K04-0403-01,MD-K04,1. 사용 양상 ① 공식·학술,04-03,fact,true,대구 방언 20대 화자 단모음 실현에서 표준어 지향성의 성별 차이,①(요약 기반),링크 미확인,faithful_summary,의미를 유지한 요약,3,false
+CLM-K04-0404-01,MD-K04,1. 사용 양상 ① 공식·학술,04-04,figure,true,국민의 언어 의식 조사: 방언 유지 59.2%,①(기사 확인),뉴시스 2026-01-27,match,일치,2,false
+CLM-K04-0405-01,MD-K04,1. 사용 양상 ② 기사,04-05,figure,true,평소 가장 많이 쓰는 말로 경상 방언: 22.5% → 21.4%(2020 대비),②,매일신문 2026-10-08,match,일치,3,false
+CLM-K04-0405-02,MD-K04,1. 사용 양상 ② 기사,04-05,figure,true,"경상 방언 사용 20대 16%, 30대 17%",②,매일신문 2026-10-08,match,일치,3,false
+CLM-K04-0405-03,MD-K04,1. 사용 양상 ② 기사,04-05,status,true,두 수치(22.5→21.4와 20·30대)가 같은 문항인지 기사에 불분명,,작성자 메모,match,일치,2,false
+CLM-K04-0405-04,MD-K04,1. 사용 양상 ② 기사,04-05,status,true,조사명·표본은 기사에 없고 대구 수치 없음,,작성자 메모,match,일치,2,false
+CLM-K04-X-01,MD-K04,2. 교차검증,같은 연구,fact,true,04-01(상황별 비율)과 03-02(자가평가 70.4점)는 같은 연구 → 독립 근거 1건,,작성자 대조,match,일치,1,false
+CLM-K04-X-02,MD-K04,2. 교차검증,젊은 층 감소,proposal,false,"젊은 층 방언 감소: 04-01, 04-02, 04-05가 같은 방향이나 04-05는 원자료 미확인",,작성자 해석,match,일치,3,false
+CLM-K04-J-01,MD-K04,3. 판정,일반화,rule,true,경북 자료는 대구의 사실로 일반화하지 않음,,작성자 규칙,interpretation,해석·제안,1,false
+CLM-K04-S0-01,MD-K04,0. 핵심 요약,미확인,fact,true,대구만 대상으로 한 세대별 사용량 통계는 찾지 못함,,작성자 검색,scope_mismatch,적용 범위 다름,4,false

@@ -1,0 +1,2 @@
+md_id,repo_path,git_branch,last_commit_sha,branch_head_sha,git_blob_sha,file_sha256,title,written_date,md_version,source_id,notes
+MD-K04,local 리서치/kimseunghee_04_일상사용세대.md,main,5f61dc486f15fe7db07c025d9e9d065fcc32dda0,13135eab62475beef25a68456db9d47a549d6192,66a3bd5f68001011ce9b170449d1fb7ac86de1b9,68bed5d670f6c96ded71fefad5cafd43d335ca183e281b687a990fdb9f639609,04. 일상 사용·세대별 변화,2026-10-31,사투리_v02_V4,SRC-K04-MD,"written_date 는 문서의 '자료 기준일'. 기준 main 13135ea, blob 66a3bd5. 원본은 originals/SRC-K04-MD.md"
