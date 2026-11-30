@@ -21,7 +21,7 @@ comment on column kb.source_documents.source_id is '원문 ID';
 comment on column kb.source_documents.title is '원문 제목';
 comment on column kb.source_documents.publisher is '발행기관';
 comment on column kb.source_documents.doc_type is '문서 종류';
-comment on column kb.source_documents.source_grade is '출처 등급: S·A 공식, B 언론, D 기업·개인 누리집, E AI 생성, U 사용자 작성';
+comment on column kb.source_documents.source_grade is '출처 등급: S·A 공식(A 에 공공데이터·통계·학술 자료 포함), B 언론, D 기업·개인 누리집, E AI 생성, U 사용자 작성';
 comment on column kb.source_documents.official_url is '공식 URL';
 comment on column kb.source_documents.direct_attachment_url is '첨부 파일 직접 URL';
 comment on column kb.source_documents.published_date is '발행일. 알 수 없으면 NULL';
