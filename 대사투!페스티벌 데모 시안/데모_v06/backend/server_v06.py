@@ -58,6 +58,7 @@ def google_client_id(env=None):
     value=(os.environ if env is None else env).get('GOOGLE_CLIENT_ID','').strip()
     return value if CLIENT_ID.fullmatch(value) else ''
 
+DRAIN_MAX=4*1024*1024;DRAIN_SECONDS=10
 STORE=None
 _LOCK=threading.Lock();_USER_LOCKS={};_AI_LOCK=threading.Lock();_SEM=threading.BoundedSemaphore(3)
 
@@ -103,11 +104,11 @@ class Handler(BaseHTTPRequestHandler):
         if u and u['role']=='owner' and u['verified'] and session['scope']!='owner_mfa':u=None
         if required and not u:raise Error('로그인이 필요합니다.',401)
         return session,u
-    def headers_base(self,code,mime,length,cookie=None,content_range=None):
+    def headers_base(self,code,mime,length,cookie=None,content_range=None,ranges=False):
         self.send_response(code);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(length))
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','same-origin');self.send_header('X-Frame-Options','SAMEORIGIN')
         self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data: https://i.ytimg.com; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/; frame-src 'self' blob: https://www.youtube-nocookie.com https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'")
-        if mime.startswith('video/'):
+        if ranges or mime.startswith('video/'):
             self.send_header('Accept-Ranges','bytes')
             if content_range:self.send_header('Content-Range',content_range)
         if cookie is not None:
@@ -134,6 +135,8 @@ class Handler(BaseHTTPRequestHandler):
             self.host_ok();path=urlsplit(self.path).path
             # SNS 승인 뒤 돌아오는 주소. 세션을 읽거나 쿠키를 만들지 않도록 get() 보다 먼저 처리한다.
             if path.startswith('/sns/callback/') and sns_app().callback(self,path):return
+            # 인스타그램이 로그인 없이 파일을 가져가는 임시 주소. 역시 세션을 읽지 않는다.
+            if path.startswith('/sns/media/') and sns_app().media(self,path):return
             self.get()
         except Error as e:self.fail(e)
         except (BrokenPipeError,ConnectionResetError):pass
@@ -212,14 +215,37 @@ class Handler(BaseHTTPRequestHandler):
             if start>=size or end<start:raise Error('영상 구간을 찾지 못했습니다.',416)
             raw=raw[start:end+1];code=206;content_range='bytes '+str(start)+'-'+str(end)+'/'+str(size)
         self.headers_base(code,mime+('; charset=utf-8' if mime.startswith('text/') or mime.endswith('javascript') else ''),len(raw),cookie=page_cookie,content_range=content_range);self.wfile.write(raw)
+    def do_HEAD(self):
+        """임시 파일 주소만 받는다. 다른 주소는 예전처럼 501. HEAD 응답에는 본문을 쓰지 않는다."""
+        if not self.path.startswith('/sns/media/'):return self.send_error(501,'Unsupported method (%r)'%self.command)
+        try:
+            self.host_ok();sns_app().media(self,urlsplit(self.path).path,head=True)
+        except (BrokenPipeError,ConnectionResetError):pass
+        except Exception as e:
+            try:self.headers_base(getattr(e,'status',500),'application/json; charset=utf-8',0)
+            except (BrokenPipeError,ConnectionResetError):pass
+    def discard_body(self):
+        """본문을 읽지 않고 거절한 뒤 부른다. 안 읽은 채 닫으면 연결이 끊겨 보내는 쪽이 거절 응답을 못 받을 수 있다.
+        정해진 크기까지만 조금씩 읽어 버리고, 오래 기다리지 않는다."""
+        try:
+            left=int(self.headers.get('Content-Length','0'))
+            if not 0<left<=DRAIN_MAX:return
+            deadline=time.monotonic()+DRAIN_SECONDS
+            while left and (wait:=deadline-time.monotonic())>0:
+                self.connection.settimeout(wait);piece=self.rfile.read1(min(65536,left))
+                if not piece:return
+                left-=len(piece)
+        except (OSError,ValueError):pass
     def do_OPTIONS(self):self.fail(Error('교차 출처 요청은 허용하지 않습니다.',403))
     def do_POST(self):
+        chunk=self.path.startswith('/api/sns/files/');self.body_read=False  # SNS 파일 조각만 JSON 이 아니다
         try:
             self.host_ok();session,u=self.identity()
             host=self.headers.get('Host');origin=self.headers.get('Origin')
             allowed_origins=public_web_origins() | {public_origin()} if self.public_request() else {'http://'+host}
             if origin and origin not in allowed_origins:raise Error('다른 사이트에서 보낸 요청은 허용하지 않습니다.',403)
             if not session or not hmac_equal(self.headers.get('X-CSRF-Token',''),session['csrf']):raise Error('페이지를 새로고침한 뒤 다시 시도해 주세요.',403)
+            if chunk:return sns_app().chunk(self,urlsplit(self.path).path,u)
             if self.headers.get('Content-Type','').split(';')[0]!='application/json':raise Error('JSON 형식의 요청이 필요합니다.',415)
             try:length=int(self.headers.get('Content-Length','0'))
             except ValueError:raise Error('잘못된 요청입니다.')
@@ -236,6 +262,8 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             import traceback;traceback.print_exc()  # 원인은 서버 로그에만 남긴다(사용자 화면에는 일반 문구)
             self.fail(Error('요청을 처리하지 못했습니다. 다시 시도하거나 운영자에게 문의해 주세요.',500))
+        finally:
+            if chunk and not self.body_read:self.discard_body()
     def signin(self,u,extra=None):
         scope=('owner_mfa' if u['verified'] else 'owner_enroll') if u['role']=='owner' else 'normal'
         raw,csrf=STORE.new_session(u['id'],self.raw_session(),scope=scope);return self.output({'user':STORE.public(u),'csrf':csrf,**(extra or {})},cookie=raw)
