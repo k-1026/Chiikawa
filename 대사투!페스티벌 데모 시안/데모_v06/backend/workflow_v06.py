@@ -31,4 +31,11 @@ def review_report(w,goods_ids=None):
         import public_data_v06 as PD
         if PD.is_stale(fields['public'],fields.get('period','')):blockers.append('개최 기간이 바뀌었습니다. 06 기획안 작성에서 공공데이터를 다시 불러와 주세요.')
     if plan and not complete:blockers.append('07 최종 검토에서 확인 항목 4개와 검토 담당자를 저장해 주세요.'+(' (검토 뒤에 내용이 바뀌었습니다.)' if r and not fresh else ''))
-    return {'blank_keys':blank,'blockers':blockers,'submittable':not blockers,'has_plan':bool(plan),'missing':missing,'open_questions':[q for q in fields.get('missing',[]) if not any(q==TEMPLATE['labels'].get(k) and not has_gap(v) for k,v in fields.items() if k!='missing')],'evidence':evidence[:60], 'checks':checks,'responsible':r.get('responsible',''),'note':r.get('note',''),'at':r.get('at') if fresh else None,'stale':bool(r) and not fresh,'complete':complete,'signature':signature(w)}
+    auto=None  # 숫자·값 자동 검사. 안내만 하고 제출을 막지 않으며, 검사에 실패해도 검토 화면은 열린다.
+    if plan:
+        try:
+            import checks_v06
+            auto=checks_v06.run(fields,w.get('conditions'))
+        except Exception:
+            auto={'findings':[],'skipped':['자동 검사를 실행하지 못했어요']}
+    return {'auto':auto,'blank_keys':blank,'blockers':blockers,'submittable':not blockers,'has_plan':bool(plan),'missing':missing,'open_questions':[q for q in fields.get('missing',[]) if not any(q==TEMPLATE['labels'].get(k) and not has_gap(v) for k,v in fields.items() if k!='missing')],'evidence':evidence[:60], 'checks':checks,'responsible':r.get('responsible',''),'note':r.get('note',''),'at':r.get('at') if fresh else None,'stale':bool(r) and not fresh,'complete':complete,'signature':signature(w)}

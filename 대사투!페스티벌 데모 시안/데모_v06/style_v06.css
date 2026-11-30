@@ -51,3 +51,8 @@ dialog.goods-dialog{width:min(860px,calc(100% - 24px))}.goods-pdf{width:100%;hei
 .version-state.saved{background:#e3f4e9;color:#1f6b3c}
 .version-state.final{background:#ffe08a;color:#5c4300}
 .plan-assign{margin-top:10px}
+
+/* 자동 검사 */
+.auto-check{border:1px solid #cfe5d6;background:#f2faf5;border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.auto-check.has-finding{border-color:#f0c36d;background:#fff8e8}
+.auto-check ul{margin:8px 0;padding-left:18px}.auto-check li{margin:4px 0}
