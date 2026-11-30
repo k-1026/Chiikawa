@@ -244,6 +244,7 @@ class Handler(BaseHTTPRequestHandler):
         STORE.require_access(u)
         if p.startswith('/api/admin/'):
             STORE.require_owner(u)
+            if p=='/api/admin/mail-test':return self.output(STORE.mail_test(u,b.get('to')))
             m=re.fullmatch(r'/api/admin/users/(\d+)',p)
             if m:STORE.decide(u,int(m[1]),b);return self.output({'ok':True})
             m=re.fullmatch(r'/api/admin/orgs/([a-z_]+)',p)

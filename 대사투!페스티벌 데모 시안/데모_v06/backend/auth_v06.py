@@ -305,6 +305,19 @@ class Store:
             self.event(u['id'],'verification_delivery_failed',detail=why);raise Error('인증번호 발송에 실패했습니다. 잠시 후 다시 시도해 주세요.',503)
         self.event(u['id'],'verification_sent');return {'sent':True,'expires_in':600}
 
+    def mail_test(self,owner,to):
+        """최고관리자의 발송 시험. 계정·인증 기록을 만들지 않고, 받는 주소는 기록에 남기지 않는다."""
+        self.require_owner(owner)
+        to=str(to or '').strip().lower()
+        if not re.fullmatch(r'[a-z0-9._%+-]{1,64}@(?:[a-z0-9-]+\.)+[a-z]{2,24}',to):raise Error('받는 메일 주소 하나를 정확히 입력해 주세요.')
+        if not mail_v06.script_configured():raise Error('메일 발송이 아직 연결되지 않았습니다. Render 환경변수를 확인해 주세요.',503)
+        self.limit('mailtest:'+str(owner['id']),5,3600)
+        code=str(secrets.randbelow(1000000)).zfill(6)
+        try:mail_v06.send_code(to,code)
+        except mail_v06.MailError as e:
+            self.event(owner['id'],'mail_test_failed',detail=str(e));raise Error('시험 메일을 보내지 못했습니다. '+str(e),502)
+        self.event(owner['id'],'mail_test_sent');return {'sent':True,'code':code}
+
     def deliver(self,method,contact,code):
         text='[대사투! 페스티벌] 인증번호 '+code+' (10분 유효). 본인이 요청하지 않았다면 무시하세요.'
         if method=='email' and mail_v06.script_configured():  # Render 무료 서버는 SMTP 가 막혀 있어 HTTPS 방식을 먼저 쓴다

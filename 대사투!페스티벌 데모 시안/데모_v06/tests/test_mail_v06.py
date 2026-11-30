@@ -105,6 +105,50 @@ class SignupFlow(unittest.TestCase):
         with patch.object(mail_v06, 'send_code', lambda *a: None):
             self.assertTrue(self.store.send_code(self.user)['sent'])
 
+    def make_owner(self):
+        with self.store.db() as db:
+            db.execute("UPDATE users SET role='owner',verified=1,status='approved' WHERE id=?", (self.user['id'],))
+        return self.store.user(self.user['id'])
+
+    def test_owner_can_send_a_test_mail_without_creating_an_account(self):
+        owner = self.make_owner()
+        got = {}
+        with patch.object(mail_v06, 'send_code', lambda to, code: got.update(to=to, code=code)):
+            result = self.store.mail_test(owner, ' Me+test@Gmail.com ')
+        self.assertEqual(got['to'], 'me+test@gmail.com')
+        self.assertEqual(result, {'sent': True, 'code': got['code']})
+        with self.store.db() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM users').fetchone()[0], 1)
+            self.assertEqual(db.execute('SELECT count(*) FROM challenges').fetchone()[0], 0)
+            rows = [tuple(r) for r in db.execute("SELECT action,detail FROM audit WHERE action LIKE 'mail_test%'")]
+        self.assertEqual(rows, [('mail_test_sent', '')])
+
+    def test_test_mail_is_refused_for_non_owner_and_bad_address(self):
+        calls = []
+        with patch.object(mail_v06, 'send_code', lambda *a: calls.append(a)):
+            with self.assertRaises(Error):
+                self.store.mail_test(self.user, 'me@gmail.com')
+            owner = self.make_owner()
+            for bad in ['', 'me', 'a b@gmail.com', 'a@gmail.com,b@gmail.com', None]:
+                with self.assertRaises(Error, msg=bad):
+                    self.store.mail_test(owner, bad)
+        self.assertEqual(calls, [])
+
+    def test_test_mail_shows_safe_reason_and_is_limited(self):
+        owner = self.make_owner()
+
+        def fail(to, code):
+            raise mail_v06.MailError('메일 발송이 거절됐습니다 (denied)')
+        with patch.object(mail_v06, 'send_code', fail):
+            for _ in range(5):
+                with self.assertRaises(Error) as e:
+                    self.store.mail_test(owner, 'me@gmail.com')
+                self.assertIn('denied', str(e.exception))
+                self.assertEqual(e.exception.status, 502)
+            with self.assertRaises(Error) as e:
+                self.store.mail_test(owner, 'me@gmail.com')
+        self.assertEqual(e.exception.status, 429)
+
 
 if __name__ == '__main__':
     unittest.main()
