@@ -1,0 +1,68 @@
+/* 만든 기획안 파일을 이 브라우저에 저장해 두고 다시 쓴다.
+   열 때마다 서버에 저장본의 지문을 보내고, 내용이 그대로면 서버는 파일을 다시 만들지도 보내지도 않는다.
+   저장본은 계정별로 나누고 로그아웃하면 지운다(공용 컴퓨터 대비). */
+const DOC_WAIT='파일을 준비하고 있어요. 처음 만들 때는 1분 넘게 걸릴 수 있어요. 이 화면을 닫지 마세요.';
+const DOC={disk:null,memory:new Map(),pending:new Map(),turn:0};
+function docDisk(){
+ if(DOC.disk)return DOC.disk;
+ const open=()=>new Promise((ok,no)=>{const r=indexedDB.open('daesatu-docs',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+ const run=async(mode,act)=>{const db=await open();try{return await new Promise((ok,no)=>{const tx=db.transaction('files',mode);const r=act(tx.objectStore('files'));tx.oncomplete=()=>ok(r.result);tx.onerror=tx.onabort=()=>no(tx.error)})}finally{db.close()}};
+ return DOC.disk={get:k=>run('readonly',s=>s.get(k)),set:(k,v)=>run('readwrite',s=>s.put(v,k)),keys:()=>run('readonly',s=>s.getAllKeys()),del:k=>run('readwrite',s=>s.delete(k))};
+}
+async function docDrop(keep){
+ for(const k of [...DOC.memory.keys()])if(!keep(k))DOC.memory.delete(k);
+ try{const disk=docDisk();for(const k of await disk.keys())if(!keep(String(k)))await disk.del(k)}catch{}
+}
+function docForget(){DOC.turn++;DOC.pending.clear();return docDrop(()=>false)}
+/* 돌려주는 값: {blob, saved}. saved 가 true 면 저장해 둔 파일이다. */
+function planFile(fmt,body){
+ const owner=String(S.user?.id??'')+'|';
+ const slot=owner+[body.final?'final':'draft',body.part||'full',fmt].join('|');
+ const same=slot+JSON.stringify(body);
+ if(DOC.pending.has(same))return DOC.pending.get(same);
+ const turn=DOC.turn;
+ const work=(async()=>{
+  await docDrop(k=>k.startsWith(owner));
+  let kept=DOC.memory.get(slot);
+  if(!kept)try{kept=await docDisk().get(slot)}catch{}
+  const send=()=>fetch('/api/export?fmt='+fmt,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':S.csrf},body:JSON.stringify(kept?{...body,have:kept.key}:body)});
+  let r=await send();
+  /* Vercel 은 120초가 지나면 연결을 끊는다(502·504). 서버는 계속 만들어 보관하므로 다시 요청해 이어서 받는다. */
+  for(let again=0;again<2&&(r.status===502||r.status===504)&&turn===DOC.turn;again++)r=await send();
+  if(!r.ok){let m='문서를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.';try{m=(await r.json()).error||m}catch{}throw new Error(m)}
+  if(kept&&r.headers.get('x-doc-same')==='1'){if(turn===DOC.turn)DOC.memory.set(slot,kept);return {blob:kept.blob,saved:true}}
+  const blob=await r.blob(),key=r.headers.get('x-doc-key');
+  if(key&&turn===DOC.turn){DOC.memory.set(slot,{key,blob});try{await docDisk().set(slot,{key,blob})}catch{}}
+  return {blob,saved:false};
+ })().finally(()=>{if(DOC.pending.get(same)===work)DOC.pending.delete(same)});
+ DOC.pending.set(same,work);
+ return work;
+}
+
+/* 브라우저가 파일을 실제로 저장했는지는 알 수 없다. 저장을 한 번 시도하고, 직접 누르는 링크를 남긴다.
+   파일을 오래 기다린 뒤의 자동 저장은 브라우저가 막을 수 있다. */
+const SAVE={url:''};
+function saveForget(){document.getElementById('save-ready')?.remove();if(SAVE.url)URL.revokeObjectURL(SAVE.url);SAVE.url=''}
+function saveFile(blob,name){
+ saveForget();SAVE.url=URL.createObjectURL(blob);
+ const link={href:SAVE.url,download:name};
+ const auto=el('a',link);document.body.append(auto);auto.click();auto.remove();
+ /* 열려 있는 창 뒤의 내용은 누를 수 없어서, 창이 열려 있으면 창 안에 붙인다. */
+ const dialog=document.getElementById('guide');const inside=!!dialog?.open;
+ const box=el('div',{id:'save-ready',class:'save-ready'+(inside?'':' floating'),role:'status'},
+  el('span',{},name+' 파일이 준비됐어요. 저장이 안 됐으면 눌러 주세요.'),
+  el('div',{class:'row'},el('a',{class:'button small',...link},'파일 저장'),button('닫기',saveForget,'button secondary small')));
+ ((inside&&(dialog.querySelector('.goods-downloads')||dialog))||document.body).append(box);
+}
+
+/* 오래 걸리는 작업의 대기 표시: 도는 동그라미와 지난 시간. 진행률은 알 수 없어서 보여 주지 않는다. */
+function waitBox(text,since=Date.now()){
+ const time=el('p',{class:'hint','aria-hidden':'true'});
+ const node=el('div',{class:'wait-box'},el('span',{class:'spinner wait-spin','aria-hidden':'true'}),el('strong',{role:'status'},text),time,el('p',{class:'hint'},'새로고침하거나 창을 닫지 마세요.'));
+ const tick=()=>{const s=Math.max(0,Math.floor((Date.now()-since)/1000));time.textContent=(s<60?'':Math.floor(s/60)+'분 ')+(s%60)+'초 지났어요'};
+ let shown=false;tick();const timer=setInterval(()=>{if(node.isConnected){shown=true;tick()}else if(shown||Date.now()-since>600000)clearInterval(timer)},1000);
+ return node;
+}
+/* 화면을 덮는 대기 표시. 돌려주는 함수를 부르면 사라진다. 응답이 늦어도 빠져나갈 수 있게 닫기 버튼을 둔다(작업은 계속된다). */
+function waitOverlay(text){return waitOverlayIn(document.body,text)}
+function waitOverlayIn(host,text){const box=waitBox(text);const node=el('div',{class:'wait-overlay'},box);box.append(button('대기 화면 닫기 (파일 준비는 계속돼요)',()=>node.remove(),'button secondary small'));host.append(node);return ()=>node.remove()}

@@ -1,0 +1,42 @@
+# Render Blueprint: 대사투! 페스티벌 v06 서버. 비밀값(sync:false)은 Render 화면에서 직접 입력한다.
+services:
+  - type: web
+    name: daesatu-festival-api
+    runtime: docker
+    repo: https://github.com/k-1026/Chiikawa
+    branch: main
+    dockerfilePath: ./Dockerfile.v06
+    dockerContext: .
+    region: singapore
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /api/status
+    envVars:
+      - key: PUBLIC_ORIGIN
+        value: https://daesatu-festival-api.onrender.com
+      - key: PUBLIC_WEB_ORIGINS
+        value: https://daesatu-festival-v06.vercel.app,https://daesatu-festival-web.vercel.app
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: EMBEDDING_MODEL
+        sync: false
+      - key: EMBEDDING_DIM
+        sync: false
+      - key: EMAIL_SCRIPT_URL
+        sync: false
+      - key: EMAIL_SCRIPT_SECRET
+        sync: false
+      - key: YOUTUBE_API_KEY
+        sync: false
+      # YouTube 업로드 로그인용 공개 값(…apps.googleusercontent.com). 클라이언트 보안 비밀번호는 넣지 않는다.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      # 마케팅 영상 생성(Higgsfield). 값은 Render 화면에서 직접 입력한다. 비어 있으면 영상 만들기 버튼이 꺼진다.
+      - key: HF_API_KEY_ID
+        sync: false
+      - key: HF_API_KEY_SECRET
+        sync: false
