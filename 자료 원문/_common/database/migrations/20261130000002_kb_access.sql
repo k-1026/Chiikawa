@@ -257,6 +257,33 @@ comment on function kb.search_chunks(text, extensions.vector, boolean, integer) 
 comment on function kb.chunk_context(text, boolean) is '청크의 연결 청크·같은 블록 청크 조회. 검색과 같은 필터';
 comment on function kb.chunk_usability(text) is '청크를 사실·참고로 쓸 수 있는지와 걸린 규칙. 본문은 돌려주지 않음';
 comment on function kb.global_directives(text) is '검색 결과와 무관하게 항상 지켜야 하는 답변 지시 목록';
+comment on column kb.v_chunk_gate.chunk_id is '청크 ID';
+comment on column kb.v_chunk_gate.approval_status is '승인 상태';
+comment on column kb.v_chunk_gate.block_rules is '이 청크를 차단하는 규칙 ID 목록(없으면 빈 배열)';
+comment on column kb.v_chunk_gate.fact_block_rules is '이 청크를 확정 사실로 쓰지 못하게 하는 규칙 ID 목록';
+comment on column kb.v_chunk_gate.warnings is '답변과 함께 전달할 경고 문구 목록(규칙 ID: 문구)';
+comment on column kb.v_chunk_gate.is_blocked is '차단 규칙에 걸렸는지';
+comment on column kb.v_chunk_gate.usable_as_fact is '확정 사실로 쓸 수 있는지(approved 이고 차단·사실 차단 규칙에 걸리지 않음)';
+comment on column kb.v_chunk_gate.visible_default is '기본 조회에 보이는지(approved 이고 차단되지 않음)';
+comment on column kb.v_chunk_gate.visible_with_reference is '참고 포함 조회에 보이는지(approved·reference_only·internal 이고 차단되지 않음)';
+comment on column kb.v_daesatu_export.id is '에이전트 표의 행 ID(kb: + 청크 ID)';
+comment on column kb.v_daesatu_export.source is '에이전트 표의 출처 칸(kb/지역/원문 ID)';
+comment on column kb.v_daesatu_export.file is '원문 제목(에이전트 표의 file 칸)';
+comment on column kb.v_daesatu_export.heading is '청크 제목(에이전트 표의 heading 칸)';
+comment on column kb.v_daesatu_export.seq is '원문 안에서의 순서';
+comment on column kb.v_daesatu_export.text is '청크 본문 뒤에 [출처] 줄을 붙인 글';
+comment on column kb.v_daesatu_export.chunk_id is '청크 ID';
+comment on column kb.v_daesatu_export.region is '지역 코드';
+comment on column kb.v_daesatu_export.warnings is '답변과 함께 전달할 경고 문구 목록(본문이 같은 청크의 경고를 모두 모음)';
+comment on column kb.v_daesatu_export.usable_as_fact is '확정 사실로 쓸 수 있는지(본문이 같은 청크 중 하나라도 못 쓰면 false)';
+comment on column kb.v_daesatu_export.source_id is '원문 ID';
+comment on column kb.v_daesatu_export.source_title is '원문 제목';
+comment on column kb.v_daesatu_export.publisher is '발행 기관';
+comment on column kb.v_daesatu_export.official_url is '원문 주소';
+comment on column kb.v_daesatu_export.version_label is '원문 버전 표시';
+comment on column kb.v_daesatu_export.locator is '원문 안의 위치';
+comment on column kb.v_daesatu_export.source_grade is '출처 등급';
+comment on column kb.v_daesatu_export.same_text_chunk_ids is '본문이 같아 이 행으로 합쳐진 다른 청크 ID 목록';
 
 -- 8. 권한 -------------------------------------------------------------------
 -- 함수: PUBLIC·anon 은 실행할 수 없다. 로그인 사용자(authenticated)와 service_role 만 실행한다.

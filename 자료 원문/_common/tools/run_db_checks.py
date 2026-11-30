@@ -875,18 +875,19 @@ def catalog_dictionary(db):
     rows = db.q("""select c.relname, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull,
                           coalesce(col_description(c.oid, a.attnum), '')
                    from pg_attribute a join pg_class c on c.oid = a.attrelid
-                   where c.relnamespace = 'kb'::regnamespace and c.relkind = 'r' and a.attnum > 0 and not a.attisdropped
+                   where c.relnamespace = 'kb'::regnamespace and c.relkind in ('r','v') and a.attnum > 0 and not a.attisdropped
                    order by c.relname, a.attnum""")
-    tables = dict(db.q("select c.relname, coalesce(obj_description(c.oid, 'pg_class'), '') from pg_class c where c.relnamespace = 'kb'::regnamespace and c.relkind = 'r'"))
+    tables = dict(db.q("select c.relname, coalesce(obj_description(c.oid, 'pg_class'), '') from pg_class c where c.relnamespace = 'kb'::regnamespace and c.relkind in ('r','v')"))
     return rows, tables
 
 
 def write_dictionary(db):
     rows, tables = catalog_dictionary(db)
+    views = {r[0] for r in db.q("select relname from pg_class where relnamespace = 'kb'::regnamespace and relkind = 'v'")}
     files = {t["table"][3:]: t["file"] for t in kb_spec.TABLES + kb_spec.CODE_TABLES}
     out = ["# kb 데이터 사전", "",
            "임시 DB 의 카탈로그에서 만든 표입니다(`python -I _common/tools/run_db_checks.py --write-dictionary`). 손으로 고치지 않습니다.",
-           "실행 검사가 이 파일의 표·컬럼·타입·NULL 여부를 실제 카탈로그와 대조합니다.", "",
+           "실행 검사가 이 파일의 표·뷰·컬럼·타입·NULL 여부를 실제 카탈로그와 대조합니다. 뷰(`v_` 로 시작)도 들어 있습니다.", "",
            "- CSV 에서 빈 칸은 NULL 로 적재합니다. `NOT NULL` 컬럼은 빈 칸이면 적재가 거부됩니다.",
            "- `loaded_at`, `embedding`, `embedding_model`, `embedded_text_hash`, `embedding_input_hash`, `search_text` 는 DB 가 채우는 컬럼이라 CSV 에 없습니다.",
            "- 날짜는 `YYYY-MM-DD`, 참/거짓은 `true`/`false`, ID 는 재실행해도 같습니다.", ""]
@@ -896,7 +897,7 @@ def write_dictionary(db):
             cur = rel
             src = files.get(rel)
             out += ["", f"## kb.{rel}", "", tables.get(rel, ""), "",
-                    f"CSV: `{'_common/database/codes/' + src if src in ('regions.csv', 'issue_types.csv', 'rule_scopes.csv') else ('data/' + src if src else '(CSV 없음 — 적재 스크립트가 기록)')}`", "",
+                    f"CSV: `{'_common/database/codes/' + src if src in ('regions.csv', 'issue_types.csv', 'rule_scopes.csv') else ('data/' + src if src else ('(뷰 — CSV 없음. 표에서 계산해 보여 준다)' if rel in views else '(CSV 없음 — 적재 스크립트가 기록)'))}`", "",
                     "| 컬럼 | 타입 | NULL | 설명 |", "|---|---|---|---|"]
         out.append(f"| {col} | {typ} | {'NOT NULL' if notnull else 'NULL 허용'} | {desc.replace('|', '/')} |")
     os.makedirs(DOCS_DIR, exist_ok=True)
@@ -920,7 +921,7 @@ def check_docs(rep, db):
     rep.item("F1", 4, bool(doc) and not diff, diff[:5] or f"_common/docs/데이터사전.md 의 {len(doc)}개 컬럼(표·컬럼·타입·NULL 여부)이 카탈로그와 일치")
 
     nocomment = db.q("""select c.relname || '.' || a.attname from pg_attribute a join pg_class c on c.oid = a.attrelid
-                        where c.relnamespace = 'kb'::regnamespace and c.relkind = 'r' and a.attnum > 0 and not a.attisdropped
+                        where c.relnamespace = 'kb'::regnamespace and c.relkind in ('r','v') and a.attnum > 0 and not a.attisdropped
                           and coalesce(col_description(c.oid, a.attnum), '') = ''
                         union all select c.relname from pg_class c where c.relnamespace = 'kb'::regnamespace and c.relkind in ('r','v')
                           and coalesce(obj_description(c.oid, 'pg_class'), '') = ''""")

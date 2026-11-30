@@ -12,8 +12,8 @@
 [B2] 통과 — 규격의 필수 컬럼이 모두 NOT NULL. kb 의 모든 글자 컬럼 157개에 빈 문자열·스페이스·탭/줄바꿈·특수 공백(U+00A0·U+3000) 등 650회 삽입·수정: 모두 거부
 [B3] 통과 — 승인 조건 위반 삽입·수정 6종 모두 거부(CHECK + 원문 등급 복합 FK)
 [A4] 통과 — 자료 원문/ 아래 migrations/*.sql 은 _common/database/migrations 의 4개뿐
-[F1] 통과 — _common/docs/데이터사전.md 의 191개 컬럼(표·컬럼·타입·NULL 여부)이 카탈로그와 일치
-[F2] 통과 — kb 표·뷰와 컬럼 191개 모두 comment 있음
+[F1] 통과 — _common/docs/데이터사전.md 의 218개 컬럼(표·컬럼·타입·NULL 여부)이 카탈로그와 일치
+[F2] 통과 — kb 표·뷰와 컬럼 218개 모두 comment 있음
 [F3] 통과 — _common/database/verify_after_load.sql 실행: 확인 15개 모두 기대값과 일치
 [F4] 통과 — _common/docs/에이전트_연결.md 에 호출 방법·역할·스키마 노출 설정·경고 전달·실행하지 않은 단계가 있음
 [E1] 통과 — kb.knowledge_chunks.embedding = extensions.vector(768) (NULL 허용), 앱 DDL(002_knowledge.sql)의 차원 768 과 같음 / embedding_model·embedded_text_hash 컬럼 있음, 제목을 바꾸면 embedding_input_hash 가 달라져 그 임베딩이 검색에서 빠짐(임시 DB 시험용 벡터)
