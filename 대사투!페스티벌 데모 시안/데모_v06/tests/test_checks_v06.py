@@ -92,6 +92,12 @@ class Findings(unittest.TestCase):
     def test_empty_schedule_day(self):
         self.assertEqual(kinds(plan(schedule=[['낮', '개장', '', '결승']])), ['schedule'])
 
+    def test_a_year_followed_by_a_temperature_is_not_a_date(self):
+        text = '폭염 기록: 2024년 32.8℃, 2025년 36.3℃, 2026년 34.1℃'
+        self.assertEqual([k for k in kinds(plan(narr={'safety': text})) if k == 'date'], [])
+        for bad in ['2027년 13월 2일', '2027-02-30', '2027. 4. 31.', '2027년 2/30']:
+            self.assertIn('date', kinds(plan(narr={'safety': bad})), bad)
+
 
 class Review(unittest.TestCase):
     def test_review_shows_findings_without_blocking(self):

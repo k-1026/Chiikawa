@@ -38,3 +38,31 @@ function planFile(fmt,body){
  DOC.pending.set(same,work);
  return work;
 }
+
+/* 브라우저가 파일을 실제로 저장했는지는 알 수 없다. 저장을 한 번 시도하고, 직접 누르는 링크를 남긴다.
+   파일을 오래 기다린 뒤의 자동 저장은 브라우저가 막을 수 있다. */
+const SAVE={url:''};
+function saveForget(){document.getElementById('save-ready')?.remove();if(SAVE.url)URL.revokeObjectURL(SAVE.url);SAVE.url=''}
+function saveFile(blob,name){
+ saveForget();SAVE.url=URL.createObjectURL(blob);
+ const link={href:SAVE.url,download:name};
+ const auto=el('a',link);document.body.append(auto);auto.click();auto.remove();
+ /* 열려 있는 창 뒤의 내용은 누를 수 없어서, 창이 열려 있으면 창 안에 붙인다. */
+ const dialog=document.getElementById('guide');const inside=!!dialog?.open;
+ const box=el('div',{id:'save-ready',class:'save-ready'+(inside?'':' floating'),role:'status'},
+  el('span',{},name+' 파일이 준비됐어요. 저장이 안 됐으면 눌러 주세요.'),
+  el('div',{class:'row'},el('a',{class:'button small',...link},'파일 저장'),button('닫기',saveForget,'button secondary small')));
+ ((inside&&(dialog.querySelector('.goods-downloads')||dialog))||document.body).append(box);
+}
+
+/* 오래 걸리는 작업의 대기 표시: 도는 동그라미와 지난 시간. 진행률은 알 수 없어서 보여 주지 않는다. */
+function waitBox(text,since=Date.now()){
+ const time=el('p',{class:'hint','aria-hidden':'true'});
+ const node=el('div',{class:'wait-box'},el('span',{class:'spinner wait-spin','aria-hidden':'true'}),el('strong',{role:'status'},text),time,el('p',{class:'hint'},'새로고침하거나 창을 닫지 마세요.'));
+ const tick=()=>{const s=Math.max(0,Math.floor((Date.now()-since)/1000));time.textContent=(s<60?'':Math.floor(s/60)+'분 ')+(s%60)+'초 지났어요'};
+ let shown=false;tick();const timer=setInterval(()=>{if(node.isConnected){shown=true;tick()}else if(shown||Date.now()-since>600000)clearInterval(timer)},1000);
+ return node;
+}
+/* 화면을 덮는 대기 표시. 돌려주는 함수를 부르면 사라진다. 응답이 늦어도 빠져나갈 수 있게 닫기 버튼을 둔다(작업은 계속된다). */
+function waitOverlay(text){return waitOverlayIn(document.body,text)}
+function waitOverlayIn(host,text){const box=waitBox(text);const node=el('div',{class:'wait-overlay'},box);box.append(button('대기 화면 닫기 (파일 준비는 계속돼요)',()=>node.remove(),'button secondary small'));host.append(node);return ()=>node.remove()}
