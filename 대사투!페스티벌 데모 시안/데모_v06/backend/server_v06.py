@@ -178,7 +178,7 @@ class Handler(BaseHTTPRequestHandler):
                 page_cookie=self.raw_session();STORE.renew_session(page_cookie)
             else:page_cookie,_=STORE.new_session(old=self.raw_session())
             f=ROOT/'index_v06.html'
-        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/upload_v06.js','/docs_v06.js','/marketing_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
+        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/upload_v06.js','/docs_v06.js','/marketing_v06.js','/carousel_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
         elif p.startswith('/assets_v06/'):
             f=(ROOT/p[1:]).resolve()
             if not f.is_relative_to((ROOT/'assets_v06').resolve()) or f.suffix.lower() not in ['.png','.jpg','.webp','.svg','.mp4','.vtt']:raise Error('찾을 수 없습니다.',404)
@@ -261,6 +261,14 @@ class Handler(BaseHTTPRequestHandler):
             if p in ['/api/marketing/confirm','/api/marketing/status','/api/marketing/delete']:
                 if p.endswith('status'):STORE.limit('vstat:'+str(u['id']),600,3600)
                 return self.output(getattr(M,p.rsplit('/',1)[1])(STORE,u,b,user_lock(u['id'])))
+            if p=='/api/marketing/carousel':
+                if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다.',503)
+                STORE.limit('ai:'+str(u['id']),30,3600)
+                if not _SEM.acquire(blocking=False):raise Error('다른 기획 작업을 처리 중입니다. 잠시 후 다시 시도해 주세요.',429)
+                try:
+                    import carousel_v06 as C
+                    return self.output(C.create(b))
+                finally:_SEM.release()
             if p=='/api/marketing/prepare':
                 if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다.',503)
                 STORE.limit('ai:'+str(u['id']),30,3600)

@@ -255,8 +255,34 @@ function uploadView() {
     button(UP.busy ? '업로드 중…' : 'YouTube에 업로드', upClick, 'button wide up-button', {disabled: !ready || UP.busy || !!UP.result}),
     p('버튼을 누르면 위 내용 그대로 내 YouTube 채널에 바로 올라가요. 처음에는 구글 로그인 창이 열리고, 동의하면 이어서 올라가요. 업로드가 끝날 때까지 이 창을 닫지 마세요.', 'hint'),
     UP.token ? button('구글 연결 해제', upDisconnect, 'text-link') : null)
-  const instagram = el('section', {class: 'card up-card'}, el('h2', {}, 'Instagram'), el('span', {class: 'pill warn'}, '준비 중'), p('인스타그램 업로드는 아직 연결하지 않았어요.', 'hint'))
-  return el('div', {}, heading('영상 업로드', '만든 쇼츠 영상을 버튼 한 번으로 내 YouTube 채널에 올려요.'), youtube, instagram)
+  const kind = UP.tab || 'shorts'
+  const chooser = el('div', {class: 'ig-kinds', role: 'group', 'aria-label': '올릴 게시물 종류'}, ...UP_TABS.map(([id, text]) => button(text, () => { if (kind !== id) { UP.tab = id; render() } }, 'button' + (kind === id ? '' : ' secondary'), {'aria-pressed': String(kind === id)})))
+  const section = kind === 'reels' ? upReels() : kind === 'carousel' ? upCarousel() : youtube
+  return el('div', {}, heading('업로드', '게시물 종류마다 올리는 곳이 달라요.'), chooser, section)
+}
+
+const UP_TABS = [['shorts', '유튜브 쇼츠'], ['reels', '인스타 릴스'], ['carousel', '인스타 캐러셀']]
+
+/* 인스타그램은 아직 계정을 연결하지 않아, 사이트가 올리지 않고 직접 올릴 때 필요한 것만 모아 보여 준다. */
+function upInstagram(title, steps, ...children) {
+  return el('section', {class: 'card up-card'}, el('h2', {}, title), el('span', {class: 'pill warn'}, '자동 업로드 준비 중'),
+    p('아직 사이트가 인스타그램에 올리지는 않아요. 아래 순서대로 직접 올려 주세요.', 'hint'), el('ol', {class: 'area-flow'}, ...steps.map(t => el('li', {}, t))), ...children,
+    p(outsideLink('인스타그램 열기', 'https://www.instagram.com/')))
+}
+function upReels() {
+  const done = mktJobs().filter(j => j.state === 'completed')
+  const cards = done.map(job => el('div', {class: 'up-item'}, el('strong', {}, job.festival_name + ' · ' + mktName(job.character)),
+    el('video', {class: 'up-preview', src: job.video_url, controls: true, playsinline: true, preload: 'metadata', referrerpolicy: 'no-referrer'}),
+    el('div', {class: 'row'}, el('a', {class: 'button', href: job.video_url, target: '_blank', rel: 'noopener noreferrer', download: 'daesatu-reels.mp4'}, '영상 내려받기'), button('게시 글 복사', () => carCopy(mktReelCaption(job))))))
+  return upInstagram('인스타 릴스', ['영상을 내려받아요.', '게시 글을 복사해요.', '인스타그램에서 릴스로 올리고, AI 로 만든 영상이라는 표시를 켜요.'],
+    ...(cards.length ? cards : [p('아직 완성한 영상이 없어요.', 'hint'), el('div', {class: 'row'}, button('릴스 만들러 가기', () => { mktState().insta = 'reels'; route('insta') }, 'button'))]))
+}
+function upCarousel() {
+  const c = carState()
+  const body = c.files.length ? [el('div', {class: 'car-grid'}, ...c.files.map((f, i) => el('figure', {}, f.canvas, el('figcaption', {}, el('a', {class: 'button secondary small', href: f.url, download: f.name}, (i + 1) + '번 내려받기'))))),
+    el('div', {class: 'row'}, button('전부 내려받기', () => carSaveAll(c.files), 'button'), button('게시 글 복사', () => carCopy(carCaption(c.draft.caption))), button('대체 글 복사', () => carCopy(c.draft.alt)))]
+    : [p('아직 만든 캐러셀이 없어요. 캐러셀은 저장되지 않아서 새로고침하면 다시 만들어야 해요.', 'hint'), el('div', {class: 'row'}, button('캐러셀 만들러 가기', () => { mktState().insta = 'carousel'; route('insta') }, 'button'))]
+  return upInstagram('인스타 캐러셀', ['이미지를 모두 내려받아요.', '게시 글을 복사해요.', '인스타그램 새 게시물에서 여러 장을 번호 순서대로 고르고, 4:5 비율로 올려요.'], ...body)
 }
 
 window.addEventListener('beforeunload', e => { if (UP.busy) { e.preventDefault(); e.returnValue = '' } })

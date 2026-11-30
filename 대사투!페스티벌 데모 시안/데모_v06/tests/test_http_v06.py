@@ -114,6 +114,21 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(json.loads(raw)['marketing']['jobs'],[])
         self.assertEqual(self.call('/marketing_v06.js')[0],200)
 
+    def test_carousel_route_needs_login_and_returns_slides(self):
+        from unittest.mock import patch
+        import os
+        import carousel_v06 as C
+        from test_carousel_v06 import Write,answer,BODY
+        user=server.STORE.provision_manager('게시물담당','Carousel-private-2026!')
+        self.assertEqual(self.call('/api/marketing/carousel',BODY)[0],403)
+        self.session();_,raw,_=self.call('/api/login',{'employee_id':user['name'],'password':'Carousel-private-2026!'})
+        self.csrf=json.loads(raw)['csrf']
+        with patch.dict(os.environ,{'AI_ENABLED':'0'}):self.assertEqual(self.call('/api/marketing/carousel',BODY)[0],503)
+        with patch.dict(os.environ,{'AI_ENABLED':'1'}),patch.object(C,'_ask',Write(answer())):
+            code,raw,_=self.call('/api/marketing/carousel',BODY);self.assertEqual(code,200,raw)
+            self.assertEqual(json.loads(raw)['slides'][0]['role'],'cover')
+        self.assertEqual(self.call('/carousel_v06.js')[0],200)
+
     def test_anonymous_private_paths_denied(self):
         self.session()
         for p in ['/api/workspace','/api/admin/users','/reference_v06.html']:

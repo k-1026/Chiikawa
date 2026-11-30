@@ -112,7 +112,9 @@ class Prompt(unittest.TestCase):
 
     def test_a_single_character_gets_only_its_own_design_and_one_image(self):
         text = V.build(timeline(), 'oejimong')
-        self.assertIn('Base body color: green #008C3A', text)
+        self.assertIn('Base body color: bright green', text)
+        self.assertIn('cream-white tip', text)
+        self.assertNotIn('pink ribbon', text)
         self.assertNotIn('#6DCFF5', text)
         self.assertIn('Do not show Daekimi.', text)
         self.assertIn('- Oejimong: position: center; arms: LEFTWAVE', text)

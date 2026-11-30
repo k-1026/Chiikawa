@@ -3,6 +3,7 @@
 CHARACTER RULES (fixed). The two characters are Daekimi and Oejimong. Keep their design unchanged in every frame.
 
 <!-- 근거: PART_03 3-1. 원본 디자인 우선 원칙 -->
+- Each character reference image is a six-view sheet of one character. The printed title and view labels on the sheet must never appear in the video.
 - The character reference images are the original design. Where this text and a reference image differ, the actual appearance follows the reference image.
 
 Daekimi
@@ -16,22 +17,26 @@ Daekimi
 - Large black eyes with white star-shaped highlights. Small nose and mouth.
 <!-- 근거: PART_02 2-1. 대키미 디자인 특징 -->
 - A cat tail curled into a round shape.
+<!-- 근거: 성체 최종 디자인 6방향 시트 -->
+- A thin pink ribbon bow is tied on the tail. It is always there.
 <!-- 근거: PART_02 2-1. 대키미 디자인 특징 / PART_03 3-2. 절대 고정 요소 -->
 - Exactly two bead-shaped antennae on top of the head.
 
 Oejimong
 <!-- 근거: PART_02 2-2. 외지몽 기본 정보 / PART_03 3-2. 절대 고정 요소 -->
-- Oejimong is a dog alien. Base body color: green #008C3A.
+- Oejimong is a dog alien. Base body color: bright green, exactly as in the reference image.
 <!-- 근거: PART_02 2-2. 외지몽 디자인 특징 -->
 - Big round head and short body proportions.
 <!-- 근거: PART_02 2-2. 외지몽 디자인 특징 -->
 - Dog ears that hang down naturally on both sides.
 <!-- 근거: PART_02 2-2. 외지몽 디자인 특징 / PART_03 3-2. 기본 색상 정보 -->
 - A cream-white area around the muzzle.
+<!-- 근거: 성체 최종 디자인 6방향 시트 -->
+- A round cream-white patch on the belly.
 <!-- 근거: PART_02 2-2. 외지몽 디자인 특징 / PART_03 3-2. 기본 색상 정보 -->
 - Large black eyes with white star-shaped highlights. Small nose and mouth.
 <!-- 근거: PART_02 2-2. 외지몽 디자인 특징 -->
-- A short tail curled upward.
+- A short tail curled upward, with a cream-white tip.
 <!-- 근거: PART_02 2-2. 외지몽 디자인 특징 / PART_03 3-2. 절대 고정 요소 -->
 - Exactly two bead-shaped antennae on top of the head.
 
