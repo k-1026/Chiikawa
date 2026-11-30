@@ -405,6 +405,9 @@ class Store:
         data['flow']={'step':min(4,max(1,step)),'template':'base','no_goods':f.get('no_goods') is True,'final':f.get('final') is True} if isinstance(step,int) else None
         src=w.get('source')  # 지금 작업이 어느 기획안 버전에서 이어지는지
         data['source']={'plan_id':str(src.get('plan_id',''))[:40],'version_id':str(src.get('version_id',''))[:40],'number':src.get('number') if isinstance(src.get('number'),int) else None,'state':'saved' if src.get('state')=='saved' else 'draft'} if isinstance(src,dict) else None
+        if w.get('marketing'):  # 마케팅 기획 결과. 값은 marketing_v06 만 만든다
+            import marketing_v06
+            data['marketing']=marketing_v06.stored(w)
         raw=json.dumps(data,ensure_ascii=False)
         if len(raw)>1000000:raise Error('기획 데이터가 너무 큽니다.',413)
         with self.db() as db:db.execute('INSERT OR REPLACE INTO workspaces VALUES(?,?,?)',(uid,raw,now()))

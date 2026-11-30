@@ -8,7 +8,7 @@ const UP_PRIVACY = [['private', '비공개', '나만 볼 수 있어요'], ['unli
 const UP_UNSURE = '업로드가 끝났는지 확인하지 못했어요. YouTube Studio 에 같은 영상이 있는지 먼저 확인한 뒤 다시 눌러 주세요.'
 
 function upFresh(owner) {
-  return {owner, file: null, preview: '', title: '', desc: '', descFilled: false, privacy: 'private', kids: '', synthetic: false, agree: false,
+  return {owner, file: null, meta: null, preview: '', title: '', desc: '', descFilled: false, privacy: 'private', kids: '', synthetic: false, agree: false,
     token: '', expires: 0, busy: false, progress: 0, result: null, error: ''}
 }
 let UP = upFresh(null)
@@ -36,6 +36,8 @@ function upProblem() {
   const f = UP.file, title = UP.title.trim()
   if (!f) return '올릴 영상 파일을 골라 주세요.'
   if (!String(f.type).startsWith('video/') || !f.size) return '영상 파일만 올릴 수 있어요. MP4 파일을 권해요.'
+  const shape = upShapeProblem()
+  if (shape) return shape
   if (!title) return '제목을 적어 주세요.'
   if (title.length > 100) return '제목은 100자까지 적을 수 있어요.'
   if (new TextEncoder().encode(UP.desc).length > 5000) return '설명이 너무 길어요(한글 약 1,600자까지).'
@@ -44,6 +46,26 @@ function upProblem() {
   if (UP.kids !== 'yes' && UP.kids !== 'no') return '어린이용 영상인지 골라 주세요. YouTube 가 꼭 묻는 항목이에요.'
   if (!UP.agree) return 'YouTube 이용 안내에 동의해 주세요.'
   return ''
+}
+
+// 유튜브 쇼츠만 올린다: 세로 또는 정사각형, 3분 이하. 쇼츠로 분류할지는 YouTube 가 정한다.
+function upShapeProblem() {
+  const m = UP.meta
+  if (!m) return '영상의 크기와 길이를 확인하는 중이에요. 잠시 후 다시 눌러 주세요.'
+  if (m.failed || !m.width || !m.height || !Number.isFinite(m.seconds)) return '이 브라우저에서 영상의 크기와 길이를 읽지 못했어요. MP4 파일로 바꿔 다시 골라 주세요.'
+  if (m.width > m.height) return '쇼츠는 세로나 정사각형 영상만 올릴 수 있어요. 이 영상은 가로 영상이에요.'
+  if (m.seconds > 180) return '쇼츠는 3분 이하만 올릴 수 있어요.'
+  return ''
+}
+
+function upReadMeta(url) {
+  return new Promise(resolve => {
+    const probe = document.createElement('video')
+    probe.preload = 'metadata'
+    probe.onloadedmetadata = () => resolve({width: probe.videoWidth, height: probe.videoHeight, seconds: probe.duration})
+    probe.onerror = () => resolve({failed: true})
+    probe.src = url
+  })
 }
 
 function upBody() {
@@ -153,6 +175,16 @@ function upPick(file) {
   UP.preview = file ? URL.createObjectURL(file) : ''
   UP.result = null
   UP.error = ''
+  UP.meta = null
+  if (file) {
+    const mine = UP, url = UP.preview
+    upReadMeta(url).then(meta => {
+      if (UP !== mine || UP.preview !== url) return
+      UP.meta = meta
+      UP.error = upShapeProblem()
+      upRedraw()
+    })
+  }
   if (file && !UP.title.trim()) UP.title = file.name.replace(/\.[^.]+$/, '').replace(/[<>]/g, '').slice(0, 100)
   upRedraw()
 }
@@ -207,9 +239,9 @@ function uploadView() {
     el('div', {class: 'row'}, outsideLink('영상 보기', 'https://youtu.be/' + UP.result.id), outsideLink('YouTube Studio 에서 확인', 'https://studio.youtube.com/video/' + UP.result.id + '/edit')),
     p('YouTube 가 처리하는 동안은 영상이 바로 재생되지 않을 수 있어요.', 'hint')) : null
   const youtube = el('section', {class: 'card up-card'},
-    el('h2', {}, 'YouTube'),
+    el('h2', {}, 'YouTube Shorts'),
     ready ? null : el('div', {class: 'info-box warning'}, '구글 연결 설정 전이라 업로드 버튼이 꺼져 있어요. 운영자가 구글 클라이언트 ID 를 서버에 넣으면 켜져요.'),
-    el('div', {class: 'field'}, el('label', {for: 'up-file'}, '영상 파일'), file, UP.file ? p('선택한 영상: ' + UP.file.name + ' · ' + (UP.file.size / 1048576).toFixed(1) + 'MB', 'hint') : null),
+    el('div', {class: 'field'}, el('label', {for: 'up-file'}, '영상 파일'), file, UP.file ? p('선택한 영상: ' + UP.file.name + ' · ' + (UP.file.size / 1048576).toFixed(1) + 'MB' + (UP.meta && !UP.meta.failed && Number.isFinite(UP.meta.seconds) ? ' · ' + UP.meta.width + '×' + UP.meta.height + ' · ' + Math.round(UP.meta.seconds) + '초' : ''), 'hint') : p('쇼츠만 올려요. 세로나 정사각형, 3분 이하 영상을 골라 주세요. 쇼츠로 보여 줄지는 YouTube 가 정해요.', 'hint')),
     UP.preview ? el('video', {class: 'up-preview', src: UP.preview, controls: true, playsinline: true, preload: 'metadata'}) : null,
     el('div', {class: 'field'}, el('label', {for: 'up-title'}, '제목'), title),
     el('div', {class: 'field'}, el('label', {for: 'up-desc'}, '설명 · 해시태그 (미리 채워 둔 내용은 고칠 수 있어요)'), desc),
@@ -224,7 +256,7 @@ function uploadView() {
     p('버튼을 누르면 위 내용 그대로 내 YouTube 채널에 바로 올라가요. 처음에는 구글 로그인 창이 열리고, 동의하면 이어서 올라가요. 업로드가 끝날 때까지 이 창을 닫지 마세요.', 'hint'),
     UP.token ? button('구글 연결 해제', upDisconnect, 'text-link') : null)
   const instagram = el('section', {class: 'card up-card'}, el('h2', {}, 'Instagram'), el('span', {class: 'pill warn'}, '준비 중'), p('인스타그램 업로드는 아직 연결하지 않았어요.', 'hint'))
-  return el('div', {}, heading('영상 업로드', '만든 영상을 버튼 한 번으로 내 YouTube 채널에 올려요.'), youtube, instagram)
+  return el('div', {}, heading('영상 업로드', '만든 쇼츠 영상을 버튼 한 번으로 내 YouTube 채널에 올려요.'), youtube, instagram)
 }
 
 window.addEventListener('beforeunload', e => { if (UP.busy) { e.preventDefault(); e.returnValue = '' } })

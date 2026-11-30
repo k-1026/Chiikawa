@@ -20,7 +20,7 @@ function world({token = {access_token: 'TOKEN', expires_in: 3599}, granted = tru
   const run = c => vm.runInContext(c, ctx)
   const file = {name: '대키미_춤.mp4', size: 10, type: 'video/mp4'}
   ctx.testFile = file
-  run('upSync(); UP.file = testFile; UP.title = "대키미 춤"; UP.desc = "설명"; UP.kids = "no"; UP.agree = true')
+  run('upSync(); UP.file = testFile; UP.title = "대키미 춤"; UP.desc = "설명"; UP.kids = "no"; UP.agree = true; UP.meta = {width: 1080, height: 1920, seconds: 20}')
   return {log, run, file}
 }
 
@@ -51,6 +51,16 @@ const tests = {
     for (const change of ['UP.file = null', 'UP.title = "  "', 'UP.title = "가".repeat(101)', 'UP.title = "<춤>"', 'UP.desc = "가".repeat(1700)', 'UP.kids = ""', 'UP.agree = false', 'UP.file = {name: "a.png", size: 3, type: "image/png"}', 'UP.privacy = ""']) {
       const w = world(); w.run(change); await w.run('upClick()')
       assert.strictEqual(w.log.popups + w.log.fetches.length, 0, change); assert.ok(w.run('UP.error'), change)
+    }
+  },
+  async only_shorts_shaped_videos_are_sent() {
+    for (const meta of ['{width: 1920, height: 1080, seconds: 20}', '{width: 1080, height: 1920, seconds: 180.5}', '{width: 0, height: 0, seconds: 20}', '{width: 1080, height: 1920, seconds: Infinity}', '{failed: true}', 'null']) {
+      const w = world(); w.run('UP.meta = ' + meta); await w.run('upClick()')
+      assert.strictEqual(w.log.popups + w.log.fetches.length, 0, meta); assert.ok(w.run('UP.error'), meta)
+    }
+    for (const meta of ['{width: 1080, height: 1080, seconds: 180}', '{width: 720, height: 1280, seconds: 3}']) {
+      const w = world(); w.run('UP.meta = ' + meta); await w.run('upClick()')
+      assert.strictEqual(w.log.puts.length, 1, meta)
     }
   },
   async closing_or_blocking_the_google_window_sends_nothing() {

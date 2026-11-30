@@ -40,7 +40,8 @@ class Script:
 class Definitions(unittest.TestCase):
     def test_every_agent_has_its_own_instructions_and_tools(self):
         defs = agents.load(ROOT / 'ai_v06' / '정의', known_tools=TOOL_NAMES)
-        self.assertEqual(set(defs), {'orchestrator', 'doc_searcher', 'data_analyst', 'web_searcher', 'researcher', 'planner', 'brief', 'narrative_writer'})
+        self.assertEqual(set(defs), {'orchestrator', 'doc_searcher', 'data_analyst', 'web_searcher', 'researcher', 'planner', 'brief', 'narrative_writer',
+                                     'reference_analyst'})
         subs = {n: a for n, a in defs.items() if a['kind'] == 'sub'}
         self.assertEqual({n: a['tools'] for n, a in subs.items()},
                          {'doc_searcher': ['search_docs'], 'data_analyst': ['query_table', 'calculate'], 'web_searcher': ['web_search'], 'researcher': ['web_search']})

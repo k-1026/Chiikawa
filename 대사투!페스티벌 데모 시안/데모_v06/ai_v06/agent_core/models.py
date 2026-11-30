@@ -64,6 +64,7 @@ def to_gemini(system, messages, tools=None, temperature=0, json_mode=False, sche
     for m in messages:
         if m['role'] == 'user':
             parts = [{'inlineData': {'mimeType': f['mime'], 'data': base64.b64encode(f['data']).decode()}} for f in m.get('files', [])]
+            parts += [{'fileData': {'fileUri': uri}} for uri in m.get('videos', [])]   # 공개 YouTube 주소
             contents.append({'role': 'user', 'parts': parts + [{'text': m['text']}]})
         elif m['role'] == 'assistant':
             # 원본을 그대로 돌려보낸다(도구 호출에 딸린 서명 등을 잃지 않게)
@@ -147,8 +148,8 @@ def embed(texts, task_type, api_key=None, model=None, dim=None, transport=post):
     return out
 
 
-def default_model():
+def default_model(transport=post):
     key, name = os.getenv('GEMINI_API_KEY'), os.getenv('GEMINI_MODEL')
     if not key or not name:
         raise ModelError('AI 설정이 없습니다')
-    return GeminiModel(key, name)
+    return GeminiModel(key, name, transport)
