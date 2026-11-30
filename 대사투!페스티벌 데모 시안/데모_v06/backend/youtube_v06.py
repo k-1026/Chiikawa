@@ -8,6 +8,8 @@ YouTube 검색에는 '한국 영상만' 옵션이 없어서(regionCode 는 볼 �
 - 숏폼: API 에 '쇼츠' 표시가 없어 길이 3분 이하를 숏폼으로 본다(화면 비율은 알 수 없다)
 - 챌린지: 키워드와 '키워드 챌린지' 두 번 검색한 영상에서 '○○챌린지' 이름을 모아, 서로 다른 채널 3곳 이상이
   올린 이름 중 채널이 가장 많은 것을 고른다. 그중 가장 먼저 올라온 영상 하나를 보여 준다(조회수는 보지 않는다)
+  - '부산사투리챌린지'처럼 '키워드+챌린지'로 끝나는 이름은 하나로 묶는다
+  - 챌린지 검색은 최근 한 달까지 가져온다(검색 횟수는 그대로). 고른 기간 안에서 먼저 찾고, 없으면 한 달치에서 찾아 표시한다
 영상에 적힌 정보로 가리므로 완벽하지는 않다.
 
 키(YOUTUBE_API_KEY)는 서버에만 두고 주소가 아니라 헤더로 보낸다. 검색어와 결과는 저장하지 않는다.
@@ -33,7 +35,7 @@ VIDEO_ID = re.compile(r'[A-Za-z0-9_-]{11}')
 THUMB = re.compile(r'https://i\.ytimg\.com/[A-Za-z0-9_./-]+')
 # 검색 기본 할당량(공식 문서 기준 하루 100번)을 넘지 않게 서비스 전체를 그보다 적게 잡는다.
 USER_HOUR, USER_DAY, ALL_DAY = 10, 30, 45   # 한 번에 YouTube 검색을 2번 쓰므로 하루 100번 아래로 잡는다
-SHORT_SECONDS, CHALLENGE_CHANNELS = 180, 3
+SHORT_SECONDS, CHALLENGE_CHANNELS, CHALLENGE_DAYS = 180, 3, 30
 DURATION = re.compile(r'P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?')
 CHALLENGE = re.compile(r'(?:챌린지|challenge)')
 
@@ -137,6 +139,15 @@ def _challenge_names(title, tags):
     return names
 
 
+def _merge_names(names, words):
+    """'키워드+챌린지'로 끝나는 이름('부산사투리챌린지')은 '키워드+챌린지' 하나로 센다."""
+    base = CHALLENGE.sub('', ''.join(words))
+    if not base:
+        return names
+    family = base + '챌린지'
+    return {family if n.endswith(family) else n for n in names}
+
+
 def _pick_challenge(videos):
     groups = {}
     for v in videos:
@@ -163,10 +174,11 @@ def collect(query, env=None, opener=urlopen, period='week', now=None):
     if not configured(env):
         raise SearchError('not_configured', 503, '참고 영상 검색이 아직 연결되지 않았어요. 운영자에게 알려 주세요.')
     key = env['YOUTUBE_API_KEY']
-    since = (now or datetime.datetime.now(datetime.timezone.utc)) - datetime.timedelta(days=PERIODS[period])
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    since, month_since = ((now - datetime.timedelta(days=d)).strftime('%Y-%m-%dT%H:%M:%SZ') for d in (PERIODS[period], CHALLENGE_DAYS))
     params = {'part': 'snippet', 'type': 'video', 'q': query, 'maxResults': 50, 'regionCode': 'KR', 'relevanceLanguage': 'ko',
               'safeSearch': 'strict', 'videoEmbeddable': 'true', 'videoDuration': 'short',
-              'publishedAfter': since.strftime('%Y-%m-%dT%H:%M:%SZ')}
+              'publishedAfter': since}
     try:
         items = _get(URL, dict(params, order='viewCount'), key, opener)
     except urllib.error.HTTPError as e:
@@ -175,7 +187,8 @@ def collect(query, env=None, opener=urlopen, period='week', now=None):
         raise SearchError('network') from None
     popular = {str((i.get('id') or {}).get('videoId', '')) for i in items}
     try:   # 챌린지를 찾기 위한 두 번째 검색. 실패해도 목록은 보여 준다
-        more_items = _get(URL, dict(params, order='relevance', q=query if '챌린지' in query else query + ' 챌린지'), key, opener)
+        more_items = _get(URL, dict(params, order='relevance', publishedAfter=month_since,
+                                    q=query if '챌린지' in query else query + ' 챌린지'), key, opener)
     except Exception:
         more_items = []
     found = {}
@@ -219,13 +232,18 @@ def collect(query, env=None, opener=urlopen, period='week', now=None):
                        'channel': html.unescape(str(s.get('channelTitle', ''))),
                        'published': str(s.get('publishedAt', ''))[:10], 'thumbnail': thumb if THUMB.fullmatch(thumb) else '',
                        'views': _count(stats.get('viewCount')), 'likes': _count(stats.get('likeCount')),
-                       '_names': _challenge_names(title, tags), '_channel': channel_id or vid,
+                       '_names': _merge_names(_challenge_names(title, tags), words), '_channel': channel_id or vid,
                        '_published': str(s.get('publishedAt', ''))})
 
     def public(v):
         return {k: value for k, value in v.items() if not k.startswith('_')}
 
-    challenge = _pick_challenge(videos)
+    challenge = _pick_challenge([v for v in videos if v['_published'] >= since])   # 고른 기간 안에서 먼저
+    month = challenge is None
+    if month:
+        challenge = _pick_challenge(videos)
+    if challenge:
+        challenge['month'] = month
     ranked = [v for v in videos if v['id'] in popular and not (challenge and v['id'] == challenge['video']['id'])]
     if any(v['views'] is not None for v in ranked):
         ranked.sort(key=lambda v: -1 if v['views'] is None else v['views'], reverse=True)

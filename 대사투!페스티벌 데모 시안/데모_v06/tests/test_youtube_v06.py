@@ -111,8 +111,9 @@ class Search(unittest.TestCase):
             if kind in fail:
                 raise OSError('x')
             if kind == 'search':
+                second = '챌린지' in parse_qs(urlsplit(url).query)['q'][0]
                 items = [{'id': {'videoId': v}, 'snippet': dict(ITEM['snippet'], title=t, channelId=c, publishedAt=extra.get('publishedAt', '2026-11-20T00:00:00Z'))}
-                         for v, t, c, extra in videos]
+                         for v, t, c, extra in videos if second or not extra.get('second')]   # second: 챌린지 검색에만 나오는 영상
             elif kind == 'videos':
                 items = [{'id': v, 'snippet': dict({'title': t}, **extra), 'statistics': {'viewCount': str(1000 - n)},
                           'contentDetails': {'duration': extra.get('duration', 'PT45S')}} for n, (v, t, c, extra) in enumerate(videos)]
@@ -181,6 +182,37 @@ class Search(unittest.TestCase):
     def test_no_challenge_when_fewer_than_three_channels(self):
         videos = [('few00000001', '사투리 #노래챌린지', 'x', {}), ('few00000002', '사투리 #노래챌린지', 'y', {}), ('solo0000001', '사투리 모음', 'z', {})]
         self.assertIsNone(self.challenge_of(videos))
+
+    NOW = datetime.datetime(2026, 11, 30, 12, 0, tzinfo=datetime.timezone.utc)
+
+    def test_names_ending_with_the_keyword_count_as_one_challenge(self):
+        videos = [('name0000001', '요즘 유행하는 부산사투리 챌린지', 'a', {}), ('name0000002', '경상도사투리챌린지 도전', 'b', {}),
+                  ('name0000003', '대구 사투리챌린지 해봄', 'c', {}), ('name0000004', '사투리 챌린지 #fyp', 'd', {})]
+        for query in ['사투리', '사투리 챌린지']:
+            got = Y.collect(query, env=ENV, opener=self.world(videos, {}), now=self.NOW)[1]
+            self.assertEqual((got['name'], got['channels']), ('사투리챌린지', 4), query)
+
+    def test_challenge_search_looks_back_a_month_without_an_extra_call(self):
+        for period, after in [('3days', '2026-11-27T12:00:00Z'), ('week', '2026-11-23T12:00:00Z'), ('2weeks', '2026-11-16T12:00:00Z')]:
+            seen = []
+            Y.collect('축제', env=ENV, period=period, opener=answer({'items': []}, seen), now=self.NOW)
+            self.assertEqual([parse_qs(urlsplit(r.full_url).query)['publishedAfter'] for r in seen], [[after], ['2026-10-31T12:00:00Z']], period)
+
+    def test_challenge_inside_the_period_wins_over_a_bigger_older_one(self):
+        recent = [('new%08d' % i, '사투리 #새챌린지', c, {'publishedAt': '2026-11-2%dT00:00:00Z' % (5 + i)}) for i, c in enumerate('abc')]
+        older = [('old%08d' % i, '사투리 #옛챌린지', c, {'publishedAt': '2026-11-05T00:00:00Z', 'second': True}) for i, c in enumerate('defg')]
+        got = Y.collect('사투리', env=ENV, opener=self.world(recent + older, {}), now=self.NOW)[1]
+        self.assertEqual((got['name'], got['channels'], got['month']), ('새챌린지', 3, False))
+
+    def test_older_challenge_is_marked_as_month_and_stays_out_of_the_list(self):
+        videos = [('new00000001', '사투리 모음', 'z', {'publishedAt': '2026-11-28T00:00:00Z'}),
+                  ('old00000001', '사투리 #옛챌린지', 'a', {'publishedAt': '2026-11-02T00:00:00Z', 'second': True}),
+                  ('old00000002', '사투리 #옛챌린지', 'b', {'publishedAt': '2026-11-05T00:00:00Z', 'second': True}),
+                  ('mid00000003', '사투리 #옛챌린지', 'c', {'publishedAt': '2026-11-26T00:00:00Z', 'second': True}),
+                  ('mid00000004', '사투리 다른 영상', 'y', {'publishedAt': '2026-11-10T00:00:00Z', 'second': True})]
+        shown, got = Y.collect('사투리', env=ENV, opener=self.world(videos, {}), now=self.NOW)
+        self.assertEqual((got['name'], got['channels'], got['month'], got['video']['id']), ('옛챌린지', 3, True, 'old00000001'))
+        self.assertEqual(self.ids(shown), ['new00000001'])   # 목록은 고른 기간의 첫 검색 결과만
 
     def test_challenge_pool_follows_korean_short_and_keyword_rules(self):
         videos = [('no000000001', '사투리 #댄스챌린지', 'a', {'duration': 'PT10M'}), ('no000000002', 'dialect #댄스챌린지 사투리', 'b', {'defaultAudioLanguage': 'en'}),
