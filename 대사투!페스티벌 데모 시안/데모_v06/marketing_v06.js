@@ -1,4 +1,4 @@
-/* 마케팅 AI: 유튜브 쇼츠와 인스타 릴스. 트렌드 영상 링크 → 캐릭터 → 영상 만들기(비용 확인) → 쇼츠 업로드 또는 릴스용 내려받기. 두 곳은 같은 세로 영상을 쓴다. 도우미(el, api 등)는 app_v06.js 의 것을 쓴다. */
+/* SNS 마케팅 AI: 유튜브 쇼츠와 인스타 릴스. 트렌드 영상 링크 → 캐릭터 → 영상 만들기(비용 확인) → 쇼츠 업로드 또는 릴스용 내려받기. 두 곳은 같은 세로 영상을 쓴다. 도우미(el, api 등)는 app_v06.js 의 것을 쓴다. */
 const MKT_CHARACTERS=[['daekimi','대키미'],['oejimong','외지몽'],['both','둘 다']];
 const MKT_RUNNING=['queued','in_progress'];
 const MKT_POLL_MS=8000;
@@ -65,9 +65,26 @@ function videoStudio(where){const m=mktState();const connected=!!S.status?.featu
   el('div',{class:'field'},el('label',{for:'f-mkt-link'},'1. 트렌드 영상 링크 붙여넣기'),input),el('div',{class:'field'},el('label',{},'2. 캐릭터'),chips),make,status,
   p('누르면 영상 주소를 AI(Google Gemini)에 보내 동작을 분석하고, 고른 캐릭터 자료를 영상 서비스(Higgsfield)에 올려 예상 비용을 확인해요. 영상 생성은 비용을 확인한 뒤에 시작해요. 앞 15초의 흐름과 동작만 참고하고, 원본 영상·음원은 가져오지 않아요.','hint'));
  refresh();mktPoll();
- const motion=typeof motionSection==='function'?motionSection():null;   // 내 컴퓨터 시뮬레이션에서만 보이고, 그때는 맨 위에 둔다
- return el('div',{},motion,where==='reels'?heading('인스타 릴스 만들기','트렌드 영상의 흐름과 동작을 대키미·외지몽 릴스로 만들어요. 유튜브 쇼츠와 같은 세로 영상이에요.'):heading('유튜브 쇼츠 만들기','트렌드 영상의 흐름과 동작을 대키미·외지몽 쇼츠로 만들어요.'),form,current,referenceSearch(v=>{m.link=v.url;input.value=v.url;m.error='';paintStatus();form.scrollIntoView({block:'start'});feedback('링크를 넣었어요.')}))}
+ return el('div',{},where==='reels'?heading('인스타 릴스 만들기','트렌드 영상의 흐름과 동작을 대키미·외지몽 릴스로 만들어요. 유튜브 쇼츠와 같은 세로 영상이에요.'):heading('유튜브 쇼츠 만들기','트렌드 영상의 흐름과 동작을 대키미·외지몽 쇼츠로 만들어요.'),form,current,referenceSearch(v=>{m.link=v.url;input.value=v.url;m.error='';paintStatus();form.scrollIntoView({block:'start'});feedback('링크를 넣었어요.')}))}
 
-function marketingResults(){const box=el('div',{},heading('내 마케팅 결과물','마케팅 AI 로 만든 영상이에요. 쇼츠와 릴스에 같은 영상을 쓸 수 있어요. 캐러셀은 저장되지 않아요.'));const list=el('div',{});
+function marketingResults(){const box=el('div',{},heading('내 결과물','SNS 마케팅 AI 로 만든 영상이에요. 쇼츠와 릴스에 같은 영상을 쓸 수 있어요. 캐러셀은 저장되지 않아요.'+(mktMotionOn()?' 동작 따라 하기 영상은 그 화면에서 볼 수 있어요.':'')));const list=el('div',{});
  const paint=()=>list.replaceChildren(...(mktJobs().length?mktJobs().map(j=>mktJob(j,paint)):[el('section',{class:'card empty-state'},el('h2',{},'아직 만든 영상이 없어요'),p('트렌드 영상 링크를 붙여 넣어 만들어 보세요.'),button('유튜브 쇼츠 만들기',()=>route('refs'),'button'),button('인스타그램 만들기',()=>route('insta')))]));
  mktRefresh=()=>{paint();const e=mktState().error;if(e)feedback(e,true)};paint();mktPoll();box.append(list);return box}
+
+/* SNS 마케팅 AI 의 단계. 축제 기획 AI 처럼 번호로 보여 준다. 마케팅은 앞 단계를 마쳐야 할 내용이 없어 잠그지 않는다. */
+const mktMotionOn=()=>!!(S.status?.features?.local_motion&&S.user?.role==='owner');   // 내 컴퓨터 시뮬레이션(최고관리자)에서만
+function mktSteps(){return [{label:'만들 것 고르기',hint:'영상 · 캐러셀'+(mktMotionOn()?' · 동작 따라 하기':''),pages:[['mktstart','만들 것 고르기']]},
+ {label:'만들기',hint:'트렌드 분석 · AI 제작',pages:[['refs','쇼츠·릴스 영상'],['insta','인스타그램'],...(mktMotionOn()?[['motion','동작 따라 하기']]:[])]},
+ {label:'올리기',hint:'유튜브 업로드 · 내려받기',pages:[['upload','업로드']]}]}
+function mktHeader(page){const top=areaTabs('SNS 마케팅 AI',[['새로 만들기',page!=='mktmine','mktstart'],['내 결과물',page==='mktmine','mktmine']]);if(page==='mktmine')return [top];
+ const steps=mktSteps();const now=steps.findIndex(s=>s.pages.some(([id])=>id===page))+1;
+ const bar=el('ol',{class:'plan-steps mkt-steps'},...steps.map((s,i)=>el('li',{},button(el('span',{},el('i',{'aria-hidden':'true'},String(i+1)),el('b',{},s.label),el('small',{},s.hint)),()=>route(s.pages[0][0]),'plan-step',{'aria-current':i+1===now?'step':false}))));
+ const sub=now===2?el('div',{class:'row plan-sub'},...steps[1].pages.map(([id,label])=>button(label,()=>route(id),'button small'+(id===page?'':' secondary'),{'aria-current':id===page?'page':false}))):null;
+ return [top,bar,...(sub?[sub]:[])]}
+function mktStart(){const card=(pill,title,desc,cta,go,cls='card')=>el('section',{class:cls},pill,el('h2',{},title),p(desc),button(cta,go,'button'));
+ return el('div',{},heading('만들 것 고르기','어떤 SNS 콘텐츠를 만들지 골라요. 대키미·외지몽 마스코트로 만들어요.'),el('div',{class:'template-cards mkt-start'},
+  card(el('span',{class:'pill success'},'추천'),'쇼츠·릴스 영상','트렌드 영상 링크를 붙여 넣으면 AI(Gemini)가 흐름과 동작을 분석하고, 마스코트로 새 세로 영상을 만들어요. 원본 영상과 음원은 쓰지 않아요.','영상 만들기 →',()=>route('refs'),'card recommended'),
+  card(el('span',{class:'pill'},'이미지'),'인스타그램 캐러셀','넘겨 보는 이미지와 게시 글을 만들어요.','캐러셀 만들기 →',()=>{mktState().insta='carousel';route('insta')}),
+  mktMotionOn()?card(el('span',{class:'pill warn'},'내 컴퓨터 전용'),'동작 따라 하기','미리 받아 둔 영상과 마스코트 사진을 넣으면 같은 동작으로 움직이는 영상을 만들어요. 내 힉스필드 크레딧을 써요.','동작 따라 하기 →',()=>route('motion')):null))}
+function mktMotionPage(){if(mktMotionOn()&&typeof motionSection==='function')return motionSection();
+ return el('div',{},heading('동작 따라 하기','이 기능은 내 컴퓨터의 시뮬레이션 사이트에서만 쓸 수 있어요.'),el('section',{class:'card'},p('시뮬레이션_켜기 파일로 내 컴퓨터에서 사이트를 켜고 최고관리자로 로그인하면 보여요.'),button('만들 것 고르기로',()=>route('mktstart'),'button')))}

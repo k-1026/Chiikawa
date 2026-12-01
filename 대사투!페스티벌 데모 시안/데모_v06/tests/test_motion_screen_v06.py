@@ -13,6 +13,11 @@ class MotionScreenTests(unittest.TestCase):
         done = subprocess.run(['node', str(ROOT / 'tests' / 'motion_flow_check.js')], capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    @unittest.skipUnless(shutil.which('node'), 'node 가 없으면 화면 동작 시험은 건너뛴다')
+    def test_sns_marketing_flow(self):
+        done = subprocess.run(['node', str(ROOT / 'tests' / 'mkt_flow_check.js')], capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_script_is_served_and_packaged(self):
         html = (ROOT / 'index_v06.html').read_text(encoding='utf-8')
         self.assertLess(html.index('marketing_v06.js'), html.index('motion_v06.js'))
