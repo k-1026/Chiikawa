@@ -1,0 +1,2 @@
+md_id,repo_path,git_branch,last_commit_sha,branch_head_sha,git_blob_sha,file_sha256,title,written_date,md_version,source_id,notes
+MD-M02,local 리서치/minju_02_캐릭터.md,main,5f61dc486f15fe7db07c025d9e9d065fcc32dda0,e3a40af6d46674ca8b5a699ea3b4e75d210e029e,6a9c4b4a1dae827579c682f5feec7eb9a0e885b2,8138491f5343e49163aebb517aac2151b74a2b3320533887693f397573204b2d,02. 캐릭터 (하위 키워드: 캐릭터 IP·라이선스),2026-10-29,자료 기준일 2026-10-29,SRC-M02-MD,"written_date 는 문서의 '자료 기준일: 2026-10-29'. 기준 main e3a40af, blob 6a9c4b4. 원본은 originals/SRC-M02-MD.md"

@@ -1,0 +1,12 @@
+rule_id,rule_scope,rule_text,enforcement,apply_mode,applies_scope,scope_md_id,condition_text,match_column,match_operator,match_value,warning_text,rule_source_id,rule_chunk_id,approval_status
+RULE-M02-001,region,대구가 아닌 지역의 사례는 대구의 사실로 쓰지 않는다. 참고 사례로만 쓴다.,warn,condition,package,MD-M02,region <> '대구',region,<>,대구,대구 사례가 아님 — 다른 지역·해외의 참고 사례,,,approved
+RULE-M02-002,source_grade,언론 기사(B)는 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-M02,source_grade = 'B',source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,,,approved
+RULE-M02-003,source_grade,비공식 누리집(D)의 내용은 공신력이 낮다. 참고로만 쓴다.,warn,condition,package,MD-M02,source_grade = 'D',source_grade,=,D,비공식 출처 — 공신력 낮음,,,approved
+RULE-M02-004,scope,다른 지자체의 캐릭터 사용 절차·서류·수수료는 그 지자체의 것이다. 대구 캐릭터(도달쑤·뚜비)의 절차로 답하지 않는다.,warn,targets,package,MD-M02,대상 청크 지정,,,,해당 지자체의 절차 — 대구 캐릭터(도달쑤·뚜비)의 절차가 아님,SRC-M02-MD,CHK-M02-MD-002,approved
+RULE-M02-005,time,부기 이용 안내 공지는 2021년 7월 것이다. 2025년 전국 개방 뒤의 현행 조건과 다를 수 있다고 밝힌다.,warn,targets,package,MD-M02,대상 청크 지정,,,,2021년 7월 공지 기준 — 현행 조건과 다를 수 있음,SRC-M02-BUSAN-NOTICE-1495635,CHK-M02-BG-002,approved
+RULE-M02-006,figure_scope,브라질 로열티 비율은 브라질 시장 기준이다. 국내 로열티율로 답하지 않는다.,warn,targets,package,MD-M02,대상 청크 지정,,,,브라질 시장 기준 — 국내 로열티율이 아님,SRC-M02-KOCCA-BRAZIL-2025-06,CHK-M02-BR-001,approved
+RULE-M02-007,time,구마몬 '허가되면 무료'·매출 293.6억 엔은 2013년 보도(2012년 수치)다. 현행 조건·최근 실적으로 답하지 않는다.,warn,targets,package,MD-M02,대상 청크 지정,,,,2013년 보도(2012년 수치) — 현행 조건·최근 실적이 아님,SRC-M02-MD,CHK-M02-MD-005,approved
+RULE-M02-008,figure_scope,뚜비 굿즈 매출·종류 수는 수성구가 발표한 그 캐릭터의 실적이다. 사투리 축제 굿즈의 목표나 예상 매출로 쓰지 않는다.,warn,targets,package,MD-M02,대상 청크 지정,,,,뚜비의 실적(수성구 발표) — 우리 축제의 목표·예상치가 아님,SRC-M02-SUSEONG-NEWS-17838,CHK-M02-SN-001,approved
+RULE-M02-009,claim_ban,국내 캐릭터 라이선스의 평균 로열티율을 수치로 답하지 않는다. 공식 자료에서 확인되지 않았다.,directive,global,package,MD-M02,항상,,,,,SRC-M02-MD,CHK-M02-MD-001,approved
+RULE-M02-010,claim_ban,도달쑤·뚜비의 영리 이용 절차·기간·사용료를 지어내거나 다른 지자체 사례로 대신 답하지 않는다. 확인되지 않았고 담당 부서에 문의해야 한다.,directive,global,package,MD-M02,항상,,,,,SRC-M02-MD,CHK-M02-MD-002,approved
+RULE-M02-011,claim_ban,'콘진원 IP 라이선싱 빌드업이 이마트24·롯데GRS와 MOU를 맺었다'와 '수원시 캐릭터 영리 이용은 위원회 심의를 거친다'를 사실로 답하지 않는다. 적힌 출처에서 확인되지 않았다.,directive,global,package,MD-M02,항상,,,,,SRC-M02-NEWS-ASIAE-20260710,CHK-M02-AS-001,approved

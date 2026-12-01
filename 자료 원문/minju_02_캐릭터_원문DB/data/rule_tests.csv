@@ -1,0 +1,12 @@
+test_id,rule_id,test_type,blocked_chunk_id,passing_chunk_id,note
+RT-M02-01,RULE-M02-001,rule,CHK-M02-BN-002,CHK-M02-SL-001,"부산 사례는 지역 경고, 수성구 기사는 지역 경고 없음"
+RT-M02-02,RULE-M02-002,rule,CHK-M02-IM-001,CHK-M02-SL-001,"기사는 확정 사실 불가, 수성구 공식 기사는 통과"
+RT-M02-03,RULE-M02-003,rule,CHK-M02-RB-001,CHK-M02-DS-001,"비공식 누리집은 경고, 달성군 누리집은 통과"
+RT-M02-04,RULE-M02-004,rule,CHK-M02-INC-002,CHK-M02-SL-001,"인천 절차에 경고, 뚜비 청크는 대상 아님"
+RT-M02-05,RULE-M02-005,rule,CHK-M02-BG-002,CHK-M02-BN-001,"2021 공지에 시점 경고, 2025 시보는 대상 아님"
+RT-M02-06,RULE-M02-006,rule,CHK-M02-BR-001,CHK-M02-KU-001,"브라질 로열티에 경고, 구마몬 안내는 대상 아님"
+RT-M02-07,RULE-M02-007,rule,CHK-M02-TY-001,CHK-M02-KY-001,"2013년 보도에 시점 경고, 2014 해외 판매 청크는 대상 아님"
+RT-M02-08,RULE-M02-008,rule,CHK-M02-SN-001,CHK-M02-SN-003,"뚜비 매출에 경고, 향후 계획은 대상 아님"
+RT-M02-09,RULE-M02-009,global,,,전역 지시가 항상 반환됨
+RT-M02-10,RULE-M02-010,global,,,전역 지시가 항상 반환됨
+RT-M02-11,RULE-M02-011,global,,,전역 지시가 항상 반환됨

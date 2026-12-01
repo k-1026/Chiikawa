@@ -1,0 +1,11 @@
+record_id,domain,subject,metric,value_numeric,value_text,unit,currency,vat_basis,quantity_basis,base_year,period_start,period_end,value_status,source_id,chunk_id,claim_id,note,approval_status
+FIG-M02-001,statistic,수성구 캐릭터 뚜비,굿즈 매출(출시 18개월),218000000,"2억 1,800만 원",KRW,KRW,not_stated,,2025,,,reported,SRC-M02-SUSEONG-NEWS-17838,CHK-M02-SN-001,CLM-M02-S2-03,수성구 발표. 부가세 기준 표시 없음,approved
+FIG-M02-002,statistic,수성구 캐릭터 뚜비,굿즈 종류,50,50종,count,,not_stated,,2025,,,reported,SRC-M02-SUSEONG-NEWS-17838,CHK-M02-SN-002,CLM-M02-S2-03,,approved
+FIG-M02-003,statistic,수성구 캐릭터 뚜비,국내 생산 비율,52,52%,percent,,not_stated,,2025,,,reported,SRC-M02-SUSEONG-NEWS-17838,CHK-M02-SN-002,CLM-M02-S2-03,,approved
+FIG-M02-004,price,부산시 캐릭터 부기,이용 수수료(판매금액 대비),3,판매금액의 3%,percent,,not_stated,,2025,,,reported,SRC-M02-BUSAN-NEWS-71506,CHK-M02-BN-002,CLM-M02-S1-06,부산시 조건 — 대구 캐릭터의 조건 아님,approved
+FIG-M02-005,price,부산시 캐릭터 부기,이용 수수료(부산지역 기업),2,2%,percent,,not_stated,,2025,,,reported,SRC-M02-BUSAN-NEWS-71506,CHK-M02-BN-002,CLM-M02-S1-06,,approved
+FIG-M02-006,operation,부산시 캐릭터 부기,이용 신청 검토기간,2,2주일 내,weeks,,not_stated,,2021,,,reported,SRC-M02-BUSAN-NOTICE-1495635,CHK-M02-BG-001,CLM-M02-S6-01,2021년 7월 공지 기준,approved
+FIG-M02-007,statistic,구마몬 이용 상품,2012년 매출,,293.6億円,JPY,,not_stated,,2012,,,reported,SRC-M02-NEWS-TOYOKEIZAI-20130326,CHK-M02-TY-002,CLM-M02-S3-03,"엔화 값이라 숫자 칸 비움. 구마모토현 발표, 유효 응답률 55%",reference_only
+FIG-M02-008,price,브라질 캐릭터 라이선싱,로열티 비율 범위,,2%에서 최대 30%,percent,,not_stated,,2025,,,reported,SRC-M02-KOCCA-BRAZIL-2025-06,CHK-M02-BR-001,CLM-M02-S4-02,범위 값이라 숫자 칸 비움. 브라질 기준,approved
+FIG-M02-009,price,국내 캐릭터 라이선스,평균 로열티율,,,percent,,not_stated,,,,,unconfirmed,,,CLM-M02-S4-01,MD·이 패키지 모두 확인 못 함(캐릭터 산업백서 본문 미확보),pending
+FIG-M02-010,price,대구 캐릭터(도달쑤·뚜비),영리 이용 사용료,,,KRW,KRW,not_stated,,,,,unconfirmed,,,CLM-M02-S7-01,MD·이 패키지 모두 확인 못 함. 담당 부서 문의 필요,pending

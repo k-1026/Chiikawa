@@ -1,0 +1,1737 @@
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE HTML>
+<html lang="ko">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2, minimum-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta property="og:type" content="website">
+<meta property="og:title" content="특집뉴스">
+<meta property="og:description" content="특집뉴스 | 대구광역시 수성구청">
+<meta property="og:url" content="http://suseong.kr/index.do">
+<meta property="og:image" content="http://suseong.kr/cmsh/suseong.kr/images/header/logo.png">
+<title>특집뉴스 | 수성구청 행복수성뉴스</title>
+<link rel="stylesheet" type="text/css" href="/cmsh/suseong.kr/css/base.css">
+<link rel="stylesheet" type="text/css" href="/cmsh/suseong.kr/news/css/layout.css">
+<link rel="stylesheet" type="text/css" href="/cmsh/suseong.kr/css/common.css">
+<link rel="stylesheet" type="text/css" href="/cmsh/suseong.kr/css/slick.css">
+<link rel="stylesheet" type="text/css" href="/cmsh/suseong.kr/news/css/content.css">
+<link rel="stylesheet" type="text/css" media="print" href="/css/print.css" />
+<link rel="stylesheet" type="text/css" href="/plugins/datetimepicker/jquery.datetimepicker.css" />
+<script src="/cmsh/suseong.kr/js/jquery.min.js"></script>
+<script src="/cmsh/suseong.kr/js/slick.js"></script>
+<script src="/cmsh/suseong.kr/js/jquery.rwdImageMaps.min.js"></script>
+<script src="/cmsh/suseong.kr/news/js/common.js"></script>
+
+
+<!-- 20261015 -->
+	<style>
+		.searchBar{position: relative;}
+		.searchBar .chat-widget{position:absolute !important; right:83px !important;top: 7px !important;z-index: 10 !important;}
+		.searchBar .chat-widget .say-hello{right: calc(50% - 85px) !important;}
+		.searchBar .chat-widget .say-hello-box{bottom: unset;;top:110px;}
+		#wv_srch.searchBar .chat-widget{right:55px !important;top: 3px !important;}
+		@media (max-width: 1024px) {
+.searchBar .chat-widget{ right: 60px !important; min-width: 45px !important;min-height: 45px !important;}
+.searchBar .chat-widget.aabbccdd{position: fixed !important;right: 0 !important;top: auto !important;bottom: 0 !important;}
+.searchBar .chat-widget .chat-icon{min-width: 45px !important;min-height: 45px !important;}
+			.baBar.barTop svg{filter: invert(1);}
+			#closeCurrentButton svg{filter: invert(1);}
+		}
+	</style>
+	<!-- //20261015 -->
+<script type="text/javascript">
+$(function(){
+	if(!($(".twitter_bbs") == null || $(".twitter_bbs") =="")){
+		$(".twitter_bbs").attr("onClick","window.open('http://twitter.com/intent/tweet?url=http://www.suseong.kr/index.do?menu_link=/icms/bbs/selectBoardArticle.do%26menu_id=00031522%26bbsId=%26nttId=','win','width=640,height=480,toolbar=0,scrollbars=0,resizable=0')" );
+	}	
+	if(!($(".facebook_bbs") == null || $(".facebook_bbs") =="")){
+		$(".facebook_bbs").attr("onClick","window.open('http://www.facebook.com/sharer/sharer.php?u=http://www.suseong.kr/index.do?menu_link=/icms/bbs/selectBoardArticle.do&menu_id=00031522&bbsId=&nttId=','win','width=640,height=480,toolbar=0,scrollbars=0,resizable=0')" );
+	}
+});
+</script>
+<script type="text/javascript">
+	$(function(){
+		$.ajax({
+		    type: "POST",
+		    url: "getTopMenu.do?menu_id="+"00031522",
+		    success: function(data)
+		    {
+		    	$("#topMenuId").addClass("c"+data.menu_id);
+		    	
+		    }
+		    , error: function(data, status, err) { 
+				//alert('서버와의 통신이 실패했습니다.'); 
+			}
+		});
+		
+		
+		
+	});
+</script>
+</head>
+<body class="c00031522" id="topMenuId">
+		<div id="wrap">
+		<!-- Header -->
+		
+
+
+
+
+
+
+
+
+
+
+<script src='https://www.google.com/recaptcha/api.js?onload=myCallBack&render=explicit' async defer></script>
+<script type="text/javascript" src="/validator.do;jsessionid=6883DC706E968731D57AE2CF78E912D0.tomcat_main1"></script>
+<script type="text/javascript"> 
+
+     var bCancel = false; 
+
+    function validateNewsLetterVO(form) {                                                                   
+        if (bCancel) 
+      return true; 
+        else 
+       return validateRequired(form); 
+   } 
+
+    function required () { 
+     this.aa = new Array("user_name", "이름은(는) 필수 입력값입니다.", new Function ("varName", " return this[varName];"));
+     this.ab = new Array("email", "이메일은(는) 필수 입력값입니다.", new Function ("varName", " return this[varName];"));
+    } 
+
+
+</script>
+
+
+<script>
+
+var recaptcha1;
+var recaptcha2;
+var myCallBack = function() {
+  //Render the recaptcha1 on the element with ID "recaptcha1"
+  recaptcha1 = grecaptcha.render('recaptcha1', {
+    'sitekey' : '6Ld_wL8UAAAAAMUI6fOEsw7XsF6rrq8MrAKXB4rI', //Replace this with your Site key
+    'theme' : 'light'
+  });
+ 
+  //Render the recaptcha2 on the element with ID "recaptcha2"
+  recaptcha2 = grecaptcha.render('recaptcha2', {
+    'sitekey' : '6Ld_wL8UAAAAAMUI6fOEsw7XsF6rrq8MrAKXB4rI', //Replace this with your Site key
+    'theme' : 'dark'
+  });
+};
+
+function fn_newsLetter_del() {	
+	var frm = document.getElementById("newsLetterVO");
+	
+	   if($("input:checkbox[id='agree2']").is(":checked") == false){
+		alert("개인정보의 수집 및 이용에 동의하셔야 신청이 가능합니다.");
+		$("input:checkbox[id='agree2']").focus();
+		return false;
+	  }
+	  
+		/* var del_user_name = $("#del_user_name").val();
+		if(del_user_name == '' || del_user_name == "" || del_user_name == null){
+			alert("이름은 필수입력 사항입니다.");
+			$('[name="del_user_name"]').focus();
+			return false;
+		}
+		var pattern = /^[가-힣]{2,5}|[a-zA-Z]{2,10}\s[a-zA-Z]{2,10}$/;
+		 if(pattern.test(del_user_name)==false){
+			 alert("한글은 공백없이 2~5글자로 입력해주시고 영어의 경우 Firstname(2 ~ 10글자) (space) Lastname(2 ~10글자)로 입력해주세요.");
+			 $('[name="del_user_name"]').focus();
+			 return false;
+		 } */
+		
+		var del_email = $("#del_email").val();
+		if(del_email == '' || del_email == "" || del_email == null){
+			alert("이메일은 필수입력 사항입니다.");
+			$('[name="del_email"]').focus();
+			return false;
+		}
+		var exptext = /^[A-Za-z0-9_\.\-]+@[A-Za-z0-9\-]+\.[A-Za-z0-9\-]+/;
+		if(exptext.test(del_email)==false){
+			alert("이메일 형식이 올바르지 않습니다.");
+			
+			$('[name="email"]').focus();
+			
+			return false;
+		}
+		
+	if (grecaptcha.getResponse(recaptcha2) == ""){ alert("로봇이 아님을 체크해야 합니다."); return false; }
+	if(confirm("뉴스레터 신청을 취소하시겠습니까?")){		
+	//frm.action = '/front/newsLetter/newsLetterDeleteFront.do';
+    //frm.submit();
+		$.ajax({
+			type : "post",
+			url : "/front/newsLetter/newsLetterDeleteFront.do",
+			//data : {"user_name":del_user_name,"email":del_email},
+			data : {"email":del_email},
+			
+			
+			success : function(response) {
+				if(response.STATE == 'SUCCESS'){
+					 alert("뉴스레터수신이 취소되었습니다.");
+					   //window.close();
+					   // $("#newsletter_layer").close();
+					    $('.newsletter_layer').removeClass('open');
+				}else{
+					alert("해당되는 뉴스레터신청이 없습니다.");
+				}
+			   
+			},
+			error : function(error) {
+				alert("서버와의 통신중에 문제가 발생 했습니다.");
+				return false;
+			}
+		});
+	}
+} 
+
+
+function fn_newsLetter_save() {	
+	
+	var frm = document.getElementById("newsLetterVO");
+	
+	if(!validateNewsLetterVO(document.getElementById("newsLetterVO"))){  //   !validate다음에는 반드시 대문자로 써주는 것이 약속      
+        return;
+    }else{ 
+	if($("input:checkbox[id='agree1']").is(":checked") == false){
+		alert("개인정보의 수집 및 이용에 동의하셔야 신청이 가능합니다.");
+		$("input:checkbox[id='agree1']").focus();
+		return false;
+	}
+	 
+	var user_name = $("#user_name").val();
+	if(user_name == '' || user_name == "" || user_name == null){
+		alert("이름은 필수입력 사항입니다.");
+		$('[name="user_name"]').focus();
+		return false;
+	}
+	
+	 var pattern = /^[가-힣]{2,5}|[a-zA-Z]{2,10}\s[a-zA-Z]{2,10}$/;
+	 if(pattern.test(user_name)==false){
+		 alert("한글은 공백없이 2~5글자로 입력해주시고 영어의 경우 Firstname(2 ~ 10글자) (space) Lastname(2 ~10글자)로 입력해주세요.");
+		 $('[name="user_name"]').focus();
+		 return false;
+	 }
+	
+	var email = $("#email").val();
+	if(email == '' || email == "" || email == null){
+		alert("이메일은 필수입력 사항입니다.");
+		$('[name="email"]').focus();
+		return false;
+	}
+	var exptext = /^[A-Za-z0-9_\.\-]+@[A-Za-z0-9\-]+\.[A-Za-z0-9\-]+/;
+
+	if(exptext.test(email)==false){
+		alert("이메일 형식이 올바르지 않습니다.");
+		
+		$('[name="email"]').focus();
+		
+		return false;
+	}
+
+	
+	/*var tel = $("#tel").val();
+	if(tel == '' || tel == "" || tel == null){
+		alert("연락처는 필수입력 사항입니다.");
+		$('[name="tel"]').focus();
+		return false;
+	}	*/
+	
+	/*if(!checkNumber(document.newsLetterVO.tel.value))
+	{alert("연락처 입력란에  숫자만 입력 가능합니다.");  return document.newsLetterVO.tel.focus();}*/
+	
+	if (grecaptcha.getResponse(recaptcha1) == ""){ alert("로봇이 아님을 체크해야 합니다."); return false; }
+		
+	if(confirm("뉴스레터 신청을 하시겠습니까?")){
+		//frm.action = '/front/newsLetter/newsLetterRegistFront.do';
+	    //frm.submit();
+	    
+		$.ajax({
+			type : "post",
+			url : "/front/newsLetter/newsLetterRegistFront.do",
+			data : {"user_name":user_name,"email":email},
+			//dataType : "json",
+			success : function(response) {
+			    alert("뉴스레터신청이 완료되었습니다.");
+			   //window.close();
+			   // $("#newsletter_layer").close();
+			    $('.newsletter_layer').removeClass('open');
+			},
+			error : function(error) {
+				alert("서버와의 통신중에 문제가 발생 했습니다.");
+				return false;
+			}
+		});
+	    
+		}
+    }
+   
+} 
+
+
+function checkNumber(str) {
+	   var flag=true;
+	   if (str.length > 0) {
+	       for (i = 0; i < str.length; i++) {
+	           if (str.charAt(i) < '0' || str.charAt(i) > '9') {
+	               flag=false;
+	           }
+	       }
+	   }
+	   return flag;
+	}	
+</script>
+
+<div id="skip_nav"><a href="#content">본문 바로가기</a></div>
+<div id="header">
+	<!-- 헤더 상단 -->
+	<div class="area_util">
+		<div class="inr">
+			<div class="au_l">
+				<ul class="lst">
+					<li class="n01"><a href="/index.do" target="_blank" title="새창"><span>수성구</span></a></li>
+					<li class="n02"><a href="https://lll.suseong.kr/" target="_blank" title="새창"><span>러닝톡</span></a></li>
+					<li class="n03"><a href="/yeyak/index.do" target="_blank" title="새창"><span>수성예약</span></a></li>
+					<li class="n04"><a href="/tour/index.do" target="_blank" title="새창"><span>문화관광</span></a></li>
+					<li class="n05"><a href="/health/index.do" target="_blank" title="새창"><span>보건소</span></a></li>
+					<li class="n06"><a href="/dong/index.do" target="_blank" title="새창"><span>행정복지센터</span></a></li>
+					<li class="n07"><a href="http://www.suseongcouncil.daegu.kr/source/korean/main/main.html" target="_blank" title="새창"><span>의회</span></a></li>
+				</ul>
+			</div>
+			<div class="au_r">
+				<ul class="lst">
+ 				<li><a href="#newsletter_layer" class="newsletter_btn" id="newsletter_btn">뉴스레터신청</a></li>
+				
+					<li><a href="/news/index.do?menu_id=00040041">사이트맵</a></li>
+					<li><a href="/index.do?menu_id=00000206" target="_blank">이용안내</a></li>
+					
+				</ul>
+			</div>
+			<!-- 뉴스레터 레이어 -->
+
+			<div class="newsletter_layer" id="newsletter_layer">
+				<div class="inr">
+					<h2 class="conTit2">뉴스레터신청/해지</h2>
+					<div class="lnb tmn01">
+						<ul>
+							<li><a href="#tab01" class="on">뉴스레터신청</a></li>
+							<li><a href="#tab02">뉴스레터해지</a></li>
+						</ul>
+					</div>
+					
+					<!-- 뉴스레터신청 -->
+<form id="newsLetterVO" name="newsLetterVO" action="/news/index.do;jsessionid=6883DC706E968731D57AE2CF78E912D0.tomcat_main1?menu_id=00031522&amp;menu_link=%2Ffront%2Fnews%2FselectIcmsArticle.do%3Farticle_id%3DARTICLE_00016033" method="post" enctype="multipart/form-data" onsubmit="return false">
+					<div class="con_wrap" id="tab01">
+						<h3 class="conTit3">뉴스레터신청</h3>
+						<div class="box_comm">
+							<h3 class="conTit4">개인정보 제공·이용 동의 안내</h3>
+							<div class="box_scroll" tabindex="1">
+								<pre>
+구독신청 등을 희망하는 기업 및 개인을 대상으로 아래와 같이 개인정보를 수집하고 있습니다.
+
+1. 수집 개인정보 항목: <strong>이름(회사명), 이메일</strong>
+2. 개인정보의 수집 및 이용목적: 신청에 따른 본인확인 및 뉴스레터 발송
+3. 개인정보의 이용기간: 이용자의 <strong style="color: red;">뉴스레터 해지 요청시까지</strong> 보관하며, 이후 해당정보를 삭제합니다.
+								</pre>
+							</div>
+							<p>
+								개인정보의 수집 및 이용 동의에 대해 거부할 수 있으나, 동의거부 시 신청 접수의 제한이 있을 수 있습니다.<br />
+								<input type="checkbox" id="agree1"/><label for="agree1">개인정보보호를 위한 이용자 동의사항을 확인하였습니다.</label>
+							</p>
+						</div>
+						<table class="tbl01 tal">
+							<caption>뉴스레터 신청 - 이름, 이메일, 연락처, 등록방지</caption>
+							<colgroup>
+								<col style="width:25%">
+								<col>
+							</colgroup>
+							<tbody>
+							<tr>
+								<th scope="row"><label for="user_name">이름</label></th>
+								<td><input type="text" name="user_name" id="user_name" placeholder="홍길동" maxlength="50"/></td>
+							</tr>
+							<tr>
+								<th scope="row"><label for="email">이메일</label></th>
+								<td><input type="text" name="email" id="email" placeholder="support@goodsoftware.co.kr" size="50"/></td>
+							</tr>
+								
+							<tr>
+								<!-- <th scope="row"><label for="check">등록방지</label></th>
+                                <td><input type="text" id="check" placeholder="등록방지"/></td> -->
+								<!-- <div class="g-recaptcha" data-sitekey="6Ld_wL8UAAAAAMUI6fOEsw7XsF6rrq8MrAKXB4rI"></div> -->
+								<div id="recaptcha1" ></div>
+
+							</tr>
+							</tbody>
+						</table>
+						<p class="tac"><button class="button" onclick="fn_newsLetter_save();">확인</button></p>
+					</div>
+
+	<!-- 뉴스레터해지 -->
+	<div class="con_wrap" id="tab02">
+		<h3 class="conTit3">뉴스레터해지</h3>
+		<div class="box_comm">
+			<h3 class="conTit4">개인정보보청를 위한 동의사항</h3>
+			<div class="box_scroll" tabindex="1">
+								<pre>구독해지 등을 희망하는 기업 및 개인을 대상으로 아래와 같이 개인정보를 수집하고 있습니다.
+
+1. 수집 개인정보 항목: <strong>이메일</strong>
+2. 개인정보의 수집 및 이용목적: 해지에 따른 본인확인 및 뉴스레터 구독해지
+3. 개인정보의 이용기간: <strong style="color:red;">모든 검토가 완료된 후 1개월간</strong> 이용자의 조회를 위하여 보관하며, 이후 해당정보를 삭제합니다.</pre>
+			</div>
+			<p>
+				※ 개인정보의 수집 및 이용 동의에 대해 거부할 수 있으나, 동의 거부 시 신청 접수의 제한이 있을 수 있습니다.<br>
+				<input type="checkbox" id="agree2"/><label for="agree2">개인정보보호를 위한 이용자 동의사항을 확인하였습니다.</label></p>
+						</div>
+						<table class="tbl01 tal">
+							<caption>뉴스레터 해지 - 이름, 이메일, 연락처, 등록방지</caption>
+							<colgroup>
+								<!-- <col style="width:25%"> -->
+								<col>
+							</colgroup>
+							<tbody>
+								<!-- <tr>
+									<th scope="row"><label for="del_user_name">이름</label></th>
+									<td><input type="text" id="del_user_name" name="del_user_name" placeholder="홍길동"/></td>
+								</tr> -->
+								<tr>
+									<th scope="row"><label for="del_email">이메일</label></th>
+									<td><input type="text" id="del_email" name="del_email" placeholder="support@goodsoftware.co.kr" size="50"/></td>
+								</tr>
+								<tr>
+								 <div id="recaptcha2"></div>
+								</tr>
+							</tbody>
+						</table>
+						<p class="tac"><button class="button" onclick="fn_newsLetter_del();">삭제</button></p>
+					</div>
+				</form>	
+					<a href="#newsletter_btn" class="newsletter_close">닫기</a>
+				</div>
+				<div class="bg"></div>
+			</div>
+			
+			
+			<!-- 뉴스레터 레이어 -->
+		</div>
+	</div>
+	<!-- // 헤더 상단 -->
+	<!-- 헤더 중단 -->
+	<div class="logo_wrap">
+		<div class="inr">
+			<div class="group_logo">
+				<h1 class="logo"><a href="/index.do" target="_blank"><img src="/cmsh/suseong.kr/images/common/logo_header.png" alt="품격있는 사람 배려하는 도시 행복수성"></a><a href="/news/index.do"><span><img src="/cmsh/suseong.kr/news/images/common/logo_txt.png" alt="인터넷신문 행복수성뉴스"/></span></a></h1>
+				
+				<!-- a href="http://www.mois.go.kr/frt/sub/popup/p_taegugki_banner/screen.do" target="_blank" title="새창" class="flag"><img alt="국가상징 알아보기" src="/cmsh/suseong.kr/images/common/img_taegeukgi.jpg"></a -->
+			</div>
+			<!-- 헤더 GNB -->
+			<nav class="gnb_wrap">
+				<div class="inr">
+					<h2 class="hidden">글로벌 메뉴</h2>
+					<ul id="gnb">
+						<li>
+							
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		<a href="/news/index.do?menu_id=00031460"><span>수성뉴스</span></a>
+	
+	<div>
+		<div class="inr">
+			
+			<!-- 대메뉴별로 따로 적용 -->
+			<!-- <div class="area_head">
+				<div class="title">소통참여</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">분야별정보</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">정보공개</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">행복수성</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div> -->
+			<ul>
+<li>
+    <a href="/news/index.do?menu_id=00031510">구정뉴스</a>
+</li>
+</ul>
+
+		</div>
+	</div>
+
+
+
+
+						</li>
+						<li>
+							
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		<a href="/news/index.do?menu_id=00031461"><span>수성정보통</span></a>
+	
+	<div>
+		<div class="inr">
+			
+			<!-- 대메뉴별로 따로 적용 -->
+			<!-- <div class="area_head">
+				<div class="title">소통참여</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">분야별정보</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">정보공개</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">행복수성</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div> -->
+			<ul>
+<li>
+    <a href="/news/index.do?menu_id=00031511">문화행사</a>
+</li>
+<li>
+    <a href="/news/index.do?menu_id=00031521">생활정보</a>
+</li>
+</ul>
+
+		</div>
+	</div>
+
+
+
+
+						</li>
+						<li>
+							
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		<a href="/news/index.do?menu_id=00031462"><span>기획</span></a>
+	
+	<div>
+		<div class="inr">
+			
+			<!-- 대메뉴별로 따로 적용 -->
+			<!-- <div class="area_head">
+				<div class="title">소통참여</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">분야별정보</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">정보공개</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">행복수성</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div> -->
+			<ul>
+<li>
+    <a href="/news/index.do?menu_id=00031522">특집뉴스</a>
+</li>
+<li>
+    <a href="/news/index.do?menu_id=00031525">출동!구정홍보단</a>
+</li>
+</ul>
+
+		</div>
+	</div>
+
+
+
+
+						</li>
+						<li>
+							
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		<a href="/news/index.do?menu_id=00031463"><span>행복수성人</span></a>
+	
+	<div>
+		<div class="inr">
+			
+			<!-- 대메뉴별로 따로 적용 -->
+			<!-- <div class="area_head">
+				<div class="title">소통참여</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">분야별정보</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">정보공개</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">행복수성</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div> -->
+			<ul>
+<li>
+    <a href="/news/index.do?menu_id=00031524">따뜻한이웃</a>
+</li>
+<li>
+    <a href="/news/index.do?menu_id=00031526">우리동 최고!</a>
+</li>
+</ul>
+
+		</div>
+	</div>
+
+
+
+
+						</li>
+						<li>
+							
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		<a href="/news/index.do?menu_id=00031464"><span>미디어수성</span></a>
+	
+	<div>
+		<div class="inr">
+			
+			<!-- 대메뉴별로 따로 적용 -->
+			<!-- <div class="area_head">
+				<div class="title">소통참여</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">분야별정보</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">정보공개</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">행복수성</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div> -->
+			<ul>
+<li>
+    <a href="/news/index.do?menu_id=00031527">포토뉴스</a>
+</li>
+</ul>
+
+		</div>
+	</div>
+
+
+
+
+						</li>
+					</ul>
+				</div>
+			</nav>
+			<!-- //헤더 GNB -->
+			<div class="nav_minwon"><a href="http://eminwon.suseong.kr/emwp/gov/mogaha/ntis/web/emwp/cns/action/EmwpCnslWebAction.do?method=selectCnslWebPage&amp;menu_id=EMWPCnslWebInqL&amp;jndinm=EmwpCnslWebEJB&amp;methodnm=selectCnslWebPage&amp;context=NTIS" target="_blank" title="새창">온라인 민원상담</a></div>
+		</div>
+	</div>
+	<!-- // 헤더 중단 -->
+	<!-- 헤더 하단 -->
+	<div class="srch_wrap">
+		<div class="inr">
+			<!-- 헤더 날씨 -->
+			<!-- <div class="area_weather">
+				<div class="weather">
+					<a href="http://www.weather.go.kr/weather/main.jsp" title="새창" target="_blank">
+						<span class="ico"><img src="/cmsh/suseong.kr/images/common/DB01.png" alt="날씨 : 맑음"> 맑음</span>
+						<span class="wt_deg">34<span class="deg">℃</span></span>
+					</a>
+				</div>
+				<div class="dust_water">
+					<dl>
+						<dt><a href="http://air.daegu.go.kr/" title="새창" target="_blank">미세먼지</a></dt>
+						<dd data-dust-text="좋음">(<strong>좋음</strong>)</dd>
+						<dt><a href="http://air.daegu.go.kr/" title="새창" target="_blank">초미세먼지</a></dt>
+						<dd data-dust-text="좋음">(<strong>좋음</strong>)</dd>
+					</dl>
+				</div>
+				<button class="btn_open" aria-controls="weather" aria-expanded="false">일기예보 더보기</button>
+				<div id="weather" class="pop_weather">
+					<dl>
+						<dt><a href="http://air.daegu.go.kr/" title="새창" target="_blank">미세먼지</a></dt>
+						<dd data-dust-text="좋음">10 μg/㎥(<strong>좋음</strong>)</dd>
+					</dl>
+					<dl>
+						<dt><a href="#">초미세먼지</a></dt>
+						<dd data-dust-text="정상">13 μg/㎥ (<strong>좋음</strong>)</dd>
+					</dl>
+					<dl>
+						<dt><a href="http://air.daegu.go.kr/" title="새창" target="_blank">오존(ozone)</a></dt>
+						<dd data-dust-text="보통">0.006 ppm (<strong>보통</strong>)</dd>
+					</dl>
+					<a href="#" class="more_weather">일기예보 자세히 보기</a>
+				</div>
+			</div> -->
+			
+
+
+
+
+
+
+
+
+
+
+
+<!-- <img src="/cmsh/suseong.kr/images/header/wd01.png" alt="날씨:맑음"  />&nbsp;&nbsp;|&nbsp;&nbsp;초미세먼지  24 μg/㎥ (<strong>보통</strong>)&nbsp;&nbsp;|&nbsp;&nbsp;미세먼지 : 48μg/㎥ (<strong>보통</strong>) -->
+
+	
+		
+		
+		
+					<div class="area_weather">
+				<div class="weather">
+					<a href="http://www.weather.go.kr/weather/main.jsp" title="기상청 날씨누리 새창" target="_blank">
+						<span class="ico"><img src="/cmsh/suseong.kr/images/common/DB03.png" alt="날씨 : 흐림"> 흐림</span>
+						<span class="wt_deg">25<span class="deg">℃</span></span>
+					</a>
+				</div>
+				<div class="dust_water">
+					<dl>
+						<dt><a href="http://air.daegu.go.kr/" title="대구광역시 실시간 대기정보 시스템 새창" target="_blank">미세먼지</a></dt>
+							
+							<dd data-dust-text="좋음">(<strong>좋음</strong>)</dd>
+							
+							
+							
+						
+						<dt><a href="http://air.daegu.go.kr/" title="대구광역시 실시간 대기정보 시스템 새창" target="_blank">초미세먼지</a></dt>
+							
+							<dd data-dust-text="좋음">(<strong>좋음</strong>)</dd>
+							
+							
+							
+					</dl>
+				</div>
+				<button class="btn_open" aria-controls="weather" aria-expanded="false">일기예보 더보기</button>
+				<div id="weather" class="pop_weather">
+					<dl>
+						<dt><a href="http://air.daegu.go.kr/" title="대구광역시 실시간 대기정보 시스템 새창" target="_blank">미세먼지</a></dt>
+						<dd data-dust-text="좋음">23 μg/㎥(<strong>좋음</strong>)</dd>
+					</dl>
+					<dl>
+						<dt><a href="http://air.daegu.go.kr/" title="대구광역시 실시간 대기정보 시스템 새창" target="_blank">초미세먼지</a></dt>
+						<dd data-dust-text="좋음">12 μg/㎥(<strong>좋음</strong>)</dd>
+					</dl>
+					<dl>
+						<dt><a href="http://air.daegu.go.kr/" title="대구광역시 실시간 대기정보 시스템 새창" target="_blank">오존(ozone)</a></dt>
+						
+						
+						
+						<dd data-dust-text="보통">0.0701  ppm(<strong>보통</strong>)</dd>
+						
+						
+					</dl>
+					<a href="http://air.daegu.go.kr/" title="대구광역시 실시간 대기정보 시스템 새창" target="_blank" class="more_weather">일기예보 자세히 보기</a>
+				</div>
+			</div>
+			<!-- // 헤더 날씨 -->
+			<!-- 헤더 검색 -->
+			<div class="srch_area searchBar">
+				<form name="searchFrom" action="https://suseong.kr/search/index.do" >
+					<span class="inp_word">
+						<label for="s_word">With Us Suseong</label>
+						<input type="text" id="s_word" name="query" value="" title="검색어"></span>
+					<button type="submit" class="btn_srch"><span>검색</span></button>
+				</form>
+			</div>
+			<!-- // 헤더 검색 -->
+			<!-- sns -->
+			<div class="area_sns">
+				<!--ul class="lst">
+					<li class="facebook"><a href="https://www.facebook.com/suseonggutogether" target="_blank" title="새창">페이스북</a></li>
+					<li class="blog"><a href="http://blog.naver.com/suseongblog" target="_blank" title="새창">블로그</a></li>
+					<li class="instagram"><a href="https://www.instagram.com/suseongtogether/" target="_blank" title="새창">인스타그램</a></li>
+					<li class="twitter"><a href="https://twitter.com/suseongtogether" target="_blank" title="새창(윈도우 11버전 이상에 최적화 되어있습니다. 혹, 파이어폭스, 사파리에서도 가능합니다.)">트위터</a></li>
+					<li class="kakaostory"><a href="https://story.kakao.com/ch/suseongtogether" target="_blank" title="새창">카카오스토리</a></li>
+					<li class="flickr"><a href="https://www.flickr.com/photos/suseong/" target="_blank" title="새창(윈도우 11버전 이상에 최적화 되어있습니다. 혹은 크롬, 파이어폭스, 사파리에서도 가능합니다.)">플리커</a></li>
+					<li class="youtube"><a href="http://www.youtube.com/user/suseongdistrict" target="_blank" title="새창">유튜브</a></li>
+				</ul-->
+				<ul class="lst">
+          <li class="facebook"><a href="https://www.facebook.com/suseonggutogether" target="_blank" title="새창">페이스북</a></li>
+          <li class="blog"><a href="http://blog.naver.com/suseongblog" target="_blank" title="새창">블로그</a></li>
+          <li class="instagram"><a href="https://www.instagram.com/suseongtogether/" target="_blank" title="새창">인스타그램</a></li>
+          <li class="youtube"><a href="http://www.youtube.com/user/suseongdistrict" target="_blank" title="새창">유튜브</a></li>
+          <li class="threads"><a href="https://www.threads.net/@suseongtogether?hl=ko" target="_blank" title="새창(윈도우 11버전 이상에 최적화 되어있습니다. 혹, 파이어폭스, 사파리에서도 가능합니다.)">스레드</a></li>
+
+          <li class="twitter"><a href="https://twitter.com/suseongtogether" target="_blank" title="새창(윈도우 11버전 이상에 최적화 되어있습니다. 혹, 파이어폭스, 사파리에서도 가능합니다.)">엑스</a></li>
+          <li class="kakaostory"><a href="https://story.kakao.com/ch/suseongtogether" target="_blank" title="새창">카카오스토리</a></li>
+          <li class="flickr"><a href="https://www.flickr.com/photos/suseong/" target="_blank" title="새창(윈도우 11버전 이상에 최적화 되어있습니다. 혹은 크롬, 파이어폭스, 사파리에서도 가능합니다.)">플리커</a></li>
+          <li class="kakaoch"><a href="https://pf.kakao.com/_zyxlxcT" target="_blank" title="새창" >수성구 카카오톡 채널추가</a></li>
+           <li class="dkmarket"><a href="https://www.daangn.com/kr/local-profile/w5ti9sqy46ii/" target="_blank" title="새창">수성구청 당근마켓</a></li>
+          
+        </ul>
+			</div>
+			<!-- // sns -->
+		</div>
+	</div>
+	<!-- // 헤더 하단 -->		
+	<!-- 모바일 전체메뉴 -->
+	<nav class="wholeview_wrap ">
+		<h2 class="hidden">전체메뉴</h2>
+		<button type="button" aria-controls="wholeview" aria-expanded="false" class="btn_wv"><span class="sp_ui">전체메뉴</span></button>
+		<div id="wholeview">
+			<!-- head -->
+			<div class="head">
+				<ul class="area_wv_util">
+					<li><a href="#" class="newsletter_btn">뉴스레터신청</a></li>
+					<li><a href="#">이용안내</a></li>
+					<li>
+						<div class="lang_area cssSelect">
+							<button type="button" aria-controls="language2" aria-expanded="false"><span>LANGUAGE</span></button>
+							<ul id="language2" class="lst">
+								<li><a href="/eng/index.do" target="_blank" title="새창">English</a></li>
+								<li><a href="/chn/index.do" target="_blank" title="새창">中文</a></li>
+								<li><a href="/jpn/index.do" target="_blank" title="새창">日本語</a></li>
+							</ul>
+						</div>
+					</li>
+					<li class="minwon"><a href="http://eminwon.suseong.kr/emwp/gov/mogaha/ntis/web/emwp/cns/action/EmwpCnslWebAction.do?method=selectCnslWebPage&amp;menu_id=EMWPCnslWebInqL&amp;jndinm=EmwpCnslWebEJB&amp;methodnm=selectCnslWebPage&amp;context=NTIS" target="_blank" title="새창">온라인 민원상담</a></li>
+				</ul>
+			</div>
+			<!-- // head -->
+			<!-- 전체메뉴 -->
+			<ul class="nav">
+				<li>
+					
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		<a href="/news/index.do?menu_id=00031460"><span>수성뉴스</span></a>
+	
+	<div>
+		<div class="inr">
+			
+			<!-- 대메뉴별로 따로 적용 -->
+			<!-- <div class="area_head">
+				<div class="title">소통참여</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">분야별정보</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">정보공개</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">행복수성</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div> -->
+			<ul>
+<li>
+    <a href="/news/index.do?menu_id=00031510">구정뉴스</a>
+</li>
+</ul>
+
+		</div>
+	</div>
+
+
+
+
+				</li>
+				<li>
+					
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		<a href="/news/index.do?menu_id=00031461"><span>수성정보통</span></a>
+	
+	<div>
+		<div class="inr">
+			
+			<!-- 대메뉴별로 따로 적용 -->
+			<!-- <div class="area_head">
+				<div class="title">소통참여</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">분야별정보</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">정보공개</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">행복수성</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div> -->
+			<ul>
+<li>
+    <a href="/news/index.do?menu_id=00031511">문화행사</a>
+</li>
+<li>
+    <a href="/news/index.do?menu_id=00031521">생활정보</a>
+</li>
+</ul>
+
+		</div>
+	</div>
+
+
+
+
+				</li>
+				<li>
+					
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		<a href="/news/index.do?menu_id=00031462"><span>기획</span></a>
+	
+	<div>
+		<div class="inr">
+			
+			<!-- 대메뉴별로 따로 적용 -->
+			<!-- <div class="area_head">
+				<div class="title">소통참여</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">분야별정보</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">정보공개</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">행복수성</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div> -->
+			<ul>
+<li>
+    <a href="/news/index.do?menu_id=00031522">특집뉴스</a>
+</li>
+<li>
+    <a href="/news/index.do?menu_id=00031525">출동!구정홍보단</a>
+</li>
+</ul>
+
+		</div>
+	</div>
+
+
+
+
+				</li>
+				<li>
+					
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		<a href="/news/index.do?menu_id=00031463"><span>행복수성人</span></a>
+	
+	<div>
+		<div class="inr">
+			
+			<!-- 대메뉴별로 따로 적용 -->
+			<!-- <div class="area_head">
+				<div class="title">소통참여</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">분야별정보</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">정보공개</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">행복수성</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div> -->
+			<ul>
+<li>
+    <a href="/news/index.do?menu_id=00031524">따뜻한이웃</a>
+</li>
+<li>
+    <a href="/news/index.do?menu_id=00031526">우리동 최고!</a>
+</li>
+</ul>
+
+		</div>
+	</div>
+
+
+
+
+				</li>
+				<li>
+					
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		<a href="/news/index.do?menu_id=00031464"><span>미디어수성</span></a>
+	
+	<div>
+		<div class="inr">
+			
+			<!-- 대메뉴별로 따로 적용 -->
+			<!-- <div class="area_head">
+				<div class="title">소통참여</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">분야별정보</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">정보공개</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div>
+			<div class="area_head">
+				<div class="title">행복수성</div>
+				<div class="txt">행복수성을 만들어가는<br>정보를 분야별로<br>알아보실 수 있습니다.</div>
+			</div> -->
+			<ul>
+<li>
+    <a href="/news/index.do?menu_id=00031527">포토뉴스</a>
+</li>
+</ul>
+
+		</div>
+	</div>
+
+
+
+
+				</li>
+			</ul>
+			<!-- 전체메뉴 -->
+		</div>
+		<div class="dim_wv"></div>
+	</nav>
+	<!-- // 모바일 전체메뉴 -->
+	<!-- 모바일 검색 -->
+	<div class="wv_srch_wrap">
+		<button type="button" aria-controls="wv_srch" aria-expanded="false" class="btn_open"><span class="sp_ui">검색</span></button>
+		<div id="wv_srch" class="wv_srch_area searchBar">
+			<form name="searchFrom" action="http://suseong.kr/search/index.do">
+				<span class="inp_word">
+					<label for="s_word2">With Us Suseong</label>
+					<input type="text" id="s_word2" name="query" value="" title="검색어"></span>
+				<button type="submit" class="btn_srch"><span class="sp_ui">검색</span></button>
+			</form>
+		</div>
+	</div>
+	<!-- // 모바일 검색 -->
+</div>
+
+		<!-- // Header -->
+		<!-- Sub Visual -->
+		<!--
+			<div class="area_visual"></div>
+		-->
+		<!-- // Sub Visual -->
+		<!-- Container -->
+		<div id="container">
+			<div class="inr">
+				<!-- Side -->
+				<!-- 
+				<div id="side">
+					
+
+
+
+
+
+
+
+
+
+
+<nav class="snb_wrap">
+<h2 class="title"><span>기획</span></h2>
+<ul class='snb'>
+<li>
+    <a href="/news/index.do?menu_id=00031522" class=on>특집뉴스</a>
+</li>
+<li>
+    <a href="/news/index.do?menu_id=00031525">출동!구정홍보단</a>
+</li>
+</ul>
+
+</nav>
+
+
+				</div>
+				-->
+				<!-- // Side -->
+				<!-- Content -->
+				<div id="content" class="cont_wrap2">
+				<!-- 컨텐츠 -->
+					
+						
+
+
+
+
+
+
+
+
+
+
+
+					
+					
+						
+							
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script src="//developers.kakao.com/sdk/js/kakao.min.js"></script>
+<script type="text/javaScript">
+function openNice(){
+    var windowName = "openNice";
+    var windowWidth = 798;
+    var windowHeight = 720;
+    var windowLeft = parseInt((screen.availWidth/2) - (windowWidth/2));
+    var windowTop = parseInt((screen.availHeight/2) - (windowHeight/2));
+    var windowSize = "width=" + windowWidth + ",height=" + windowHeight + ",left=" + windowLeft + ",scrollbars=0, top=" + windowTop + ",screenX=" + windowLeft + ",screenY=" + windowTop;
+    window.open("https://www.suseong.kr/apis/niceSelfCheck/selfCheckChoose.do?isSNS=OK", windowName, windowSize);
+    //쿠키에 되돌아갈 URL 지정
+}
+function deleteReply(replyId){
+	if(confirm('삭제하시겠습니까?')){
+		$.ajax({
+			type: 'POST'
+			,url: '/front/news/deleteIcmsArticleReply.do?reply_id='+replyId
+			,contentType: "application/json; charset=UTF-8"
+			,dataType: 'text'
+			,success: function (data) {
+				location.reload();	
+			}
+			, error: function (data, status, err) {
+				return false;
+			}
+		});	
+	}
+}
+function fnReplySend(){
+	//alert('replaySend');
+	var frm = document.replyForm;
+//	frm.action="/front/news/registIcmsArticleReply.do";
+//	frm.submit();
+	var articleId=frm.article_id.value;
+	var contents=frm.contents.value;
+	
+	$.ajax({
+		type: 'POST'
+		,url: '/front/news/registIcmsArticleReply.do?article_id='+articleId+'&contents='+encodeURIComponent(contents)
+		,contentType: "application/json; charset=UTF-8"
+		,dataType: 'text'
+		,success: function (data) {
+			location.reload();	
+		}
+		, error: function (data, status, err) {
+			return false;
+		}
+	});	
+}
+$(document).ready(function() { 
+	//alert();
+	/*$('#contents').click(function(){
+		if('N' != 'Y'){
+			openNice();
+		}
+	});*/
+	$('#replyBtn').click(function(){
+		if('N' != 'Y'){
+			openNice();
+		}else{
+			fnReplySend();
+		}
+		return false;
+	});
+	
+	
+});
+</script>
+<script>
+/**
+ * 
+ sns 공유
+ */
+
+
+ Kakao.init('4691ffdb0812609ec3878bf4c5e4e928');
+ ////카카오링크 버튼을 생성합니다. 처음 한번만 호출하면 됩니다.
+ function sendLink(title_nm, menu_nm, link) {
+	 link= window.location.href;
+ Kakao.Link.sendDefault({
+ objectType: 'feed',
+ content: {
+ title: title_nm,
+ description: menu_nm,
+ imageUrl: 'suseong.daegu.kr/cmsh/suseong.daegu.kr/images/common/logo_header.png',
+ link: {
+ mobileWebUrl: link,
+ webUrl: link
+ }
+ },
+ /*social: {
+ likeCount: 286,
+ commentCount: 45,
+ sharedCount: 845
+ },*/
+ buttons: [
+ {
+ title: '웹으로 보기',
+ link: {
+ mobileWebUrl: link,
+ webUrl: link
+ }
+ },
+ {
+ title: '앱으로 보기',
+ link: {
+ mobileWebUrl: link,
+ webUrl: link
+ }
+ }
+ ]
+ });
+ }
+
+ //네이버 밴드 공유
+ function fn_shareBand(id,title, url){
+ var varUA = navigator.userAgent.toLowerCase();
+ //var url = 'http:///index.do?menu_id=00031522&menu_link=&='+id;
+ var url= window.location.href;
+ var encodeURL = encodeURIComponent(url);
+
+ if (varUA.match('android') != null) {
+ $(location).attr('href',"bandapp://create/post?text=[수성구청]\n "+title+"\n\n "+ " "+ encodeURL);
+ } else if (varUA.indexOf("iphone") > -1 || varUA.indexOf("ipad") > -1
+ 	|| varUA.indexOf("ipod") > -1) {
+ $(location).attr('href',"bandapp://create/post?text=[수성구청]\n "+title+"\n\n "+ " "+  encodeURL);
+ } else {
+ window.open("http://band.us/plugin/share?body=[수성구청]"
+ 		+ encodeURIComponent("\n") + " "+title + " "
+ 		+ encodeURIComponent("\n\n") + " " + " "
+ 		+ encodeURL + " &route=" + encodeURL, "share_band",
+ 		"width=410, height=540, resizable=no");
+ }
+
+ }
+
+</script>
+<div class="con_box">
+<div class="c_left"><!-- 상세 상단 -->
+<div class="dtl_top">
+<ul class="navi">
+	<li>홈</li>
+	<li>수성뉴스</li>
+	<li><strong>구정뉴스</strong></li>
+</ul>
+
+<h2>수성구 캐릭터 뚜비에 벤치마킹 문의 잇따라!</h2>
+
+<div class="etc_box">
+	<span class="btm">
+		<span class="writer">행복수성뉴스</span> 
+		<span class="date">2024-09-19 11:02</span> 
+	</span>
+
+<div class="util_area"><button class="sprh_com btn_zin">글자크게</button><button class="sprh_com btn_zout">글자작게</button><button class="sprh_com btn_print" onclick="window.print()">인쇄</button><button class="sprh_com btn_share">공유하기</button>
+
+<ul class="share_box">
+	<li class="n1"><a href="#" onclick="window.open('http://twitter.com/intent/tweet?text=%EA%B3%B5%EC%A7%80%EC%82%AC%ED%95%AD%20%7C%20%EC%88%98%EC%84%B1%EA%B5%AC%EC%B2%AD%20-%20%ED%92%88%EA%B2%A9%EC%9E%88%EB%8A%94%20%EC%82%AC%EB%9E%8C%20%EB%B0%B0%EB%A0%A4%ED%95%98%EB%8A%94%20%EB%8F%84%EC%8B%9C%20%ED%96%89%EB%B3%B5%EC%88%98%EC%84%B1&amp;url=http://www.suseong.kr/index.do?menu_id=00000063&amp;servletPath=%2Findex.do','win','width=640,height=480,toolbar=0,scrollbars=0,resizable=0')">트위터</a></li>
+	<li class="n2"><a href="#" onclick="window.open('http://facebook.com/sharer.php?u=http://www.suseong.kr/index.do?menu_id=00000063&amp;servletPath=%2Findex.do','win','width=640,height=480,toolbar=0,scrollbars=0,resizable=0')">페이스북</a></li>
+	<li class="n3"><a href="#" onclick="sendLink('특집뉴스', '특집뉴스', 'http://www.suseong.kr/tour/index.do?menu_id=00031522&menu_link==')" id="kakao-link-btn">카카오톡</a></li>
+	<!-- <li class="n4"><a href="#">카카오<br />
+	스토리</a></li> -->
+	<li class="n5"><a href="#" onclick="fn_shareBand('','특집뉴스','http://www.suseong.kr/tour/index.do?menu_id=00031522&menu_link==');">밴드</a></li>
+</ul>
+
+</div>
+</div>
+</div>
+<!-- 상세 상단 --><!-- 상세컨텐츠 -->
+
+<div class="dtl_con">
+<h3></h3>
+
+	<p>
+		
+			
+		
+
+
+
+
+
+
+
+	
+	
+
+
+
+	
+	
+	
+	
+	
+
+	
+	
+		
+			
+			
+			
+				<img src="/icms/file/getImage.do;jsessionid=6883DC706E968731D57AE2CF78E912D0.tomcat_main1?atchFileId=FILE_000000000122547&fileSn=0" alt="1" style="width:100%;height:100%" />
+			
+		
+	
+	<br />
+
+
+
+     
+
+	</p>
+
+대구 수성구는 수성구 캐릭터 뚜비가 여타 공공기관 캐릭터와는 달리 공격적인 마케팅으로 타 지자체의 문의가 잇따르는 등 캐릭터를 넘어 지역을 대표하는 로컬브랜드로 자리매김하고 있다고 18일 밝혔다.<br />
+&nbsp;<br />
+경기도 의왕시청 주니어보드팀 &lsquo;김이최박&rsquo;은 지난 9일 캐릭터 뚜비의 우수사례를 벤치마킹하기 위해 대구 수성구청을 방문했다.<br />
+&nbsp;<br />
+이날 행사에서 간단한 뚜비 캐릭터 소개 후 캐릭터 벤치마킹 관련 질의응답 시간을 가지고 양 도시 주니어보드 회원 간 교류의 시간도 가졌다.<br />
+&nbsp;<br />
+뚜비는 &lsquo;SAVE THE EARTH&rsquo;라는 슬로건 아래 지구온난화 기후 위기 속 탄소중립 인식을 나누며 지역특화 문화경제적 가치 창출 및 세계적인 캐릭터로 키우기 위해 만들어진 수성구 캐릭터다.<br />
+<br />
+수성구는 뚜비와 관련해 ▲어린이집, 유치원, 경로당 등 연극이나 공연 형태로 사람들을 &lsquo;찾아가는 뚜비&rsquo; ▲종량제봉투, 현수막 게시대 등 행정 분야에서 활발히 출현하는 &lsquo;공무원 뚜비&rsquo; ▲착한소비, 가치소비를 위한 지역 복지기관과 굿즈 제작 판매 협약을 통한 &lsquo;일자리 뚜비&rsquo; ▲지역민 대상 캐릭터 사용료 무료 개방 중인 &lsquo;라이선싱 뚜비&rsquo; ▲Save the earth를 위해 환경 캠페인을 실천하는 &lsquo;지구지킴이 뚜비&rsquo; ▲일상속 생활예술 공예품 발굴을 통한 우수문화상품 개발을 위한 &lsquo;공예 뚜비&rsquo; ▲지자체 최초 게임으로 만나는 &lsquo;뚜비 게임&rsquo; ▲서울 해치와 함께 서울달 탑승 및 라이선싱 페어 참가 등 &lsquo;프로모션 뚜비&rsquo; ▲공중파 및 SNS에서도 핫한 &lsquo;인플루언서 뚜비&rsquo; ▲키즈, 공예, 협업, 우수문화상품 등 차별화된 형태로 개발 중인 &lsquo;굿즈 뚜비&rsquo; 등 10개 분야로 나눠 운영하고 있다.<br />
+&nbsp;<br />
+수성구청 관계자는 &ldquo;새롭게 시도하는 프로모션이 인기를 끌면서 이를 벤치마킹하기 위해 여러 지자체가 전화 문의 및 방문하고 있다&rdquo;며 &ldquo;구정 홍보에 뚜비를 많이 접목한 것이 인기를 얻게 된 이유 가운데 하나로 보며 앞으로 캐릭터 브랜딩 성공 모델을 만들어 갈 계획이다&rdquo;고 말했다.
+<div data-hjsonver="1.0" data-jsonlen="11714" id="hwpEditorBoardContent">&nbsp;</div>
+
+</div>
+<!-- 상세컨텐츠 --><!-- 출처표시 -->
+
+<div class="openType">
+<figure class="type02"><a class="fi_link" href="http://www.kogl.or.kr/info/licenseType2.do" target="_blank" title="새창"><img alt="제2유형:출처표시,상업적 이용금지 공공누리 공공저작물 자유이용 허락" src="http://suseong.kr/cms_images/kogl/nuri/img_opentype02.jpg" /></a>
+
+<figcaption><strong>위 기사는 &quot;공공누리&quot; <a href="http://www.kogl.or.kr/info/licenseType2.do" target="_blank" title="새창">제2유형:출처 표시 + 상업적 이용금지</a> 조건에 따라 이용 할 수 있습니다.</strong><br />
+단,사진,이미지,일러스트,동영상 등의 일부 자료는 수성구청이 저작권 전부를 갖고 있지 아니하므로,자유롭게 이용하기 위해서는 반드시 해당 저작권자의 허락을 받으셔야 합니다.
+<p>담당부서 : 홍보소통과</p>
+</figcaption>
+</figure>
+</div>
+<!-- 출처표시 --><!-- 댓글영역 -->
+
+<div class="box_type comment_box">
+<div class="com_top">
+<h4>
+	댓글 0개
+	
+		<span>수정, 삭제, 댓글등록은 <strong>본인인증</strong> 후 가능합니다.<a href="javascript:openNice();">본인인증</a></span>
+	
+</h4>
+<form method="post" action="#" name="replyForm" onsubmit="return false;">
+	<input type="hidden" name="article_id" value="ARTICLE_00016033" />
+	<div class="com_write">
+		<div>
+			<textarea name="contents" id="contents"  disabled ></textarea>
+			<button name="replyBtn" id="replyBtn">등록</button>
+		
+			<p>의견을 나누는 댓글 등록은 <strong>본인인증</strong> 후 가능합니다.</p>
+		
+		</div>
+	</div>
+</form>
+<!-- 
+<div class="btn_type"><a class="on" href="#">최신순</a> <a href="#">과거순</a></div>
+ -->
+</div>
+
+<ul class="comment_list">
+	
+</ul>
+</div>
+<!-- 댓글영역 --></div>
+<!-- 우측영역(인기기사, 최신기사) -->
+
+<div class="c_right">
+<div class="c_box c_fav">
+<h3>인기기사</h3>
+
+<ul>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019286">
+				<span class="num">1</span>태재대 외국인 유학생들, 수성구서 차명상·거문고·한복 체험
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019290">
+				<span class="num">2</span>수성구, 아동학대예방 주간 맞아 등굣길 합동 캠페인
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019287">
+				<span class="num">3</span>청소년이 1년 가꾼 텃밭, 비빔밥·김장김치로 이웃과 나눠
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019258">
+				<span class="num">4</span>여성의 시선으로 도시를 걷다… 수성구 구민참여단 아카데미
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019300">
+				<span class="num">5</span>영남공고 학생들, 전공 살려 복지·보육시설 6곳에 LED 센서등 달아
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019288">
+				<span class="num">6</span>범어1동 학생·학부모, 직접 만든 과일청 들고 지구대·119 찾아
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019297">
+				<span class="num">7</span>마술·풍선아트로 웃음꽃… 수성구 드림스타트 ‘가족의 밤’
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019295">
+				<span class="num">8</span>국공립아이숲어린이집, 플리마켓 수익금 71만여 원 이웃돕기 기탁
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019299">
+				<span class="num">9</span>지산1동, 주민 60여 명 손맞춰 김장김치 1,000세대에 나눔
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019289">
+				<span class="num">10</span>황금1동 협의체·복지관, 직접 담근 김장김치 100가구에 나눔
+			</a>
+		</li>
+	
+</ul>
+</div>
+
+<div class="c_box c_new">
+<h3>최신기사</h3>
+
+<ul>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019330">
+				<img alt="" class="thumb" src="http://www.suseong.kr:80/icms/file/getThumbnailImage.do?atchFileId=FILE_00000144601JLSI" /> 
+				<span class="type">우리동 최고!</span> 
+				<span class="txt">고산1동, 대구태극라이온스클럽과 복지 증진 업무협약</span> 
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019329">
+				<img alt="" class="thumb" src="http://www.suseong.kr:80/icms/file/getThumbnailImage.do?atchFileId=FILE_00000144600STSB" /> 
+				<span class="type">따뜻한이웃</span> 
+				<span class="txt">상동버거 브런치카페, 한부모·조손가정에 30만 원 상당 식사권 기탁</span> 
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019328">
+				<img alt="" class="thumb" src="http://www.suseong.kr:80/icms/file/getThumbnailImage.do?atchFileId=FILE_00000144599UYHL" /> 
+				<span class="type">따뜻한이웃</span> 
+				<span class="txt">한국장애인녹색재단 대구광역시 재단본부, 성금 100만 원 기탁</span> 
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019327">
+				<img alt="" class="thumb" src="http://www.suseong.kr:80/icms/file/getThumbnailImage.do?atchFileId=FILE_00000144598MMDY" /> 
+				<span class="type">우리동 최고!</span> 
+				<span class="txt">만촌3동 희망나눔위원회, 김장김치 전하며 1인 가구 안부 살펴</span> 
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019326">
+				<img alt="" class="thumb" src="http://www.suseong.kr:80/icms/file/getThumbnailImage.do?atchFileId=FILE_00000144597BZHZ" /> 
+				<span class="type">우리동 최고!</span> 
+				<span class="txt">만촌1동, 민·관·기업 손잡고 지역 상생 업무협약</span> 
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019325">
+				<img alt="" class="thumb" src="http://www.suseong.kr:80/icms/file/getThumbnailImage.do?atchFileId=FILE_00000144596KZMR" /> 
+				<span class="type">구정뉴스</span> 
+				<span class="txt">수성구보건소, 장애인 맞춤 감염병 정보 전달 정책으로 전국 공모전 동상</span> 
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019324">
+				<img alt="" class="thumb" src="http://www.suseong.kr:80/icms/file/getThumbnailImage.do?atchFileId=FILE_00000144595WZOO" /> 
+				<span class="type">구정뉴스</span> 
+				<span class="txt">수성구, 대설·한파 대비 겨울철 재난 관리대책 점검</span> 
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019323">
+				<img alt="" class="thumb" src="http://www.suseong.kr:80/icms/file/getThumbnailImage.do?atchFileId=FILE_00000144594HOWL" /> 
+				<span class="type">구정뉴스</span> 
+				<span class="txt">수성구, 낙엽철 맞아 ‘국토대청소의 날’ 환경정비</span> 
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019322">
+				<img alt="" class="thumb" src="http://www.suseong.kr:80/icms/file/getThumbnailImage.do?atchFileId=FILE_00000144593RYIW" /> 
+				<span class="type">따뜻한이웃</span> 
+				<span class="txt">국제라이온스협회 356-A지구 제6지역, 김장김치 360상자 기탁</span> 
+			</a>
+		</li>
+	
+		<li>
+			<a href="?menu_id=00031522&menu_link=/front/news/selectIcmsArticle.do?article_id=ARTICLE_00019321">
+				<img alt="" class="thumb" src="http://www.suseong.kr:80/icms/file/getThumbnailImage.do?atchFileId=FILE_00000144592OYSE" /> 
+				<span class="type">구정뉴스</span> 
+				<span class="txt">수성구, 새로 참여한 착한나눔가게 2곳에 현판 전달</span> 
+			</a>
+		</li>
+	
+</ul>
+</div>
+</div>
+<!-- 우측영역(인기기사, 최신기사) --></div>
+
+						
+					
+					
+					
+						
+
+
+
+
+
+
+
+
+
+
+
+					
+				<!-- //컨텐츠 -->		
+				</div>
+			<!-- Content -->
+			</div>
+		<!-- // Container -->
+		</div>
+		<!-- Footer -->
+		
+
+
+
+
+
+
+
+
+
+
+<div id="footer">
+	<!-- 푸터 메뉴 -->
+	<div class="footer_menu">
+		<ul class="fm_lst">
+			<li><a href="/index.do?menu_id=00000446" target="_blank"><strong>개인정보처리방침</strong></a></li>
+			<li><a href="/index.do?menu_id=00000210" target="_blank">저작권정책</a></li>
+			<li><a href="/index.do?menu_id=00000209" target="_blank">이메일무단수집거부</a></li>
+			<li><a href="/index.do?menu_id=00000188" target="_blank">오시는길</a></li>
+			<li><a href="/index.do?menu_id=00000061" target="_blank">배너모음</a></li>
+			<li><a href="/index.do?menu_id=00000207" target="_blank">뷰어다운로드</a></li>
+		</ul>
+	</div>
+	<!-- // 푸터 메뉴 -->
+	<!-- Copyright -->
+	<div class="footer_copy">
+		<div class="logo"><img src="/cmsh/suseong.kr/images/common/logo_footer.png" alt="대구광역시 수성구"></div>
+		<div class="area_copy">
+			<p>(우)42086 대구광역시 수성구 달구벌대로 2450(범어동) / 대표전화: 053)666-2000 <!--/ 대표자: 김대권--></p>
+			<p>COPYRIGHT Suseong-gu office. All rights reserved.</p>
+		</div>
+		<div class="area_mark">
+			
+			<span class="qrcode"><img src="/cmsh/suseong.kr/images/common/img_qrcode.png" alt="수성구청 qrcode - http://www.suseong.kr/qrinfo.php?code=1"></span>
+		</div>
+	</div>
+	<!-- // Copyright -->
+</div>
+		<!-- // Footer -->
+	</div>
+<!-- 20261015 -->
+		
+		<!-- //20261015 -->
+</body>
+</html>

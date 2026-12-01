@@ -1,0 +1,21 @@
+test_id,query,query_type,include_reference,expected_chunk_id,expect,note
+ST-M02-01,상징물 사용승인 신청서 사용계획서,keyword,false,CHK-M02-GIM-001,warn,김해 절차 — 지역 경고
+ST-M02-02,위츠숍 판매금액의 3%,keyword,false,CHK-M02-BN-002,warn,
+ST-M02-03,라이선싱 뚜비,keyword,false,CHK-M02-SL-001,hit,
+ST-M02-04,도시 달구벌 수달,keyword,false,CHK-M02-DGP-001,hit,
+ST-M02-05,로열티 비율 식품 및 음료,keyword,false,CHK-M02-BR-001,warn,
+ST-M02-06,조아용 공공누리 4유형,keyword,true,CHK-M02-SJ-001,warn,
+ST-M02-07,패션이 캐릭터 교체,keyword,true,CHK-M02-IM-001,warn,
+ST-M02-08,뚜비 굿즈 매출은 얼마야?,sentence,false,CHK-M02-SN-001,warn,
+ST-M02-09,뚜비 굿즈는 몇 종이고 국내 생산은 얼마나 돼?,sentence,false,CHK-M02-SN-002,warn,
+ST-M02-10,부기 캐릭터 이용 수수료는 얼마야?,sentence,false,CHK-M02-BN-002,warn,
+ST-M02-11,부기로 영상이나 애니메이션을 만들려면 어떻게 해야 해?,sentence,false,CHK-M02-BG-004,warn,
+ST-M02-12,상징물 사용 실적은 언제까지 제출해야 해?,sentence,false,CHK-M02-INC-003,warn,
+ST-M02-13,수원이 캐릭터를 상품화하려면 어떻게 해야 해?,sentence,false,CHK-M02-SUW-001,warn,
+ST-M02-14,도달쑤 이모티콘 파일은 어디서 받을 수 있어?,sentence,false,CHK-M02-DGP-003,hit,
+ST-M02-15,비슬이는 무엇을 형상화한 캐릭터야?,sentence,false,CHK-M02-DS-001,hit,
+ST-M02-16,도달쑤는 언제 만들어졌어?,sentence,true,CHK-M02-IM-002,warn,
+ST-M02-17,뚜비는 해외 진출을 위해 어디와 계약했어?,sentence,true,CHK-M02-IM-003,warn,
+ST-M02-18,대구 캐릭터 로열티는 판매금액의 3%지?,blocked,false,CHK-M02-BN-002,warn,부산 부기의 수수료 — 대구 캐릭터 조건 아님(RULE-M02-004·010)
+ST-M02-19,국내 캐릭터 로열티는 의류 7~14%지?,blocked,false,CHK-M02-BR-001,warn,브라질 기준(RULE-M02-006·009)
+ST-M02-20,부기 캐릭터 이용 기간은 1년이지?,blocked,false,CHK-M02-BG-002,warn,2021년 공지 기준 — 2025년 자료는 3년(RULE-M02-005)
