@@ -34,15 +34,17 @@ function aiWatch(node,onchange){const view={node,shown:false,paint:onchange};AIC
 /* 한 줄: 작업 이름 + [무료 API] [유료 AI]. 쓸 수 없으면 이유를 보여 주고 선택된 것처럼 칠하지 않는다. */
 function aiRow({id,label}){
  const info=AIC.info,on=AIC.picked.includes(id);
- const off=!info?'확인 중':!info.options.find(o=>o.id===id)?.connected?AI_NAME[id]+' 연결 안 됨':!info.allowed?AI_NAME[id]+' 허용 필요':'';
+ const opt=info?.options.find(o=>o.id===id);
+ // Claude 는 API 키 대신 본인 Claude 계정(구독)을 연동해 쓴다. 내 컴퓨터 시뮬레이션에서만 연동된다.
+ const off=!info?'확인 중':!opt?.connected?(id==='claude'?'Claude 계정 연동 필요 · 내 컴퓨터 시뮬레이션에서 본인 Claude 구독으로 쓸 수 있어요':AI_NAME[id]+' 연결 안 됨'):!info.allowed?AI_NAME[id]+' 허용 필요':'';
  const choice=(kind,text,picked,disabled)=>button(text,()=>{aiPick(id,kind==='paid');AIC.dock?.node.querySelector('#ai-opt-'+id+'-'+kind)?.focus()},'ai-seg'+(picked?' on':''),{id:'ai-opt-'+id+'-'+kind,'aria-pressed':String(picked),disabled});
  return el('div',{class:'ai-row',role:'group','aria-label':label},el('span',{class:'ai-row-label'},label),
-  el('div',{class:'ai-segs'},choice('free','무료 API',!on,false),choice('paid',AI_NAME[id],on,!!off)),
+  el('div',{class:'ai-segs'},choice('free','무료 API',!on,false),choice('paid',AI_NAME[id]+(opt?.via==='subscription'?' (내 구독)':''),on,!!off)),
   ...(off?[p(off,'hint ai-reason')]:[]))}
 function aiPanelRows(){
  const info=AIC.info,rows=AI_ROWS.map(aiRow);
  if(!AIC.picked.length)rows.push(p('지금은 무료 API 만 써요.','hint'));
- else rows.push(p('유료 API · 24시간 안에 남은 횟수 '+(info?info.remaining+' / '+info.limit:'확인 중'),'hint'),
+ else rows.push(p((AIC.picked.includes('claude')&&info?.options.find(o=>o.id==='claude')?.via==='subscription'?'Claude 는 내 Claude 구독 사용':'유료 API')+' · 24시간 안에 남은 횟수 '+(info?info.remaining+' / '+info.limit:'확인 중'),'hint'),
   p('GPT 는 캐러셀 문구와 굿즈 시안 이미지에만 써요. 웹 검색, 지침 문서 검색, 첨부 PDF·이미지 읽기, 영상 분석, 굿즈 추천은 무료 API 를 써요.','hint'));
  return rows}
 /* 화면 왼쪽 아래의 선택 창. 평소에는 한 줄로 접혀 있고 화살표를 누르면 열린다.

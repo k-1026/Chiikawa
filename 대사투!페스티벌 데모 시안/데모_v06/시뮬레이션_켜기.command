@@ -4,6 +4,7 @@
 cd "${0:A:h}" || exit 1
 export PATH="$HOME/.local/bin:$PATH:/usr/local/bin"
 export LOCAL_MOTION=1
+export LOCAL_CLAUDE=1   # 기획 글을 API 키 대신 이 컴퓨터의 Claude 구독으로 쓴다
 # 이 컴퓨터에는 파이썬이 여러 개 있을 수 있다. 사이트에 필요한 부품(dotenv, psycopg)이 있는 파이썬을 고른다.
 PY=""
 for candidate in /Library/Frameworks/Python.framework/Versions/Current/bin/python3 /usr/local/bin/python3 $(which -a python3 2>/dev/null); do

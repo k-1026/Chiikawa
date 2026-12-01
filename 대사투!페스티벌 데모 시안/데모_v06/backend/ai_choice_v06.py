@@ -34,12 +34,18 @@ def for_route(ids, path):
     return AREA.get(path) if AREA.get(path) in ids else None
 
 
+def subscription(model_id):
+    """Claude 를 API 키 없이 내 컴퓨터의 Claude 구독으로 쓰는가(시뮬레이션 전용, LOCAL_CLAUDE=1)."""
+    return model_id == 'claude' and not os.getenv('ANTHROPIC_API_KEY', '').strip() and os.getenv('LOCAL_CLAUDE') == '1'
+
+
 def connected(model_id):
-    return bool(os.getenv(PAID[model_id][1], '').strip())
+    return bool(os.getenv(PAID[model_id][1], '').strip()) or subscription(model_id)
 
 
 def options():
-    return [{'id': k, 'label': v[0], 'connected': connected(k)} for k, v in PAID.items()]
+    return [{'id': k, 'label': v[0], 'connected': connected(k), **({'via': 'subscription'} if subscription(k) else {})}
+            for k, v in PAID.items()]
 
 
 def daily_limit():

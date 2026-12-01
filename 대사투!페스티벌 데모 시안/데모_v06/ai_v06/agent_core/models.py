@@ -14,6 +14,8 @@ OPENAI_BASE_URL)을 쓴다. 사용자가 화면에서 고르는 유료 모델은
 import base64
 import json
 import os
+import subprocess
+import tempfile
 import threading
 import time
 import urllib.error
@@ -395,11 +397,114 @@ class OpenAIResponsesModel(_PaidModel):
         return from_responses(self._send(self.url, body, timeout, {'Authorization': 'Bearer ' + self.api_key}))
 
 
+# claude -p 에 넘기는 환경. .env 의 키(ANTHROPIC_API_KEY 등)는 넘기지 않아 내 Claude 구독 로그인으로 실행된다.
+CLAUDE_CODE_ENV = ('HOME', 'PATH', 'USER', 'LOGNAME', 'LANG', 'TMPDIR')
+TOOL_GUIDE = """
+
+[도구 사용법]
+아래 도구를 쓸 수 있다. 도구가 필요하면 tool_calls 에 {"name", "args"} 를 넣고 text 는 비워 둔다.
+도구 결과를 받아 최종 답을 쓸 때는 text 에 답을 쓰고 tool_calls 는 빈 배열로 둔다.
+도구 목록: """
+
+
+class ClaudeCodeModel:
+    """내 컴퓨터에 로그인된 Claude 구독(Claude Code)으로 글을 쓴다. API 키가 필요 없다(시뮬레이션 전용).
+    claude 는 도구를 직접 실행하지 않는다. 부를 도구는 정해진 JSON 으로 받아 이 프로그램이 실행한다."""
+
+    def __init__(self, model, runner=None):
+        self.model, self._run = model, runner
+
+    def complete(self, system, messages, tools=None, timeout=90, json_mode=False, schema=None, google_search=False, **ignored):
+        if google_search:
+            raise ModelError('Claude 구독 연결부는 구글 검색을 지원하지 않습니다')
+        names = [t['name'] for t in tools or []]
+        if tools:
+            system = (system or '') + TOOL_GUIDE + json.dumps(tools, ensure_ascii=False)
+            schema = {'type': 'object', 'required': ['text', 'tool_calls'], 'properties': {
+                'text': {'type': 'string'},
+                'tool_calls': {'type': 'array', 'items': {'type': 'object', 'required': ['name', 'args'], 'properties': {
+                    'name': {'type': 'string', 'enum': names}, 'args': {'type': 'object'}}}}}}
+        elif json_mode and not schema:
+            system = (system + '\n\n' if system else '') + JSON_ONLY
+        out = self._call(system or '', _transcript(messages), schema, max(timeout, 300))
+        calls = []
+        if tools:
+            data = out.get('structured_output') or _json(out.get('result'))
+            text = str(data.get('text') or '') if isinstance(data, dict) else ''
+            for i, c in enumerate(data.get('tool_calls') or [] if isinstance(data, dict) else []):
+                if isinstance(c, dict) and c.get('name') in names and isinstance(c.get('args'), dict):
+                    calls.append({'id': 'call%d' % i, 'name': c['name'], 'args': c['args']})
+        elif schema:
+            data = out.get('structured_output')
+            text = json.dumps(data, ensure_ascii=False) if data is not None else _strip_fence(out.get('result') or '')
+        else:
+            text = out.get('result') or ''
+            if json_mode:
+                text = _strip_fence(text)
+        return {'role': 'assistant', 'text': text, 'tool_calls': calls, 'raw': None, 'finish': '', 'sources': []}
+
+    def ask(self, prompt, system='', **options):
+        return self.complete(system, [{'role': 'user', 'text': prompt}], **options)['text']
+
+    def _call(self, system, prompt, schema, timeout):
+        env = {k: os.environ[k] for k in CLAUDE_CODE_ENV if k in os.environ}
+        env['ENABLE_CLAUDEAI_MCP_SERVERS'] = 'false'   # claude.ai 에 연결한 MCP(힉스필드 등)를 붙이지 않는다
+        with tempfile.TemporaryDirectory() as folder:
+            system_file = os.path.join(folder, 'system.txt')
+            with open(system_file, 'w', encoding='utf-8') as f:
+                f.write(system)
+            cmd = ['claude', '-p', '--output-format', 'json', '--no-session-persistence', '--tools', '', '--setting-sources', '',
+                   '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--system-prompt-file', system_file, '--model', self.model]
+            if schema:
+                cmd += ['--json-schema', json.dumps(schema, ensure_ascii=False)]
+            try:
+                done = (self._run or subprocess.run)(cmd, input=prompt, cwd=folder, env=env, capture_output=True, text=True, timeout=timeout)
+            except subprocess.TimeoutExpired:
+                raise ModelError('Claude 응답 시간이 지났습니다') from None
+            except OSError:
+                raise ModelError('Claude Code 를 실행하지 못했습니다. 이 컴퓨터에 Claude Code 가 설치·로그인되어 있어야 합니다') from None
+        out = _json(done.stdout)
+        if done.returncode != 0 or not isinstance(out, dict) or out.get('is_error'):
+            raise ModelError('Claude 구독으로 답을 받지 못했습니다(사용 한도나 로그인 상태를 확인해 주세요)')
+        return out
+
+
+def _transcript(messages):
+    """공통 메시지 형식을 claude 에 보낼 글 하나로 만든다."""
+    parts = []
+    for m in messages:
+        if m['role'] == 'user':
+            parts.append('[사용자]\n' + m['text'] + ('\n(첨부 파일 %d개는 이 연결부에서 읽을 수 없습니다)' % len(m['files']) if m.get('files') else ''))
+        elif m['role'] == 'assistant':
+            calls = [{'name': c['name'], 'args': c['args']} for c in m.get('tool_calls') or []]
+            parts.append('[AI]\n' + (m.get('text') or '') + ('\n[AI 도구 호출] ' + json.dumps(calls, ensure_ascii=False) if calls else ''))
+        else:
+            parts += ['[도구 결과: %s]\n%s' % (r['name'], r['content']) for r in m['results']]
+    return '\n\n'.join(parts)
+
+
+def _json(text):
+    try:
+        return json.loads(text)
+    except (TypeError, ValueError):
+        return None
+
+
+def _strip_fence(text):
+    text = text.strip()
+    if text.startswith('```'):
+        text = text.split('\n', 1)[1] if '\n' in text else ''
+        text = text.rsplit('```', 1)[0]
+    return text.strip()
+
+
 def claude_model(transport=post):
     key = os.getenv('ANTHROPIC_API_KEY')
-    if not key:
-        raise ModelError('AI 설정이 없습니다')
-    return ClaudeModel(key, os.getenv('ANTHROPIC_MODEL') or 'claude-opus-5-5', transport)
+    if key:
+        return ClaudeModel(key, os.getenv('ANTHROPIC_MODEL') or 'claude-opus-5-5', transport)
+    if os.getenv('LOCAL_CLAUDE') == '1':   # 내 컴퓨터 시뮬레이션: 로그인된 Claude 구독을 쓴다
+        return ClaudeCodeModel(os.getenv('LOCAL_CLAUDE_MODEL') or 'opus')
+    raise ModelError('AI 설정이 없습니다')
 
 
 def gpt_model(transport=post):
