@@ -1,0 +1,635 @@
+# -*- coding: utf-8 -*-
+"""대사투 더미 데이터 생성기 — 전부 [가정] 더미 (시험판·시연용, 실제 값 아님)
+실행: python -I 더미생성.py  → 같은 폴더에 dummy_visitor_seed.sql(방문객용), dummy_planning_seed.sql(기획용) 생성
+값을 바꾸려면 아래 "가정값" 구역만 고치고 다시 실행한다. (난수 시드 고정 → 같은 결과)
+"""
+import math, random, os
+
+random.seed(2027)
+
+# ============================ 가정값 ============================
+VISITORS = 60000                              # 예측모델 기본안(3일 연인원)
+DAY_MULT = {"금": 0.8, "토": 1.2, "일": 1.0}    # [가정] 평균 1
+DATES = {"금": "2026-08-21", "토": "2026-08-22", "일": "2026-08-23"}   # 시연 설정: 2026 = 제1회 (2027 = 제2회)
+CLOSE = {"금": 22, "토": 22, "일": 20}           # P04: 12:00 개장
+SPEND_PER_VISITOR = 2903                     # 떡볶이 2026 참가업체 매출 9억/31만 명
+WEIGHT_10MI = 1.34                           # 10미:7구 가격 비율(가정값 메뉴 평균)
+FLEA_DAY_SALES = (150000, 250000)            # 플리마켓 판매 부스 하루(원), 여주 2025 사례 기반
+FLEA_EXP_DAY_SALES = (80000, 150000)         # 체험 부스 하루 참가비 수입 [가정]
+PEAK_RATIO = 0.4                             # 순간 최대 / 일 방문객 (예측모델)
+VISITOR_PER_STAFF = 340                      # 일평균 방문객 / 유급 인력 (예측모델)
+SAFETY_SHARE = 1 / 3                         # 진행:안전 = 2:1 (예측모델 단가 근거)
+BAND = [  # (이름, 시작, 끝, 금·토 비중, 일 비중)
+    ("점심", 12, 14, 0.25, 0.30), ("일반", 14, 17, 0.15, 0.20),
+    ("저녁", 17, 20, 0.45, 0.50), ("야간", 20, 22, 0.15, 0.00)]
+# 시각별 축제장 안 인원 (순간 최대 대비 비율) [가정]
+CROWD_SHAPE = {
+    "금": {12: .30, 13: .40, 14: .35, 15: .35, 16: .45, 17: .70, 18: .90, 19: 1.0, 20: .85, 21: .55},
+    "토": {12: .40, 13: .50, 14: .45, 15: .45, 16: .55, 17: .80, 18: .95, 19: 1.0, 20: .85, 21: .60},
+    "일": {12: .45, 13: .55, 14: .50, 15: .55, 16: .85, 17: 1.0, 18: .75, 19: .50}}  # 일 16~17 토론 결승
+
+# 10미: (코드, 메뉴, 가격, 처리분, 이유, 인기배수, 부스수)  부스수 합 28 (B02 25~30)
+MI10 = [
+    ("t1", "따로국밥", 9000, 1.5, "미리 끓여 두고 담기", 0.5, 3),
+    ("t2", "찜갈비", 18000, 2.5, "미리 쪄 두고 데움", 2.0, 3),
+    ("t3", "막창", 12000, 4.0, "주문 뒤 굽기", 1.5, 3),
+    ("t4", "무침회", 13000, 2.0, "주문 뒤 무치기", 0.5, 2),
+    ("t5", "납작만두", 6000, 3.5, "주문 뒤 굽기", 1.5, 3),
+    ("t6", "누른국수", 7000, 3.5, "주문 뒤 면 삶기", 1.0, 3),
+    ("t7", "야끼우동", 8000, 3.5, "주문 뒤 볶기", 1.0, 2),
+    ("t8", "뭉티기", 15000, 2.5, "주문 뒤 썰기", 1.5, 3),
+    ("t9", "복어불고기", 16000, 3.6, "주문 뒤 볶기", 2.0, 3),
+    ("t10", "논메기매운탕", 20000, 3.0, "미리 끓여 두고 데움", 0.5, 3)]
+# 7구: main 세부지침안/B파트/참고자료/맛집리스트_V1.md 2장 후보 50곳 중 48곳 (중구 국일생갈비·수성구 다래식당은 부스 메뉴에 안 맞아 뺌, 대기시간_가정표.md)의 실제 대표 메뉴 (업소명은 가명 처리)
+# (메뉴, 가격[가정 1~1.5만 원대 축제용 1인분], 처리분[가정], 이유, 인기배수[가정])
+GU = {
+    "중구": [("순두부찌개", 10000, 2.0, "미리 끓여 담기", 0.5),
+             ("갈비탕", 12000, 2.0, "미리 끓여 담기", 1.0), ("한우 갈비살", 15000, 3.5, "주문 뒤 굽기", 1.0),
+             ("회·물회", 15000, 3.0, "주문 뒤 썰어 담기", 1.0), ("집밥 한식", 10000, 1.5, "미리 차려 담기", 1.0),
+             ("쌀떡볶이", 10000, 1.5, "미리 조리해 담기", 1.5)],
+    "동구": [("곤드레밥", 11000, 2.0, "미리 지어 담기", 1.0), ("고기", 15000, 3.5, "주문 뒤 굽기", 1.0),
+             ("민물장어", 15000, 4.0, "주문 뒤 굽기", 1.0), ("어탕", 11000, 2.0, "미리 끓여 담기", 1.0),
+             ("만두", 10000, 2.0, "미리 쪄 두고 담기", 1.0), ("옹심이", 11000, 3.0, "주문 뒤 끓이기", 1.0),
+             ("바비큐", 15000, 2.5, "미리 훈연, 썰어 담기", 1.5)],
+    "서구": [("낙지 요리", 14000, 4.0, "주문 뒤 볶기", 1.0), ("코다리찜·아구찜", 15000, 2.5, "미리 쪄 두고 데움", 1.0),
+             ("가오리 요리·꽃게장", 14000, 2.0, "미리 만들어 담기", 1.0), ("순두부", 10000, 2.0, "미리 끓여 담기", 1.0),
+             ("오리구이·오리매운탕", 15000, 3.5, "주문 뒤 굽기", 1.0), ("오리백숙", 15000, 2.0, "미리 끓여 담기", 1.0),
+             ("흑태찜·아구찜", 15000, 2.5, "미리 쪄 두고 데움", 1.0)],
+    "남구": [("냉면", 11000, 2.0, "육수·면 미리 준비, 담기", 2.0), ("냉면", 11000, 2.0, "육수·면 미리 준비, 담기", 1.0),
+             ("매운탕", 13000, 2.0, "미리 끓여 담기", 1.0), ("보리밥", 10000, 1.5, "미리 지어 담기", 1.0),
+             ("갈비", 15000, 3.5, "주문 뒤 굽기", 1.0), ("복국", 13000, 2.0, "미리 끓여 담기", 1.0),
+             ("초밥", 14000, 3.0, "주문 뒤 쥐기", 1.0)],
+    "북구": [("족발", 14000, 1.5, "미리 삶아 썰어 담기", 1.0), ("석쇠 돼지불고기", 12000, 3.0, "미리 굽고 데우기", 2.0),
+             ("연탄석쇠 돼지불고기", 12000, 3.0, "미리 굽고 데우기", 1.0), ("중식(짜장·짬뽕)", 10000, 3.0, "주문 뒤 면 넣고 조리", 1.0),
+             ("중식(탕수육)", 14000, 3.0, "주문 뒤 튀기기", 1.0), ("다슬기 토장탕", 11000, 2.0, "미리 끓여 담기", 1.0),
+             ("숯불갈비", 15000, 3.5, "주문 뒤 굽기", 1.0)],
+    "수성구": [("만두", 10000, 2.0, "미리 쪄 두고 담기", 1.0), ("불낙", 14000, 4.0, "주문 뒤 볶기", 1.5),
+              ("붕어 어탕", 11000, 2.0, "미리 끓여 담기", 1.0),
+              ("스페인 요리(빠에야)", 15000, 3.0, "미리 만들어 데움", 1.0), ("산채돌솥비빔밥", 12000, 3.0, "주문 뒤 돌솥 데우기", 1.0),
+              ("짬뽕", 11000, 3.0, "육수 미리, 주문 뒤 면 넣기", 1.0)],
+    "달서구": [("삼계탕", 15000, 2.0, "미리 끓여 담기", 1.0), ("숙성 한우", 15000, 3.5, "주문 뒤 굽기", 1.0),
+              ("문어짬뽕", 13000, 3.5, "육수 미리, 주문 뒤 면 넣기", 2.0), ("풍천민물장어", 15000, 4.0, "주문 뒤 굽기", 1.0),
+              ("청국장·순두부", 10000, 2.0, "미리 끓여 담기", 1.0), ("수타면 중식", 10000, 3.0, "주문 뒤 면 삶기", 1.0),
+              ("김치찜", 12000, 2.5, "미리 쪄 두고 데움", 1.0), ("베트남 쌀국수", 11000, 2.5, "육수 미리, 면 말기", 1.0)]}
+SOURCE_7GU = "B파트 맛집 조사 후보를 가명으로 바꿈, 메뉴는 실제 대표 메뉴, 가격·처리시간·매출은 가정"
+NOTICE_QUEUE = 8      # 대기 8팀 이상이면 안내 문구 표시 [가정]
+BALK_RATIO = 0.3      # 안내 문구 뒤 새 손님 중 주문 안 하고 떠나거나 다른 부스로 가는 비율 [가정]
+HEAVY_QUEUE = 12      # 대기 12팀(약 30~45분) 이상이면 손님 대부분이 포기 [가정]
+HEAVY_BALK = 0.7      # 그때 떠나는 비율 [가정]
+FRANCHISE = [("치킨", 16000, 4.0), ("커피", 4500, 1.5), ("피자", 15000, 3.0), ("버거", 8000, 2.5), ("아이스크림", 4000, 1.0),
+             ("떡볶이", 5000, 1.5), ("핫도그", 4000, 2.0), ("음료", 3500, 1.0), ("빙수", 9000, 3.0), ("꼬치", 5000, 2.5)]
+# 플리마켓 55부스 (C01 50~60, 판매:체험 한쪽 70% 이하)
+FLEA = [("핸드메이드", "판매", 14, ["도자기 소품", "가죽 공예", "뜨개 소품", "향초·디퓨저", "목공 소품", "비즈 액세서리", "천연 비누"]),
+        ("로컬 굿즈·디자인", "판매", 12, ["대구 일러스트 엽서", "사투리 스티커", "로컬 티셔츠", "에코백", "배지·키링", "포스터"]),
+        ("대구 특산 가공품", "판매", 12, ["사과 가공품", "한방차 세트", "약령시 한방 간식", "참외 잼", "포장 떡", "수제 청"]),
+        ("체험", "체험", 17, ["캘리그라피", "가죽 키링 만들기", "향수 만들기", "도자기 페인팅", "사투리 도장 만들기", "비즈 팔찌 만들기"])]
+
+# ============================ 공용 함수 ============================
+OUT = []
+def q(v):
+    if v is None: return "null"
+    if isinstance(v, (int, float)): return str(round(v, 2)) if isinstance(v, float) else str(v)
+    return "'" + str(v).replace("'", "''") + "'"
+def ins(table, cols, rows):
+    if not rows: return
+    OUT.append(f"insert into public.{table} ({', '.join(cols)}) values")
+    OUT.append(",\n".join("  (" + ", ".join(q(x) for x in r) + ")" for r in rows) + ";\n")
+def poisson(lam):
+    if lam <= 0: return 0
+    L, k, p = math.exp(-lam), 0, 1.0
+    while True:
+        k += 1; p *= random.random()
+        if p <= L: return k - 1
+def daily(day): return VISITORS * DAY_MULT[day] / 3
+
+# ============================ 1. 부스 ============================
+booths = []  # dict
+for code, menu, price, svc, why, pop, n in MI10:
+    for i in range(1, n + 1):
+        booths.append(dict(id=f"{code}-{i}", zone="10미", group=menu, name=f"{menu} {i}호 부스", menu=menu,
+                           price=price, svc=svc, why=why, pop=pop))
+for b in booths: b["src"] = "가정값최종.md 10미 메뉴·가격(가정)"
+gi = 0
+for gu, menus in GU.items():
+    for i, (menu, price, svc, why, pop) in enumerate(menus, 1):
+        gi += 1
+        booths.append(dict(id=f"g{gi:02d}", zone="7구", group=gu, name=f"{gu} 맛집{chr(64+i)}(가명)", menu=menu,
+                           price=price, svc=svc, why=why, pop=pop, src=SOURCE_7GU))
+for i, (m, p, s) in enumerate(FRANCHISE, 1):
+    gi += 1
+    booths.append(dict(id=f"g{gi:02d}", zone="7구", group="프랜차이즈 후원사", name=f"후원사{i}(가명)", menu=m,
+                       price=p, svc=s, why="프랜차이즈 표준 조리", pop=1.0, src="B05 2-6 프랜차이즈 후원사 목표 10곳, 메뉴·가격 가정"))
+# 추가 7부스(뺀 2곳 몫 포함): 인기 업소가 요청 부스 수 2로 한 칸 더 씀 (B04 요청 부스 수 제도)
+popular = [b for b in booths if b["zone"] == "7구" and (b["pop"] > 1 or b["menu"] == "옹심이")][:7]  # 중구·수성구 1곳씩 빠진 2부스 포함
+for i, b0 in enumerate(popular, 1):
+    gi += 1
+    booths.append(dict(b0, id=f"g{gi:02d}", name=b0["name"].replace("(가명)", " 2호(가명)")))
+fi = 0
+for cat, kind, n, items in FLEA:
+    for i in range(n):
+        fi += 1
+        booths.append(dict(id=f"p{fi:02d}", zone="플리마켓", group=cat, name=f"{cat} 셀러{i+1}",
+                           menu=items[i % len(items)], price=None, svc=None, why=kind, pop=1.0,
+                           src="C02 허용 품목 4종, 품목명 가정"))
+for z in ("10미", "7구"):
+    zb = [b for b in booths if b["zone"] == z]
+    norm = sum(b["pop"] for b in zb) / len(zb)
+    for b in zb: b["rel"] = b["pop"] / norm
+
+# ============================ 2. 매출 ============================
+food = [b for b in booths if b["zone"] != "플리마켓"]
+food_total = VISITORS * SPEND_PER_VISITOR
+wsum = sum((WEIGHT_10MI if b["zone"] == "10미" else 1.0) * b["rel"] for b in food)
+sales_rows, daily_orders = [], {}
+for b in booths:
+    for day in DAY_MULT:
+        if b["zone"] == "플리마켓":
+            lo, hi = FLEA_DAY_SALES if b["why"] == "판매" else FLEA_EXP_DAY_SALES
+            amt = int(round(random.uniform(lo, hi) * DAY_MULT[day], -3)); orders = None
+        else:
+            w = (WEIGHT_10MI if b["zone"] == "10미" else 1.0) * b["rel"]
+            amt = int(round(food_total * w / wsum * DAY_MULT[day] / 3 * random.uniform(0.9, 1.1), -3))
+            orders = round(amt / b["price"]); daily_orders[(b["id"], day)] = orders
+        fee = round(amt * 0.053) if b["zone"] == "플리마켓" else None
+        sales_rows.append((b["id"], day, DATES[day], amt, orders, fee))
+
+# ============================ 3. 대기 스냅샷 (30분) ============================
+queue_rows = []
+for b in food:
+    for day in DAY_MULT:
+        m = 0.0  # 평균 대기 팀 (30분마다 갱신)
+        svc = b["svc"]; mu = 1 / svc
+        lq = lambda r: r * r / (2 * (1 - r))
+        for name, s, e, fs, ss in BAND:
+            share = ss if day == "일" else fs
+            if share == 0:
+                continue
+            per_min = daily_orders[(b["id"], day)] * share / ((e - s) * 60)
+            rho = per_min * svc
+            for k in range((e - s) * 2):
+                t = s * 60 + k * 30
+                for _ in range(30):                                        # 1분 단위로 갱신
+                    balk = HEAVY_BALK if m >= HEAVY_QUEUE else BALK_RATIO if m >= NOTICE_QUEUE else 0
+                    lam = per_min * (1 - balk)                             # 안내 문구 뒤 일부 이탈
+                    r = lam * svc
+                    if r >= 1:
+                        m += lam - mu                                      # 처리보다 많이 와서 쌓임
+                    else:
+                        target = lq(r)                                     # 이 손님 수에서의 평균 줄
+                        step = min(lam, 0.5) if target > m else (mu - lam)
+                        m = min(target, m + step) if target > m else max(target, m - step)
+                qn = min(poisson(m), round(m) + 2)                         # 흔들림은 평균 +2팀까지만
+                flag = "안내 문구" if qn >= NOTICE_QUEUE else None
+                queue_rows.append((b["id"], day, f"{t//60:02d}:{t%60:02d}", name, round(min(rho, 9.99), 2),
+                                   qn, round(qn * svc), flag))
+
+# ============================ 4. 순간 인원 (16) ============================
+crowd_rows = []
+for day, shape in CROWD_SHAPE.items():
+    peak = daily(day) * PEAK_RATIO
+    for h, r in shape.items():
+        crowd_rows.append((day, DATES[day], f"{h:02d}:00", round(peak * r * random.uniform(0.95, 1.05)),
+                           round(peak), "행안부 중점관리 기준 3만 명 미만"))
+
+# ============================ 5. 안전인력 (15) ============================
+ZONE_W = [("메인구역(무대·돗자리존)", .35), ("10미 존", .20), ("7구 맛집거리", .20), ("플리마켓", .10), ("출입로·운영안전부스", .15)]
+staff_rows = []
+for day in DAY_MULT:
+    paid = math.ceil(daily(day) / VISITOR_PER_STAFF)
+    safety = math.ceil(paid * SAFETY_SHARE)
+    for shift, ratio in (("주간 12~17", 0.4), ("야간 17~폐장", 0.6)):
+        for z, w in ZONE_W:
+            staff_rows.append((day, shift, z, max(1, round(safety * ratio * w)),
+                               max(1, round((paid - safety) * ratio * w)),
+                               "안전요원 30만/진행요원 15만 원(1인일)"))
+
+# ============================ 6. 사업비 산출내역 (14) ============================
+avg_daily = VISITORS / 3
+n_booth = len(booths); staff_avg = math.ceil(avg_daily / VISITOR_PER_STAFF); toilets = math.ceil(avg_daily / 1000)
+budget = [  # 항목, 구분, 단가(만원), 수량, 단위, 일수, 근거, 라벨
+    ("무대·음향·조명·텐트", "운영필수", 6000, 1, "식", 1, "논산 곶감축제 3일 4,000만 확인, 기본은 규모 가정", "확인/가정"),
+    ("대행·인허가·보험·정산", "운영필수", 8000, 1, "식", 1, "하남·김홍도 사례 참고", "가정"),
+    ("경제효과·만족도 조사", "운영필수", 1000, 1, "식", 1, "북구 조사 용역 약 1천만", "확인"),
+    ("안전점검·응급", "운영필수", 1500, 1, "식", 1, "근거 없음", "가정"),
+    ("폭염 대응(그늘막·냉방쉼터·급수)", "운영필수", 2000, 1, "식", 1, "기존 기획안 3,000만 참고", "가정"),
+    ("토론대회 상금·사례비·예선·교통", "핵심프로그램", 5000, 1, "식", 1, "기존 기획안 12-1", "가정"),
+    ("웹앱", "차별화", 5000, 1, "식", 1, "직접 근거 없음", "가정"),
+    ("사투리 콘텐츠·출연", "차별화", 6000, 1, "식", 1, "직접 근거 약함", "가정"),
+    ("사전 홍보", "차별화", 4000, 1, "식", 1, "이천인삼축제 홍보대행 2,500만+온라인 광고 1,500만", "확인/가정"),
+    ("유급 인력(진행·안전)", "변동비", 20, staff_avg, "명", 3, "1인일 20만(진행 15만×2+안전 30만)/3", "추정"),
+    ("청소·다회용기·위생", "변동비", 0.05, VISITORS, "명", 1, "1인당 500원", "가정"),
+    ("부스(텐트·테이블·전기)", "변동비", 60, n_booth, "부스", 1, f"지침 기준 {n_booth}부스, 부스당 60만(3일)", "가정"),
+    ("이동식 화장실", "변동비", 20, toilets, "동", 3, "일평균 1,000명당 1동, 1동 1일 20만", "가정"),
+    ("숙박 인증 혜택", "변동비", 2, round(VISITORS * .4 * .1 * .5), "명", 1, "1박 외지인×지급률 50%×2만", "가정")]
+budget_rows = [(i + 1, a, c, u, n, unit, d, round(u * n * d), src, lab) for i, (a, c, u, n, unit, d, src, lab) in enumerate(budget)]
+sub = sum(r[7] for r in budget_rows)
+budget_rows.append((len(budget_rows) + 1, "예비비(10%)", "예비비", None, None, None, None, round(sub * .1), "소계의 10%", "가정"))
+
+# ============================ 7. 민원·안전 로그 ============================
+INC = [("온열질환 의심", "안전", (13, 17), 0.25), ("미아", "안전", (14, 21), 0.12), ("분실물", "민원", (12, 22), 0.15),
+       ("대기 불만", "민원", (17, 20), 0.15), ("화장실 대기", "민원", (17, 21), 0.10), ("쓰레기 넘침", "시설", (18, 22), 0.10),
+       ("소음 민원(인근 주민)", "민원", (20, 22), 0.08), ("경미한 부상", "안전", (12, 22), 0.05)]
+inc_rows, n = [], 0
+for day in DAY_MULT:
+    cnt = round(15 * DAY_MULT[day])
+    for _ in range(cnt):
+        r, acc = random.random(), 0
+        for t, cat, (h1, h2), p in INC:
+            acc += p
+            if r <= acc: break
+        h2 = min(h2, CLOSE[day]); h = random.randint(h1, max(h1, h2 - 1)); mi = random.choice([5, 15, 25, 40, 50])
+        z = random.choice([z for z, _ in ZONE_W]); n += 1
+        inc_rows.append((f"I{n:03d}", day, f"{h:02d}:{mi:02d}", cat, t, z,
+                         random.choice(["처리 완료", "처리 완료", "처리 완료", "인계(119)" if t == "온열질환 의심" else "처리 완료", "진행 중"])))
+
+# ============================ 8. 당일 사건 시나리오 ============================
+events = [
+    ("E1", "토", "18:00", "주문 몰림", "t5 납작만두 부스 대기 8팀 이상, 안내 문구 표시(최대 약 14팀·49분)", "대기 스냅샷 t5-*", "안내 문구로 근처 부스 분산, 처리 인력 추가"),
+    ("E2", "토", "14:00", "폭염", "체감 35℃ 이상, 온열질환 의심 신고 증가", "민원·안전 로그", "냉방쉼터 안내 방송, 급수 추가, 한낮 야외 프로그램 축소"),
+    ("E3", "토", "19:00", "순간 인원", "메인구역 인원이 일 순간 최대에 도달", "순간 인원", "메인구역 진입 분산, 안전요원 재배치"),
+    ("E4", "금", "20:00", "화장실 대기", "7구 맛집거리 쪽 화장실 대기 민원 반복", "민원·안전 로그", "이동식 화장실 위치 안내, 추가 배치 검토")]
+
+# ============================ 9. 설문 (40건) ============================
+survey = [(1, "서울", "20대", "친구", "인스타그램", "토", "1박(중구)", 4), (2, "대구", "30대", "가족(초등)", "지인 소개", "일", "당일", 5),
+          (3, "경북", "40대", "가족(중학생)", "현수막", "토,일", "당일", 4), (4, "부산", "20대", "연인", "유튜브", "금,토", "2박(수성구)", 3),
+          (5, "대구", "50대", "혼자", "지자체 소식", "일", "당일", 5), (6, "경기", "30대", "친구", "인스타그램", "토", "1박(동구)", 3),
+          (7, "해외", "20대", "친구", "여행 커뮤니티", "금,토,일", "2박(중구)", 2), (8, "대구", "10대", "친구", "학교", "토", "당일", 4),
+          (9, "충북", "40대", "가족(미취학)", "블로그", "일", "1박(달서구)", 4), (10, "대구", "60대", "가족(성인 자녀)", "지인 소개", "토", "당일", 5)]
+REG = ["대구"] * 8 + ["경북"] * 3 + ["서울", "경기", "부산", "경남", "울산", "충북", "전북", "해외"]
+AGE = ["10대", "20대", "20대", "30대", "30대", "40대", "40대", "50대", "60대"]
+COMP = ["친구", "연인", "가족(초등)", "가족(미취학)", "가족(성인 자녀)", "혼자"]
+PATH = ["인스타그램", "유튜브", "블로그", "지인 소개", "현수막", "지자체 소식", "여행 커뮤니티"]
+DAYS = ["금", "토", "일", "토,일", "금,토"]
+for i in range(11, 41):
+    reg = random.choice(REG); local = reg in ("대구", "경북")
+    stay = "당일" if local or random.random() < 0.7 else random.choice(["1박(중구)", "1박(동구)", "1박(수성구)", "2박(중구)"])
+    score = random.choice([4, 5, 5]) if reg == "대구" else random.choice([2, 3, 3, 4])
+    survey.append((i, reg, random.choice(AGE), random.choice(COMP), random.choice(PATH), random.choice(DAYS), stay, score))
+
+# ============================ 10. 토론 관객 투표 ============================
+votes = [("8강", 1, 132, 118), ("8강", 2, 97, 141), ("8강", 3, 120, 120), ("8강", 4, 88, 103),
+         ("4강", 1, 214, 198), ("4강", 2, 176, 231), ("결승", 1, 402, 389)]
+
+# ============================ 11. 개최 전 기획 시나리오 ============================
+plan = [
+    ("S1", "토론대회 지원자 부족", "D-90", "2026-05-23", "지원자 대구 7·타지역 3명(목표 각 12명, 약 42%)",
+     "outsider_ratio", 0.40, 0.35, "A-4 모집: 홍보 강화 → 1주 연장 → 같은 수로 축소(부전승 없는 수)"),
+    ("S3", "폭염 예보", "D-10", "2026-08-11", "기상청 중기예보: 개최 기간 낮 최고 36℃, 폭염 경보 가능",
+     "F8 폭염 대응(만원)", 2000, 3500, "E 한낮 지양 원칙, 예산 폭염 대응 항목"),
+    ("S4", "업체 모집 미달", "D-75", "2026-06-07", "10미 신청 22부스(최소 25), 플리마켓 41부스(최소 50)",
+     "부스 수", 148, 128, "B05 2-4·C03 2-6 보충 순서: 모집 연장 → 다부스 → 대기 보충 → 축소(팀 승인)"),
+    ("S5", "견적 초과", "D-60", "2026-06-22", "무대 견적 8,500만(가정 6,000만), 웹앱 7,000만(가정 5,000만)",
+     "총예산(만원)", round(sub * 1.1), round((sub + 2500 + 2000) * 1.1), "예비비 소진 여부, 차별화 항목 조정")]
+alts = [
+    ("S1", 1, "타지역 대상 숏폼·대학 커뮤니티 홍보 강화", 500, "타지역 지원 +4명 기대(가정)", True),
+    ("S1", 2, "접수 1주 연장", 0, "지원 +2~3명 기대(가정)", False),
+    ("S1", 3, "본선 2:2(4명)로 축소", -1500, "경기 수 감소, 무대 시간 여유", False),
+    ("S3", 1, "그늘막·냉방쉼터 증설, 급수대 추가", 1500, "온열질환 위험 감소", True),
+    ("S3", 2, "한낮(12~15시) 야외 프로그램을 야간으로 이동", 0, "한낮 방문 분산", False),
+    ("S4", 1, "모집 2주 연장 + 1셀러 다부스 허용", 0, "부스 +10~15 기대(가정)", True),
+    ("S4", 2, "부스 수 축소(팀 승인)", -1200, "공간 여유, 셀러당 매출 증가", False),
+    ("S5", 1, "예비비로 흡수", 0, "예비비 대부분 소진", False),
+    ("S5", 2, "웹앱 기능 축소(대기번호·주문만)", -2000, "초과분 일부 상쇄", True)]
+
+# ============================ 12. 운영실적 (가상 2026, 제1회) ============================
+act = []
+for day, a in (("금", 14200), ("토", 26500), ("일", 17800)):
+    act.append(("방문객", day, round(daily(day)), a, "명", "가상 실적"))
+act += [("방문객 합계", "전체", VISITORS, 58500, "명", "가상 실적, 예측 대비 -2.5%"),
+        ("외지인 비율", "전체", 0.40, 0.36, "비율", "가상 실적"),
+        ("외지인 중 1박", "전체", 0.10, 0.08, "비율", "가상 실적"),
+        ("부스 매출 합계", "전체", round(sum(r[3] for r in sales_rows)), round(sum(r[3] for r in sales_rows) * 0.94), "원", "가상 실적"),
+        ("민원·안전 건수", "전체", None, len(inc_rows), "건", "로그 집계"),
+        ("만족도(5점)", "전체", 4.0, 3.8, "점", "가상 실적, 대기·더위 불만"),
+        ("총예산 집행", "전체", round(sub * 1.1), round(sub * 1.1 * 1.04), "만원", "가상 실적, 폭염 대응 증액")]
+
+# ============================ 13. 굿즈 품목·구간 단가 ============================
+# 목적: 굿즈 예산이 정해지면 품목별 제작 수량을 역산하기 위한 값. 최종 제작 수량이 아니다.
+# 규칙: 주문 개수는 최소 주문 수량 이상 자유(묶음 단위 품목은 묶음 배수), 단가는 그 개수가 속한 구간 값,
+#       불량·여유분 GOODS_SPARE를 더해 제작, 금액은 부가세 별도, 인쇄·시안비는 단가에 포함(사이트에 별도 표기 없음).
+# 구간: 100·300·500·1,000개 통일(A안). 확인 안 된 구간은 확인된 4품목(키링·마그넷·텀블러·안대)의
+#       100개 대비 평균 단가 300개 94%·500개 88%·1,000개 81%로 채움 [가정].
+GOODS_SPARE = 0.05
+# (코드, 품목, 구분, 디자인 수, 제작 유형, 최소 주문, 주문 단위, 배송비, 무료 기준, 판매가, 근거)
+GOODS = [
+    ("keyring", "아크릴 키링", "판매", 2, "아크릴 굿즈 온라인 주문제작", 100, 1, 3500, 70000, 6000,
+     "옵션당 1개부터라 100개로 봄. 고리 옵션 +200원 포함"),
+    ("sticker", "스티커 세트", "판매", 1, "인쇄 전문 업체", 100, 1, 3000, 50000, 3000,
+     "1장부터라 100개로 봄. 시트 스티커 장당 164원부터, 구간표 없음"),
+    ("headband", "머리띠", "판매", 2, "판촉물 업체", 100, 100, 0, None, 10000,
+     "100개 묶음 단위. 행사용 인쇄 머리띠 100개 235,000원 + 귀 장식 보정"),
+    ("magnet", "마그넷", "판매", 1, "아크릴 굿즈 온라인 주문제작", 100, 1, 3000, 100000, 5000,
+     "옵션당 1개부터라 100개로 봄. 기본 1,000원 + 수량 구간 가산(가산 방식은 페이지에 명시 안 됨)"),
+    ("ecobag", "에코백", "판매", 1, "가방 주문제작", 100, 1, 4000, None, 15000,
+     "근거 사이트 접속 실패. 데일리 컬러인쇄 1,460원 ~ 특수 원단 300개 9,438원 사이에서 정함"),
+    ("tshirt", "티셔츠", "판매", 2, "단체티 업체", 100, 1, 0, None, 20000,
+     "5장부터라 100개로 봄. 티 3,600원 + A4 1컬러 인쇄(부가세 제외 약 550원), 2015년 자료"),
+    ("eyemask", "수면안대", "판매", 2, "기념품·판촉물 업체", 100, 1, 0, None, 10000,
+     "기본 수량 100개, 기본 수량 이상 배송 무료"),
+    ("tumbler", "텀블러", "판매", 1, "판촉물 업체", 50, 1, 4000, None, 18000,
+     "50개부터. 600ml 이중구조 각인 기준"),
+    ("handfan", "손선풍기", "교환용", 1, "판촉물 업체", 100, 1, 4000, None, None,
+     "최소 주문 수량 못 찾음, 판촉물 일반 기준 100개. 휴대용 선풍기 목록가 3,840원부터 + 인쇄 보정. H10 2027 수량 150개"),
+    ("fan", "부채", "교환용", 1, "판촉물 업체", 250, 1, 3500, None, None,
+     "업체별 최소 250·500·1,000개. 단면 기본 인쇄 기준(양면 풀컬러는 500개 600원 수준). H10 2027 수량 600개")]
+# (코드, 구간 시작 수량, 개당 단가(원, 부가세 별도), 확인 여부)
+GOODS_TIERS = [
+    ("keyring", 100, 1150, "확인"), ("keyring", 300, 980, "확인"), ("keyring", 500, 940, "확인"), ("keyring", 1000, 880, "가정"),
+    ("sticker", 100, 500, "가정"), ("sticker", 300, 470, "가정"), ("sticker", 500, 440, "가정"), ("sticker", 1000, 405, "가정"),
+    ("headband", 100, 2500, "가정"), ("headband", 300, 2350, "가정"), ("headband", 500, 2200, "가정"), ("headband", 1000, 2025, "가정"),
+    ("magnet", 100, 2000, "확인"), ("magnet", 300, 2000, "확인"), ("magnet", 500, 1800, "확인"), ("magnet", 1000, 1500, "확인"),
+    ("ecobag", 100, 3000, "가정"), ("ecobag", 300, 2820, "가정"), ("ecobag", 500, 2640, "가정"), ("ecobag", 1000, 2430, "가정"),
+    ("tshirt", 100, 4150, "확인"), ("tshirt", 300, 3900, "가정"), ("tshirt", 500, 3650, "가정"), ("tshirt", 1000, 3360, "가정"),
+    ("eyemask", 100, 2900, "확인"), ("eyemask", 300, 2900, "확인"), ("eyemask", 500, 2700, "확인"), ("eyemask", 1000, 2500, "확인"),
+    ("tumbler", 50, 9000, "확인"), ("tumbler", 100, 8450, "확인"), ("tumbler", 300, 7850, "확인"), ("tumbler", 500, 7750, "확인"),
+    ("tumbler", 1000, 7130, "가정"),
+    ("handfan", 100, 5000, "가정"), ("handfan", 300, 4700, "가정"), ("handfan", 500, 4400, "가정"), ("handfan", 1000, 4050, "가정"),
+    ("fan", 250, 270, "가정"), ("fan", 500, 250, "가정"), ("fan", 1000, 230, "확인")]
+goods_rows = [g + (GOODS_SPARE,) for g in GOODS]
+
+def tier_price(code, qty):
+    ts = sorted((t[1], t[2]) for t in GOODS_TIERS if t[0] == code)
+    price = ts[0][1]
+    for start, p in ts:
+        if qty >= start: price = p
+    return price
+
+# ============================ 14. 2026 실제 집행 (가상) ============================
+# 2026 제1회를 치렀다고 치고 모인 원자료. 에이전트가 이 값을 읽어 04 운영결과·05 차년도 과제를 만든다.
+# 차이 이유는 개최 전 시나리오(S1·S3·S4·S5)와 당일 사건(E4)에서 이어지게 정함. 전부 [가상].
+ACTUAL_VISITORS = 58500          # dummy_actuals 방문객 합계와 같음
+ACTUAL_OUTSIDER, ACTUAL_STAY = 0.36, 0.08
+# 굿즈: 2026에 실제로 정한 디자인당 수량(여유분 전) [가상], 판매율 목표(1 이상이면 품절) [가상]
+GOODS_2026 = {  # 코드: (디자인당 수량, 수요 ÷ 판매 가능 수량(1 넘으면 품절), 메모)
+    "keyring": (300, 1.30, None), "sticker": (300, 0.85, None), "headband": (200, 1.60, "착용 굿즈라 현장 수요가 큼"),
+    "magnet": (200, 0.70, None), "ecobag": (200, 0.60, None), "tshirt": (100, 0.55, None), "eyemask": (100, 0.40, None),
+    "tumbler": (100, 0.75, None), "handfan": (150, 1.20, "스탬프 완성 교환, 선착순"), "fan": (600, 0.87, "스탬프 완성 교환")}
+GOODS_DEFECT = 0.01               # 불량률 [가상]
+goods_act_rows = []
+for code, item, line, designs, maker, moq, unit, ship, free_over, sale, basis in GOODS:
+    per, rate, memo = GOODS_2026[code]
+    if unit > 1:
+        order = math.ceil(per / unit) * unit                                  # 묶음 단위라 여유분 따로 없음
+    else:
+        order = max(moq, math.ceil(per * (1 + GOODS_SPARE)))
+    total_order = order * designs
+    price = tier_price(code, order)                                           # 디자인별 주문이라 디자인당 수량으로 구간
+    prod = total_order * price
+    ship_won = 0 if (ship == 0 or (free_over and prod >= free_over)) else ship
+    defect = math.ceil(total_order * GOODS_DEFECT)
+    usable = total_order - defect
+    out = min(usable, round(usable * rate))                                  # 판매 또는 지급 수량
+    by_day, left, sold_out_day = [], out, None
+    for day in ("금", "토", "일"):                                             # 수요를 요일 배수로 나누고 재고가 떨어지면 멈춤
+        want = round(usable * rate * DAY_MULT[day] / 3)
+        take = min(want, left); by_day.append(take); left -= take
+        if take < want and sold_out_day is None: sold_out_day = day
+    by_day[-1] += left
+    revenue = out * sale if sale else None
+    sold_note = f"{sold_out_day}요일 중 품절" if sold_out_day else None
+    goods_act_rows.append((code, item, line, designs, order, total_order, price, prod + ship_won, ship_won, defect,
+                           by_day[0], by_day[1], by_day[2], out, usable - out, revenue,
+                           sold_note, memo))
+goods_spend_won = sum(r[7] for r in goods_act_rows)
+
+# 사업비: 계획(budget) 각 줄의 실제 값. (실제 단가 만원, 실제 수량, 실제 일수, 차이 이유)
+ACT_ADJ = {
+    "무대·음향·조명·텐트": (8500, 1, 1, "S5 무대 견적 8,500만 원(계획 6,000만). 대안 중 웹앱 축소를 택하고 무대는 견적대로 집행"),
+    "안전점검·응급": (1800, 1, 1, "폭염(S3)으로 응급 인력·구급 물품 추가"),
+    "폭염 대응(그늘막·냉방쉼터·급수)": (3500, 1, 1, "S3 폭염 예보 → 그늘막·냉방쉼터 증설, 급수대 추가"),
+    "토론대회 상금·사례비·예선·교통": (4800, 1, 1, "S1 지원자 부족 → 홍보 강화 후 대구·타지역 각 4명 채움, 예선 심사 규모 축소"),
+    "웹앱": (5000, 1, 1, "S5 견적 7,000만 원 → 기능 축소(대기번호·주문만)로 계획 금액 유지"),
+    "사전 홍보": (4500, 1, 1, "S1 타지역 숏폼·대학 커뮤니티 홍보 +500만 원"),
+    "유급 인력(진행·안전)": (20, staff_avg + 3, 3, "폭염 대응으로 안전요원 하루 3명 추가"),
+    "청소·다회용기·위생": (0.05, ACTUAL_VISITORS, 1, "실제 방문객 58,500명 기준"),
+    "부스(텐트·테이블·전기)": (60, n_booth, 1, "S4 모집 미달 → 모집 연장·1셀러 다부스로 계획 부스 수 채움"),
+    "숙박 인증 혜택": (2, round(ACTUAL_VISITORS * ACTUAL_OUTSIDER * ACTUAL_STAY * .5), 1, "실제 외지인 36%·1박 8%로 인증 수가 계획보다 적음")}
+spend_rows = []
+for i, (a, c, u, n, unit, d, src, lab) in enumerate(budget):
+    plan_amt = round(u * n * d)
+    au, an, ad, why = ACT_ADJ.get(a, (u, n, d, "계획대로 집행"))
+    amt = round(au * an * ad)
+    if a == "이동식 화장실":                                                    # E4 화장실 대기 민원 → 토·일 2동 추가
+        amt = round(u * (n * d + 2 * 2)); why = f"E4 화장실 대기 민원 → 토·일 2동 추가({n}동×3일 + 2동×2일)"
+        au, an, ad = u, n, d
+    spend_rows.append((i + 1, a, c, plan_amt, an, unit, au, ad, amt, amt - plan_amt, why))
+spend_rows.append((len(spend_rows) + 1, "굿즈·제작", "굿즈", None, sum(r[5] for r in goods_act_rows), "개",
+                   None, None, round(goods_spend_won / 10000), None,
+                   "계획 사업비표에 굿즈 줄이 없어 비교 불가. 품목별 내역은 dummy_goods_actuals (부가세 별도)"))
+act_sub = sum(r[8] for r in spend_rows)
+plan_total = round(sub * 1.1)
+spend_rows.append((len(spend_rows) + 1, "예비비(10%)", "예비비", round(sub * .1), None, None, None, None, 0, -round(sub * .1),
+                   "따로 쓰지 않음. 증액분은 이 예비비 범위에서 충당한 것으로 봄"))
+# 운영실적 요약의 총예산 집행을 실제 집행 합계와 맞춤
+act = [r if r[0] != "총예산 집행" else ("총예산 집행", "전체", plan_total, act_sub, "만원",
+       f"가상 실적, 계획 대비 {act_sub / plan_total * 100 - 100:+.1f}% (dummy_spend_actuals 합계)") for r in act]
+
+# ============================ 15. 2026 사후 온라인 설문 (가상) ============================
+# I04 2-3 ② 사후 온라인 설문 필수 14문항. D+1~D+14 응답. 실적(dummy_actuals)과 맞게:
+# 외지인 36%(표본 오차만큼 흔들림), 외지인 중 1박 8%, 전체 만족도 평균 약 3.8, 축제장 안 지출은 부스·굿즈·플리마켓 매출 ÷ 방문객 수준.
+# 이 블록은 맨 끝에서 난수를 쓰므로 앞 표들의 값은 바뀌지 않는다.
+# 응답 수: 문체부 「2015 문화관광축제 종합평가 보고서」 축제별 유효 표본 실제 201~590명 범위에서 무작위로 한 번 뽑음
+POST_N_RANGE = (201, 590)
+POST_N = random.randint(*POST_N_RANGE)
+# 응답자는 전체 방문객에서 무작위로 뽑는다(응답 편향 없음). 그래서 응답자 중 외지인 비율은 실제 36% 근처에서 표본 오차만큼 흔들린다.
+# 외지인 여부를 먼저 정하고 그에 맞는 답(숙박·밖 지출·방문 목적)을 만든다 — 결과는 "마지막에 정하는 것"과 같다.
+P_OUT_RESP = ACTUAL_OUTSIDER
+POST_START = "2026-08-24"                     # D+1
+REG_OUT = ["경북"] * 6 + ["서울"] * 4 + ["경기"] * 4 + ["부산"] * 3 + ["경남"] * 3 + ["울산", "충북", "전북", "광주", "대전", "해외"]
+STAY_GU = ["중구", "중구", "동구", "수성구", "달서구", "달서구"]
+OTHER_PLACES = ["동성로", "김광석 다시그리기 길", "서문시장", "83타워(이월드)", "수성못", "앞산 전망대", "근대골목", "없음"]
+INCONV = [("대기 줄이 길었음", .18), ("너무 더웠음·그늘 부족", .22), ("화장실 줄·위치", .10), ("굿즈가 일찍 품절", .06),
+          ("주차·교통", .10), ("앉을 곳 부족", .08), ("안내 표지판이 헷갈림", .05), (None, .21)]
+def pick(pairs):
+    r, acc = random.random(), 0
+    for v, p in pairs:
+        acc += p
+        if r <= acc: return v
+    return pairs[-1][0]
+def spend(p_buy, lo, hi):                     # 산 사람만 금액, 나머지 0 (천 원 단위)
+    return int(round(random.uniform(lo, hi), -3)) if random.random() < p_buy else 0
+# 축제장 안 지출은 구매자 수를 실적에서 계산해 고정한다 (구매자가 적어 확률로 뽑으면 평균이 크게 흔들림).
+# 구매자 수 = 응답 수 × (실적 1인 평균 ÷ 구매자 1인 평균 금액)
+food_sales = sum(r[3] for r in sales_rows if not r[0].startswith("p"))
+flea_sales = sum(r[3] for r in sales_rows if r[0].startswith("p"))
+goods_sales = sum(r[15] or 0 for r in goods_act_rows)
+IN_VENUE = {  # 이름: (실적 1인 평균, 구매자 금액 범위)
+    "food": (food_sales / VISITORS, (8000, 18000)),
+    "goods": (goods_sales / ACTUAL_VISITORS, (6000, 25000)),
+    "flea": (flea_sales / VISITORS, (5000, 20000))}
+buyers = {}
+for k, (per, (lo, hi)) in IN_VENUE.items():
+    cnt = round(POST_N * per / ((lo + hi) / 2))
+    buyers[k] = set(random.sample(range(1, POST_N + 1), cnt))
+def in_spend(k, i):
+    lo, hi = IN_VENUE[k][1]
+    return int(round(random.uniform(lo, hi), -3)) if i in buyers[k] else 0
+post_rows = []
+for i in range(1, POST_N + 1):
+    outsider = random.random() < P_OUT_RESP
+    reg = random.choice(REG_OUT) if outsider else "대구"
+    days = random.choices(["금", "토", "일", "금,토", "토,일", "금,토,일"], [18, 38, 28, 6, 8, 2])[0]
+    purpose = ("축제" if random.random() < 0.7 else "다른 일로 왔다가 들름") if outsider else "대구 거주"
+    nights = (random.choice([1, 1, 1, 2]) if random.random() < ACTUAL_STAY else 0) if outsider else 0
+    gu = random.choice(STAY_GU) if nights else None
+    hours = random.choices([1, 2, 3, 4, 5, 6], [10, 28, 30, 18, 9, 5])[0]
+    # 축제장 안 (1인, 원)
+    food, goods, flea = in_spend("food", i), in_spend("goods", i), in_spend("flea", i)
+    # 축제장 밖 대구 (외지인 위주)
+    if outsider:
+        stay_w = spend(1.0, 60000, 120000) if nights else 0
+        o_food = spend(0.6, 10000, 30000); shop = spend(0.25, 10000, 50000)
+        tour = spend(0.2, 5000, 30000); trans = spend(0.9, 5000, 40000)
+    else:
+        stay_w, o_food, shop, tour, trans = 0, spend(0.2, 8000, 20000), spend(0.05, 10000, 30000), 0, spend(0.5, 2000, 6000)
+    party = random.choices([1, 2, 3, 4], [22, 40, 18, 20])[0]
+    places = ", ".join(sorted(set(random.sample(OTHER_PLACES[:-1], random.choice([1, 2]))))) if outsider and random.random() < 0.6 else "없음"
+    stamp = random.random() < 0.08
+    coupon = random.choice(["사용함", "사용 예정", "사용 안 함"]) if stamp else None
+    c_type = random.choice(["가게", "관광지", "놀이공원"]) if coupon == "사용함" else None
+    hot = random.random() < 0.3                                              # 더위·대기 불편을 겪은 사람은 점수가 낮음
+    sat = max(1, min(5, round(random.gauss(3.95 - (0.5 if hot else 0), 0.8))))
+    def prog(p_use, mu):
+        return max(1, min(5, round(random.gauss(mu, 0.8)))) if random.random() < p_use else None
+    s_debate, s_10mi, s_flea = prog(0.35, 4.0), prog(0.45, 3.6), prog(0.40, 3.9)
+    revisit = max(1, min(5, sat + random.choice([-1, 0, 0, 1])))
+    recommend = max(1, min(5, sat + random.choice([-1, 0, 0, 0, 1])))
+    dialect = max(1, min(5, (random.choice([4, 5, 5]) if reg == "대구" else random.choice([2, 3, 3, 4])) + (1 if random.random() < 0.25 else 0)))
+    inc = pick(INCONV) if not hot else random.choice(["대기 줄이 길었음", "너무 더웠음·그늘 부족"])
+    d = int(POST_START[-2:]) + min(13, int(random.expovariate(0.35)))          # 응답은 발송 직후에 몰림
+    date = f"2026-08-{d:02d}" if d <= 31 else f"2026-09-{d - 31:02d}"
+    post_rows.append((i, date, reg, days, len(days.split(",")), purpose, nights, gu, hours,
+                      food, goods, flea, stay_w, o_food, shop, tour, trans, party, places,
+                      stamp, coupon, c_type, sat, s_debate, s_10mi, s_flea, revisit, recommend, dialect, inc))
+
+# ============================ SQL 출력 ============================
+# 표 정의: 이름 → create 문
+DDL = {
+    "dummy_booths": """(booth_id text primary key, zone text, grp text, name text, menu text,
+  price_won int, service_min numeric, service_note text, popularity numeric, source text)""",
+    "dummy_queue_snapshots": """(booth_id text references public.dummy_booths, day text, time text,
+  band text, busy_ratio numeric, queue_teams int, wait_min int, flag text, primary key (booth_id, day, time))""",
+    "dummy_votes": "(round text, match_no int, daegu_side int, other_side int, primary key (round, match_no))",
+    "dummy_survey": """(resp_no int primary key, region text, age_group text, companion text, channel text,
+  visit_days text, stay text, dialect_awareness int)""",
+    # booth_id는 방문객용 파일의 dummy_booths와 같은 값이다. 파일끼리 의존하지 않게 외래키는 걸지 않는다.
+    "dummy_booth_sales": """(booth_id text, day text, date date,
+  sales_won int, orders int, fee_won int, primary key (booth_id, day))""",
+    "dummy_crowd": "(day text, date date, hour text, people_in_venue int, peak_estimate int, note text, primary key (day, hour))",
+    "dummy_safety_staff": """(day text, shift text, zone text, safety_staff int, guide_staff int, cost_note text,
+  primary key (day, shift, zone))""",
+    "dummy_budget_lines": """(line_no int primary key, item text, category text, unit_cost_man numeric,
+  qty numeric, unit text, days int, amount_man int, basis text, label text)""",
+    "dummy_incidents": "(incident_id text primary key, day text, time text, category text, type text, zone text, status text)",
+    "dummy_live_events": """(event_id text primary key, day text, time text, kind text, description text,
+  data_source text, expected_response text)""",
+    "dummy_plan_scenarios": """(scenario_id text primary key, title text, dday text, date date, trigger_info text,
+  changed_key text, before_value numeric, after_value numeric, guideline_rule text)""",
+    "dummy_plan_alternatives": """(scenario_id text references public.dummy_plan_scenarios, alt_no int,
+  action text, cost_change_man int, expected_effect text, recommended boolean, primary key (scenario_id, alt_no))""",
+    "dummy_actuals": "(metric text, day text, forecast numeric, actual numeric, unit text, note text, primary key (metric, day))",
+    "dummy_goods_items": """(goods_code text primary key, item text, line text, designs int, maker_type text,
+  moq int, order_unit int, shipping_won int, free_shipping_over_won int, sale_price_won int, basis text, spare_ratio numeric)""",
+    "dummy_goods_price_tiers": """(goods_code text references public.dummy_goods_items, tier_min_qty int,
+  unit_price_won int, status text, primary key (goods_code, tier_min_qty))""",
+    "dummy_spend_actuals": """(line_no int primary key, item text, category text, plan_amount_man int,
+  actual_qty numeric, unit text, actual_unit_cost_man numeric, actual_days int, actual_amount_man int, diff_man int, reason text)""",
+    "dummy_goods_actuals": """(goods_code text references public.dummy_goods_items, item text, line text, designs int,
+  order_qty_per_design int, order_qty_total int, unit_price_won int, spend_won int, shipping_won int, defect_qty int,
+  out_fri int, out_sat int, out_sun int, out_total int, leftover int, revenue_won int, sold_out text, note text,
+  primary key (goods_code))""",
+    "dummy_post_survey": """(resp_no int primary key, answered_on date, region text, visit_days text, visit_day_count int,
+  main_purpose text, stay_nights int, stay_gu text, hours_in_venue int,
+  spend_food_won int, spend_goods_won int, spend_flea_won int,
+  spend_out_stay_won int, spend_out_food_won int, spend_out_shop_won int, spend_out_tour_won int, spend_out_transport_won int,
+  party_size int, other_places text, stamp_completed boolean, coupon_use text, coupon_place_type text,
+  sat_total int, sat_debate int, sat_10mi int, sat_flea int, revisit int, recommend int, dialect_awareness int, inconvenience text)""",
+}
+DATA = {
+    "dummy_booths": (["booth_id", "zone", "grp", "name", "menu", "price_won", "service_min", "service_note", "popularity", "source"],
+                     [(b["id"], b["zone"], b["group"], b["name"], b["menu"], b["price"], b["svc"], b["why"], b["pop"], b["src"]) for b in booths]),
+    "dummy_queue_snapshots": (["booth_id", "day", "time", "band", "busy_ratio", "queue_teams", "wait_min", "flag"], queue_rows),
+    "dummy_votes": (["round", "match_no", "daegu_side", "other_side"], votes),
+    "dummy_survey": (["resp_no", "region", "age_group", "companion", "channel", "visit_days", "stay", "dialect_awareness"], survey),
+    "dummy_booth_sales": (["booth_id", "day", "date", "sales_won", "orders", "fee_won"], sales_rows),
+    "dummy_crowd": (["day", "date", "hour", "people_in_venue", "peak_estimate", "note"], crowd_rows),
+    "dummy_safety_staff": (["day", "shift", "zone", "safety_staff", "guide_staff", "cost_note"], staff_rows),
+    "dummy_budget_lines": (["line_no", "item", "category", "unit_cost_man", "qty", "unit", "days", "amount_man", "basis", "label"], budget_rows),
+    "dummy_incidents": (["incident_id", "day", "time", "category", "type", "zone", "status"], inc_rows),
+    "dummy_live_events": (["event_id", "day", "time", "kind", "description", "data_source", "expected_response"], events),
+    "dummy_plan_scenarios": (["scenario_id", "title", "dday", "date", "trigger_info", "changed_key", "before_value", "after_value", "guideline_rule"], plan),
+    "dummy_plan_alternatives": (["scenario_id", "alt_no", "action", "cost_change_man", "expected_effect", "recommended"],
+                                [(a, b, c, d, e, "true" if f else "false") for a, b, c, d, e, f in alts]),
+    "dummy_actuals": (["metric", "day", "forecast", "actual", "unit", "note"], act),
+    "dummy_goods_items": (["goods_code", "item", "line", "designs", "maker_type", "moq", "order_unit", "shipping_won",
+                           "free_shipping_over_won", "sale_price_won", "basis", "spare_ratio"], goods_rows),
+    "dummy_goods_price_tiers": (["goods_code", "tier_min_qty", "unit_price_won", "status"], GOODS_TIERS),
+    "dummy_spend_actuals": (["line_no", "item", "category", "plan_amount_man", "actual_qty", "unit", "actual_unit_cost_man",
+                             "actual_days", "actual_amount_man", "diff_man", "reason"], spend_rows),
+    "dummy_goods_actuals": (["goods_code", "item", "line", "designs", "order_qty_per_design", "order_qty_total", "unit_price_won",
+                             "spend_won", "shipping_won", "defect_qty", "out_fri", "out_sat", "out_sun", "out_total", "leftover",
+                             "revenue_won", "sold_out", "note"], goods_act_rows),
+    "dummy_post_survey": (["resp_no", "answered_on", "region", "visit_days", "visit_day_count", "main_purpose", "stay_nights",
+                           "stay_gu", "hours_in_venue", "spend_food_won", "spend_goods_won", "spend_flea_won",
+                           "spend_out_stay_won", "spend_out_food_won", "spend_out_shop_won", "spend_out_tour_won",
+                           "spend_out_transport_won", "party_size", "other_places", "stamp_completed", "coupon_use",
+                           "coupon_place_type", "sat_total", "sat_debate", "sat_10mi", "sat_flea", "revisit", "recommend",
+                           "dialect_awareness", "inconvenience"],
+                          [r[:19] + ("true" if r[19] else "false",) + r[20:] for r in post_rows]),
+}
+FILES = {
+    "dummy_visitor_seed.sql": ("축제 방문객용 웹페이지 (부스·메뉴, 음식 부스 대기, 토론 투표, 사전 설문)",
+                               ["dummy_booths", "dummy_queue_snapshots", "dummy_votes", "dummy_survey"]),
+    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문)",
+                                ["dummy_booth_sales", "dummy_crowd", "dummy_safety_staff", "dummy_budget_lines", "dummy_incidents",
+                                 "dummy_live_events", "dummy_plan_scenarios", "dummy_plan_alternatives", "dummy_actuals",
+                                 "dummy_goods_items", "dummy_goods_price_tiers", "dummy_spend_actuals", "dummy_goods_actuals",
+                                 "dummy_post_survey"]),
+}
+here = os.path.dirname(os.path.abspath(__file__))
+for fname, (title, tables) in FILES.items():
+    OUT = []
+    arr = ", ".join(f"'{t}'" for t in tables)
+    OUT.append(f"""-- 대사투 더미 데이터: {title}
+-- 더미생성.py로 생성. 손으로 고치지 말고 스크립트를 고쳐 다시 생성한다.
+-- 전부 [가정] 더미: 시험판·시연용이며 실제 값이 아니다. 예측모델(forecast_*) 표와 별개.
+begin;
+drop table if exists {", ".join("public." + t for t in tables)} cascade;
+""")
+    for t in tables:
+        OUT.append(f"create table public.{t} {DDL[t]};")
+    OUT.append("")
+    for t in tables:
+        cols, rows = DATA[t]
+        for i in range(0, len(rows), 500):
+            ins(t, cols, rows[i:i + 500])
+    OUT.append(f"""-- 권한: Supabase는 public 표를 API로 열어 두므로 RLS를 켜고 service_role만 읽고 쓰게 한다 (예측모델 forecast_*와 같은 방식).
+do $$
+declare t text;
+begin
+  foreach t in array array[{arr}] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from anon, authenticated', t);
+    execute format('grant select, insert, update, delete on public.%I to service_role', t);
+  end loop;
+end $$;
+
+-- (선택) 웹페이지에서 로그인 없이 읽게 하려면 아래 주석을 풀어 실행한다. 공개해도 되는지 먼저 확인.
+-- do $$ declare t text; begin
+--   foreach t in array array[{arr}] loop
+--     execute format('grant select on public.%I to anon, authenticated', t);
+--     execute format('create policy "public read" on public.%I for select to anon, authenticated using (true)', t);
+--   end loop; end $$;
+
+commit;
+""")
+    sql = "\n".join(OUT).replace("'true'", "true").replace("'false'", "false")
+    with open(os.path.join(here, fname), "w", encoding="utf-8") as f:
+        f.write(sql)
+
+print("부스", len(booths), "| 매출", len(sales_rows), "| 대기", len(queue_rows), "| 인원", len(crowd_rows),
+      "| 인력", len(staff_rows), "| 예산", len(budget_rows), "총", round(sub * 1.1), "만원 | 로그", len(inc_rows),
+      "| 설문", len(survey), "| 안내 문구 스냅샷", sum(1 for r in queue_rows if r[7]))
+print("실제 집행 합계", act_sub, "만원 (계획", plan_total, ") | 굿즈 집행", round(goods_spend_won / 10000), "만원 | 굿즈 매출",
+      sum(r[15] or 0 for r in goods_act_rows))
+print("음식 매출 합계", round(sum(r[3] for r in sales_rows if not r[0].startswith('p'))), "플리마켓", round(sum(r[3] for r in sales_rows if r[0].startswith('p'))))
