@@ -365,6 +365,11 @@ GOODS_2026 = {  # 코드: (디자인당 수량, 수요 ÷ 판매 가능 수량(1
     "magnet": (200, 0.70, None), "ecobag": (200, 0.60, None), "tshirt": (100, 0.55, None), "eyemask": (100, 0.40, None),
     "tumbler": (100, 0.75, None), "handfan": (150, 1.20, "스탬프 완성 교환, 선착순"), "fan": (600, 0.87, "스탬프 완성 교환")}
 GOODS_DEFECT = 0.01               # 불량률 [가상]
+# 스탬프 완성·교환 (H10 2-5): 완성자 모두 쿠폰북 + 날마다 선착순 1~50번째 손선풍기, 51~250번째 부채, 그 뒤는 상품 없음
+ACTUAL_DAY = {"금": 14200, "토": 26500, "일": 17800}   # dummy_actuals 요일별 방문객과 같음
+STAMP_COMPLETE_RATE = 0.012       # 일 방문객 중 스탬프 북 완성·교환 비율 [가상]
+completers = {d: round(v * STAMP_COMPLETE_RATE) for d, v in ACTUAL_DAY.items()}
+EXCHANGE_DAY = {"handfan": lambda n: min(50, n), "fan": lambda n: max(0, min(250, n) - 50)}
 goods_act_rows = []
 for code, item, line, designs, maker, moq, unit, ship, free_over, sale, basis in GOODS:
     per, rate, memo = GOODS_2026[code]
@@ -380,11 +385,20 @@ for code, item, line, designs, maker, moq, unit, ship, free_over, sale, basis in
     usable = total_order - defect
     out = min(usable, round(usable * rate))                                  # 판매 또는 지급 수량
     by_day, left, sold_out_day = [], out, None
-    for day in ("금", "토", "일"):                                             # 수요를 요일 배수로 나누고 재고가 떨어지면 멈춤
+    if code in EXCHANGE_DAY:                                                  # 교환용: H10 선착순 규칙대로 날마다 지급
+        left = usable
+        for day in ("금", "토", "일"):
+            want = EXCHANGE_DAY[code](completers[day])
+            take = min(want, left); by_day.append(take); left -= take
+            if take < want and sold_out_day is None: sold_out_day = day
+        out = sum(by_day)
+        memo = memo + f" · 하루 상한 {'50' if code == 'handfan' else '200'}개(H10)"
+    else:
+      for day in ("금", "토", "일"):                                           # 수요를 요일 배수로 나누고 재고가 떨어지면 멈춤
         want = round(usable * rate * DAY_MULT[day] / 3)
         take = min(want, left); by_day.append(take); left -= take
         if take < want and sold_out_day is None: sold_out_day = day
-    by_day[-1] += left
+      by_day[-1] += left
     revenue = out * sale if sale else None
     sold_note = f"{sold_out_day}요일 중 품절" if sold_out_day else None
     goods_act_rows.append((code, item, line, designs, order, total_order, price, prod + ship_won, ship_won, defect,
@@ -564,6 +578,36 @@ for vi, (key, bs) in enumerate(vendors.items(), 1):
                         len(bs), sales, feel, prep, soldout, busiest, max_q, stamp_plan, stamp_react,
                         s_booth, s_power, s_guide, s_settle, store, again, improve))
 
+# ============================ 17. 2026 현장 스탬프 교환 설문 (가상) ============================
+# I04 2-6 ⑤ 필수 6문항. 스탬프 북을 완성해 운영 부스에서 교환한 사람 전원(교환할 때 반드시 받음).
+# 응답자 수 = 날마다 완성자 수(completers). 받은 상품은 H10 선착순 순서(1~50 손선풍기, 51~250 부채, 그 뒤 쿠폰북만).
+# 완성 = 8칸 중 5개 이상(H10). 도장은 10미·7구·플리마켓 각 1개 + 나머지는 부대 프로그램. 토론(A)은 도장이 없지만
+# I04 ⑤ 2번 보기에 있어 일요일(본선·결승)에 본 사람만 답함. 완성자만 답해서 만족도가 높게 나오기 쉬움(I04 [해석]).
+STAMP_CONTENTS = [("10미 포장마차", 0.92, 4.2), ("7구 맛집거리", 0.88, 4.1), ("플리마켓", 0.85, 4.0)]
+stamp_rows, sn = [], 0
+for day in ("금", "토", "일"):
+    n_day = completers[day]
+    times = sorted(random.randint(13 * 60, CLOSE[day] * 60 - 10) for _ in range(n_day))   # 교환 시각, 앞사람부터 선착순
+    for k, t in enumerate(times, 1):
+        sn += 1
+        outsider = random.random() < ACTUAL_OUTSIDER
+        reg = random.choice(REG_OUT) if outsider else "대구"
+        item = "손선풍기" if k <= 50 else "부채" if k <= 250 else "없음(쿠폰북만)"
+        sat = {}
+        for name, p, mu in STAMP_CONTENTS:
+            sat[name] = clamp5(random.gauss(mu, 0.7)) if random.random() < p else None
+        sat["부대 프로그램"] = clamp5(random.gauss(4.0, 0.7))                         # 5개를 채우려면 부대 프로그램은 거의 반드시 감
+        sat["토론 대회"] = clamp5(random.gauss(4.3, 0.6)) if day == "일" and random.random() < 0.6 else None
+        used = {k2: v for k2, v in sat.items() if v}
+        best = max(used, key=lambda k2: used[k2] + random.random())                   # 가장 좋았던 것: 점수 높은 것 중 하나
+        total = clamp5(random.gauss(4.2 - (0.4 if item == "없음(쿠폰북만)" else 0), 0.6))  # 상품을 못 받으면 조금 낮게
+        stay = (random.choice(["1박", "1박", "2박 이상"]) if random.random() < ACTUAL_STAY else "당일") if outsider else "당일"
+        agree = random.random() < 0.4                                                 # 가정값최종.md 사전 설문 10건 중 4건 동의
+        channel = random.choice(["이메일", "이메일", "이메일", "카카오 알림톡"]) if agree else None
+        stamp_rows.append((sn, day, DATES[day], f"{t // 60:02d}:{t % 60:02d}", k, item, reg,
+                           sat["10미 포장마차"], sat["7구 맛집거리"], sat["플리마켓"], sat["토론 대회"], sat["부대 프로그램"],
+                           best, total, stay, "true" if agree else "false", channel))
+
 # ============================ SQL 출력 ============================
 # 표 정의: 이름 → create 문
 DDL = {
@@ -610,6 +654,9 @@ DDL = {
   booth_count int, actual_sales_won int, sales_feel int, prep_vs_sales text, sold_out_at text, busiest_at text, max_queue_teams int,
   stamp_done text, stamp_reaction text, sat_booth int, sat_power int, sat_guide int, sat_settlement int,
   store_visits_after text, next_year text, improvement text)""",
+    "dummy_stamp_survey": """(resp_no int primary key, day text, date date, exchanged_at text, order_of_day int, item_received text,
+  region text, sat_10mi int, sat_7gu int, sat_flea int, sat_debate int, sat_program int, best_content text, sat_total int,
+  stay_today text, contact_agree boolean, contact_channel text)""",
 }
 DATA = {
     "dummy_booths": (["booth_id", "zone", "grp", "name", "menu", "price_won", "service_min", "service_note", "popularity", "source"],
@@ -646,15 +693,18 @@ DATA = {
                              "sales_feel", "prep_vs_sales", "sold_out_at", "busiest_at", "max_queue_teams", "stamp_done",
                              "stamp_reaction", "sat_booth", "sat_power", "sat_guide", "sat_settlement", "store_visits_after",
                              "next_year", "improvement"], vendor_rows),
+    "dummy_stamp_survey": (["resp_no", "day", "date", "exchanged_at", "order_of_day", "item_received", "region", "sat_10mi",
+                            "sat_7gu", "sat_flea", "sat_debate", "sat_program", "best_content", "sat_total", "stay_today",
+                            "contact_agree", "contact_channel"], stamp_rows),
 }
 FILES = {
     "dummy_visitor_seed.sql": ("축제 방문객용 웹페이지 (부스·메뉴, 음식 부스 대기, 토론 투표, 사전 설문)",
                                ["dummy_booths", "dummy_queue_snapshots", "dummy_votes", "dummy_survey"]),
-    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문)",
+    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문)",
                                 ["dummy_booth_sales", "dummy_crowd", "dummy_safety_staff", "dummy_budget_lines", "dummy_incidents",
                                  "dummy_live_events", "dummy_plan_scenarios", "dummy_plan_alternatives", "dummy_actuals",
                                  "dummy_goods_items", "dummy_goods_price_tiers", "dummy_spend_actuals", "dummy_goods_actuals",
-                                 "dummy_post_survey", "dummy_vendor_survey"]),
+                                 "dummy_post_survey", "dummy_vendor_survey", "dummy_stamp_survey"]),
 }
 here = os.path.dirname(os.path.abspath(__file__))
 for fname, (title, tables) in FILES.items():
