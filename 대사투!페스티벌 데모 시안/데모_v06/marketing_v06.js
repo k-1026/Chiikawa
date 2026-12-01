@@ -85,6 +85,6 @@ function mktStart(){const card=(pill,title,desc,cta,go,cls='card')=>el('section'
  return el('div',{},heading('만들 것 고르기','어떤 SNS 콘텐츠를 만들지 골라요. 대키미·외지몽 마스코트로 만들어요.'),el('div',{class:'template-cards mkt-start'},
   card(el('span',{class:'pill success'},'추천'),'쇼츠·릴스 영상','트렌드 영상 링크를 붙여 넣으면 AI(Gemini)가 흐름과 동작을 분석하고, 마스코트로 새 세로 영상을 만들어요. 원본 영상과 음원은 쓰지 않아요.','영상 만들기 →',()=>route('refs'),'card recommended'),
   card(el('span',{class:'pill'},'이미지'),'인스타그램 캐러셀','넘겨 보는 이미지와 게시 글을 만들어요.','캐러셀 만들기 →',()=>{mktState().insta='carousel';route('insta')}),
-  mktMotionOn()?card(el('span',{class:'pill warn'},'쇼츠·릴스 시연'),'마스코트 챌린지 영상','미리 받아 둔 세로 9:16 영상과 마스코트 사진을 넣으면 마스코트가 같은 동작을 하는 영상을 만들어요. 내 컴퓨터에서만 되고, 내 힉스필드 크레딧을 써요.','챌린지 영상 만들기 →',()=>route('motion')):null))}
+  mktMotionOn()?card(el('span',{class:'pill warn'},'쇼츠·릴스 시연'),'마스코트 챌린지 영상','미리 받아 둔 영상과 마스코트 사진을 넣으면 마스코트가 같은 동작을 하는 세로 9:16 영상을 만들어요. 시연용이라 내 힉스필드 계정(Claude 연결)으로 만들고, 배포 사이트에서는 기관 힉스필드 API(기관 비용)로 쇼츠·릴스를 만들어요.','챌린지 영상 만들기 →',()=>route('motion')):null))}
 function mktMotionPage(){if(mktMotionOn()&&typeof motionSection==='function')return motionSection();
  return el('div',{},heading('마스코트 챌린지 영상','이 기능은 내 컴퓨터의 시뮬레이션 사이트에서만 쓸 수 있어요.'),el('section',{class:'card'},p('시뮬레이션_켜기 파일로 내 컴퓨터에서 사이트를 켜고 최고관리자로 로그인하면 보여요.'),button('만들 것 고르기로',()=>route('mktstart'),'button')))}

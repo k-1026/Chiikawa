@@ -10,6 +10,7 @@ import mimetypes
 import os
 import re
 import secrets
+import ssl
 import sys
 import threading
 from http.cookies import SimpleCookie
@@ -56,6 +57,21 @@ def clean_env():
         if c.startswith(key+'='):c=c[len(key)+1:].strip().strip('"\'').strip()
         if c!=v:os.environ[key]=c
 clean_env()
+
+def ensure_certs():
+    """python.org 에서 받은 파이썬은 인증서 목록을 모를 수 있다. 그러면 Gemini·YouTube·메일 등 밖으로 보내는 HTTPS 가 모두 실패한다.
+    이미 정해져 있거나 파이썬이 알고 있으면 그대로 두고, 모를 때만 certifi 나 macOS 의 목록을 쓴다."""
+    if os.environ.get('SSL_CERT_FILE'):return
+    known=ssl.get_default_verify_paths()
+    if (known.cafile and os.path.exists(known.cafile)) or (known.capath and os.path.isdir(known.capath)):return
+    candidates=[]
+    try:
+        import certifi;candidates.append(certifi.where())
+    except ImportError:pass
+    candidates.append('/etc/ssl/cert.pem')
+    for path in candidates:
+        if path and os.path.isfile(path):os.environ['SSL_CERT_FILE']=path;return
+ensure_certs()
 
 def video_connected():
     import higgs_v06
