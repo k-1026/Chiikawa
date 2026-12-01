@@ -54,8 +54,15 @@ function carForget(){if(S.car)carDropFiles(S.car);S.car=null}
 async function carRender(c){try{await document.fonts?.ready}catch(e){}
  const art=await carLoadArt();
  const draft=c.draft,handle=c.handle.trim()?'@'+c.handle.trim().replace(/^@+/,''):'';const files=[];
- for(const [i,slide] of draft.slides.entries()){const canvas=document.createElement('canvas');carDraw(canvas,slide,i,draft.slides.length,handle,art);const blob=await new Promise(done=>canvas.toBlob(done,'image/jpeg',0.92));if(!blob)throw new Error('이미지를 만들지 못했어요.');canvas.className='car-shot';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',(i+1)+'번째 장: '+slide.headline);files.push({canvas,url:URL.createObjectURL(blob),name:'daesatu-insta-'+String(i+1).padStart(2,'0')+'.jpg'})}
+ for(const [i,slide] of draft.slides.entries()){const canvas=document.createElement('canvas');carDraw(canvas,slide,i,draft.slides.length,handle,art);const blob=await new Promise(done=>canvas.toBlob(done,'image/jpeg',0.92));if(!blob)throw new Error('이미지를 만들지 못했어요.');canvas.className='car-shot';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',(i+1)+'번째 장: '+slide.headline);files.push({canvas,blob,url:URL.createObjectURL(blob),name:'daesatu-insta-'+String(i+1).padStart(2,'0')+'.jpg'})}
  return files}
+
+/* 만든 이미지를 번호 순서 그대로 업로드 화면의 캐러셀 게시 카드에 넣는다. 보내지는 않는다. 장 수·크기·글자 수는 게시 카드가 확인한다. */
+function carToUpload(){const c=carState();if(!c.files.length){feedback('먼저 캐러셀 이미지를 만들어 주세요.',true);return}
+ upSync();const why=upHold('carousel');if(why){feedback(why,true);return}
+ upFill('carousel',c.files.map(f=>new File([f.blob],f.name,{type:'image/jpeg'})),{caption:carCaption(c.draft.caption)});
+ for(const item of UP.cards.carousel.items){item.width=CAR_W;item.height=CAR_H}
+ feedback('이미지를 게시 카드에 넣었어요. 순서와 게시 문구를 확인해 주세요.')}
 
 async function carSaveAll(files){for(const f of files){const a=el('a',{href:f.url,download:f.name});document.body.append(a);a.click();a.remove();await new Promise(done=>setTimeout(done,400))}}
 async function carCopy(text){try{await navigator.clipboard.writeText(text);feedback('복사했어요.')}catch(e){feedback('복사하지 못했어요. 글을 직접 선택해 복사해 주세요.',true)}}
@@ -77,8 +84,8 @@ function carouselStudio(){const c=carState();const status=el('div',{role:'status
    field('f-car-caption','게시 글',d.caption.text,v=>{d.caption.text=v},8),field('f-car-tags','해시태그 (5개까지)',d.caption.hashtags.join(' '),v=>{d.caption.hashtags=carTags(v)}),field('f-car-alt','표지 대체 글 (화면을 읽어 주는 도구용)',d.alt,v=>{d.alt=v},2),notes,drawButton));check()}
  function paintOutput(){output.replaceChildren();if(!c.files.length)return;
   output.append(el('section',{class:'card'},el('h2',{},'3. 내려받기'),el('div',{class:'car-grid'},...c.files.map(f=>el('figure',{},f.canvas,el('figcaption',{},el('a',{class:'button secondary small',href:f.url,download:f.name},'내려받기'))))),
-   el('div',{class:'row'},button('전부 내려받기',()=>carSaveAll(c.files),'button'),button('게시 글 복사',()=>carCopy(carCaption(c.draft.caption))),button('대체 글 복사',()=>carCopy(c.draft.alt))),
-   p('사이트가 인스타그램에 올리지는 않아요. 번호 순서대로 직접 올려 주세요. 이 결과는 저장되지 않아서 새로고침하면 사라져요.','hint')))}
+   el('div',{class:'row'},button('캐러셀 업로드하기',carToUpload,'button'),button('전부 내려받기',()=>carSaveAll(c.files)),button('게시 글 복사',()=>carCopy(carCaption(c.draft.caption))),button('대체 글 복사',()=>carCopy(c.draft.alt))),
+   p('업로드 화면에서 연결된 인스타그램 계정에 게시할 수 있어요. 계정 연결 전이면 내려받아 번호 순서대로 직접 올리고, AI 를 썼다는 표시를 켜 주세요. 이 결과는 저장되지 않아서 새로고침하면 사라져요.','hint')))}
  async function generate(){if(c.busy)return;c.error='';if(c.input.topic.trim().length<2){c.error='알리고 싶은 주제를 2자 이상 적어 주세요.';paintStatus();return}
   if(c.draft&&!confirm('지금 문구를 버리고 새로 만들까요?'))return;c.busy='write';paintStatus();check();const sent={...c.input};
   try{const r=await api('/api/marketing/carousel',sent,100000);carDropFiles(c);c.draft=r;c.used=sent}catch(e){c.error=e.message}finally{c.busy=''}

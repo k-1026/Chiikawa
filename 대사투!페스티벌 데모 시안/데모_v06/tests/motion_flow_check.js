@@ -45,7 +45,40 @@ const file = (name, size = 3) => ({name, size, type: name.endsWith('.png') ? 'im
 const paths = w => w.log.api.map(x => x.path)
 const same = (a, b) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b))
 
+// 업로드 화면(upload_v06.js·marketing_v06.js)에서 빌려 쓰는 함수의 가짜
+const uploadStubs = (calls, {file, why = ''}) => ({
+  UP: {}, upSync() {}, upHold: () => why, upSnapshot: () => 'same', upKeep: (...a) => calls.push(['upKeep', ...a]),
+  upFill: (...a) => calls.push(['upFill', ...a]), upYoutubeBlocked: async () => false, upOpenHand: () => calls.push(['upOpenHand']),
+  mktFetchVideo: async () => file, route() {},
+})
+
 const tests = {
+  // 완성 영상은 새 업로드 화면의 '유튜브 쇼츠' 게시 카드에 넣는다 (upload_v06.js 의 upHold·upFill)
+  async finished_video_goes_into_shorts_card() {
+    const w = world(), calls = []
+    Object.assign(w.ctx, uploadStubs(calls, {file: {name: 'daesatu-mascot-challenge.mp4'}}))
+    await w.run('moToUpload({video_url: "https://example.test/v.mp4"})')
+    const filled = calls.filter(c => c[0] === 'upFill')
+    assert.strictEqual(filled.length, 1)
+    assert.strictEqual(filled[0][1], 'ytvideo')
+    same(filled[0][2], [{name: 'daesatu-mascot-challenge.mp4'}])
+    same(filled[0][3], {title: '대사투 마스코트 챌린지', desc: '#대구 #대사투 #대키미 #외지몽', descFilled: true})
+    assert.strictEqual(filled[0][4], '')
+  },
+  async unfetched_video_leaves_download_link() {
+    const w = world(), calls = []
+    Object.assign(w.ctx, uploadStubs(calls, {file: null}))
+    await w.run('moToUpload({video_url: "https://example.test/v.mp4"})')
+    const filled = calls.filter(c => c[0] === 'upFill')
+    same(filled[0][2], [])
+    assert.strictEqual(filled[0][4], 'https://example.test/v.mp4')
+  },
+  async busy_upload_card_is_not_overwritten() {
+    const w = world(), calls = []
+    Object.assign(w.ctx, uploadStubs(calls, {file: {name: 'x'}, why: '게시물을 보내는 중이에요.'}))
+    await w.run('moToUpload({video_url: "https://example.test/v.mp4"})')
+    same(calls.map(c => c[0]), [])
+  },
   async hidden_when_off_or_not_owner() {
     assert.strictEqual(world({on: false}).view(), null)
     assert.strictEqual(world({role: 'manager'}).view(), null)

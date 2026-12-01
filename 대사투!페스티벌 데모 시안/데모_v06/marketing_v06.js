@@ -18,11 +18,30 @@ function mktPoll(ms=MKT_POLL_MS){clearTimeout(mktTimer);if(!mktJobs().some(j=>MK
  const user=S.user?.id;mktTimer=setTimeout(async()=>{if(!S.w||S.user?.id!==user||!MKT_PAGES.includes(S.page))return;const job=mktJobs().find(j=>MKT_RUNNING.includes(j.state));if(!job)return;
   try{const r=await api('/api/marketing/status',{id:job.id});if(!S.w||S.user?.id!==user)return;const before=job.state;mktApply(r.marketing);const after=mktJobs().find(j=>j.id===job.id)?.state;if(after!==before){if(after==='completed')feedback('마스코트 영상이 완성됐어요.');mktRefresh?.()}mktPoll()}catch(e){mktPoll(20000)}},ms)}
 
-/* 업로드 화면으로 넘긴다. 영상을 바로 가져오지 못하면 내려받아서 고르게 안내한다. */
-async function mktToUpload(job){const m=mktState();if(m.busy)return;upSync();if(UP.busy){feedback('업로드가 끝난 뒤 눌러 주세요.',true);return}m.busy='upload';
- let file=null;try{const r=await fetch(job.video_url,{referrerPolicy:'no-referrer'});if(r.ok){const blob=await r.blob();if(blob.size)file=new File([blob],'daesatu-shorts.mp4',{type:'video/mp4'})}}catch(e){}finally{m.busy=''}
- if(!S.w)return;upPick(file);UP.tab='shorts';UP.title=job.festival_name.slice(0,100);UP.desc=job.festival_name+'\n\n#대구 #대구사투리 #대키미 #외지몽';UP.descFilled=true;route('upload');
- feedback(file?'영상을 업로드 화면에 넣었어요.':'영상을 바로 가져오지 못했어요. 내려받은 뒤 업로드 화면에서 파일을 골라 주세요.',!file)}
+/* 완성한 영상을 업로드 화면의 게시 카드(쇼츠 'ytvideo', 릴스 'reel')에 넣는다. 보내지는 않는다.
+   영상을 바로 가져오지 못하면(브라우저·서버 보안 설정, 만료된 주소 등) 카드에 내려받아 고르는 방법을 보여 준다. */
+const MKT_FETCH_MS=60000;
+async function mktFetchVideo(url,name){const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),MKT_FETCH_MS);
+ try{const r=await fetch(url,{referrerPolicy:'no-referrer',signal:stop.signal});if(!r.ok)return null;const blob=await r.blob();
+  return blob.size&&(!blob.type||/^video\/|^application\/octet-stream/.test(blob.type))?new File([blob],name,{type:'video/mp4'}):null}
+ catch(e){return null}finally{clearTimeout(timer)}}
+async function mktToUpload(job,target='ytvideo'){const m=mktState();if(m.busy){feedback('다른 작업이 끝난 뒤에 눌러 주세요.',true);return}
+ upSync();const mine=UP;let why=upHold(target);if(why){feedback(why,true);return}
+ /* 기다리는 사이에 계정이 바뀌면(로그아웃 없이 다른 사람이 로그인한 것 포함) 아무것도 하지 않는다 */
+ const gone=()=>!S.w||UP!==mine||S.mkt!==m||S.user?.id!==m.user;
+ const before=upSnapshot(target);  /* 누를 때의 카드. 그 뒤에 손으로 바꾼 것은 덮지 않는다 */
+ m.busy='upload';let file=null,blocked=false;
+ try{if(target==='ytvideo')blocked=await upYoutubeBlocked();
+  if(!blocked&&!gone()){feedback('영상을 가져오는 중이에요…');file=await mktFetchVideo(job.video_url,target==='reel'?'daesatu-reels.mp4':'daesatu-shorts.mp4')}}
+ finally{m.busy=''}
+ if(gone())return;
+ if(blocked){upOpenHand();feedback('지금은 이 화면에서 유튜브에 게시할 수 없어요. 업로드 화면의 안내대로 영상을 내려받아 직접 올려 주세요.',true);return}
+ why=upHold(target);if(why){feedback(why,true);return}  /* 가져오는 사이에 카드를 쓰기 시작했을 수 있다 */
+ if(upSnapshot(target)!==before){upKeep(target,job.video_url);feedback('영상을 가져오는 사이에 바꾼 내용이 있어 그대로 뒀어요. 완성 영상은 업로드 화면의 [영상 내려받기]로 저장한 뒤 파일 칸에서 골라 주세요.',true);return}
+ const text=mktReelCaption(job);
+ const fields=target==='reel'?{caption:text}:{title:Array.from(job.festival_name.replace(/[<>]/g,'')).slice(0,100).join(''),desc:text.replace(/[<>]/g,''),descFilled:true};
+ upFill(target,file?[file]:[],fields,file?'':job.video_url);
+ feedback(file?'영상을 게시 카드에 넣었어요. 내용을 확인한 뒤 업로드를 눌러 주세요.':'영상을 바로 가져오지 못했어요. 내려받은 뒤 업로드 화면에서 파일을 골라 주세요.',!file)}
 
 async function mktConfirm(job,done){const m=mktState();if(m.busy)return;m.busy='confirm';m.error='';done();
  try{const r=await api('/api/marketing/confirm',{id:job.id},100000);mktApply(r.marketing)}
@@ -37,7 +56,7 @@ function mktJob(job,done,where='all'){const shorts=where!=='reels',reels=where!=
  if(job.state==='ready'){card.append(el('p',{class:'mkt-cost'},job.usd?'예상 비용 약 $'+job.usd:'예상 비용을 확인하지 못했어요. 만들 때마다 비용이 들어요.'),job.may_differ?el('div',{class:'info-box warning'},'빠르거나 복잡한 동작이 있어 원본과 많이 다를 수 있어요.'):'',p('누르면 비용이 드는 영상 생성이 시작돼요. 원본과 똑같은 동작은 보장하지 않아요.','hint'),el('div',{class:'row'},button(busy?'보내는 중…':'이 비용으로 만들기',()=>mktConfirm(job,done),'button',{disabled:busy}),remove('취소')))}
  else if(job.state==='submitting'){card.append(el('div',{class:'info-box warning'},'접수됐는지 확인하지 못했어요. ‘다시 확인’은 같은 요청을 다시 보내서 두 번 결제되지 않게 확인해요.'),el('div',{class:'row'},button(busy?'확인하는 중…':'다시 확인',()=>mktConfirm(job,done),'button',{disabled:busy}),remove()))}
  else if(MKT_RUNNING.includes(job.state)){card.append(el('p',{role:'status'},'영상을 만들고 있어요. 몇 분 걸릴 수 있어요. 다른 화면에 다녀와도 이어서 보여요.'))}
- else if(job.state==='completed'){card.append(el('video',{class:'up-preview',src:job.video_url,controls:true,playsinline:true,preload:'metadata',referrerpolicy:'no-referrer'}),el('div',{class:'info-box warning'},'올리기 전에 캐릭터 생김새(더듬이 2개, 귀·몸 색)와 내용을 직접 확인해 주세요. 안무·연출을 써도 되는지도 확인해 주세요.'),p((job.expires_at?'영상 주소는 '+new Date(job.expires_at).toLocaleDateString('ko-KR')+'에 만료돼요. ':'영상 주소는 며칠 뒤 만료돼요. ')+'그 전에 내려받아 두세요.','hint'),reels?p('인스타 릴스는 사이트가 직접 올리지 않아요. 영상을 내려받아 인스타그램에서 릴스로 올리고, AI 로 만든 영상이라는 표시를 켜 주세요.','hint'):null,el('div',{class:'row'},shorts?button('쇼츠 업로드하기',()=>mktToUpload(job),'button'):null,el('a',{class:'button'+(shorts?' secondary':''),href:job.video_url,target:'_blank',rel:'noopener noreferrer',download:'daesatu-shorts.mp4'},'영상 내려받기'),reels?button('릴스 게시 글 복사',()=>carCopy(mktReelCaption(job))):null,remove()))}
+ else if(job.state==='completed'){card.append(el('video',{class:'up-preview',src:job.video_url,controls:true,playsinline:true,preload:'metadata',referrerpolicy:'no-referrer'}),el('div',{class:'info-box warning'},'올리기 전에 캐릭터 생김새(더듬이 2개, 귀·몸 색)와 내용을 직접 확인해 주세요. 안무·연출을 써도 되는지도 확인해 주세요.'),p((job.expires_at?'영상 주소는 '+new Date(job.expires_at).toLocaleDateString('ko-KR')+'에 만료돼요. ':'영상 주소는 며칠 뒤 만료돼요. ')+'그 전에 내려받아 두세요.','hint'),reels?p('릴스는 업로드 화면에서 연결된 인스타그램 계정에 게시할 수 있어요. 계정 연결 전이면 영상을 내려받아 인스타그램에서 릴스로 올리고, AI 로 만든 영상이라는 표시를 켜 주세요.','hint'):null,el('div',{class:'row'},shorts?button('쇼츠 업로드하기',()=>mktToUpload(job),'button'):null,reels?button('릴스 업로드하기',()=>mktToUpload(job,'reel'),'button'+(shorts?' secondary':'')):null,el('a',{class:'button'+(shorts?' secondary':''),href:job.video_url,target:'_blank',rel:'noopener noreferrer',download:'daesatu-shorts.mp4'},'영상 내려받기'),reels?button('릴스 게시 글 복사',()=>carCopy(mktReelCaption(job))):null,remove()))}
  else{card.append(p(job.state==='nsfw'?'영상 서비스 검수에서 거절됐어요. 다른 영상으로 만들어 주세요. 안내상 이 경우는 비용이 들지 않아요.':job.state==='failed'?'영상을 만들지 못했어요. 다시 만들어 주세요. 안내상 실패는 비용이 들지 않아요.':'취소된 작업이에요.'),el('div',{class:'row'},remove()))}
  return card}
 
