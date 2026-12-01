@@ -1,0 +1,74 @@
+{
+  "template_id": "TPL-KGC-EFFECT",
+  "md_id": "MD-KGC",
+  "description": "king 축제 기대효과 조사의 양식. 값이 아니라 양식만 담음",
+  "front_matter": [
+    "기준 축제",
+    "조사일·조사 기간",
+    "출처 기준",
+    "상태",
+    "수정"
+  ],
+  "sections": [
+    {
+      "key": "S0",
+      "title": "0. 먼저 알아둘 것",
+      "kind": "list"
+    },
+    {
+      "key": "S1",
+      "title": "1. 결론 먼저",
+      "kind": "list"
+    },
+    {
+      "key": "S2",
+      "title": "2. 효과 영역별 정리",
+      "kind": "subsections",
+      "subsections": [
+        "방문 규모",
+        "인근 상권·상인 매출",
+        "경제효과 추정",
+        "일자리",
+        "축제 자체 수입",
+        "재원과 국비 지원",
+        "주최 측 재정 관련 보도",
+        "브랜드·인식 효과"
+      ]
+    },
+    {
+      "key": "S3",
+      "title": "3. 대상별로 본 효과",
+      "kind": "table",
+      "columns": [
+        "대상",
+        "확인된 효과",
+        "확인하지 못한 것"
+      ]
+    },
+    {
+      "key": "S4",
+      "title": "4. 수치 불일치 목록",
+      "kind": "list"
+    },
+    {
+      "key": "S5",
+      "title": "5. 조사 한계와 확인하지 못한 것",
+      "kind": "list"
+    },
+    {
+      "key": "S6",
+      "title": "6. 사투리 토론 축제에 줄 힌트 [제안]",
+      "kind": "list"
+    },
+    {
+      "key": "S7",
+      "title": "7. 다음에 할 일 (제안)",
+      "kind": "list"
+    },
+    {
+      "key": "S8",
+      "title": "8. 출처 목록",
+      "kind": "list"
+    }
+  ]
+}

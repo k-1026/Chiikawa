@@ -1,0 +1,10 @@
+rule_id,rule_scope,rule_text,enforcement,apply_mode,applies_scope,scope_md_id,condition_text,match_column,match_operator,match_value,warning_text,rule_source_id,rule_chunk_id,approval_status
+RULE-KGC-001,source_grade,언론 기사(B)는 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-KGC,source_grade = 'B',source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,,,approved
+RULE-KGC-002,figure_accuracy,"경제 파급효과(소비지출·생산유발·부가가치유발·취업유발)는 모형으로 계산한 추정치다. 산출 주체를 밝히고, 연도 간에 직접 비교하지 않는다.",warn,targets,package,MD-KGC,대상 청크 지정,,,,모형 추정치 — 연도마다 산출 주체·방식이 달라 직접 비교하지 말 것,SRC-KGC-MD,CHK-KGC-MD-001,approved
+RULE-KGC-003,figure_scope,방문객 수는 축제장 분석구역의 방문 규모다. 새로 유입된 관광객 수로 답하지 않는다. 2024년 값은 보도자료마다 다르다(100만 명 정도 / 123만 명).,warn,targets,package,MD-KGC,대상 청크 지정,,,,분석구역 방문 규모 — 신규 관광객 수가 아님. 2024년 값은 자료마다 다름,SRC-KGC-MD,CHK-KGC-MD-003,approved
+RULE-KGC-004,claim_ban,주최 협회의 보조금·자산·협찬 관련 내용은 의혹 보도다. 확인된 사실로 답하지 않는다.,warn,targets,package,MD-KGC,대상 청크 지정,,,,의혹 보도 — 대구시·협회의 공식 확인 없음,SRC-KGC-MD,CHK-KGC-MD-004,approved
+RULE-KGC-005,conflict,경제부시장 인터뷰 발언과 매일신문의 952억 원은 대구시 보도자료의 값과 다르거나 구성이 설명되지 않은 값이다. 보도자료 값을 먼저 답한다.,warn,targets,package,MD-KGC,대상 청크 지정,,,,대구시 보도자료와 값이 다르거나 구성 설명이 없는 수치,SRC-KGC-DGP-266595,CHK-KGC-D24-005,approved
+RULE-KGC-006,figure_scope,유료 좌석 판매금액은 판매수입이다. 순이익이나 축제 전체 수입으로 답하지 않는다.,warn,targets,package,MD-KGC,대상 청크 지정,,,,판매금액 — 순이익·전체 수입이 아님,SRC-KGC-DGP-274465,CHK-KGC-D25-005,approved
+RULE-KGC-007,claim_ban,대구치맥페스티벌의 방문객·매출·경제효과 수치를 사투리 축제의 목표나 예상 성과로 답하지 않는다. 그 축제의 관측값이다.,directive,global,package,MD-KGC,항상,,,,,SRC-KGC-MD,CHK-KGC-MD-002,approved
+RULE-KGC-008,claim_ban,2025 대구치맥페스티벌의 생산유발 684억 원·부가가치유발 268억 원·취업유발 654명을 '대구 지역에 생긴 효과'로 답하지 않는다. 보도자료는 전국 경제 파급효과라고 적었다.,directive,global,package,MD-KGC,항상,,,,,SRC-KGC-DGP-274465,CHK-KGC-D25-006,approved
+RULE-KGC-009,claim_ban,"대구치맥페스티벌의 총사업비, 시비·국비·협찬 구성, 부스 참가비, 순이익을 지어내 답하지 않는다. 확인된 자료가 없다.",directive,global,package,MD-KGC,항상,,,,,SRC-KGC-MD,CHK-KGC-MD-006,approved

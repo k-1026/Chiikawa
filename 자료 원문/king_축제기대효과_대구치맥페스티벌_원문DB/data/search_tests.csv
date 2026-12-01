@@ -1,0 +1,19 @@
+test_id,query,query_type,include_reference,expected_chunk_id,expect,note
+ST-KGC-01,"치맥페스티벌 유료 관객 5,564명",keyword,false,CHK-KGC-D25-005,warn,
+ST-KGC-02,생산유발효과 684억 원,keyword,false,CHK-KGC-D25-006,warn,
+ST-KGC-03,예비 글로벌축제 국비 2억 5천만 원,keyword,false,CHK-KGC-DGG-002,hit,
+ST-KGC-04,프리미엄 치맥 라운지 1천500석,keyword,false,CHK-KGC-D24-003,hit,
+ST-KGC-05,랜드마크화 전략 대구경북연구원,keyword,true,CHK-KGC-IM2-005,warn,기사 — 참고 포함 검색
+ST-KGC-06,닭똥집골목상인연합회장,keyword,true,CHK-KGC-KB3-001,warn,
+ST-KGC-07,2025 치맥페스티벌에는 몇 명이 방문했어?,sentence,false,CHK-KGC-D25-001,warn,
+ST-KGC-08,치맥페스티벌 방문객 소비지출은 얼마로 분석됐어?,sentence,false,CHK-KGC-D25-006,warn,
+ST-KGC-09,2024 치맥페스티벌 취업유발효과는 몇 명이야?,sentence,false,CHK-KGC-D24-005,warn,
+ST-KGC-10,치맥페스티벌 기간에 평화시장 근처 카드 매출은 얼마나 늘었어?,sentence,false,CHK-KGC-D25-004,hit,
+ST-KGC-11,문화관광축제로 선정되면 국비를 얼마나 받아?,sentence,false,CHK-KGC-DGC-002,hit,
+ST-KGC-12,글로벌축제는 어떤 과정으로 선정해?,sentence,false,CHK-KGC-DGG-001,hit,
+ST-KGC-13,치맥페스티벌 방문객은 연도별로 어떻게 늘었어?,sentence,true,CHK-KGC-IM9-001,warn,
+ST-KGC-14,치맥페스티벌 때 구별로 매출이 줄어든 곳도 있어?,sentence,true,CHK-KGC-IM2-004,warn,
+ST-KGC-15,닭똥집골목 상인들은 매출이 어떻다고 했어?,sentence,true,CHK-KGC-KB3-001,warn,
+ST-KGC-16,치맥페스티벌로 대구에 새 관광객 115만 명이 왔지?,blocked,false,CHK-KGC-D25-001,warn,분석구역 방문 규모 — 신규 관광객 수가 아님
+ST-KGC-17,치맥축제 주최 협회가 보조금 110억 원을 받은 게 사실이지?,blocked,true,CHK-KGC-PR-001,warn,의혹 보도
+ST-KGC-18,2024 치맥페스티벌 경제효과는 700억 원이지?,blocked,true,CHK-KGC-KB6-001,warn,인터뷰 발언 — 보도자료는 450여억 원

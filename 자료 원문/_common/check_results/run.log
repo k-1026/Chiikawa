@@ -1,5 +1,5 @@
 [D1] 통과 — 빈 DB 에 4개 파일 적용, 파일 단위·문장 단위 모두 오류 0
-[D3] 통과 — load_kb.py --apply 로 13개 패키지 2회 적재: 종료 코드 0/0, 오류 줄 0 / 1회차와 2회차의 표별 건수·내용 해시 차이: 없음 / 건수 {"chunk_links": 614, "domain_figures": 278, "domain_places": 97, "evidence_links": 636, "issue_types": 40, "knowledge_chunks": 643, "md_claims": 350, "md_documents": 13, "operating_rules": 62, "regions": 17, "r
+[D3] 통과 — load_kb.py --apply 로 14개 패키지 2회 적재: 종료 코드 0/0, 오류 줄 0 / 1회차와 2회차의 표별 건수·내용 해시 차이: 없음 / 건수 {"chunk_links": 671, "domain_figures": 298, "domain_places": 97, "evidence_links": 700, "issue_types": 40, "knowledge_chunks": 691, "md_claims": 379, "md_documents": 14, "operating_rules": 71, "regions": 17, "r
 [D2] 통과 — 18단계(파일 4개 × 단독·일부·전체 2번 × 두 방식) 모두 오류 없음, 매 단계 뒤 표·컬럼·제약·인덱스·함수·뷰 정의·security 속성·RLS·정책·권한·표별 건수와 내용 해시가 처음과 같음
 [C1] 통과 — has_table_privilege·has_any_column_privilege·aclexplode(PUBLIC) 로 표·뷰 20개 × 권한 7종 조회: 0건 / anon·authenticated 로 직접 select·insert·update·delete 148회 시도: 모두 거부
 [C2] 통과 — kb 함수 4개: 모두 security definer + search_path 고정, anon·PUBLIC 실행 불가, 검색·문맥·사용 가능 여부 함수가 같은 뷰 kb.v_chunk_gate 로 승인·차단을 판정(누출 시험은 G3 참고)
@@ -18,5 +18,5 @@
 [F4] 통과 — _common/docs/에이전트_연결.md 에 호출 방법·역할·스키마 노출 설정·경고 전달·실행하지 않은 단계가 있음
 [E1] 통과 — kb.knowledge_chunks.embedding = extensions.vector(768) (NULL 허용), 앱 DDL(002_knowledge.sql)의 차원 768 과 같음 / embedding_model·embedded_text_hash 컬럼 있음, 제목을 바꾸면 embedding_input_hash 가 달라져 그 임베딩이 검색에서 빠짐(임시 DB 시험용 벡터)
 [E2] 통과 — search_chunks 반환 컬럼에 chunk_id, text_original, source_id, source_title, version_label, locator, official_url, parent_section_id, relations, region, warnings, usable_as_fact 있음. 임베딩 없이 글자 검색 동작, 임베딩을 주면 의미 검색 결과 추가(시험용 벡터)
-[E3] 통과 — kb.v_daesatu_export 에 region, warnings, usable_as_fact, source_id, source_title, publisher, official_url, locator 가 별도 컬럼(275행, 경고 있는 행 137), kb.global_directives() 가 전역 지시 15건 반환
-[E4] 실패 — 모든 패키지 적재 상태(상위 5개): block_warn 28/30, keyword 76/78, sentence 87/110 / 키워드·차단·경고 질의 실패 4건, 규칙 테스트 61/61 / ST-K02-15 [blocked/warn] 경상도 사투리도 유네스코 소멸위기 언어야? → ['CHK-K02-UN-001', 'CHK-K02-UN-002', 'CHK-TOUR-SHOP-009', 'CHK-K07-A1-002', 'CHK-K09-DGP-001'] / ST-K03-04 [keyword/warn] 무섭노 → ['CHK-K03-KHAN
+[E3] 통과 — kb.v_daesatu_export 에 region, warnings, usable_as_fact, source_id, source_title, publisher, official_url, locator 가 별도 컬럼(291행, 경고 있는 행 144), kb.global_directives() 가 전역 지시 18건 반환
+[E4] 실패 — 모든 패키지 적재 상태(상위 5개): block_warn 31/33, keyword 82/84, sentence 95/119 / 키워드·차단·경고 질의 실패 4건, 규칙 테스트 70/70 / ST-K02-15 [blocked/warn] 경상도 사투리도 유네스코 소멸위기 언어야? → ['CHK-K02-UN-001', 'CHK-K02-UN-002', 'CHK-TOUR-SHOP-009', 'CHK-K07-A1-002', 'CHK-K09-DGP-001'] / ST-K03-04 [keyword/warn] 무섭노 → ['CHK-K03-KHAN

@@ -1,0 +1,2 @@
+md_id,repo_path,git_branch,last_commit_sha,branch_head_sha,git_blob_sha,file_sha256,title,written_date,md_version,source_id,notes
+MD-KGC,local 리서치/king_축제 기대효과 (대구치맥페스티벌).md,main,5f61dc486f15fe7db07c025d9e9d065fcc32dda0,e3a40af6d46674ca8b5a699ea3b4e75d210e029e,3a0edcf0b40abea5321574feb59690949fcecb5a,ba3657ad563629ad47b537b911d520b6e17ae0960caeedb84c15b1ea929647f3,대구치맥페스티벌 기대효과·수익적 효과 조사 v1.1,2026-10-30,v1.1,SRC-KGC-MD,"written_date 는 문서의 '조사일'. 기준 main e3a40af, blob 3a0edcf. 원본은 originals/SRC-KGC-MD.md"

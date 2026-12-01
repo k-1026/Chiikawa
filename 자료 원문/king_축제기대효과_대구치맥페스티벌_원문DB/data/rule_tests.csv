@@ -1,0 +1,10 @@
+test_id,rule_id,test_type,blocked_chunk_id,passing_chunk_id,note
+RT-KGC-01,RULE-KGC-001,rule,CHK-KGC-AJ5-001,CHK-KGC-D25-006,"기사는 확정 사실 불가, 보도자료는 통과"
+RT-KGC-02,RULE-KGC-002,rule,CHK-KGC-D25-006,CHK-KGC-D25-004,"경제 파급효과에 추정치 경고, 카드 매출 증가율은 대상 아님"
+RT-KGC-03,RULE-KGC-003,rule,CHK-KGC-D25-001,CHK-KGC-D25-002,"방문 인구에 경고, 분석 방법 청크는 대상 아님"
+RT-KGC-04,RULE-KGC-004,rule,CHK-KGC-PR-001,CHK-KGC-PR-004,"의혹 보도에 경고, 참여 업체 수는 대상 아님"
+RT-KGC-05,RULE-KGC-005,rule,CHK-KGC-KB6-001,CHK-KGC-AJ5-001,"인터뷰 발언에 경고, 보도자료를 옮긴 기사는 대상 아님"
+RT-KGC-06,RULE-KGC-006,rule,CHK-KGC-D25-005,CHK-KGC-D24-003,"판매금액에 경고, 좌석 수 청크는 대상 아님"
+RT-KGC-07,RULE-KGC-007,global,,,전역 지시가 항상 반환됨
+RT-KGC-08,RULE-KGC-008,global,,,전역 지시가 항상 반환됨
+RT-KGC-09,RULE-KGC-009,global,,,전역 지시가 항상 반환됨
