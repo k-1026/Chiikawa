@@ -1,0 +1,34 @@
+{
+  "processing": "원본 4방향 직접 크롭 유지. 추가 45도와 측면 2방향은 원본 시트/원본 크롭만을 참조해 built-in image_gen으로 생성. 단순 좌우 반전 아님.",
+  "preserved_original_views": [
+    "01_대키미_정면.png",
+    "02_대키미_45도_왼쪽.png",
+    "04_대키미_측면_왼쪽.png",
+    "06_대키미_후면.png"
+  ],
+  "generated_opposite_views": [
+    "03_대키미_45도_오른쪽.png",
+    "05_대키미_측면_오른쪽.png"
+  ],
+  "individual_size": [
+    768,
+    768
+  ],
+  "onepage_size": [
+    2304,
+    1800
+  ],
+  "direction_labels": "파일의 좌우 표기는 화면에서 얼굴이 향하는 방향",
+  "generation_prompts": [
+    {
+      "key": "45_right_corrected",
+      "path": "/Users/seunghui/.codex/generated_images/01a22bb2-e5b5-7471-a225-d0164adc167f/exec-1a3aa0a9-0741-4551-99b4-14a6c4edf507.png",
+      "prompt": "Identity-preserving character rotation edit. The original uploaded 4-view model sheet is the sole authoritative design. Do NOT redesign or use previously AI-regenerated versions. Input 1: original model sheet. Input 2: exact extracted corresponding original view, the edit target. Input 3: exact original front, supplemental geometry/color reference. The user rejected earlier attempts because the head/body proportions, eyes, ears, antennae and ribbon drifted, and because the profile mouth looked like a pasted-on detached sticker. Match the original object's exact proportions: total character height ~600px, rounded wide head ~390px wide and ~280px tall (not counting antennae and ears), body below chin ~200px tall. Cyan satin 3D vinyl/smooth clay shader with soft shading, no texture change. Two large glossy black teardrop eyes, precise white four-point star and tiny cross/diamond glints as original; pink inner ears; exactly two cyan ball-tipped antennae, tiny nose and small connected W mouth/pink tongue. Short rounded arms and feet, the ORIGINAL translucent pink bow tied to the ORIGINAL curved tail, nothing added. RENDER: a real coherent rotation of the SAME three-dimensional object to the missing opposite view, not a horizontal flip, not a new character, not independent face parts on top of a head. Keep studio light from upper image left; lighting and eye glints must not be mirror-flipped. Tail must stay attached at same physical place; show only naturally visible parts from new camera; do not move bow to force visibility. Nose/mouth/tongue are integrated onto and around the rounded front face surface, properly foreshortened and occluded by head silhouette, no protruding snout, no detached outline or floating mouth, no mouth on cheek. Same head thickness and modest face curvature as original. Neutral standing arms down. ONE full-body character on clean white, subtle floor shadow, no text, no label, no watermark. Square composition, match input2's overall scale and margin. Keep original face expression, body, ear shapes, antenna lengths and ribbon shape, change ONLY camera/view.\nVIEW: missing opposite 45-degree three-quarter view. The character now faces toward the RIGHT edge of the image; rotate whole head AND torso together exactly 45 degrees away from front. Both eyes visible, near eye larger and far eye foreshortened, nose correctly between eyes on curved face. This is the opposite to the 45-degree view in original sheet. Do not exaggerate the cheek, eye size or head roundness."
+    },
+    {
+      "key": "side_right_corrected",
+      "path": "/Users/seunghui/.codex/generated_images/01a22bb2-e5b5-7471-a225-d0164adc167f/exec-99fb26c2-a21c-4b2c-80f7-31734d670c9d.png",
+      "prompt": "Identity-preserving character rotation edit. The original uploaded 4-view model sheet is the sole authoritative design. Do NOT redesign or use previously AI-regenerated versions. Input 1: original model sheet. Input 2: exact extracted corresponding original view, the edit target. Input 3: exact original front, supplemental geometry/color reference. The user rejected earlier attempts because the head/body proportions, eyes, ears, antennae and ribbon drifted, and because the profile mouth looked like a pasted-on detached sticker. Match the original object's exact proportions: total character height ~600px, rounded wide head ~390px wide and ~280px tall (not counting antennae and ears), body below chin ~200px tall. Cyan satin 3D vinyl/smooth clay shader with soft shading, no texture change. Two large glossy black teardrop eyes, precise white four-point star and tiny cross/diamond glints as original; pink inner ears; exactly two cyan ball-tipped antennae, tiny nose and small connected W mouth/pink tongue. Short rounded arms and feet, the ORIGINAL translucent pink bow tied to the ORIGINAL curved tail, nothing added. RENDER: a real coherent rotation of the SAME three-dimensional object to the missing opposite view, not a horizontal flip, not a new character, not independent face parts on top of a head. Keep studio light from upper image left; lighting and eye glints must not be mirror-flipped. Tail must stay attached at same physical place; show only naturally visible parts from new camera; do not move bow to force visibility. Nose/mouth/tongue are integrated onto and around the rounded front face surface, properly foreshortened and occluded by head silhouette, no protruding snout, no detached outline or floating mouth, no mouth on cheek. Same head thickness and modest face curvature as original. Neutral standing arms down. ONE full-body character on clean white, subtle floor shadow, no text, no label, no watermark. Square composition, match input2's overall scale and margin. Keep original face expression, body, ear shapes, antenna lengths and ribbon shape, change ONLY camera/view.\nVIEW: missing opposite strict 90-degree profile. Character nose points horizontally toward the RIGHT edge of the image. Exactly one eye visible. Copy the original SIDE reference's rounded skull silhouette, eye location and small facial projection but as a real opposite-camera view. The tiny nose and mouth hug and wrap the front edge of the face and become largely occluded as in original SIDE. Pink tongue must not be a long dangling strip attached to outside outline, no detached W mouth. The head remains smooth and full, no dog muzzle or protruding lip. Whole body in profile."
+    }
+  ]
+}
