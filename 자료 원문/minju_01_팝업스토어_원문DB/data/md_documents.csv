@@ -1,0 +1,2 @@
+md_id,repo_path,git_branch,last_commit_sha,branch_head_sha,git_blob_sha,file_sha256,title,written_date,md_version,source_id,notes
+MD-M01,local 리서치/minju_01_팝업스토어.md,main,5f61dc486f15fe7db07c025d9e9d065fcc32dda0,e3a40af6d46674ca8b5a699ea3b4e75d210e029e,19350bbf19ca8150887f2db568876d84d5cf64f4,e3abc5f62a38b261fe37e1ef0eb07343eb0062926dab557a96c898e915db3aa9,01. 팝업 스토어,2026-10-29,local자료조사03,SRC-M01-MD,"written_date 는 문서의 '자료 기준일'. 기준 main e3a40af, blob 19350bb. 원본은 originals/SRC-M01-MD.md"

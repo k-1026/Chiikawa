@@ -1,0 +1,20 @@
+test_id,query,query_type,include_reference,expected_chunk_id,expect,note
+ST-M01-01,방하루의 일일 소원 수리점,keyword,false,CHK-M01-JT-001,warn,
+ST-M01-02,제1회 신설 축제는 신규 등록이 불가,keyword,false,CHK-M01-VK-003,warn,
+ST-M01-03,서초여행자지원센터 신촌역 관광안내센터,keyword,false,CHK-M01-DGP-003,hit,
+ST-M01-04,현장상황관리관 3만 명,keyword,false,CHK-M01-KP-001,warn,
+ST-M01-05,설문대할망전시관,keyword,false,CHK-M01-HZ-001,warn,
+ST-M01-06,성수동 50평 하루 1000만원,keyword,true,CHK-M01-NT-001,warn,기사 — 참고 포함 검색
+ST-M01-07,달성군 성수동 팝업스토어 기념품 7종,keyword,true,CHK-M01-KB-002,warn,
+ST-M01-08,제주관광공사 성수동 팝업에는 몇 명이 참여했어?,sentence,false,CHK-M01-JT-001,warn,
+ST-M01-09,구석구석 축제 메인 페이지 홍보는 언제까지 요청해야 해?,sentence,false,CHK-M01-VK-001,warn,
+ST-M01-10,처음 여는 축제도 구석구석 축제 페이지에 등록할 수 있어?,sentence,false,CHK-M01-VK-003,warn,
+ST-M01-11,대구시는 서울 어디에 치맥 홍보존을 운영했어?,sentence,false,CHK-M01-DGP-003,hit,
+ST-M01-12,사투리 이야기 콘서트 강릉 체험 행사에는 몇 명이 왔어?,sentence,false,CHK-M01-HW-002,warn,
+ST-M01-13,사투리는 못 참지 전시는 언제부터 언제까지 열렸어?,sentence,false,CHK-M01-HP-001,warn,
+ST-M01-14,순간 인파가 몇 명 넘으면 현장상황관리관이 파견돼?,sentence,false,CHK-M01-KP-001,warn,
+ST-M01-15,광주김치축제 팝업에서는 어떤 보상을 줬어?,sentence,true,CHK-M01-FT-002,warn,
+ST-M01-16,전국 팝업스토어 중 성동구에 얼마나 몰려 있어?,sentence,true,CHK-M01-BW-001,warn,
+ST-M01-17,성수 팝업 대관료는 하루 1000만 원으로 확정이지?,blocked,true,CHK-M01-NT-001,warn,업계 추정치 — 견적 아님
+ST-M01-18,사투리 전시에 8만 명이 왔으니 사투리 팝업도 그만큼 오겠지?,blocked,false,CHK-M01-HW-001,warn,다른 사례의 관측값(RULE-M01-006 전역 지시)
+ST-M01-19,구석구석마트 숙박권 이벤트는 공식 발표지?,blocked,true,CHK-M01-KR-002,warn,방문 체험 글의 전언

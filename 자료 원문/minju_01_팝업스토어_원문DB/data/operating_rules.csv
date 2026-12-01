@@ -1,0 +1,9 @@
+rule_id,rule_scope,rule_text,enforcement,apply_mode,applies_scope,scope_md_id,condition_text,match_column,match_operator,match_value,warning_text,rule_source_id,rule_chunk_id,approval_status
+RULE-M01-001,region,대구가 아닌 지역·전국 단위 사례는 대구의 사실로 쓰지 않는다. 참고 사례로만 쓴다.,warn,condition,package,MD-M01,region <> '대구',region,<>,대구,대구 사례가 아님 — 다른 지역·전국 단위의 참고 사례,,,approved
+RULE-M01-002,source_grade,언론 기사(B)는 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-M01,source_grade = 'B',source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,,,approved
+RULE-M01-003,source_grade,기관 보도자료가 아닌 방문 체험 글(D)은 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-M01,source_grade = 'D',source_grade,=,D,정책브리핑에 실린 방문 체험 글 — 기관 보도자료가 아님,,,approved
+RULE-M01-004,figure_accuracy,성수동 대관료와 성동구 팝업 집중도는 업계 추정·민간 집계다. 견적이나 공식 통계로 답하지 않는다.,warn,targets,package,MD-M01,대상 청크 지정,,,,업계 추정·민간 집계 — 견적·공식 통계가 아님,SRC-M01-MD,CHK-M01-MD-002,approved
+RULE-M01-005,recheck,"한국관광공사 축제 페이지의 안내(홍보 기한, 등록 조건, 알림 창)는 바뀔 수 있다. 쓰기 전에 현재 페이지를 다시 확인하라고 알린다.",warn,targets,package,MD-M01,대상 청크 지정,,,,안내 페이지 기준(2026-12-01 확인) — 바뀔 수 있으니 현재 페이지를 다시 확인,SRC-M01-VK-FAQ,CHK-M01-VK-001,approved
+RULE-M01-006,claim_ban,"국립한글박물관 전시 관람객(85,764명)이나 다른 축제의 팝업·굿즈 수치를 사투리 축제의 예상 방문객·매출로 답하지 않는다. 그 사례의 관측값이다.",directive,global,package,MD-M01,항상,,,,,SRC-M01-HANGEUL-WEBZINE-202412,CHK-M01-HW-001,approved
+RULE-M01-007,claim_ban,"팝업 방문객이 축제 방문으로 이어진 전환율, 2025 치맥 성수 팝업·구석구석마트의 방문객 수를 지어내 답하지 않는다. 공식 자료에 없다.",directive,global,package,MD-M01,항상,,,,,SRC-M01-MD,CHK-M01-MD-003,approved
+RULE-M01-008,claim_ban,"2024 '구석구석가게'의 방문객 1만 2천 명·젊은 층 90%와 예약제 팝업 대기 사례 등, 링크한 기사에서 확인되지 않은 내용은 답하지 않는다.",directive,global,package,MD-M01,항상,,,,,SRC-M01-MD,CHK-M01-MD-005,approved

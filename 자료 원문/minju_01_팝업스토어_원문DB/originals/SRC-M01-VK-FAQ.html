@@ -1,0 +1,1336 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="대한민국 구석구석 축제">
+    <meta property="og:description" content="대한민국 대표 축제와 모든 축제를 한 번에">
+    <meta property="og:url" content="../html/main.html">
+    <meta property="og:image" content="../img/og_img.png">
+    <title>자주 묻는 질문</title>
+
+    <link rel="shortcut icon" href="/kfes/resources/img/og_logo.png?v=20231121">
+    <link rel="stylesheet" href="/kfes/resources/css/reset.css?v=20231121">
+    <link rel="stylesheet" href="/kfes/resources/css/common.css?v=20240307">
+    <link rel="stylesheet" href="/kfes/resources/css/style.css?v=20260911">
+    <link rel="stylesheet" href="https://unpkg.com/swiper@7/swiper-bundle.min.css" />
+    <link rel='stylesheet' href='https://cdnjs.cloudflare.com/ajax/libs/slick-carousel/1.5.8/slick.min.css'>
+    <link rel='stylesheet' href='https://unpkg.com/video.js/dist/video-js.min.css'>
+    <script src="/kfes/resources/js/jquery-3.3.1.min.js"></script>
+    <script src="/kfes/resources/js/greensock/gsap.min.js"></script>
+    <script src='https://cdnjs.cloudflare.com/ajax/libs/slick-carousel/1.5.8/slick.min.js'></script>
+    <script src="/kfes/resources/js/lottie-player.js"></script>
+    <script src="/kfes/resources/js/common.js?v=20231121"></script>
+    <script src="/kfes/resources/js/lib/comm.js?v=20231121"></script>
+
+
+    <!-- GA script -->
+    
+
+
+
+
+
+
+
+
+
+
+
+<!-- 구글 옵티마이즈 스크립트, 긴급한 변동사항 등에 활용 -->
+<script src="https://www.googleoptimize.com/optimize.js?id=OPT-5JVS3BG"></script>
+<script src="https://www.googleoptimize.com/optimize.js?id=OPT-NQVD2Q2"></script>
+
+<script type="text/javascript">
+	var appYn = 'N';
+	var mobileYn = 'N';
+    var device;
+    var cleanPath = location.pathname.replace(/;jsessionid=[^?]*/i, '');
+
+	var getParameter = function (param) {
+		var returnValue;
+		var url = location.href;
+		var parameters = (url.slice(url.indexOf('?') + 1, url.length)).split('&');
+		for (var i = 0; i < parameters.length; i++) {
+			var varName = parameters[i].split('=')[0];
+			if (varName.toUpperCase() == param.toUpperCase()) {
+				returnValue = parameters[i].split('=')[1];
+				return decodeURIComponent(returnValue);
+			}
+		}
+	};
+
+	function getAppYn() {
+		var agent = navigator.userAgent.toLowerCase();
+		if (agent.indexOf('visitkor') != -1 ) {
+			appYn = 'Y';
+			mobileYn = 'Y';
+		}
+
+		device = getDevice();
+	}
+
+	function getDevice() {
+		var agent = navigator.userAgent.toLowerCase();
+		if (agent.indexOf('iphone') != -1 || agent.indexOf('ipad') != -1) { // iPhone
+
+			// 기기, IOS별 모바일 버전 조정
+			if (/iPhone/.test(navigator.platform)) {
+				mobileYn = 'Y';
+			} else {
+				mobileYn = 'N';
+			}
+			return 'iOS';
+
+		} else if (agent.indexOf('android') != -1) { // Android OS
+
+			mobileYn = 'Y';
+			return 'Android';
+
+		} else if (agent.indexOf('macintosh') != -1) {	// 아이패드 어플에서는 매킨토시로 잡힘
+            if (agent.indexOf('mac') != -1) { // 맥북
+                mobileYn = 'N';
+                return 'macOS';
+            } else { //아이패드 어플
+                mobileYn = 'N';
+                return 'iOS';
+            }
+		} else if (agent.indexOf('ipod') != -1) {
+			mobileYn = 'Y';
+			return 'iOS';
+		} else if (agent.indexOf('windows') != -1){
+			return 'Windows';
+		} else {
+			return 'Etc';
+		}
+	}
+
+    function locationLog(name){
+
+        var param = {
+            cookieId: getCookie('cookieId'),
+            osPlatform: getDevice(),
+            ga: getCookie('_ga'),
+            prposNm: name,
+            collector: ''
+        };
+
+        $.ajax({
+            type: 'POST',
+            url: '/kfes/list/saveLocationLog.do',
+            data: param,
+            dataType: 'json',
+            success: function (res) {
+
+                //console.log("로그 성공");
+
+            },
+            error: function () {
+                console.error("위치로그 불러오는 중 오류가 발생했습니다.");
+
+            }
+        });
+    }
+
+	$(document).ready(function(){
+		getAppYn();
+	});
+
+</script>
+
+<script type="text/javascript">
+    var otd_nm = "";
+    if (appYn == 'N') {
+        (function (i, s, o, g, r, a, m) {
+            i['GoogleAnalyticsObject'] = r;
+            i[r] = i[r] || function () {
+                (i[r].q = i[r].q || []).push(arguments)
+            },
+            i[r].l = 1 * new Date();
+            a = s.createElement(o),
+            m = s.getElementsByTagName(o)[0];
+            a.async = 1;
+            a.src = g;
+            m.parentNode.insertBefore(a, m)
+        })(window, document, 'script', 'https://www.google-analytics.com/analytics.js', 'ga');
+        ga('create', 'UA-92880258-1', 'auto');
+        ga('require', 'displayfeatures');
+        otd_nm = "";
+        ga('set', 'dimension5', otd_nm);
+    } else {
+        (function (i, s, o, g, r, a, m) {
+            i['GoogleAnalyticsObject'] = r;
+            i[r] = i[r] || function () {
+                (i[r].q = i[r].q || []).push(arguments)
+            },
+            i[r].l = 1 * new Date();
+            a = s.createElement(o),
+            m = s.getElementsByTagName(o)[0];
+            a.async = 1;
+            a.src = g;
+            m.parentNode.insertBefore(a, m)
+        })(window, document, 'script', 'https://www.google-analytics.com/analytics.js', 'ga');
+        ga('create', 'UA-92878657-1', 'auto');
+        ga('require', 'displayfeatures');
+        ga('set', 'page', cleanPath);
+        ga('send', 'pageview');
+        otd_nm = "";
+        ga('set', 'dimension5', otd_nm);
+    }
+
+    var custInfo = {
+        uuid: null, // SNS_ID
+        loginYn: 'N', // 로그인여부
+        firstYn: 'N', // 최초로그인여부
+        gender: 'null', // 성별
+        grade: 'null', // 여행구독레벨
+        birthYr: 0, // 생년월일
+        rsdeNm: 'null', // 거주지명
+        favoriteCnt: null, // 즐겨찾기수
+        commentCnt: null, // 댓글수
+        joinYmd: null, // 가입일
+        channel: null, // SNS채널구분
+        device: appYn == 'Y' ? device
+            : mobileYn == 'Y'
+                ? 'mobileweb'
+                : 'pcweb', // device 구분
+        cardAreaNm: null // digitcard area Name
+    }
+</script>
+
+<!--  GA4 관련 -->
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LYY1LJZCC4"></script>
+
+<!-- Google Tag Manager: 구글 태그 매니저 -->
+<script>
+(function (w, d, s, l, i) {
+    w[l] = w[l] || [];
+    w[l].push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+    var f = d.getElementsByTagName(s)[0],
+        j = d.createElement(s),
+        dl = l != 'dataLayer'
+            ? '&l=' + l
+            : '';
+    j.async = true;
+    j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
+    f.parentNode.insertBefore(j, f);
+})(window, document, 'script', 'dataLayer', 'GTM-PJVBVKB');
+</script>
+<!-- End Google Tag Manager -->
+
+
+<!-- body 뒤에 붙여 넣어 주세요. -->
+
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PJVBVKB"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -
+
+
+<!-- 가장 하단에 실행되도록 넣어 주세요 -->
+
+<script type="text/javascript" charset="UTF-8">
+    window.dataLayer = window.dataLayer || [];
+    dataLayer.push({
+        'user_id': custInfo.uuid, // 기본페이지뷰 시 호출되는 uuid값 활용
+        'first_login': custInfo.firstYn, // 기본페이지뷰 시 호출되는 firstYn값 활용
+        'gender_div': custInfo.gender, // 기본페이지뷰 시 호출되는 gender값 활용
+        'birth_year': custInfo.birthYr, // 기본페이지뷰 시 호출되는 birthYr값 활용
+        'city_name': custInfo.rsdeNm, // 기본페이지뷰 시 호출되는 rsdeNm값 활용
+        'join_date': custInfo.joinYmd, // 기본페이지뷰 시 호출되는 joinYmd값 활용
+        'method': custInfo.channel, // 기본페이지뷰 시 호출되는 channel값 활용
+        'dimension7': custInfo.uuid,
+        'dimension8': custInfo.joinYmd,
+        'dimension9': custInfo.loginYn,
+        'dimension10': custInfo.channel,
+        'dimension11': custInfo.device
+    });
+    function gtag() {
+        dataLayer.push(arguments);
+    }
+    gtag('js', new Date());
+    gtag('config', 'G-LYY1LJZCC4', { page_path: cleanPath,otd_nm: ""});
+</script>
+
+    <!-- GA script -->
+
+</head>
+<body>
+<!-- header -->
+<header role="banner" class="header_black">
+    <div class="inner">
+        
+            
+            
+                <a class="homepage_link" href="https://korean.visitkorea.or.kr/">대한민국 구석구석  바로가기</a>
+            
+        
+        <nav role="navigation" class="sub_nav">
+            <ul class="sub_menu">
+                <li>
+                    <a href="/kfes/" class="home">
+                        축제 메인
+                    </a>
+                </li>
+                <li>
+                    <a href="/kfes/list/clturTursmFstvlList.do">
+                        <!-- 노티 -->
+                        <!-- <div class="ico_lottie_title2">
+                        <lottie-player
+                            src="../js/confetti.json"
+                            speed="1"
+                            autoplay
+                            loop
+                        ></lottie-player>
+                        </div> -->
+                        문화관광축제
+                    </a>
+                </li>
+                <li>
+                    <a href="/kfes/list/wntyFstvlList.do">전국축제</a>
+                </li>
+                <li>
+                    <a href="/kfes/list/festivalCalendar.do">축제달력</a> <!--a에 on클래스 추가 시 활성화표시-->
+                </li>
+                <li>
+                    <a href="/kfes/list/themeFstvlList.do">테마</a>
+                </li>
+            </ul>
+            <div class="nav_pick">
+                <button class="main_pick" aria-label="찜하기 버튼"></button>
+                <div class="main_pick_bubble" role="dialog" aria-hidden="true">
+                    <p>
+                        <strong>관심 있는 축제</strong><br>여기서 확인하세요!
+                    </p>
+                    <a href="/kfes/list/festivalPicks.do">찜한 축제 보러가기</a>
+                    <button type="button" class="main_pick_close" aria-label="말풍선 닫기 버튼"></button>
+                </div>
+            </div>
+            <button class="main_search" aria-label="검색버튼"></button>
+            
+
+
+
+
+
+
+
+
+
+
+
+
+<head>
+    <script src="/kfes/resources/js/lib/comm.js"></script>
+</head>
+
+<div class="search_box">
+    <form name="totalSearchForm" action="/kfes/list/totalSearchList.do"
+          method="post"  onsubmit="fn_totalSearch(event); return false;">
+        <div class="search_detail_area">
+            <div class="selectBox2 size2">
+                
+                <button class="label" type="button" tabindex="0">축제</button>
+                <ul class="optionList">
+                    <li class="optionItem">
+                        <div class="searchType" name="ALL" tabindex="0">전체</div>
+                    </li>
+                    <li class="optionItem">
+                        <div class="searchType" name="A" tabindex="0">축제</div>
+                    </li>
+                    <li class="optionItem">
+                        <div class="searchType" name="B" tabindex="0">여행정보</div>
+                    </li>
+                    <li class="optionItem">
+                        <div class="searchType" name="C" tabindex="0">여행기사</div>
+                    </li>
+                    <li class="optionItem">
+                        <div class="searchType" name="D" tabindex="0">이벤트</div>
+                    </li>
+                </ul>
+            </div>
+            <fieldset>
+                <label class="blind2" for="totalSearchText">검색</label>
+                <input id="totalSearchText" name="totalSearchText" class="search_line" title="검색"
+                       value="" placeholder="검색어를 입력해주세요." maxlength="40">
+                <button type="button" aria-label="검색 버튼" onclick="fn_totalSearch(event);"></button>
+            </fieldset>
+        </div>
+        <div class="search_list_area">
+            <div class="last">
+                <strong>최근 검색어</strong>
+                <!--검색어 내역 없을 때 노출-->
+                <p>최근 검색어 내역이 없습니다.</p>
+                <ul><!-- 비동기 처리 --></ul>
+            </div>
+            <div class="popular">
+                <strong>최근 인기 검색어</strong>
+                <p>조회일 직전 7일간의 인기 검색어</p>
+                <ul>
+                    <!-- 목록 추가-->
+                </ul>
+            </div>
+        </div>
+    </form>
+    <button class="search_box_close" aria-label="닫기 버튼"></button>
+</div>
+
+<script>
+
+    $(document).ready(function () {
+
+        // 검색창을 열 때 최근 검색어를 가져옴
+        getRecentSearches();
+
+        // 인기 검색어를 가져옴
+        getPopularSearchKeywords();
+    });
+
+    // 검색어 저장
+    function fn_totalSearch(event) {
+
+        if (event) {
+            event.preventDefault();
+        }
+
+        var form = $(event.target).closest('form')[0];
+        var searchInput = form.querySelector('input[name="totalSearchText"]');
+
+        // label label2 중에서 값이 있는 첫 번째 값 사용 ( visible )
+        var selectSearchType = $('.selectBox2 .label:visible').text().trim();
+        var selectSearchType2 = $('.selectBox2 .label2:visible').text().trim();
+
+        // 둘 중 하나의 값 선택
+        var finalSearchType = selectSearchType || selectSearchType2;
+        $('#hiddenSearchType').val(finalSearchType);
+
+        if (!searchInput || !searchInput.value.trim()) {
+            // 검색어가 없을 때는 저장하지 않고 바로 이동
+            form.submit();
+            return;
+        }
+
+        var searchText = searchInput.value.trim();
+
+        //"여행정보" , "여행기사" , "이벤트" 중 하나라면 대구석 이동
+        if (finalSearchType === "여행정보" || finalSearchType === "여행기사" || finalSearchType === "이벤트" || finalSearchType === "전체") {
+            var encodedSearchText = encodeURIComponent(searchText); // 검색어를 URL에 넣기 위해 인코딩
+            window.location.href = "https://korean.visitkorea.or.kr/search/search_list.do?keyword=" + encodedSearchText + "&area=All";
+            //window.location.href = "https://korean.visitkorea.or.kr/";
+            return;
+        }
+
+        $.ajax({
+            url: '/kfes/list/saveRecentSearch.do',
+            type: 'POST',
+            data: {
+                searchText: searchText
+            },
+            success: function (data) {
+                if (data.success) {
+                    form.submit(); // 폼을 제출하여 검색 페이지로 이동
+                } else {
+                    alert(data.message || '검색어 저장에 실패하였습니다.');
+                }
+            },
+            error: function () {
+                alert('검색어 저장에 실패하였습니다.');
+            }
+        });
+    }
+
+    // 검색어 삭제
+    function deleteRecentSearch(searchText) {
+        $.ajax({
+            url: '/kfes/list/deleteRecentSearch.do',
+            type: 'POST',
+            data: {
+                searchText: searchText
+            },
+            success: function (data) {
+                if (data.success) {
+                    // 삭제 후 목록 갱신
+                    getRecentSearches();
+                } else {
+                    alert(data.message || '검색어 삭제에 실패하였습니다.');
+                }
+            },
+            error: function () {
+                alert('검색어 삭제에 실패하였습니다.');
+            }
+        });
+    }
+
+    // 최근 검색어 가져오기
+    function getRecentSearches() {
+        $.ajax({
+            url: '/kfes/list/getRecentSearches.do',
+            type: 'GET',
+            success: function (data) {
+                renderRecentSearches(data);
+            },
+            error: function () {
+                console.error('최근 검색어를 가져오는데 실패했습니다.');
+            }
+        });
+    }
+
+    // 최근 검색어 목록 렌더링 함수에서 삭제 버튼에 이벤트 추가
+    function renderRecentSearches(data) {
+        if (data && data.recentSearches && data.recentSearches.length > 0) {
+            $('.search_list_area .last p').hide(); // "최근 검색어 내역이 없습니다" 숨김
+            var $list = $('.search_list_area .last ul');
+            $list.empty();
+            data.recentSearches.forEach(function (item) {
+                var $li = $('<li>');
+                var $a = $('<a href="javascript:;">').text(item.searchText);
+                var $button = $('<button type="button" class="btn_delete">삭제</button>');
+                $button.on('click', function () {
+                    deleteRecentSearch(item.searchText);
+                });
+                $li.append($a).append($button);
+                $list.append($li);
+            });
+            $list.show();
+        } else {
+            $('.search_list_area .last p').show();
+            $('.search_list_area .last ul').hide();
+        }
+    }
+
+</script>
+
+<script>
+
+    // 인기 검색어 가져오기
+    function getPopularSearchKeywords() {
+        $.ajax({
+            url: '/kfes/list/getPopularSearchKeywords.do',
+            type : 'GET',
+            success : function (data) {
+                renderPopularSearchKeywords(data);
+            },
+            error :function () {
+                console.error('인기 검색어를 가져오는데 실패했습니다.');
+            }
+        });
+    }
+
+
+    // 인기 검색어 렌더링
+    function renderPopularSearchKeywords(data) {
+
+        if (data && data.popularKeywords && data.popularKeywords.length > 0) {
+            var $list = $('.search_list_area .popular ul');
+            $list.empty();
+
+            // 데이터 순회하면서 리스트 항목 추가
+            data.popularKeywords.forEach(function (item) {
+                var $li = $('<li>');
+                var $a = $('<a href="javascript:;" onclick="searchKeyword(\'' + item.searchText + '\');">')
+                    .html('<span class="num">' + item.rank + '</span>' + item.searchText);
+                $li.append($a);  // <li> 안에 <a> 추가
+                $list.append($li);
+            });
+        } else {
+            // 인기 검색어가 없을 경우 처리
+            $('.search_list_area .popular ul').empty();
+        }
+    }
+
+    // 인기 검색어 클릭시 검색 실행 ( + 최근 검색어 저장 )
+    function searchKeyword(keyword) {
+
+        // 검색어 저장 로직 추가
+        $.ajax({
+            url : '/kfes/list/saveRecentSearch.do',
+            type : 'POST',
+            data : {
+                searchText : keyword
+            },
+            success : function (data) {
+                if(data.success){
+                    //검색어 저장 완료되면 검색 실행
+                    perFormSearch(keyword);
+                } else {
+                    alert(data.message || '검색어 저장에 실패하였습니다.');
+                }
+            },
+            error : function () {
+                alert('검색어 저장에 실패하였습니다.');
+                perFormSearch(keyword); // 검색 저장 실패해도 검색은 진행
+            }
+        });
+    }
+
+    // 인기검색어 검색 실행
+    function perFormSearch(keyword) {
+        var form = document.createElement('form');
+        form.method = 'post';
+        form.action = '/kfes/list/totalSearchList.do';
+
+        var input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'totalSearchText';
+        input.value = keyword;
+        form.appendChild(input);
+
+        document.body.appendChild(form);
+        form.submit()
+    }
+
+</script>
+
+
+<script>
+    function getCookies(name) {
+        var nameOfCookie = name + "=";
+        var x = 0;
+        while (x <= document.cookie.length) {
+            var y = (x + nameOfCookie.length);
+            if (document.cookie.substring(x, y) == nameOfCookie) {
+                if ((endOfCookie = document.cookie.indexOf(";", y)) == -1)
+                    endOfCookie = document.cookie.length;
+                return unescape(document.cookie.substring(y, endOfCookie));
+            }
+            x = document.cookie.indexOf(" ", x) + 1;
+            if (x == 0)
+                break;
+        }
+        return "";
+    }
+
+    function setCookies(name, value, expiredays) {
+        var todayDate = new Date();
+        todayDate.setDate(todayDate.getDate() + expiredays);
+
+        var cookieString = name + "=" + encodeURIComponent(value) + "; path=/; expires=" + todayDate.toUTCString() + ";";
+        //cookieString += " SameSite=None; Secure;";
+        //cookieString += " SameSite=Lax;";
+        cookieString += " SameSite=None;";
+
+        document.cookie = cookieString;
+    }
+
+</script>
+        </nav>
+    </div>
+</header>
+<!--// header -->
+    <main role="main">
+    <div class="wrap">
+        <section role="region" class="faq">
+            <div class="inner">
+                <h2>자주 묻는 질문</h2>
+                <a href="/kfes/resources/pdf/대한민국 구석구석 축제 페이지_정보 등록 매뉴얼 (2026.06ver).pdf?v=20260708" download class="btn_mapdown">축제 정보 등록 매뉴얼</a>
+                <div class="faq_sort">
+                    <a href="/kfes/common/faq.do" class="on">축제 지자체/유관부서</a>
+                    <a href="/kfes/common/faq1.do">일반 사용자</a>
+                </div>
+                <div class="faq_tab">
+                    <div class="faq_selwrap">
+                        <button type="button" class="sel_btn">투어라즈 신청</button>
+                        <div class="tab">
+                            <a href="#tab01" class="on">투어라즈 신청</a>
+                            <a href="#tab02">축제 등록 및 기준</a>
+                            <a href="#tab03">안전관리계획</a>
+                            <a href="#tab04">축제 먹거리</a>
+                            <a href="#tab05">네이버 검색</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="tabcont_wrap">
+                    <div class="faq_list active" id="tab01">
+                        <ul>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    축제 정보 수정/신규 등록은 어디로 요청해야하나요?
+                                </button>
+                                <div class="accordion_a">
+                                    <div class="touraz">
+                                        축제 정보 수정 및 신규 등록을 요청하실 경우,<br>
+                                        투어라즈 홈페이지에서 접수해 주시면 됩니다.<br>
+                                        <a href="https://touraz.kr/publicRelationsSupport" class="underline bold" target="_blank" title="투어라즈 바로가기 새창열림">* 투어라즈 바로가기</a><br><br>
+
+                                        <strong class="text_purple">&lt;신규 축제 등록 요청&gt;</strong>
+                                        <ul>
+                                            <li class="mt-0">1. '투어라즈' 회원가입 및 로그인 → 마이페이지에서 기업 인증 진행</li>
+                                            <li>2. '홍보·마케팅' 메뉴 → '관광지 정보 등록' 카테고리 클릭 → 관광지 신규 등록</li>
+                                            <li>
+                                                3. <a href="https://touraz.kr/supportArchives/547564?srchCtgry=&srchStdg=&fieldTy=&curPage=&srchKey=&srchText=&srchBeginDt=&srchEndDt=" class="underline bold" target="_blank" title="정보제공양식 다운로드 새창열림">정보제공양식 다운로드</a> 및 작성 (*필수 제출 자료 첨부)<br>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    <div class="touraz">
+                                        <strong class="text_purple">&lt;기존 축제 수정 요청&gt;</strong>
+                                        <ul>
+                                            <li class="mt-0">1. '투어라즈' 로그인 → '홍보·마케팅' 메뉴 → '관광지 정보 등록' 카테고리 클릭 → 관광지 정보 수정</li>
+                                            <li>2. <a href="https://touraz.kr/supportArchives/547564?srchCtgry=&srchStdg=&fieldTy=&curPage=&srchKey=&srchText=&srchBeginDt=&srchEndDt=" class="underline bold" target="_blank" title="정보제공양식 다운로드 새창열림">정보제공양식 다운로드</a> 및 작성 (*필수 제출 자료 첨부)</li>
+                                            <li>
+                                                3. 신청하기 버튼 클릭 후, 필수 자료 첨부<br>
+                                                &nbsp;&nbsp;&nbsp;&nbsp;- 축제 신규 등록 필수 제출 자료 : 축제 자주 묻는 질문 > 축제 등록 및 기준 메뉴 참조
+                                            </li>
+                                        </ul>
+                                        <span class="noti text_purple">※ 참고 사항</span>
+                                        <ul>
+                                            <li>• 서류에 누락이 없을 경우, 등록 완료까지 약 2~3일 소요됩니다.</li>
+                                            <li>• 등록이 완료되면 마이페이지를 통해 진행 상태를 확인할 수 있습니다.</li>
+                                            <li>• 투어라즈 회원가입 및 신청 방법은 <a href="https://touraz.kr/supportArchives/549246?srchCtgry=&srchStdg=&fieldTy=&curPage=&srchKey=&srchText=&srchBeginDt=&srchEndDt=" class="underline bold" target="_blank" title="투어라즈 > 자료실 > 투어라즈 이용 매뉴얼 새창열림">투어라즈 > 자료실 > 투어라즈 이용 매뉴얼을 </a> 통하여 확인 부탁드립니다.</li>
+                                            <li>• 이외 투어라즈 관련 문의사항 : 투어라즈 고객센터 (070-8667-4511)</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </li>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    투어라즈에서 축제 신청, 자료 업로드 등이 안 됩니다. 어떻게 해야 하나요?
+                                </button>
+                                <div class="accordion_a">
+                                    투어라즈 이용에 대한 문의사항은<br>
+                                    <a href="https://touraz.kr/supportArchives/549246?srchCtgry=&srchStdg=&fieldTy=&curPage=&srchKey=&srchText=&srchBeginDt=&srchEndDt=" class="underline bold"  target="_blank" title="투어라즈 > 자료실 > 투어라즈 이용 매뉴얼 새창열림">투어라즈 > 자료실 > 투어라즈 이용 매뉴얼</a>을 통하여 확인 부탁드립니다.<br><br>
+
+                                    이외에 추가적이 문의사항이 있으실 경우, <em>투어라즈 고객센터(070-8667-4511)</em>를 통하여 안내 받으실 수 있습니다.
+                                </div>
+                            </li>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    투어라즈 말고, 다른 신청 방법은 없나요?
+                                </button>
+                                <div class="accordion_a">
+                                    투어라즈 접수가 어려우실 경우, 아래 내용을 확인 부탁드립니다.<br><br>
+                                    <strong class="text_purple">대한민국 구석구석 관광정보 수정/신규 요청</strong><br>
+                                    - <a href="https://korean.visitkorea.or.kr/main/main.do" class="underline bold"  target="_blank" title="대한민국 구석구석 로그인 새창열림">대한민국 구석구석 로그인</a><br>
+                                    - 마이페이지 > 관광정보 수정/신규 요청<br>
+                                    - ‘정보제공양식 다운로드 (엑셀파일)’에서 파일 다운로드 및 필수 제출 자료 첨부<br>
+                                    ※ <em>필수 제출 자료에 대한 내용은 자주 묻는 질문 > 축제 등록 및 기준</em> 참고 부탁드립니다.<br>
+                                    ※ 정보제공양식 및 필수 제출 자료 없이 상세내용만 작성하여 요청 시, 신청이 반려될 수 있습니다.
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="faq_list" id="tab02">
+                        <ul>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    기존에 등록된 축제 정보를 올해 내용으로 수정 시, 제출 해야하는 자료는 무엇인가요?
+                                </button>
+                                <div class="accordion_a">
+                                    <strong class="text_purple text_big">[선 제출 시, 정보 업데이트 가능]</strong><br>
+                                    안내 드린 모든 자료가 제출되어야 올해 축제 정보 업데이트가 가능합니다.<br>
+                                    자료 누락으로 인한 재확인 및 수정 요청 과정에서 등록 일정이 지연될 수 있으니 유의하여 주시기 바랍니다.
+                                    <ul>
+                                        <li>
+                                            <strong class="highlight">1. 정보제공양식</strong><br>
+                                            <ul>
+                                                <li class="mt-0">
+                                                    <strong>1) 축제 내용 입력</strong><br>
+                                                    - 필수 항목을 누락없이 작성해야 등록이 가능합니다.<br>
+                                                    - 안내된 작성 가이드를 준수하지 않을 경우, 추가 수정 작업으로 등록 일정이 지연될 수 있습니다.<br>
+                                                    <a href="https://touraz.kr/supportArchives/547564?srchCtgry=&srchStdg=&fieldTy=&curPage=&srchKey=&srchText=&srchBeginDt=&srchEndDt=" class="underline bold"  target="_blank" title="*정보제공양식 다운로드 새창열림">* 정보제공양식 다운로드</a>
+                                                </li>
+                                                <li>
+                                                    <strong>2) 축제 먹거리 정보 입력</strong><br>
+                                                    - 먹거리 판매 여부 / 확정 여부에 따라 작성 필요<br><br>
+                                                    <span class="underline">※ 먹거리 판매 예정이지만 정보가 확정되지 않았다면?</span><br>
+                                                    &nbsp;&nbsp;: 축제 <span class="text_purple">개최 3일 전까지 정보제공양식 내에 먹거리 정보를 업데이트하여 제출</span> 바랍니다.<br>
+                                                    &nbsp;(해당 기한 내에 미제출 시, 축제 정보가 비표출 전환될 수 있습니다.)<br>
+                                                    <br>
+                                                    <span class="underline">※ 사전 공개된 먹거리 정보와 현장 운영 현황이 상이할 경우</span><br>
+                                                    &nbsp;&nbsp;: 축제 정보가 별도 안내 없이 비노출 처리될 수 있습니다.<br>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li>
+                                            <strong class="highlight">2. 축제 실행계획서</strong><br>
+                                            - 당해 연도 개최 준비를 위해 자체적으로 제작된 실행 계획서
+                                        </li>
+                                        <li>
+                                            <strong class="highlight">3. 축제 포스터</strong><br>
+                                            - 세로 940px 이상의 '세로형 포스터'<br>
+                                            - jpg 또는 png 파일만 등록 가능합니다.<br><br>
+                                            <span class="underline">※ 포스터 제작이 완료되지 않았다면?</span><br>
+                                            : 해당 자료에 한하여 추후에 별도 전달 바랍니다.<br>
+                                        </li>
+                                        <li>
+                                            <strong class="highlight">4. 축제 이미지</strong><br>
+                                            - 가로 940px 이상의 이미지 / 최대 10장<br>
+                                            - jpg 또는 png 파일만 등록 가능합니다.<br><br><br>
+                                            <strong class="text_purple text_big">[제출 기한 내에 전달 필요]</strong><br>
+                                            <span class="text_purple">제출 기한 내에 자료가 전달되지 않으면 업데이트된 축제 정보가 별도 안내 없이 비표출 전환</span>될 수 있습니다.<br>
+                                            원활한 정보 노출을 위해 제출 일정을 확인 바랍니다.
+                                            <ul>
+                                                <li>
+                                                    <strong class="highlight">1. 축제 안전관리계획서</strong><br>
+                                                    - <span class="text_purple">개최 2주 전까지 제출</span><br>
+                                                    - 별도 양식을 제공하지 않고 있으며, 자체적으로 수립한 계획서를 전달주시면 됩니다.
+                                                </li>
+                                                <li>
+                                                    <strong class="highlight">2. 안전관리계획 심의결과 통보서</strong><br>
+                                                    - <span class="text_purple">개최 2주 전까지 제출</span><br>
+                                                    - 지자체 날인 문서<br><br>
+                                                    <span class="underline">※ 기한 내에 심의결과 통보를 받지 못했다면?</span><br>
+                                                    &nbsp;&nbsp;: 하기 자료를 기한 내에 선제출 후, 개최 3일 전까지 심의결과 통보서를 제출해 주시면 됩니다.<br>
+                                                    &nbsp;&nbsp;: 안전관리계획 심의 요청 공문 또는 심의 개최 알림 공문<br><br>
+
+                                                    <span class="underline">※ 안전관리계획 심의 대상이 아닌 소규모 축제라면?</span><br>
+                                                    &nbsp;&nbsp;: 관할 지방자치단체의 홍보 협조 요청 공문으로 갈음할 수 있습니다.<br>
+                                                    &nbsp;&nbsp;: 지방자치단체에서 한국관광공사 지역관광육성팀으로 '대한민국 구석구석 축제 페이지를 활용하여 축제 홍보 협조 요청 공문 발송' <br>
+                                                    &nbsp;&nbsp;*공문 발송 후, 공문 파일을 메일로 첨부하여 전달 요망
+                                                </li>
+                                            </ul>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </li>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    축제 페이지에 신규 축제 정보 등록 시, 제출 해야하는 자료는 무엇인가요?
+                                </button>
+                                <div class="accordion_a">
+                                    <span class="underline bold text_purple text_big">아래 안내 드린 모든 자료가 제출되어야 올해 축제 정보 등재 가능합니다.</span><br>
+                                    자료 누락으로 인한 재확인 및 수정 요청 과정에서 등록 일정이 지연될 수 있으니 유의하여 주시기 바랍니다.<br>
+                                    * 신규 등록 축제는 2회 이상 개최하는 축제를 의미하며, 제1회 신설 축제는 신규 등록이 불가합니다.
+
+                                    <ul>
+                                        <li>
+                                            <strong class="highlight">1. 정보제공양식</strong><br>
+                                            <ul>
+                                                <li class="mt-0">
+                                                    <strong>1) 축제 내용 입력</strong><br>
+                                                    - 필수 항목을 누락없이 작성해야 등록이 가능합니다.<br>
+                                                    - 안내된 작성 가이드를 준수하지 않을 경우, 추가 수정 작업으로 등록 일정이 지연될 수 있습니다.<br>
+                                                    <a href="https://touraz.kr/supportArchives/547564?srchCtgry=&srchStdg=&fieldTy=&curPage=&srchKey=&srchText=&srchBeginDt=&srchEndDt=" class="underline bold"  target="_blank" title="*정보제공양식 다운로드 새창열림">*정보제공양식 다운로드</a><br>
+                                                </li>
+                                                <li>
+                                                    <strong>2) 축제 먹거리 정보 입력</strong><br>
+                                                    - 먹거리 판매 여부 / 확정 여부에 따라 작성 필요<br><br>
+                                                    <span class="underline">※ 먹거리 판매 예정이지만 정보가 확정되지 않았다면?</span><br>
+                                                    &nbsp;&nbsp;: 축제 <span class="text_purple">개최 3일 전까지 정보제공양식 내에 먹거리 정보를 업데이트하여 제출</span> 바랍니다.<br>
+                                                    &nbsp;(해당 기한 내에 미제출 시, 축제 정보가 비표출 전환될 수 있습니다.)<br>
+                                                    <br>
+                                                    <span class="underline">※ 사전 공개된 먹거리 정보와 현장 운영 현황이 상이할 경우</span><br>
+                                                    &nbsp;&nbsp;: 축제 정보가 별도 안내 없이 비노출 처리될 수 있습니다.<br>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li>
+                                            <strong class="highlight">2. 축제 실행계획서</strong><br>
+                                            - 당해 연도 개최 준비를 위해 자체적으로 제작된 실행 계획서
+                                        </li>
+                                        <li>
+                                            <strong class="highlight">3. 축제 포스터</strong><br>
+                                            - 세로 940px 이상의 '세로형 포스터'<br>
+                                            - jpg 또는 png 파일만 등록 가능합니다.<br><br>
+
+                                            <span class="underline">※ 포스터 제작이 완료되지 않았다면?</span><br>
+                                            : 해당 자료에 한하여 추후에 별도 전달 바랍니다.
+                                        </li>
+                                        <li>
+                                            <strong class="highlight">4. 축제 이미지</strong><br>
+                                            - 가로 940px 이상의 이미지 / 최대 10장<br>
+                                            - jpg 또는 png 파일만 등록 가능합니다.
+                                        </li>
+                                        <li>
+                                            <strong class="highlight">5. 축제 안전관리계획서</strong><br>
+                                            - 별도 양식을 제공하지 않고 있으며, 자체적으로 수립한 계획서를 전달주시면 됩니다.<br>
+                                        </li>
+                                        <li>
+                                            <strong class="highlight">6. 당해 연도 안전관리계획 심의결과 통보서</strong><br>
+                                            - 지자체 날인 문서<br><br>
+                                            <span class="underline">※ 기한 내에 심의결과 통보를 받지 못했다면?</span><br>
+                                            &nbsp;&nbsp;: 하기 자료를 기한 내에 선제출 후, 개최 3일 전까지 심의결과 통보서를 제출해 주시면 됩니다.<br>
+                                            &nbsp;&nbsp;: 안전관리계획 심의 요청 공문 또는 심의 개최 알림 공문<br><br>
+                                            <span class="underline">※ 안전관리계획 심의 대상이 아닌 소규모 축제라면?</span><br>
+                                            &nbsp;&nbsp;: 관할 지방자치단체의 홍보 협조 요청 공문으로 갈음할 수 있습니다.<br>
+                                            &nbsp;&nbsp;: 지방자치단체에서 한국관광공사 지역관광육성팀으로 '대한민국 구석구석 축제 페이지를 활용하여 축제 홍보 협조 요청 공문 발송' <br>
+                                            &nbsp;&nbsp;*공문 발송 후, 공문 파일을 메일로 첨부하여 전달 요망
+                                        </li>
+                                        <li>
+                                            <strong class="highlight">7. 전년도 안전관리계획서</strong><br>
+                                            - 지난 회차에 진행된 자료로 전달 주시면 됩니다.
+                                        </li>
+                                    </ul>
+                                </div>
+                            </li>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    축제 등록/등록제한의 기준이 어떻게 되나요?
+                                </button>
+                                <div class="accordion_a">
+                                    대한민국 구석구석 플랫폼에 대한 신뢰도 및 정보의 공공성과 공정성 확보를 위하여 하기에 해당하는 축제는 DB 등록 제한이 될 수 있습니다.<br><br>
+
+                                    <strong>[등록제한 축제]</strong>
+                                    <ul>
+                                        <li class="mt-0">① 제1회 신설축제</li>
+                                        <li class="mt-0">② 외국 문화 소개 및 종교 관련 축제</li>
+                                        <li class="mt-0">③ 민간이 단독으로 운영하는 주류 관련 축제</li>
+                                        <li class="mt-0">④ 상업시설 내 이벤트성 축제</li>
+                                        <li class="mt-0">⑤ 3개월 이상 장기간 운영하는 상설 프로그램</li>
+                                    </ul>
+                                    <br>
+                                    ※ 단, 등록제한 축제임에도 예외로 둘 수 있는 축제가 있습니다.<br>
+                                    &nbsp;&nbsp;- 지자체, 공공기관이 주최/주관으로 하는 축제, 종교관련 축제 중 국가유산 지정 및 유네스코에 등재된 축제 콘텐츠<br><br>
+
+                                    대한민국 구석구석 축제 페이지 DB 등록 기준은 내부 지침에 의거하여 등록 여부를 판단하며<br>
+                                    판단 기준이 모호한 축제 및 사회적 이슈(안전, 위생, 성인지감수성, 인권, 환경오염, 바가지물가, 국민정서 위배 등)가 있는 경우,<br>
+                                    <span class="underline">외부자문위원회의 심의의결 결과에 따라 등록 여부를 결정</span>할 수 있습니다.
+                                    <br><br>
+                                    * 등록기준 적용일 : 2026.04.22
+                                </div>
+                            </li>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    올해 개최 일정과 포스터만 먼저 업데이트 가능할까요?
+                                </button>
+                                <div class="accordion_a">
+                                    정보제공양식 내의 모든 정보가 확정 되어야 업데이트 가능하며,<br>
+                                    일부 정보만 선업데이트는 불가합니다.<br><br>
+                                    <em>축제 정보의 질적 성장을 위하여 모든 정보가 준비되면 정보 수정/신규 등록 요청 부탁드립니다.</em><br>
+                                    ※ 문화관광축제로 선정된 축제는 예외로 두고 있습니다.
+                                </div>
+                            </li>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    자료들이 다 준비 되었는데, 먹거리 판매 부분이 미확정입니다. 먹거리 정보만 따로 제출하면 안되나요?
+                                </button>
+                                <div class="accordion_a">
+                                    축제장 먹거리 판매가 예정 되어있는 축제의 경우, 먹거리 정보 제출이 필수입니다.<br><br>
+                                    먹거리 판매 여부 및 확정 여부에 대한 내용은 정보제공양식 내에 표기하여 전달 주시면 되며<br>
+                                    <span class="text_purple">개최 3일 전까지 먹거리 정보가 제출되지 못하였을 경우, 축제 정보가 별도 안내 없이 비표출 전환</span> 될 수 있습니다.
+                                </div>
+                            </li>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    축제 현장 이미지가 없는데 카드뉴스 또는 배너로 대체 가능할까요?
+                                </button>
+                                <div class="accordion_a">
+                                    축제 현장에서 촬영된 이미지와 포스터만 등록 가능합니다.<br>
+                                    그외의 카드뉴스와 가로 배너 등의 이미지는 축제 등록 가이드에 따라 등록이 어렵습니다.<br><br>
+
+                                    카드뉴스에 제공되는 정보를 노출하고 싶으실 경우, <em>정보제공양식 > 행사내용 영역에 작성</em> 부탁드립니다.
+                                </div>
+                            </li>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    축제 수정/신규 완료까지 얼마나 걸리나요?
+                                </button>
+                                <div class="accordion_a">
+                                    축제 정보 수정/신규 등록 요청 시에 접수된 자료에 누락 및 수정사항이 없을 경우, 아래와 같은 일정을 진행됩니다.
+                                    <ul>
+                                        <li>
+                                            ① <strong>축제 정보 수정</strong><br>
+                                            접수된 자료 검토 후, 축제 페이지 내 반영까지 평균 3일이 소요되며<br>
+                                            포털 사이트(네이버/다음) 반영은 추가적으로 2일~3일정도 필요합니다.<br>
+                                        </li>
+                                        <li>
+                                            ② <strong>축제 정보 신규 등록</strong><br>
+                                            축제 페이지 내 최초 등록이 진행될 시, 평균 4-5일 검토 기간이 필요합니다.<br>
+                                            (검토 후, 축제 페이지 반영은 정보 수정과 동일)<br><br>
+                                            축제 등록/수정은 접수된 순서대로 진행됩니다.<br>
+                                            개최일에 임박하여 자료를 제출하시면 일정 내에 정보 등재가 어려울 수 있으니,<br>
+                                            원활한 등록을 위하여 <em>개최 3주 전까지 자료 전달 주시기를 권장드립니다.</em>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </li>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    축제 메인 페이지와 전국축제 목록에 축제를 홍보할 수 있나요?
+                                </button>
+                                <div class="accordion_a">
+                                    네, 축제 메인 페이지의 지역축제(포스터) 영역과 전국축제 상단 영역에 축제 홍보가 가능합니다. 다만, 홍보 가능 기간은 축제 개최 일정에 따라 달라지며, 다음과 같은 기준으로 운영됩니다.<br>
+                                    ※ 홍보 가능 기간: 축제 개최일 2주 전까지 요청 시, 홍보가능(홍보 가능 기간 이후 요청 시, 홍보 불가)<br><br>
+                                    축제 홍보를 원하시면, 축제 등록/수정 요청 시 해당 부분에 대하여 함께 문의 주시면 안내해 드리겠습니다.
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="faq_list" id="tab03">
+                        <ul>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    안전관리계획 심의결과 통보서는 무엇인가요?
+                                </button>
+                                <div class="accordion_a">
+                                    지역축제를 개최하기 위해서는 지역축제 안전관리계획 수립 후, 관할 지자체의 승인(허가)을 받아야합니다.
+                                    이는 축제의 운영자 및 즐기러 오신 모든 분들의 안전을 위해 꼭 필요한 자료입니다. <em>‘안전관리계획 심의결과’ 내용이 담긴 지자체 공문을 제출</em>해 주시면 됩니다.
+                                </div>
+                            </li>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    안전관리계획 심의결과 통보서 제출이 필수인가요?
+                                </button>
+                                <div class="accordion_a">
+                                    네. 대한민국 구석구석 축제 페이지 내 등록을 위해서는 관할 지자체의 승인(허가)을 받은 안전관리계획 심의결과 통보서를 필수적으로 제출해 주셔야 합니다.
+                                    <em>해당 자료가 미제출 시, 정보 등록 및 업데이트가 어렵습니다.</em>
+                                </div>
+                            </li>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    개최 2주 전까지 안전관리계획 심의결과 통보를 받지 못하였을 경우, 어떻게 해야하나요?
+                                </button>
+                                <div class="accordion_a">
+                                    <em>안전관리 심의 개최 알림 공문</em>을 기한 내에 선제출 후, 개최 3일 전까지 심의결과 통보서를 제출해 주시면 됩니다.<br>
+                                    개최 3일 전까지 심의결과 통보서 미제출 시, 축제 정보가 비표출 전환될 수 있습니다.
+                                </div>
+                            </li>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    안전관리계획 심의결과 통보서 관련하여 자세한 내용을 안내 받을 수 있을까요?
+                                </button>
+                                <div class="accordion_a">
+                                    각 지자체의 재난관리부서로 문의부탁드리며, 행정안전부 홈페이지 정책자료(<a href="https://www.mois.go.kr/frt/bbs/type001/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000015&nttId=113047"  title="행정안전부 홈페이지 새창 열림" target="_blank">www.mois.go.kr/frt/bbs</a>)에서 지역축제 안전관리 매뉴얼을 참고부탁드립니다.
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="faq_list" id="tab04">
+                        <ul>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    축제장 먹거리 정보를 반드시 제출해야하나요?
+                                </button>
+                                <div class="accordion_a">
+                                    문화체육관광부 및 한국관광공사에서는<br>
+                                    <span class="text_purple">지역축제 ‘바가지 요금‘ 근절을 위한<br>
+                                    <strong>축제장 내 먹거리 사전 공개 제도</strong>를 추진 중입니다.</span><br>
+                                    <br>
+                                    지역관광 활성화를 위한 축제 이미지 제고 및 건전한 축제문화 조성을 위하여<br>
+                                    <span class="text_purple">축제장 판매되는 <strong>모든 먹거리 정보 제출은 필수사항입니다.</strong></span>
+                                    <br>
+                                    (※ 먹거리 없는 축제 예외)<br>
+                                    <br>
+                                    먹거리 알리오에 사전 공개된 정보와 현장 운영 현황이 상이한 경우,<br>
+                                    <strong>축제 페이지에서 해당 축제 정보는 비노출</strong> 처리될 수 있습니다.
+                                    <br>
+                                    <br>
+                                    <span class="notice">
+                                        먹거리 부스 담당자에게 메뉴 정보를 요청할 경우,<br>
+                                        대국민 사이트 내 가격정보 사전 공개 예정임을 안내해 주시기 바랍니다.<br>
+                                        (과다요금 책정 방지)
+                                    </span>
+                                </div>
+                            </li>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    먹거리 등록 시에는 어떤 정보를 작성해야하나요?
+                                </button>
+                                <div class="accordion_a">
+                                    ①<strong> 작성 내용</strong><br>
+                                    - 메뉴명, 가격, 음식 중량<br>
+                                    - 음식 이미지<br>
+                                    - 자체 홈페이지 내 먹거리 정보 제공 페이지<br>
+                                    ※ 부스별 먹거리 정보를 작성해 주셔야합니다.<br>
+                                    <br>
+                                    ②<strong> 작성 방법</strong><br>
+                                    - 축제측에서 공인한 먹거리 부스의 가격정보를 기준으로 작성<br>
+                                    - 음식 사진의 경우<br>
+                                    &nbsp;&nbsp;: 긴축 940px 이상의 직접 촬영된 이미지<br>
+                                    &nbsp;&nbsp;: 파일명은 메뉴명과 통일
+                                </div>
+                            </li>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    먹거리 판매 예정이지만 메뉴가 정해지지 않았어요.
+                                </button>
+                                <div class="accordion_a">
+                                    먹거리 판매 여부 및 확정 여부에 대한 내용은<br>
+                                    정보제공양식 내에 표기하여 전달 주시면 되며<br>
+                                    <span class="text_purple">개최 3일 전까지 먹거리 정보가 제출되지 못하였을 경우, 축제 정보가 별도 안내 없이 비표출</span> 전환 될 수 있습니다.<br>
+                                    (※ 먹거리 없는 축제 예외)
+                                </div>
+                            </li>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    지역 특산품 선물세트와 같은 기념품도 등록이 가능한가요?
+                                </button>
+                                <div class="accordion_a">
+                                    축제 관련 기념품 등 물품은 등록이 불가하며, 축제 먹거리 정보는 축제 현장에서 섭취가 가능한 메뉴만 등록이 가능합니다.
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="faq_list" id="tab05">
+                        <ul>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    축제 등록이 완료되었다는 메일을 받았는데, 네이버에 아직 나오지 않습니다.
+                                </button>
+                                <div class="accordion_a">
+                                    포털 사이트에서의 정보 등록은 축제 홈페이지 등록 완료 후 추가적으로 평균 2-3일이 더 소요됩니다. 반영 예정 기간 이후에도 축제 정보가 표출되지 않는다면, 축제 대표 이메일(festivalinfo@knto.or.kr)로 문의해 주시기 바랍니다.
+                                </div>
+                            </li>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    축제 페이지가 업데이트 되었는데 네이버에서 포스터/이미지가 바뀌지 않았어요. 어떻게 해야 하나요?
+                                </button>
+                                <div class="accordion_a">
+                                    포털 사이트에서의 축제 정보, 이미지 반영은 홈페이지 반영 완료 후 추가적으로 평균 2-3일이 더 소요됩니다. 반영 예정 기간 이후에도 축제 정보가 표출되지 않는다면, 축제 대표 이메일(festivalinfo@knto.or.kr)로 문의해 주시기 바랍니다.
+                                </div>
+                            </li>
+                            <li>
+                                <button type="button" class="accordion_q">
+                                    <em>Q.</em>
+                                    네이버에 표출되고 있는 홈페이지 링크와 관련하여 정보를 수정하고 싶어요.
+                                </button>
+                                <div class="accordion_a">
+                                    네이버에 등록된 축제 정보는 API를 활용하여 제공되는 정보이기 때문에, 네이버 내 기타 정보 수정은 불가합니다.<br><br>
+                                    축제 페이지 내 당해년도 축제 정보 업데이트 완료 후, 2-3일 이후 네이버에서 정보가 반영이 되므로,
+                                    네이버에서 표출되는 축제 정보가 반영되지 않았을 시, 축제 대표 이메일(festivalinfo@knto.or.kr)을 통하여 미반영 사항을 말씀해 주시기 바랍니다.
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <p class="faq_notice">
+                    추가적인 도움이 필요하신 경우, <button id="customerEmail">festivalinfo@knto.or.kr</button>로 문의해 주시길 바랍니다.<br>
+                    *최종 업데이트 : 2026.06.10
+                </p>
+            </div>
+
+            
+        </section>
+    </div>
+    </main>
+
+
+
+
+
+
+
+
+
+<!-- start : top button -->
+<div class="btn_top_area">
+    <div class="inner">
+        <button type="button" id="btnTop"><span class="blind">맨 위로 이동</span></button>
+    </div>
+</div>
+<!-- end : top button -->
+
+
+<!-- footer -->
+<footer role="contentinfo" id="footer">
+    <div class="footer_inner">
+        <div class="top_util">
+            <ul class="top_util_ul">
+                
+
+
+
+
+
+
+
+
+
+<li><a href="https://knto.or.kr/helpdeskPolicyPrivacyHomepage" target="_blank" title="개인정보처리방침" class="term">개인정보처리방침</a></li>
+<li><a href="https://korean.visitkorea.or.kr/term/term01.do" target="_blank" title="새창 열림">위치기반 서비스 이용약관</a></li>
+<li><a href="https://korean.visitkorea.or.kr/term/term04.do " target="_blank" title="새창 열림">개인위치정보 처리방침</a></li>
+<li><a href="https://knto.or.kr/helpdeskCopyrightguide" target="_blank" title="새창 열림">저작권정책</a></li>
+<li><a href="https://knto.or.kr/charter" target="_blank" title="새창 열림">고객서비스헌장</a></li>
+<li><a href="https://knto.or.kr/helpdeskPolicyEmailrejection" target="_blank" title="새창 열림">전자우편무단수집거부</a></li>
+<li><a href="https://knto.or.kr/mapHead" target="_blank" title="새창 열림">찾아오시는 길</a></li>
+<li><a href="/kfes/common/faq.do" class="term">자주 묻는 질문</a></li>
+
+
+
+
+            </ul>
+            <address>
+                <ul>
+                    
+
+
+
+
+
+
+
+
+
+<li>우)26464 강원도 원주시 세계로 10</li>
+<li>TEL : <a href="tel:033-738-3000">033-738-3000</a></li>
+<li>사업자등록번호 : 202-81-50707</li>
+<li>통신판매업신고 : 제2022-강원원주-0381호</li>
+                </ul>
+            </address>
+        </div>
+        <div class="footer_bottom">
+            <span class="copyright">&copy; 한국관광공사</span>
+            <ul class="family_f_logo">
+                
+
+
+
+
+
+
+
+
+
+<li>
+    <a href="https://www.wa.or.kr/board/list.asp?search=total&SearchString=%B4%EB%C7%D1%B9%CE%B1%B9%20%B1%B8%BC%AE%B1%B8%BC%AE&BoardID=0006"
+       target="_blank" title="새창 열림">
+        <img src="/kfes/resources/img/f_logo1.png" class="pc" alt="과학기술정보통신부 WEB접근성">
+        <img src="/kfes/resources/img/f_logo1_m.png" class="mo" alt="과학기술정보통신부 WEB접근성">
+    </a>
+</li>
+
+
+<li><a href="https://conlab.visitkorea.or.kr" target="_blank" title="새창 열림">
+    <img src="/kfes/resources/img/f_logo2.png" class="pc" alt="콘랩">
+    <img src="/kfes/resources/img/f_logo2_m.png" class="mo" alt="콘랩">
+</a></li>
+
+<li><a href="https://kto.visitkorea.or.kr" target="_blank" title="새창 열림">
+    <img src="/kfes/resources/img/f_logo3.png" class="pc" alt="한국관광공사">
+    <img src="/kfes/resources/img/f_logo3_m.png" class="mo" alt="한국관광공사">
+</a></li>
+
+<li><a href="https://www.mcst.go.kr" target="_blank" title="새창 열림">
+    <img src="/kfes/resources/img/f_logo4.png" class="pc" alt="문화체육관광부">
+    <img src="/kfes/resources/img/f_logo4_m.png" class="mo" alt="문화체육관광부">
+
+</a></li>
+            </ul>
+        </div>
+    </div>
+</footer>
+<!--// footer -->
+
+<script>
+    function faqInit(){
+
+        // 탭 연동
+        var wd = $(window).innerWidth();
+        $(".faq_tab .tab a").click(function() {
+            $('.faq_tab .tab a').removeClass('on');
+            if(!$(this).hasClass('on')){
+                $(this).addClass("on");
+            }else{
+                $('.faq_tab .tab').removeClass('on');
+            }
+
+            var activeTab = $(this).attr("href");
+            $(".faq_list").removeClass('active');
+            $(activeTab).addClass('active');
+
+            if(wd<1008){
+                var sel_value = $(this).text();
+                $(this).parents('.tab').siblings('.sel_btn').removeClass('active')
+                $(this).parents('.tab').hide();
+                $(this).parents('.tab').siblings('.sel_btn').text(sel_value);
+            }
+            return false;
+        });
+
+        // 모바일 셀렉트박스
+        $('.sel_btn').click(function(){
+            if( !$(this).hasClass('active') ){
+                $('.tab').siblings('.sel_btn').removeClass('active')
+                $('.tab').hide();
+                $(this).addClass('active');
+                $(this).siblings('.tab').show();
+            }else if( $(this).hasClass('active') ){
+                $(this).removeClass('active');
+                $(this).siblings('.tab').hide();
+            }
+        });
+
+        // 문답 아코디언
+        $('.accordion_q').click(function(){
+            var thisParent = $(this).parent('li');
+            if(! thisParent.hasClass('on')){
+                thisParent.addClass('on');
+                thisParent.siblings('li').removeClass('on');
+                thisParent.siblings().children('.accordion_a').stop().slideUp(500);
+                $(this).next().stop().slideDown(500);
+            } else {
+                thisParent.removeClass("on");
+                $(this).siblings(".accordion_a").stop().slideUp(500);
+            }
+        });
+        
+        // 해시 값을 사용하여 
+        // 특정 조건 진입 시, 축제 등록기준 탭을 먼저 보여주는 기능 구현.
+    	if (window.location.hash.includes('#tab')) {
+    		let urlHash = window.location.hash;
+    		$(`.tab > a[href="${urlHash}"]`).click();
+    		
+    		requestAnimationFrame(_=> {
+    		  setTimeout(_=> {
+    		    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    		  }, 20);// click() 함수 실행 이후 화면 렌더링에 대비한 지연처리.
+    		});
+    	}
+
+    }
+    faqInit();
+
+    // 이메일 복사
+    const emailCopy = document.getElementById("customerEmail");
+    document.getElementById("customerEmail").onclick = () => {
+        window.navigator.clipboard.writeText(emailCopy.textContent).then(() => {
+            alert("이메일이 복사되었습니다.");
+        });
+    };
+
+    //var mainurl = 'https://korean.visitkorea.or.kr/kfes/resources/downloads/';
+    var mainurl = "https://korean.visitkorea.or.kr:443/kfes/resources/downloads/";
+
+    function downloadFile(fileName) {
+        var path = mainurl + fileName;
+        var link = document.createElement("a");
+        link.href = path;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+    
+    
+</script>
+
+</body>
+</html>

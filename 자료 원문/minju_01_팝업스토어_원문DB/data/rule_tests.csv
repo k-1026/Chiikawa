@@ -1,0 +1,9 @@
+test_id,rule_id,test_type,blocked_chunk_id,passing_chunk_id,note
+RT-M01-01,RULE-M01-001,rule,CHK-M01-JT-001,CHK-M01-DGP-001,"제주 사례는 경고, 대구시 보도자료는 지역 경고 없음"
+RT-M01-02,RULE-M01-002,rule,CHK-M01-KB-001,CHK-M01-DGP-001,"기사는 확정 사실 불가, 보도자료는 통과"
+RT-M01-03,RULE-M01-003,rule,CHK-M01-KR-002,CHK-M01-VK-001,"방문 체험 글은 확정 사실 불가, 한국관광공사 안내는 등급 규칙 대상 아님"
+RT-M01-04,RULE-M01-004,rule,CHK-M01-NT-001,CHK-M01-KB-001,"대관료 추정치에 경고, 달성군 팝업 기사는 대상 아님"
+RT-M01-05,RULE-M01-005,rule,CHK-M01-VK-003,CHK-M01-DGP-001,"축제 페이지 안내에 재확인 경고, 대구시 보도자료는 대상 아님"
+RT-M01-06,RULE-M01-006,global,,,전역 지시가 항상 반환됨
+RT-M01-07,RULE-M01-007,global,,,전역 지시가 항상 반환됨
+RT-M01-08,RULE-M01-008,global,,,전역 지시가 항상 반환됨

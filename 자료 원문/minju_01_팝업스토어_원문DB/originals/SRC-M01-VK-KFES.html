@@ -1,0 +1,1656 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- SEO -->
+    <link rel="canonical" href="https://korean.visitkorea.or.kr:443/kfes">
+    <meta name="Title" content="축제 메인 | 대한민국 구석구석 축제"> <!-- 변동 -->
+    <meta name="keywords" content="각국내여행,국내축제,전국축제,문화관광축제,지역축제,전국축제,페스티벌,대한민국구석구석,대한민국축제,대한민국구석구석축제,축제"> <!-- 변동 -->
+    <meta name="description" content="한국관광공사가 운영하는 대한민국 구석구석 축제 정보 서비스. 대한민국 방방곡곡에서 열리는 전국 축제, 문화관광축제와 함께 즐거운 여행 되세요!">
+    <!-- 변동 -->
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="축제 메인 | 대한민국 구석구석 축제"> <!-- 변동 -->
+    <meta property="og:description"
+          content="한국관광공사가 운영하는 대한민국 구석구석 축제 정보 서비스. 대한민국 방방곡곡에서 열리는 전국 축제, 문화관광축제와 함께 즐거운 여행 되세요!"> <!-- 변동 -->
+    <meta property="og:url" content="https://korean.visitkorea.or.kr:443/kfes"> <!-- 변동 -->
+    <meta property="og:site_name" content="축제 메인 – 대한민국 구석구석 축제"> <!-- 변동 -->
+    <meta property="og:image" content="/kfes/resources/img/og_img.png"> <!-- 변동 -->
+    <!-- SEO -->
+
+    <meta name="format-detection" content="telephone=no">
+    <title>축제 메인 | 대한민국 구석구석 축제</title>
+    <link rel="shortcut icon" href="/kfes/resources/img/og_logo.png?v=20231121">
+    <link rel="stylesheet" href="/kfes/resources/css/reset.css?v=20231121">
+    <link rel="stylesheet" href="/kfes/resources/css/common.css?v=20261023">
+    <link rel="stylesheet" href="/kfes/resources/css/main.css?v=20261028">
+    
+    <link rel="stylesheet" href="/kfes/resources/css/swiper-bundle@7.css">
+    <link rel='stylesheet' href='https://cdnjs.cloudflare.com/ajax/libs/slick-carousel/1.5.8/slick.min.css'>
+    
+    <link rel="stylesheet" href="/kfes/resources/css/swiper-bundle@7-video.css">
+
+    <script src="/kfes/resources/js/jquery-3.3.1.min.js"></script>
+    <script src="/kfes/resources/js/greensock/gsap.min.js"></script>
+    <script src='https://cdnjs.cloudflare.com/ajax/libs/slick-carousel/1.5.8/slick.min.js'></script>
+    <script src="/kfes/resources/js/lottie-player.js"></script>
+    <script src="/kfes/resources/js/common.js?v=20231121"></script>
+    <script src="/kfes/resources/js/lib/comm.js?v=20231121"></script>
+    <!-- 구글 옵티마이즈 스크립트, 긴급한 변동사항 등에 활용 -->
+    <script src="https://www.googleoptimize.com/optimize.js?id=OPT-5JVS3BG"></script>
+    <script src="https://www.googleoptimize.com/optimize.js?id=OPT-NQVD2Q2"></script>
+
+    <!-- GA script -->
+    
+
+
+
+
+
+
+
+
+
+
+
+<!-- 구글 옵티마이즈 스크립트, 긴급한 변동사항 등에 활용 -->
+<script src="https://www.googleoptimize.com/optimize.js?id=OPT-5JVS3BG"></script>
+<script src="https://www.googleoptimize.com/optimize.js?id=OPT-NQVD2Q2"></script>
+
+<script type="text/javascript">
+	var appYn = 'N';
+	var mobileYn = 'N';
+    var device;
+    var cleanPath = location.pathname.replace(/;jsessionid=[^?]*/i, '');
+
+	var getParameter = function (param) {
+		var returnValue;
+		var url = location.href;
+		var parameters = (url.slice(url.indexOf('?') + 1, url.length)).split('&');
+		for (var i = 0; i < parameters.length; i++) {
+			var varName = parameters[i].split('=')[0];
+			if (varName.toUpperCase() == param.toUpperCase()) {
+				returnValue = parameters[i].split('=')[1];
+				return decodeURIComponent(returnValue);
+			}
+		}
+	};
+
+	function getAppYn() {
+		var agent = navigator.userAgent.toLowerCase();
+		if (agent.indexOf('visitkor') != -1 ) {
+			appYn = 'Y';
+			mobileYn = 'Y';
+		}
+
+		device = getDevice();
+	}
+
+	function getDevice() {
+		var agent = navigator.userAgent.toLowerCase();
+		if (agent.indexOf('iphone') != -1 || agent.indexOf('ipad') != -1) { // iPhone
+
+			// 기기, IOS별 모바일 버전 조정
+			if (/iPhone/.test(navigator.platform)) {
+				mobileYn = 'Y';
+			} else {
+				mobileYn = 'N';
+			}
+			return 'iOS';
+
+		} else if (agent.indexOf('android') != -1) { // Android OS
+
+			mobileYn = 'Y';
+			return 'Android';
+
+		} else if (agent.indexOf('macintosh') != -1) {	// 아이패드 어플에서는 매킨토시로 잡힘
+            if (agent.indexOf('mac') != -1) { // 맥북
+                mobileYn = 'N';
+                return 'macOS';
+            } else { //아이패드 어플
+                mobileYn = 'N';
+                return 'iOS';
+            }
+		} else if (agent.indexOf('ipod') != -1) {
+			mobileYn = 'Y';
+			return 'iOS';
+		} else if (agent.indexOf('windows') != -1){
+			return 'Windows';
+		} else {
+			return 'Etc';
+		}
+	}
+
+    function locationLog(name){
+
+        var param = {
+            cookieId: getCookie('cookieId'),
+            osPlatform: getDevice(),
+            ga: getCookie('_ga'),
+            prposNm: name,
+            collector: ''
+        };
+
+        $.ajax({
+            type: 'POST',
+            url: '/kfes/list/saveLocationLog.do',
+            data: param,
+            dataType: 'json',
+            success: function (res) {
+
+                //console.log("로그 성공");
+
+            },
+            error: function () {
+                console.error("위치로그 불러오는 중 오류가 발생했습니다.");
+
+            }
+        });
+    }
+
+	$(document).ready(function(){
+		getAppYn();
+	});
+
+</script>
+
+<script type="text/javascript">
+    var otd_nm = "";
+    if (appYn == 'N') {
+        (function (i, s, o, g, r, a, m) {
+            i['GoogleAnalyticsObject'] = r;
+            i[r] = i[r] || function () {
+                (i[r].q = i[r].q || []).push(arguments)
+            },
+            i[r].l = 1 * new Date();
+            a = s.createElement(o),
+            m = s.getElementsByTagName(o)[0];
+            a.async = 1;
+            a.src = g;
+            m.parentNode.insertBefore(a, m)
+        })(window, document, 'script', 'https://www.google-analytics.com/analytics.js', 'ga');
+        ga('create', 'UA-92880258-1', 'auto');
+        ga('require', 'displayfeatures');
+        otd_nm = "";
+        ga('set', 'dimension5', otd_nm);
+    } else {
+        (function (i, s, o, g, r, a, m) {
+            i['GoogleAnalyticsObject'] = r;
+            i[r] = i[r] || function () {
+                (i[r].q = i[r].q || []).push(arguments)
+            },
+            i[r].l = 1 * new Date();
+            a = s.createElement(o),
+            m = s.getElementsByTagName(o)[0];
+            a.async = 1;
+            a.src = g;
+            m.parentNode.insertBefore(a, m)
+        })(window, document, 'script', 'https://www.google-analytics.com/analytics.js', 'ga');
+        ga('create', 'UA-92878657-1', 'auto');
+        ga('require', 'displayfeatures');
+        ga('set', 'page', cleanPath);
+        ga('send', 'pageview');
+        otd_nm = "";
+        ga('set', 'dimension5', otd_nm);
+    }
+
+    var custInfo = {
+        uuid: null, // SNS_ID
+        loginYn: 'N', // 로그인여부
+        firstYn: 'N', // 최초로그인여부
+        gender: 'null', // 성별
+        grade: 'null', // 여행구독레벨
+        birthYr: 0, // 생년월일
+        rsdeNm: 'null', // 거주지명
+        favoriteCnt: null, // 즐겨찾기수
+        commentCnt: null, // 댓글수
+        joinYmd: null, // 가입일
+        channel: null, // SNS채널구분
+        device: appYn == 'Y' ? device
+            : mobileYn == 'Y'
+                ? 'mobileweb'
+                : 'pcweb', // device 구분
+        cardAreaNm: null // digitcard area Name
+    }
+</script>
+
+<!--  GA4 관련 -->
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LYY1LJZCC4"></script>
+
+<!-- Google Tag Manager: 구글 태그 매니저 -->
+<script>
+(function (w, d, s, l, i) {
+    w[l] = w[l] || [];
+    w[l].push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+    var f = d.getElementsByTagName(s)[0],
+        j = d.createElement(s),
+        dl = l != 'dataLayer'
+            ? '&l=' + l
+            : '';
+    j.async = true;
+    j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
+    f.parentNode.insertBefore(j, f);
+})(window, document, 'script', 'dataLayer', 'GTM-PJVBVKB');
+</script>
+<!-- End Google Tag Manager -->
+
+
+<!-- body 뒤에 붙여 넣어 주세요. -->
+
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PJVBVKB"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -
+
+
+<!-- 가장 하단에 실행되도록 넣어 주세요 -->
+
+<script type="text/javascript" charset="UTF-8">
+    window.dataLayer = window.dataLayer || [];
+    dataLayer.push({
+        'user_id': custInfo.uuid, // 기본페이지뷰 시 호출되는 uuid값 활용
+        'first_login': custInfo.firstYn, // 기본페이지뷰 시 호출되는 firstYn값 활용
+        'gender_div': custInfo.gender, // 기본페이지뷰 시 호출되는 gender값 활용
+        'birth_year': custInfo.birthYr, // 기본페이지뷰 시 호출되는 birthYr값 활용
+        'city_name': custInfo.rsdeNm, // 기본페이지뷰 시 호출되는 rsdeNm값 활용
+        'join_date': custInfo.joinYmd, // 기본페이지뷰 시 호출되는 joinYmd값 활용
+        'method': custInfo.channel, // 기본페이지뷰 시 호출되는 channel값 활용
+        'dimension7': custInfo.uuid,
+        'dimension8': custInfo.joinYmd,
+        'dimension9': custInfo.loginYn,
+        'dimension10': custInfo.channel,
+        'dimension11': custInfo.device
+    });
+    function gtag() {
+        dataLayer.push(arguments);
+    }
+    gtag('js', new Date());
+    gtag('config', 'G-LYY1LJZCC4', { page_path: cleanPath,otd_nm: ""});
+</script>
+
+    <!-- GA script -->
+
+</head>
+<div id="skipToContent">
+    <a href="#mainTab">본문 바로가기</a>
+    <!--<a href="#btnMenu">주메뉴 바로가기</a>-->
+</div>
+<body class="dimmed">
+<link rel="stylesheet" href="/kfes/resources/css/scroll.css">
+
+<header role="banner" class="header_black">
+    <div class="inner">
+        
+            
+            
+                <a class="homepage_link" href="https://korean.visitkorea.or.kr/">대한민국 구석구석 바로가기</a>
+            
+        
+        <nav role="navigation" class="sub_nav">
+            <ul class="sub_menu">
+                <li>
+                    <a href="/kfes/" class="home">
+                        축제 메인
+                    </a>
+                </li>
+                <li>
+                    <a href="/kfes/list/clturTursmFstvlList.do">
+                        <!-- 노티 -->
+                        <!-- <div class="ico_lottie_title2">
+                        <lottie-player
+                            src="../js/confetti.json"
+                            speed="1"
+                            autoplay
+                            loop
+                        ></lottie-player>
+                        </div> -->
+                        문화관광축제
+                    </a>
+                </li>
+                <li>
+                    <a href="/kfes/list/wntyFstvlList.do">전국축제</a>
+                </li>
+                <li>
+                    <a href="/kfes/list/festivalCalendar.do">축제달력</a> <!--a에 on클래스 추가 시 활성화표시-->
+                </li>
+                <li>
+                    <a href="/kfes/list/themeFstvlList.do">테마</a>
+                </li>
+            </ul>
+            <div class="nav_pick">
+                <button class="main_pick" aria-label="찜하기 버튼"></button>
+                <div class="main_pick_bubble" role="dialog" aria-hidden="true">
+                    <p>
+                        <strong>관심 있는 축제</strong><br>여기서 확인하세요!
+                    </p>
+                    <a href="/kfes/list/festivalPicks.do">찜한 축제 보러가기</a>
+                    <button type="button" class="main_pick_close" aria-label="말풍선 닫기 버튼"></button>
+                </div>
+            </div>
+            <button class="main_search" aria-label="검색버튼"></button>
+            
+
+
+
+
+
+
+
+
+
+
+
+
+<head>
+    <script src="/kfes/resources/js/lib/comm.js"></script>
+</head>
+
+<div class="search_box">
+    <form name="totalSearchForm" action="/kfes/list/totalSearchList.do"
+          method="post"  onsubmit="fn_totalSearch(event); return false;">
+        <div class="search_detail_area">
+            <div class="selectBox2 size2">
+                
+                <button class="label" type="button" tabindex="0">축제</button>
+                <ul class="optionList">
+                    <li class="optionItem">
+                        <div class="searchType" name="ALL" tabindex="0">전체</div>
+                    </li>
+                    <li class="optionItem">
+                        <div class="searchType" name="A" tabindex="0">축제</div>
+                    </li>
+                    <li class="optionItem">
+                        <div class="searchType" name="B" tabindex="0">여행정보</div>
+                    </li>
+                    <li class="optionItem">
+                        <div class="searchType" name="C" tabindex="0">여행기사</div>
+                    </li>
+                    <li class="optionItem">
+                        <div class="searchType" name="D" tabindex="0">이벤트</div>
+                    </li>
+                </ul>
+            </div>
+            <fieldset>
+                <label class="blind2" for="totalSearchText">검색</label>
+                <input id="totalSearchText" name="totalSearchText" class="search_line" title="검색"
+                       value="" placeholder="검색어를 입력해주세요." maxlength="40">
+                <button type="button" aria-label="검색 버튼" onclick="fn_totalSearch(event);"></button>
+            </fieldset>
+        </div>
+        <div class="search_list_area">
+            <div class="last">
+                <strong>최근 검색어</strong>
+                <!--검색어 내역 없을 때 노출-->
+                <p>최근 검색어 내역이 없습니다.</p>
+                <ul><!-- 비동기 처리 --></ul>
+            </div>
+            <div class="popular">
+                <strong>최근 인기 검색어</strong>
+                <p>조회일 직전 7일간의 인기 검색어</p>
+                <ul>
+                    <!-- 목록 추가-->
+                </ul>
+            </div>
+        </div>
+    </form>
+    <button class="search_box_close" aria-label="닫기 버튼"></button>
+</div>
+
+<script>
+
+    $(document).ready(function () {
+
+        // 검색창을 열 때 최근 검색어를 가져옴
+        getRecentSearches();
+
+        // 인기 검색어를 가져옴
+        getPopularSearchKeywords();
+    });
+
+    // 검색어 저장
+    function fn_totalSearch(event) {
+
+        if (event) {
+            event.preventDefault();
+        }
+
+        var form = $(event.target).closest('form')[0];
+        var searchInput = form.querySelector('input[name="totalSearchText"]');
+
+        // label label2 중에서 값이 있는 첫 번째 값 사용 ( visible )
+        var selectSearchType = $('.selectBox2 .label:visible').text().trim();
+        var selectSearchType2 = $('.selectBox2 .label2:visible').text().trim();
+
+        // 둘 중 하나의 값 선택
+        var finalSearchType = selectSearchType || selectSearchType2;
+        $('#hiddenSearchType').val(finalSearchType);
+
+        if (!searchInput || !searchInput.value.trim()) {
+            // 검색어가 없을 때는 저장하지 않고 바로 이동
+            form.submit();
+            return;
+        }
+
+        var searchText = searchInput.value.trim();
+
+        //"여행정보" , "여행기사" , "이벤트" 중 하나라면 대구석 이동
+        if (finalSearchType === "여행정보" || finalSearchType === "여행기사" || finalSearchType === "이벤트" || finalSearchType === "전체") {
+            var encodedSearchText = encodeURIComponent(searchText); // 검색어를 URL에 넣기 위해 인코딩
+            window.location.href = "https://korean.visitkorea.or.kr/search/search_list.do?keyword=" + encodedSearchText + "&area=All";
+            //window.location.href = "https://korean.visitkorea.or.kr/";
+            return;
+        }
+
+        $.ajax({
+            url: '/kfes/list/saveRecentSearch.do',
+            type: 'POST',
+            data: {
+                searchText: searchText
+            },
+            success: function (data) {
+                if (data.success) {
+                    form.submit(); // 폼을 제출하여 검색 페이지로 이동
+                } else {
+                    alert(data.message || '검색어 저장에 실패하였습니다.');
+                }
+            },
+            error: function () {
+                alert('검색어 저장에 실패하였습니다.');
+            }
+        });
+    }
+
+    // 검색어 삭제
+    function deleteRecentSearch(searchText) {
+        $.ajax({
+            url: '/kfes/list/deleteRecentSearch.do',
+            type: 'POST',
+            data: {
+                searchText: searchText
+            },
+            success: function (data) {
+                if (data.success) {
+                    // 삭제 후 목록 갱신
+                    getRecentSearches();
+                } else {
+                    alert(data.message || '검색어 삭제에 실패하였습니다.');
+                }
+            },
+            error: function () {
+                alert('검색어 삭제에 실패하였습니다.');
+            }
+        });
+    }
+
+    // 최근 검색어 가져오기
+    function getRecentSearches() {
+        $.ajax({
+            url: '/kfes/list/getRecentSearches.do',
+            type: 'GET',
+            success: function (data) {
+                renderRecentSearches(data);
+            },
+            error: function () {
+                console.error('최근 검색어를 가져오는데 실패했습니다.');
+            }
+        });
+    }
+
+    // 최근 검색어 목록 렌더링 함수에서 삭제 버튼에 이벤트 추가
+    function renderRecentSearches(data) {
+        if (data && data.recentSearches && data.recentSearches.length > 0) {
+            $('.search_list_area .last p').hide(); // "최근 검색어 내역이 없습니다" 숨김
+            var $list = $('.search_list_area .last ul');
+            $list.empty();
+            data.recentSearches.forEach(function (item) {
+                var $li = $('<li>');
+                var $a = $('<a href="javascript:;">').text(item.searchText);
+                var $button = $('<button type="button" class="btn_delete">삭제</button>');
+                $button.on('click', function () {
+                    deleteRecentSearch(item.searchText);
+                });
+                $li.append($a).append($button);
+                $list.append($li);
+            });
+            $list.show();
+        } else {
+            $('.search_list_area .last p').show();
+            $('.search_list_area .last ul').hide();
+        }
+    }
+
+</script>
+
+<script>
+
+    // 인기 검색어 가져오기
+    function getPopularSearchKeywords() {
+        $.ajax({
+            url: '/kfes/list/getPopularSearchKeywords.do',
+            type : 'GET',
+            success : function (data) {
+                renderPopularSearchKeywords(data);
+            },
+            error :function () {
+                console.error('인기 검색어를 가져오는데 실패했습니다.');
+            }
+        });
+    }
+
+
+    // 인기 검색어 렌더링
+    function renderPopularSearchKeywords(data) {
+
+        if (data && data.popularKeywords && data.popularKeywords.length > 0) {
+            var $list = $('.search_list_area .popular ul');
+            $list.empty();
+
+            // 데이터 순회하면서 리스트 항목 추가
+            data.popularKeywords.forEach(function (item) {
+                var $li = $('<li>');
+                var $a = $('<a href="javascript:;" onclick="searchKeyword(\'' + item.searchText + '\');">')
+                    .html('<span class="num">' + item.rank + '</span>' + item.searchText);
+                $li.append($a);  // <li> 안에 <a> 추가
+                $list.append($li);
+            });
+        } else {
+            // 인기 검색어가 없을 경우 처리
+            $('.search_list_area .popular ul').empty();
+        }
+    }
+
+    // 인기 검색어 클릭시 검색 실행 ( + 최근 검색어 저장 )
+    function searchKeyword(keyword) {
+
+        // 검색어 저장 로직 추가
+        $.ajax({
+            url : '/kfes/list/saveRecentSearch.do',
+            type : 'POST',
+            data : {
+                searchText : keyword
+            },
+            success : function (data) {
+                if(data.success){
+                    //검색어 저장 완료되면 검색 실행
+                    perFormSearch(keyword);
+                } else {
+                    alert(data.message || '검색어 저장에 실패하였습니다.');
+                }
+            },
+            error : function () {
+                alert('검색어 저장에 실패하였습니다.');
+                perFormSearch(keyword); // 검색 저장 실패해도 검색은 진행
+            }
+        });
+    }
+
+    // 인기검색어 검색 실행
+    function perFormSearch(keyword) {
+        var form = document.createElement('form');
+        form.method = 'post';
+        form.action = '/kfes/list/totalSearchList.do';
+
+        var input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'totalSearchText';
+        input.value = keyword;
+        form.appendChild(input);
+
+        document.body.appendChild(form);
+        form.submit()
+    }
+
+</script>
+
+
+<script>
+    function getCookies(name) {
+        var nameOfCookie = name + "=";
+        var x = 0;
+        while (x <= document.cookie.length) {
+            var y = (x + nameOfCookie.length);
+            if (document.cookie.substring(x, y) == nameOfCookie) {
+                if ((endOfCookie = document.cookie.indexOf(";", y)) == -1)
+                    endOfCookie = document.cookie.length;
+                return unescape(document.cookie.substring(y, endOfCookie));
+            }
+            x = document.cookie.indexOf(" ", x) + 1;
+            if (x == 0)
+                break;
+        }
+        return "";
+    }
+
+    function setCookies(name, value, expiredays) {
+        var todayDate = new Date();
+        todayDate.setDate(todayDate.getDate() + expiredays);
+
+        var cookieString = name + "=" + encodeURIComponent(value) + "; path=/; expires=" + todayDate.toUTCString() + ";";
+        //cookieString += " SameSite=None; Secure;";
+        //cookieString += " SameSite=Lax;";
+        cookieString += " SameSite=None;";
+
+        document.cookie = cookieString;
+    }
+
+</script>
+        </nav>
+    </div>
+</header>
+<!--// header -->
+
+<main role="main" id="mainTab">
+    <div class="wrap" id="mainCont">
+        <!-- start : popup -->
+        <div id="closePopup" class="wrap_layerpop" style="display:none">
+            <div class="layerpop close-popup" tabindex="0">
+                <a href="/kfes/detail/themaDetail.do?themaCntntsId=f4ca046a-666c-44fb-a54e-ae4259ec2ef8">
+                    <img src= "/kfes/resources/img/global_popup.png" class="pc" alt="">
+                    <img src="/kfes/resources/img/global_popup_m.png" class="mo" alt="">
+                    <div class="blind">
+                        <span>
+                            Step into the scene of Korea
+                        </span>
+                        <strong>
+                            FEEL THE VIBE LIVE THE FESTIVAL
+                        </strong>
+                        <strong>
+                            Global K-Festival Pop-Up
+                        </strong>
+                        <p>
+                            기간 : 2026.06.19.(금)~07.05.(일) / 장소 : 명동 눈스퀘어 / 서울역
+                        </p>
+                    </div>
+                </a>
+                <div class="viewNone">
+                    <input type="checkbox" id="chkForm01" name="chkForm01">
+                    <label for="chkForm01">오늘 하루 그만보기</label>
+                    <button type="button" onclick="closePopup()">닫기</button>
+                </div>
+            </div>
+        </div>
+        <!-- end : popup -->
+        <!-- 쇼케이스 섹션 tmplatTyCd '01','03' + 추천축제 , 테마축제-->
+        <section class="sec_visual" role="region">
+            <div class="main_visual">
+                <!-- 첫 번째 슬라이드의 백그라운드 이미지를 초기화 -->
+                <div class="bg" id="backgroundImage" style="background-image: url('https://kfescdn.visitkorea.or.kr/kfes/upload/template/2026/08/27/b48a7c1e-bc34-48f3-abc4-902fd95ae69a.png');"></div>
+                <div class="visual_inner">
+                    <div class="swiper-container">
+                        <div class="swiper-wrapper">
+                            
+                                
+                                    
+
+                                    
+                                        <div class="swiper-slide" data-bg="https://kfescdn.visitkorea.or.kr/kfes/upload/template/2026/08/27/b48a7c1e-bc34-48f3-abc4-902fd95ae69a.png">
+                                            
+                                            <a href="https://korean.visitkorea.or.kr/kfes//detail/themaDetail.do?themaCntntsId=e46b7b7c-1a30-4c9f-8a52-abd02b200353" target="_blank">
+                                                <img src="https://kfescdn.visitkorea.or.kr/kfes/upload/template/2026/08/27/b48a7c1e-bc34-48f3-abc4-902fd95ae69a.png" alt="" style="width: 100%; height: auto; max-width: 528px; max-height: 660px; object-fit: contain;">
+                                                <div class="swiper-slide-container-box theme">
+                                                   <div class="slide_title">
+                                                        <span class="sort theme">테마</span>
+                                                        <h2>버튼 하나로 만나는 축제!<BR> 내 행운은 내가 뽑는다 🍀</h2>
+                                                    </div>
+                                                </div>
+                                            </a>
+                                        </div>
+                                    
+
+                                
+                            
+                                
+                                    
+
+                                    
+                                        <div class="swiper-slide" data-bg="https://kfescdn.visitkorea.or.kr/kfes/upload/template/2026/07/14/7671eaf1-e79f-4f7f-b82a-99de762783ff.png">
+                                            
+                                            <a href="https://korean.visitkorea.or.kr/kfes//detail/themaDetail.do?themaCntntsId=744438be-0727-4cc8-9ed6-b833ae63a4e9" target="_blank">
+                                                <img src="https://kfescdn.visitkorea.or.kr/kfes/upload/template/2026/07/14/7671eaf1-e79f-4f7f-b82a-99de762783ff.png" alt="" style="width: 100%; height: auto; max-width: 528px; max-height: 660px; object-fit: contain;">
+                                                <div class="swiper-slide-container-box theme">
+                                                   <div class="slide_title">
+                                                        <span class="sort theme">테마</span>
+                                                        <h2>바가지 Zero🚫<br>모두에게 공개되는<br>축제 먹거리 알리오!</h2>
+                                                    </div>
+                                                </div>
+                                            </a>
+                                        </div>
+                                    
+
+                                
+                            
+                                
+                                    
+
+                                    
+
+                                
+                            
+                        </div>
+                        <div class="pagination">
+                            <div class="swiper-pagination"></div>
+                            <button class="btn_autoStop">정지</button>
+                        </div>
+                    </div>
+                    <button class="swiper-button-prev arrow_ico">
+                        <img class="on" src="/kfes/resources/img/pre_on_btn.png" alt="이전 버튼" style="opacity: 0;">
+                        <img class="off" src="/kfes/resources/img/btn_pre_off.png" alt="이전 버튼"/>
+                    </button>
+                    <button class="swiper-button-next arrow_ico">
+                        <img class="on" src="/kfes/resources/img/next_on_btn.png" alt="다음 버튼" style="opacity: 0;">
+                        <img class="off" src="/kfes/resources/img/btn_next_off.png" alt="다음 버튼"/>
+                    </button>
+                </div>
+            </div>
+        </section>
+        <!--// 쇼케이스 섹션 tmplatTyCd '01','03' + 추천축제 , 테마축제-->
+
+        <!-- 추천 축제 키워드 해시태그 -->
+        <section class="sec_keyword" role="region">
+            <div class="inner">
+                <div class="main_keyword">
+                    <h2 class="main_tit"><em>추천 축제</em> 키워드</h2>
+                    
+
+
+
+
+
+
+
+
+
+<ul>
+	
+		<li><a href="/kfes/list/wntyFstvlList.do?tagNm=겨울">#겨울</a></li>
+	
+		<li><a href="/kfes/list/wntyFstvlList.do?tagNm=빛">#빛</a></li>
+	
+		<li><a href="/kfes/list/wntyFstvlList.do?tagNm=눈구경">#눈구경</a></li>
+	
+		<li><a href="/kfes/list/wntyFstvlList.do?tagNm=체험">#체험</a></li>
+	
+		<li><a href="/kfes/list/wntyFstvlList.do?tagNm=데이트">#데이트</a></li>
+	
+		<li><a href="/kfes/list/wntyFstvlList.do?tagNm=야경">#야경</a></li>
+	
+</ul>
+                </div>
+            </div>
+        </section>
+        <!--// 추천 축제 키워드 해시태크-->
+
+        <!-- 사람들이 많이 본 인기 축제 섹션 -->
+        <section class="sec_rank" role="region">
+            
+                <div class="main_rank">
+                    <div class="inner">
+                        <div class="ranktit">
+                            <h2 class="main_tit"><em>사람들이</em> 많이 본 축제</h2>
+                        </div>
+                        <div class="ranklist">
+                            <ul>
+                                <!-- 1 ~ 5위 리스트-->
+                                
+                                    
+                                        <li>
+                                            <span class="num type1 gold">1</span>
+                                            <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=b3b7a23c-c7f6-45db-930a-b139e4d8cd9f&cntntsNm=해운대빛축제">해운대 빛축제</a>
+                                        </li>
+                                    
+                                
+                                    
+                                        <li>
+                                            <span class="num type1 silver">2</span>
+                                            <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=bcd79254-697d-47f5-a408-e022f0e9f7fd&cntntsNm=서울빛초롱축제">서울빛초롱축제</a>
+                                        </li>
+                                    
+                                
+                                    
+                                        <li>
+                                            <span class="num type1 bronze">3</span>
+                                            <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=ee90ecd1-8a54-4858-ac6d-b95e7f8d113a&cntntsNm=양평빙송어축제">양평빙송어축제</a>
+                                        </li>
+                                    
+                                
+                                    
+                                        <li>
+                                            <span class="num ">4</span>
+                                            <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=02a1c2ab-bce7-404a-9c8f-4eb4ac69acb3&cntntsNm=얼음나라화천산천어축제">얼음나라화천 산천어축제</a>
+                                        </li>
+                                    
+                                
+                                    
+                                        <li>
+                                            <span class="num ">5</span>
+                                            <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=5731ca2a-5bab-4148-94d2-556f59dd0a69&cntntsNm=운정호수공원불꽃축제">운정호수공원 불꽃축제</a>
+                                        </li>
+                                    
+                                
+                                    
+                                
+                                    
+                                
+                                    
+                                
+                                    
+                                
+                                    
+                                
+                            </ul>
+                            <ul>
+                                <!-- 6~ 10위 리스트 -->
+                                
+                                    
+                                
+                                    
+                                
+                                    
+                                
+                                    
+                                
+                                    
+                                
+                                    
+                                        <li>
+                                            <span class="num">6</span>
+                                            <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=3afbe8aa-05a3-4cdc-aa7a-81ae0bb36cfd&cntntsNm=함평겨울빛축제">함평 겨울빛축제</a>
+                                        </li>
+                                    
+                                
+                                    
+                                        <li>
+                                            <span class="num">7</span>
+                                            <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=8e3215e7-02ad-488a-997d-979b2b8b682f&cntntsNm=청계천의빛">청계천의 빛</a>
+                                        </li>
+                                    
+                                
+                                    
+                                        <li>
+                                            <span class="num">8</span>
+                                            <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=870226d8-7912-4405-b4f6-8fadba5ddff0&cntntsNm=순창KOREA떡볶이페스타">순창 KOREA 떡볶이 페스타</a>
+                                        </li>
+                                    
+                                
+                                    
+                                        <li>
+                                            <span class="num">9</span>
+                                            <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=c21e4c87-57d0-4a32-984d-7c50bec81984&cntntsNm=논산양촌곶감축제">논산양촌곶감축제</a>
+                                        </li>
+                                    
+                                
+                                    
+                                        <li>
+                                            <span class="num">10</span>
+                                            <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=06c85b3f-b302-4025-9cc5-27ec77b3a5ff&cntntsNm=포천펫스타">포천펫스타</a>
+                                        </li>
+                                    
+                                
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            
+        </section>
+        <!-- //사람들이 많이 본 인기 축제 섹션 -->
+
+        
+            
+        <!-- 지역축제 섹션  ( TMPLAT_TY_CD '02', 지역 축제형 포스터  )-->
+        <section class="sec_festival" role="region">
+            <div class="festival_wrap">
+                <div class="festivaltit">
+                    <h2 class="main_tit">지역축제<em>를 <br class="pc">만나보세요!</em></h2>
+                    <a href="/kfes/list/wntyFstvlList.do" class="btn_more" aria-label="지역축제 More">+ More</a>
+                </div>
+                
+                    
+                    
+                        <div class="pagination">
+                            <div class="swiper-button-prev"></div>
+                            <div class="swiper-pagination"></div>
+                            <div class="swiper-button-next"></div>
+                        </div>
+                        <div class="festival_slide">
+                            <div class="swiper-container">
+                                <ul class="swiper-wrapper">
+                                    
+                                        <li class="swiper-slide">
+                                            <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=10dc8d4b-e6ce-46c8-8778-bf6f579ac953&cntntsNm=수성빛예술제">
+                                                <img src="https://kfescdn.visitkorea.or.kr/kfes/upload/contents/db/10dc8d4b-e6ce-46c8-8778-bf6f579ac953_24.jpg" alt="2026 수성빛예술제 포스터.jpg">
+                                            </a>
+                                        </li>
+                                    
+                                        <li class="swiper-slide">
+                                            <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=db0917e8-6f05-4632-9dfd-b1b16c9588d1&cntntsNm=부안설雪숭어축제">
+                                                <img src="https://kfescdn.visitkorea.or.kr/kfes/upload/contents/db/db0917e8-6f05-4632-9dfd-b1b16c9588d1_50.jpg" alt="2026 부안 설(雪)숭어축제 포스터.jpg">
+                                            </a>
+                                        </li>
+                                    
+                                        <li class="swiper-slide">
+                                            <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=351cd2d7-3873-428b-a508-df9bce612bfc&cntntsNm=울산성남동눈꽃축제">
+                                                <img src="https://kfescdn.visitkorea.or.kr/kfes/upload/contents/db/351cd2d7-3873-428b-a508-df9bce612bfc_50.jpg" alt="2026 울산 성남동 눈꽃축제 포스터.jpg">
+                                            </a>
+                                        </li>
+                                    
+                                        <li class="swiper-slide">
+                                            <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=3afbe8aa-05a3-4cdc-aa7a-81ae0bb36cfd&cntntsNm=함평겨울빛축제">
+                                                <img src="https://kfescdn.visitkorea.or.kr/kfes/upload/contents/db/3afbe8aa-05a3-4cdc-aa7a-81ae0bb36cfd_96.png" alt="2026 함평 겨울빛축제 포스터.png">
+                                            </a>
+                                        </li>
+                                    
+                                </ul>
+                            </div>
+                        </div>
+                    
+                
+            </div>
+        </section>
+        <!--// 지역축제 섹션  ( TMPLAT_TY_CD '02', 지역 축제형 포스터 )-->
+
+
+            
+            
+        
+
+        
+            
+        <!-- 먹거리 알리오: 유효 카드가 4개 이상일 때만 영역 전체 표시 -->
+        
+            <section class="sec_alio" role="region">
+                <div class="inner">
+                    <div class="sec_tit">
+                        <h2 class="main_tit"><em>축제의 꽃! </em>먹거리 알리오</h2>
+                        <a href="/kfes/list/wntyFstvlList.do?searchType=F" class="btn_more" aria-label="먹거리 알리오 More">+ More</a>
+                    </div>
+                    <div class="alio_wrap">
+                        <div class="swiper-container">
+                            <ul class="swiper-wrapper">
+                                
+                                    <li class="swiper-slide">
+                                        <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=e79ad504-4e44-46d4-950c-cff9292665c1&cntntsNm=평창송어축제">
+                                            <img src="/kfes/resources/img/main/icon_alio.png" class="icon_alio" alt="먹거리알리오">
+                                            <span class="img">
+                                                <img src="https://kfescdn.visitkorea.or.kr/kfes/upload/contents/db/e79ad504-4e44-46d4-950c-cff9292665c1_111.jpg" alt="2026 평창송어축제 (1).jpg">
+                                            </span>
+                                            <div class="txt_wrap">
+                                                <strong>평창송어축제</strong>
+                                                <span class="date">2027.01.01 ~ 2027.01.31</span>
+                                                <span class="location">강원특별자치도 평창군</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                
+                                    <li class="swiper-slide">
+                                        <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=02a1c2ab-bce7-404a-9c8f-4eb4ac69acb3&cntntsNm=얼음나라화천산천어축제">
+                                            <img src="/kfes/resources/img/main/icon_alio.png" class="icon_alio" alt="먹거리알리오">
+                                            <span class="img">
+                                                <img src="https://kfescdn.visitkorea.or.kr/kfes/upload/contents/db/02a1c2ab-bce7-404a-9c8f-4eb4ac69acb3_314.jpg" alt="2026 얼음나라화천 산천어축제 (2).jpg">
+                                            </span>
+                                            <div class="txt_wrap">
+                                                <strong>얼음나라화천 산천어축제</strong>
+                                                <span class="date">2027.01.09 ~ 2027.01.31</span>
+                                                <span class="location">강원특별자치도 화천군</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                
+                                    <li class="swiper-slide">
+                                        <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=688a3c80-7d7b-44f0-94f9-bc35d8da095c&cntntsNm=서울한국춤페스티벌">
+                                            <img src="/kfes/resources/img/main/icon_alio.png" class="icon_alio" alt="먹거리알리오">
+                                            <span class="img">
+                                                <img src="https://kfescdn.visitkorea.or.kr/kfes/upload/contents/db/688a3c80-7d7b-44f0-94f9-bc35d8da095c_1.JPG" alt="2026 서울한국춤페스티벌 (1).JPG">
+                                            </span>
+                                            <div class="txt_wrap">
+                                                <strong>서울한국춤페스티벌</strong>
+                                                <span class="date">2026.12.07 ~ 2026.12.08</span>
+                                                <span class="location">서울특별시 중구</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                
+                                    <li class="swiper-slide">
+                                        <a href="/kfes/detail/fstvlDetail.do?fstvlCntntsId=ee90ecd1-8a54-4858-ac6d-b95e7f8d113a&cntntsNm=양평빙송어축제">
+                                            <img src="/kfes/resources/img/main/icon_alio.png" class="icon_alio" alt="먹거리알리오">
+                                            <span class="img">
+                                                <img src="https://kfescdn.visitkorea.or.kr/kfes/upload/contents/db/ee90ecd1-8a54-4858-ac6d-b95e7f8d113a_43.JPG" alt="2026 양평빙송어축제 (3).JPG">
+                                            </span>
+                                            <div class="txt_wrap">
+                                                <strong>양평빙송어축제</strong>
+                                                <span class="date">2026.12.05 ~ 2027.03.07</span>
+                                                <span class="location">경기도 양평군</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                
+                            </ul>
+                            <div class="pagination">
+                                <div class="swiper-pagination mo"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        
+        <!--// 먹거리 알리오 -->
+
+
+            
+            
+        
+
+        <!-- 지역축제 섹션 ( 홍보배너 ) TMPLAT_TY_CD '02' 지역  <mobile> -->
+        <section class="sec_banner" role="region">
+            <div class="inner">
+                <div class="pagination">
+                    <div class="swiper-button-prev"></div>
+                    <div class="swiper-pagination"></div>
+                    <button class="btn_autoStop">정지</button>
+                    <div class="swiper-button-next"></div>
+                </div>
+                <div class="swiper-container">
+                    <ul class="swiper-wrapper">
+                        
+                            
+                                
+                            
+                        
+                            
+                                
+                            
+                        
+                            
+                                
+                                    <!-- Banner 1 -->
+                                    
+                                        <li class="swiper-slide">
+                                            <a href="https://korean.visitkorea.or.kr/kfes/common/faq.do#tab02">
+                                                
+                                                    
+                                                    
+                                                        <img class="banner-specific" src="https://kfescdn.visitkorea.or.kr/kfes/upload/template/2026/11/27/c26051cc-64ed-47a5-8e17-deafa8ba53cd.png" alt="축제 자주 묻는 질문">
+                                                    
+                                                
+                                            </a>
+                                        </li>
+                                    
+                                    <!-- Banner 2 -->
+                                    
+                                        <li class="swiper-slide">
+                                            <a href="https://korean.visitkorea.or.kr/kfes//detail/themaDetail.do?themaCntntsId=744438be-0727-4cc8-9ed6-b833ae63a4e9">
+                                                
+                                                    
+                                                    
+                                                        <img class="banner-specific" src="https://kfescdn.visitkorea.or.kr/kfes/upload/template/2026/07/14/30cb88c6-e5ea-4e63-8e30-7c83c4f81587.png" alt="2026 축제 먹거리 알리오 캠페인">
+                                                    
+                                                
+                                            </a>
+                                        </li>
+                                    
+                                    <!-- Banner 3 -->
+                                    
+                                        <li class="swiper-slide">
+                                            <a href="https://korean.visitkorea.or.kr/kfes//detail/themaDetail.do?themaCntntsId=e46b7b7c-1a30-4c9f-8a52-abd02b200353">
+                                                
+                                                    
+                                                    
+                                                        <img class="banner-specific" src="https://kfescdn.visitkorea.or.kr/kfes/upload/template/2026/08/27/93f3d76b-0f94-4865-83ad-04c6a2e0b694.png" alt="행운의 축제티켓 자판기">
+                                                    
+                                                
+                                            </a>
+                                        </li>
+                                    
+                                
+                            
+                        
+                    </ul>
+                </div>
+            </div>
+        </section>
+        <!--// 지역축제 섹션 ( 홍보배너 )  -->
+
+        <!-- 지역축제 섹션 ( 테마영역 , 기존에 없는 영역으로 새로 추가 해야함 + admin )  -->
+        <section class="sec_theme" role="region">
+            <div class="inner">
+                <div class="sec_tit">
+                    <h2 class="main_tit">테마<em>로 보는 축제</em></h2>
+                    <a href="/kfes/list/themeFstvlList.do" class="btn_more" title="선택됨" aria-label="지역축제 More">+ More</a>
+                </div>
+                <div class="theme_wrap">
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    <a href="https://korean.visitkorea.or.kr/kfes/detail/themaDetail.do?themaCntntsId=e97b7e3a-176a-4e05-a87e-9fe72957e65c">
+                        <img src="https://kfescdn.visitkorea.or.kr/kfes/upload/template/2026/10/08/a00810cc-8b90-4986-baa1-82cae6a629bf.png" alt="가을축제는_다">
+                    </a>
+                    
+                    <a href="https://korean.visitkorea.or.kr/kfes/detail/themaDetail.do?themaCntntsId=36ff26ea-77b5-4fcf-b6d6-13f49c0261ea">
+                        <img src="https://kfescdn.visitkorea.or.kr/kfes/upload/template/2026/10/08/62dc473f-63a4-4417-8c1e-52e8e4cfb0bc.png" alt="문화관광축제를 따라 떠나볼지도">
+                    </a>
+                    
+                    
+                    
+                </div>
+            </div>
+        </section>
+        <!-- //지역축제 섹션 ( 테마영역 ) -->
+
+
+
+
+    </div>
+</main>
+
+
+
+
+
+
+
+
+
+<!-- start : top button -->
+<div class="btn_top_area">
+    <div class="inner">
+        <button type="button" id="btnTop"><span class="blind">맨 위로 이동</span></button>
+    </div>
+</div>
+<!-- end : top button -->
+
+
+<!-- footer -->
+<footer role="contentinfo">
+    <div class="footer_inner">
+        <div class="top_util">
+            <ul class="top_util_ul">
+                
+
+
+
+
+
+
+
+
+
+<li><a href="https://knto.or.kr/helpdeskPolicyPrivacyHomepage" target="_blank" title="개인정보처리방침" class="term">개인정보처리방침</a></li>
+<li><a href="https://korean.visitkorea.or.kr/term/term01.do" target="_blank" title="새창 열림">위치기반 서비스 이용약관</a></li>
+<li><a href="https://korean.visitkorea.or.kr/term/term04.do " target="_blank" title="새창 열림">개인위치정보 처리방침</a></li>
+<li><a href="https://knto.or.kr/helpdeskCopyrightguide" target="_blank" title="새창 열림">저작권정책</a></li>
+<li><a href="https://knto.or.kr/charter" target="_blank" title="새창 열림">고객서비스헌장</a></li>
+<li><a href="https://knto.or.kr/helpdeskPolicyEmailrejection" target="_blank" title="새창 열림">전자우편무단수집거부</a></li>
+<li><a href="https://knto.or.kr/mapHead" target="_blank" title="새창 열림">찾아오시는 길</a></li>
+<li><a href="/kfes/common/faq.do" class="term">자주 묻는 질문</a></li>
+
+
+
+
+            </ul>
+            <address>
+                <ul>
+                    
+
+
+
+
+
+
+
+
+
+<li>우)26464 강원도 원주시 세계로 10</li>
+<li>TEL : <a href="tel:033-738-3000">033-738-3000</a></li>
+<li>사업자등록번호 : 202-81-50707</li>
+<li>통신판매업신고 : 제2022-강원원주-0381호</li>
+                </ul>
+            </address>
+        </div>
+        <div class="footer_bottom">
+            <span class="copyright">&copy; 한국관광공사</span>
+            <ul class="family_f_logo">
+                
+
+
+
+
+
+
+
+
+
+<li>
+    <a href="https://www.wa.or.kr/board/list.asp?search=total&SearchString=%B4%EB%C7%D1%B9%CE%B1%B9%20%B1%B8%BC%AE%B1%B8%BC%AE&BoardID=0006"
+       target="_blank" title="새창 열림">
+        <img src="/kfes/resources/img/f_logo1.png" class="pc" alt="과학기술정보통신부 WEB접근성">
+        <img src="/kfes/resources/img/f_logo1_m.png" class="mo" alt="과학기술정보통신부 WEB접근성">
+    </a>
+</li>
+
+
+<li><a href="https://conlab.visitkorea.or.kr" target="_blank" title="새창 열림">
+    <img src="/kfes/resources/img/f_logo2.png" class="pc" alt="콘랩">
+    <img src="/kfes/resources/img/f_logo2_m.png" class="mo" alt="콘랩">
+</a></li>
+
+<li><a href="https://kto.visitkorea.or.kr" target="_blank" title="새창 열림">
+    <img src="/kfes/resources/img/f_logo3.png" class="pc" alt="한국관광공사">
+    <img src="/kfes/resources/img/f_logo3_m.png" class="mo" alt="한국관광공사">
+</a></li>
+
+<li><a href="https://www.mcst.go.kr" target="_blank" title="새창 열림">
+    <img src="/kfes/resources/img/f_logo4.png" class="pc" alt="문화체육관광부">
+    <img src="/kfes/resources/img/f_logo4_m.png" class="mo" alt="문화체육관광부">
+
+</a></li>
+            </ul>
+        </div>
+    </div>
+</footer>
+<!--//footer -->
+
+
+
+
+
+
+<script src="/kfes/resources/js/swiper-bundle@7.js"></script>
+<script>
+
+    /* 액티브 포커스 후 페이징으로 포커스 이동 */
+    function swiperTabindex(target, activeIndex) {
+        var slider = $(target),
+            sliderActiveIndex = activeIndex,
+            activeList = slider.find(".swiper-slide").eq(sliderActiveIndex),
+            tabNode,
+            siblingsNode;
+        if (activeList.find("a").length) {
+            (tabNode = activeList.find("a")),
+                (siblingsNode = activeList.siblings().find("a"));
+        } else {
+            (tabNode = activeList), (siblingsNode = activeList.siblings());
+        }
+        siblingsNode.attr("tabindex", "-1");
+        tabNode.attr("tabindex", "0");
+    }
+
+    var mainVisualswiper = new Swiper(".main_visual .swiper-container", {
+        slidesPerView: 'auto',
+        centeredSlides: true,
+        spaceBetween: 0,
+        speed: 1000,
+        autoplay: {
+            delay: 5000,
+            disableOnInteraction: false,
+        },
+        pagination: {
+            el: ".main_visual .swiper-pagination",
+            type: "fraction",
+        },
+        navigation: {
+            nextEl: ".main_visual .swiper-button-next",
+            prevEl: ".main_visual .swiper-button-prev",
+        },
+        a11y: {
+            prevSlideMessage: '이전 슬라이드',
+            nextSlideMessage: '다음 슬라이드',
+            slideLabelMessage: '총 {{slidesLength}}장의 슬라이드 중 {{index}}번 슬라이드 입니다.',
+        },
+        on: {
+            init: function () {
+                // 초기화 시 첫 슬라이드의 배경 이미지 설정
+                var activeSlide = document.querySelector('.swiper-slide-active');
+                var newBackground = activeSlide.getAttribute('data-bg');
+                if (newBackground) {
+                    document.getElementById('backgroundImage').style.backgroundImage = 'url(' + newBackground + ')';
+                }
+                swiperTabindex('.main_visual', this.activeIndex);
+            },
+            slideChangeTransitionStart: function () { //  background-image ( 슬라이드 전환 넘어갈때 -> 배경 이미지 업데이트 )
+                var activeSlide = document.querySelector('.swiper-slide-active');
+                var newBackground = activeSlide.getAttribute('data-bg');
+                if (newBackground) {
+                    document.getElementById('backgroundImage').style.transition = 'background-image 0.2s ease-in-out'; // 이미지 변경 시 부드러운 전환 효과
+                    document.getElementById('backgroundImage').style.backgroundImage = 'url(' + newBackground + ')'; // 배경 이미지 set
+                } else {
+                    document.getElementById('backgroundImage').style.backgroundImage = 'none';
+                }
+            },
+            slideChangeTransitionEnd: function () {
+                swiperTabindex('.main_visual', this.activeIndex);
+            }
+        },
+    });
+
+    // 웹 접근성
+   /* $('.main_visual .swiper-wrapper').on('focusin', function () {
+        $(this).closest('.main_visual').addClass('active');
+        mainVisualswiper.autoplay.stop();
+    });*/
+
+    $('.main_visual .btn_autoStop').on('click', function () {
+        if ($(this).closest('.main_visual').hasClass('active')) {
+            $(this).closest('.main_visual').removeClass('active');
+            mainVisualswiper.autoplay.start();
+            $(this).text("정지");
+        } else {
+            $(this).closest('.main_visual').addClass('active');
+            mainVisualswiper.autoplay.stop();
+            $(this).text("재생");
+        }
+    });
+
+    // 버튼 이벤트
+    $('.arrow_ico').mouseenter(function () {
+        gsap.to($('.on', this), {duration: 0.3, opacity: 1});
+
+    }).mouseleave(function () {
+        gsap.to($('.on', this), {duration: 0.3, opacity: 0});
+    });
+    $('.main_more_bnt').mouseenter(function () {
+        $(this).addClass('active');
+        $(this).find('.slide_more_ico').addClass('on')
+
+    }).mouseleave(function () {
+        $(this).removeClass('active');
+        $(this).find('.slide_more_ico').removeClass('on')
+    });
+    var festivalCount = $('.sec_festival .swiper-slide').length;
+    var festivalswiper = null;
+    var isFestivalPc = null;
+
+    // 페이지네이션 비노출: PC 포스터 1~3개(watchOverflow로 자동 숨김), MO 포스터 1개(아래에서 숨김)
+    // loop: PC 미적용, MO 포스터 2개 이상일 때만 적용
+    // active 효과: PC 미적용, MO 포스터 1개일 때 미적용 (데이터 없음 이미지는 CSS에서 제외)
+    if (festivalCount <= 1) {
+        $('.sec_festival .pagination').hide();
+        $('.sec_festival .festival_slide').addClass('is_lock');
+
+    }
+
+    function initFestivalSwiper() {
+        var isPc = window.innerWidth >= 1009;
+        if (isPc === isFestivalPc) return;
+        isFestivalPc = isPc;
+
+        if (festivalswiper) festivalswiper.destroy(true, true);
+
+        festivalswiper = new Swiper(".sec_festival .swiper-container", {
+            slidesPerView:"auto",
+            spaceBetween: 20,
+            watchOverflow: true,
+            observer: true,
+            observeParents: true,
+            loop: !isPc && festivalCount > 1,
+            allowTouchMove: festivalCount > 1,
+            centeredSlides: true,
+            pagination: {
+                el: ".sec_festival .swiper-pagination",
+                type: "bullets",
+            },
+            navigation: {
+                nextEl: ".sec_festival .swiper-button-next",
+                prevEl: ".sec_festival .swiper-button-prev",
+            },
+            a11y: {
+                prevSlideMessage: '이전 슬라이드',
+                nextSlideMessage: '다음 슬라이드',
+                slideLabelMessage: '총 {{slidesLength}}장의 슬라이드 중 {{index}}번 슬라이드 입니다.',
+            },
+            breakpoints: {
+                1009:{
+                    slidesPerView: "auto",
+                    spaceBetween: 32,
+                    centeredSlides: false,
+                    pagination: {
+                        el: ".sec_festival .swiper-pagination",
+                        type: "fraction",
+                    },
+                }
+            },
+            // active 효과 제거: PC 포스터 1~3개(한 화면에 다 보여 페이지네이션 비노출) 또는 MO 포스터 1개
+            on: {
+                init: festivalOffset,
+                resize: festivalOffset,
+            }
+        });
+    }
+
+    // PC 마지막 위치에서 첫 슬라이드가 잘리지 않도록 뒤쪽 여백을 슬라이드 단위로 맞춤
+    function festivalOffset(swiper) {
+        if (window.innerWidth < 1009) return;
+
+        swiper.params.slidesOffsetAfter = 0;
+        swiper.update();
+
+        var overflow = -swiper.maxTranslate();
+        var step = swiper.slidesSizesGrid[0] + swiper.params.spaceBetween;
+        if (overflow <= 0 || !step) return;
+
+        swiper.params.slidesOffsetAfter = Math.ceil(overflow / step) * step - overflow;
+        swiper.update();
+    }
+
+    initFestivalSwiper();
+    $(window).on('resize', initFestivalSwiper);
+
+    var bannerswiper = new Swiper(".sec_banner .swiper-container", {
+        slidesPerView: 1,
+        spaceBetween: 0,
+        loop: true,
+        centeredSlides: true,
+        speed: 1000,
+        autoplay: {
+            delay: 5000,
+            disableOnInteraction: false,
+        },
+        pagination: {
+            el: ".sec_banner .swiper-pagination",
+            type: "fraction",
+        },
+        navigation: {
+            nextEl: ".sec_banner .swiper-button-next",
+            prevEl: ".sec_banner .swiper-button-prev",
+        },
+        a11y: {
+            prevSlideMessage: '이전 슬라이드',
+            nextSlideMessage: '다음 슬라이드',
+            slideLabelMessage: '총 {{slidesLength}}장의 슬라이드 중 {{index}}번 슬라이드 입니다.',
+        },
+        on: {
+            init: function () {
+                swiperTabindex('.sec_banner', this.activeIndex);
+            },
+            slideChangeTransitionEnd: function () {
+                swiperTabindex('.sec_banner', this.activeIndex);
+            }
+        },
+
+    });
+
+    // 웹접근성
+   /* $('.sec_banner .swiper-wrapper').on('focusin', function () {
+        $(this).closest('.sec_banner').addClass('active');
+        bannerswiper.autoplay.stop();
+    });*/
+
+    $('.sec_banner .btn_autoStop').on('click', function () {
+        if ($(this).closest('.sec_banner').hasClass('active')) {
+            $(this).closest('.sec_banner').removeClass('active');
+            bannerswiper.autoplay.start();
+            $(this).text("정지");
+        } else {
+            $(this).closest('.sec_banner').addClass('active');
+            bannerswiper.autoplay.stop();
+            $(this).text("재생");
+        }
+    });
+
+
+    var alioContainer = document.querySelector(".sec_alio .swiper-container");
+    if (alioContainer) {
+        var alioswiper = new Swiper(alioContainer, {
+            slidesPerView: 2,
+            spaceBetween: 18,
+            watchOverflow: true,
+            pagination: {
+                el: ".sec_alio .swiper-pagination",
+                type: "bullets",
+            },
+            breakpoints: {
+                1009: {
+                    slidesPerView: 4,
+                    spaceBetween: 32,
+                }
+
+            }
+        });
+    }
+
+    
+
+</script>
+
+<script>
+    const serverHidePopup = "Y";
+
+    // 페이지 로드 후 (추가로 클라이언트에서 디버깅 용도)
+    document.addEventListener('DOMContentLoaded', function () {
+        const popup = document.getElementById("closePopup");
+
+        if (serverHidePopup === "Y") {
+            popup.style.display = "none";
+            document.body.classList.remove("dimmed");
+            return;
+        }
+
+        const userId = getCookie("cookieId");
+        const hidePopup = getCookie("hidePopup_" + userId);
+        // console.log("🚀 사용자 쿠키값:", userId);
+        // console.log("🚫 팝업 숨김 쿠키값:", hidePopup);
+
+        // (서버에서 이미 처리했으므로, 이 코드는 디버깅용입니다)
+        if (hidePopup == null) {
+            popup.style.display = "";
+            document.body.classList.add("dimmed");
+        } else {
+            document.body.classList.remove("dimmed");
+        }
+    });
+
+    // 닫기 버튼 클릭 시 호출
+    function closePopup() {
+        const isChecked = document.getElementById("chkForm01").checked;
+        const userId = getCookie("cookieId");
+
+        //console.log("🧪 closePopup() 실행됨");
+        //console.log("🧪 isChecked:", isChecked);
+        //console.log("🧪 userId:", userId);
+
+        if (isChecked && userId) {
+            const cookieName = "hidePopup_" + userId;
+            //console.log("🧪 setCookieUntilMidnight 호출:", cookieName, "Y");
+            setCookieUntilMidnight(cookieName, "Y");
+        }
+
+        document.getElementById("closePopup").style.display = "none";
+        unlockScroll();
+        document.body.classList.remove("dimmed");
+
+    }
+
+    // 오늘 자정까지 쿠키를 설정하는 함수 (클라이언트 측)
+    function setCookieUntilMidnight(cookieName, cookieValue) {
+        var midnight = new Date();
+        midnight.setHours(23, 59, 59, 999); // 오늘 자정
+        var expires = midnight.toUTCString();
+        var cookieStr = cookieName + "=" + cookieValue + "; path=/; expires=" + expires;
+        document.cookie = cookieStr;
+        //console.log("✅ 쿠키 설정:", cookieStr);
+    }
+
+    // 쿠키 값을 가져오는 함수
+    function getCookie(name) {
+        var cookies = document.cookie.split(';');
+        for (var i = 0; i < cookies.length; i++) {
+            var c = cookies[i].trim();
+            if (c.indexOf(name + '=') === 0) {
+                return c.substring(name.length + 1);
+            }
+        }
+        return null;
+    }
+
+    // 팝업
+    let scrollY = 0;
+
+    function preventBounce(e) {
+        e.preventDefault();
+    }
+
+    function lockScroll() {
+        scrollY = window.scrollY;
+        $("body").css({
+            "overflow": "hidden",
+            "position": "fixed",
+            "top": -scrollY + "px",
+            "left": "0",
+            "width": "100%"
+        });
+        document.body.addEventListener("touchmove", preventBounce, { passive: false });
+    }
+
+    function unlockScroll() {
+        $("body").css({
+            "overflow": "",
+            "position": "",
+            "top": "",
+            "left": "",
+            "width": ""
+        });
+        window.scrollTo(0, scrollY);
+        document.body.removeEventListener("touchmove", preventBounce);
+    }
+
+    // body에 dimmed 클래스가 있을 때 스크롤 락
+    function initScroll() {
+        if ($("body").hasClass("dimmed")) {
+            lockScroll();
+        }
+    }
+
+    $(document).ready(initScroll);
+</script>
+
+
+
+</body>
+</html>
+
