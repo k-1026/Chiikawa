@@ -1,8 +1,10 @@
 """Run: python3 backend/server_v06.py --port 8002. Local-only v06 service."""
 import argparse
+import base64
 import copy
 import importlib
 import io
+import ipaddress
 import json
 import mimetypes
 import os
@@ -47,7 +49,7 @@ try:
 except ImportError:pass
 def clean_env():
     """환경변수 값에 '이름=' 이나 따옴표가 같이 붙어 들어온 경우(복사 실수)를 바로잡는다. 값은 출력하지 않는다."""
-    for key in ('DATABASE_URL','GEMINI_API_KEY','GEMINI_MODEL','EMBEDDING_MODEL','EMBEDDING_DIM','CF_ACCOUNT_ID','CF_API_TOKEN','EMAIL_SCRIPT_URL','EMAIL_SCRIPT_SECRET','YOUTUBE_API_KEY','GOOGLE_CLIENT_ID','HF_API_KEY_ID','HF_API_KEY_SECRET','GEMINI_VIDEO_MODEL','MODEL_PROVIDER','OPENAI_API_KEY','OPENAI_MODEL','OPENAI_BASE_URL','ANTHROPIC_API_KEY','ANTHROPIC_MODEL','OPENAI_IMAGE_MODEL','PAID_AI_DAILY_LIMIT','PUBLIC_ORIGIN','PUBLIC_WEB_ORIGINS'):
+    for key in ('DATABASE_URL','GEMINI_API_KEY','GEMINI_MODEL','EMBEDDING_MODEL','EMBEDDING_DIM','CF_ACCOUNT_ID','CF_API_TOKEN','EMAIL_SCRIPT_URL','EMAIL_SCRIPT_SECRET','YOUTUBE_API_KEY','GOOGLE_CLIENT_ID','HF_API_KEY_ID','HF_API_KEY_SECRET','GEMINI_VIDEO_MODEL','MODEL_PROVIDER','OPENAI_API_KEY','OPENAI_MODEL','OPENAI_BASE_URL','ANTHROPIC_API_KEY','ANTHROPIC_MODEL','OPENAI_IMAGE_MODEL','PAID_AI_DAILY_LIMIT','PUBLIC_ORIGIN','PUBLIC_WEB_ORIGINS','LOCAL_MOTION','LOCAL_MOTION_MODEL'):
         v=os.environ.get(key)
         if v is None:continue
         c=v.strip().strip('"\'').strip()
@@ -64,6 +66,13 @@ def google_client_id(env=None):
     """업로드 로그인에 쓰는 공개 값. 형식이 다르면(비밀 값을 잘못 넣은 경우 포함) 브라우저에 보내지 않는다."""
     value=(os.environ if env is None else env).get('GOOGLE_CLIENT_ID','').strip()
     return value if CLIENT_ID.fullmatch(value) else ''
+
+PROXY_HEADERS=('Forwarded','X-Forwarded-For','X-Forwarded-Host','CF-Connecting-IP')
+def motion_allowed(env,host,port,client_ip,public):
+    """‘동작 따라 하기’는 개인 힉스필드 크레딧을 쓰므로 이 컴퓨터에서 직접 접속했을 때만 켠다. 최고관리자 확인은 부르는 쪽이 한다."""
+    if env.get('LOCAL_MOTION')!='1' or public or host not in ('localhost:'+str(port),'127.0.0.1:'+str(port)):return False
+    try:return ipaddress.ip_address(client_ip).is_loopback
+    except ValueError:return False
 
 STORE=None
 _LOCK=threading.Lock();_USER_LOCKS={};_AI_LOCK=threading.Lock();_SEM=threading.BoundedSemaphore(3)
@@ -117,6 +126,10 @@ class Handler(BaseHTTPRequestHandler):
     def public_request(self):
         origin=public_origin()
         return self.headers.get('Host') in {urlsplit(v).netloc for v in public_web_origins() | ({origin} if origin else set())}
+    def local_motion(self):
+        # 터널·중계를 거치면 접속 IP 가 이 컴퓨터로 보이므로, 중계 표시가 있으면 외부 접속으로 본다.
+        relayed=self.public_request() or any(self.headers.get(name) is not None for name in PROXY_HEADERS)
+        return motion_allowed(os.environ,self.headers.get('Host'),self.server.server_port,self.client_address[0],relayed)
     def host_ok(self):
         allowed={'localhost:'+str(self.server.server_port),'127.0.0.1:'+str(self.server.server_port)}
         origin=public_origin()
@@ -137,7 +150,7 @@ class Handler(BaseHTTPRequestHandler):
                 raw,_=STORE.new_session(old=self.raw_session());u=None
             session=STORE.session(raw)
             return self.output({'user':STORE.public(u),'csrf':session['csrf'],'owner_challenge':False},cookie=raw)
-        if p=='/api/status':return self.output({**STORE.status(),'features':{'ai':os.getenv('AI_ENABLED','1').lower() not in ['0','false','off'],'reference_search':bool(os.getenv('YOUTUBE_API_KEY')),'google_client_id':google_client_id(),'video':video_connected()}})
+        if p=='/api/status':return self.output({**STORE.status(),'features':{'ai':os.getenv('AI_ENABLED','1').lower() not in ['0','false','off'],'reference_search':bool(os.getenv('YOUTUBE_API_KEY')),'google_client_id':google_client_id(),'video':video_connected(),'local_motion':self.local_motion()}})
         if p=='/api/me':
             raw=None
             if not session:
@@ -209,6 +222,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             self.host_ok();session,u=self.identity()
+            path=urlsplit(self.path).path
+            # 쓸 수 없는 사람에게는 없는 기능이다. 큰 본문을 읽기 전에 끝낸다.
+            if path.startswith('/api/motion/') and not (self.local_motion() and u and u['role']=='owner'):raise Error('요청한 기능을 찾을 수 없습니다.',404)
             host=self.headers.get('Host');origin=self.headers.get('Origin')
             allowed_origins=public_web_origins() | {public_origin()} if self.public_request() else {'http://'+host}
             if origin and origin not in allowed_origins:raise Error('다른 사이트에서 보낸 요청은 허용하지 않습니다.',403)
@@ -216,19 +232,32 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get('Content-Type','').split(';')[0]!='application/json':raise Error('JSON 형식의 요청이 필요합니다.',415)
             try:length=int(self.headers.get('Content-Length','0'))
             except ValueError:raise Error('잘못된 요청입니다.')
-            is_upload=urlsplit(self.path).path=='/api/attachments'
+            is_upload=path=='/api/attachments'
             if is_upload:STORE.require_access(u)
-            if not 0<=length<=(12*1024*1024 if is_upload else 1200000):raise Error('요청이 너무 큽니다.',413)
+            limit=12*1024*1024 if is_upload else 70*1024*1024 if path=='/api/motion/file' else 1200000   # 70MB: 50MB 영상을 base64 로 보낸 크기
+            if not 0<=length<=limit:raise Error('요청이 너무 큽니다.',413)
             try:b=json.loads(self.rfile.read(length) or b'{}')
             except (ValueError,UnicodeError):raise Error('잘못된 요청입니다.')
             if not isinstance(b,dict):raise Error('잘못된 요청입니다.')
-            self.post(urlsplit(self.path).path,b,u)
+            self.post(path,b,u)
         except Error as e:self.fail(e)
         except AttachmentError as e:self.fail(Error(str(e)))
         except (BrokenPipeError,ConnectionResetError):pass
         except Exception:
             import traceback;traceback.print_exc()  # 원인은 서버 로그에만 남긴다(사용자 화면에는 일반 문구)
             self.fail(Error('요청을 처리하지 못했습니다. 다시 시도하거나 운영자에게 문의해 주세요.',500))
+    def motion(self,p,b,uid):
+        """do_POST 에서 접근 조건을 확인한 뒤에만 온다. 이 기능의 자료는 DB 에 넣지 않는다."""
+        import motion_v06 as MO
+        root=STORE.path.parent/'motion';name=p[len('/api/motion/'):]
+        if name=='file':
+            try:raw=base64.b64decode(b['data'],validate=True)
+            except (KeyError,TypeError,ValueError):raise Error('파일을 다시 첨부해 주세요.') from None
+            return self.output({'file_id':MO.save_file(root,uid,b.get('kind'),raw)})
+        if name=='list':return self.output({'jobs':MO.listing(root,uid)})
+        if name=='delete':return self.output({'jobs':MO.delete(root,uid,b)})
+        if name in ('prepare','confirm','refresh'):return self.output({'job':getattr(MO,name)(root,uid,b)})
+        raise Error('요청한 기능을 찾을 수 없습니다.',404)
     def job_work(self,p,b,u):
         """같은 처리를 뒤에서 돌린다. 응답으로 보낼 값을 작업 결과로 받는다."""
         worker=copy.copy(self);worker.in_job=True
@@ -274,6 +303,7 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/api/verify/send':return self.output(STORE.send_code(u))
         if p=='/api/verify/confirm':return self.output({'user':STORE.public(STORE.verify(u,b.get('code')))})
         STORE.require_access(u)
+        if p.startswith('/api/motion/'):return self.motion(p,b,u['id'])
         if p in AC.AREA and not getattr(self,'in_job',False):
             paid=AC.for_route(AC.parse(b.get('ai')),p)
             if paid:
