@@ -1,5 +1,5 @@
 """굿즈 시안 이미지(Cloudflare Workers AI · FLUX)와 시안에 맞춘 제작 계획서(md)."""
-import base64,hashlib,io,json,os,secrets,ssl,sys,time,urllib.error,urllib.request
+import base64,functools,hashlib,io,json,os,secrets,ssl,sys,time,urllib.error,urllib.request
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'vendor'))
 
 MODEL='@cf/black-forest-labs/flux-1-schnell'
@@ -64,22 +64,23 @@ def recommend_rules(text,budget_text='',exclude=(),n=5):
     ranked=sorted((k for k in NEW_KEYS if k not in exclude),key=lambda k:(-(score[k]+BASE_ORDER[k]),k))[:n]
     return [_card(k,('%s에 맞고, ' % tag[k] if tag[k] else '')+NEW_NOTE[k]) for k in ranked]
 
+def _ask_text(agent,prompt,timeout,**options):
+    """도구 없이 한 번 묻는 글 AI. 지침은 정의/<agent>.md, 모델 호출은 agent_core 를 거친다.
+    사용자를 오래 기다리게 하지 않도록 다시 시도하지 않는다."""
+    ai=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'ai_v06')
+    if ai not in sys.path:sys.path.append(ai)
+    from agent_core import agents,models
+    model=models.default_model(transport=functools.partial(models.post,tries=1,budget=timeout))
+    return model.ask(prompt,system=agents.prompt(os.path.join(ai,'정의'),agent),timeout=timeout,**options)
+
 def recommend_ai(concept,context,exclude=(),n=5):
     """Gemini 가 컨셉·조건을 읽고 신규 후보 n종과 이유(연도 주제 연결 1줄·제작 확인 항목)를 고른다. 실패하면 None."""
-    key,model=os.getenv('GEMINI_API_KEY'),os.getenv('GEMINI_MODEL')
-    if not key or not model:return None
     pool=[k for k in NEW_KEYS if k not in exclude]
     if len(pool)<2:return None
     names=', '.join('%s(%s)'%(k,ITEMS[k][0]) for k in pool)
-    prompt=('대구 지역 축제 굿즈 기획자입니다. 팀 규칙: 고정 품목과 다른 새 품목 후보를 골라, 후보마다 연도 주제(컨셉)와 연결되는 이유 한 줄과 제작 가능성 확인 항목 한 줄을 적습니다. '
-            '근거 없이 "인기 상품"이라고 쓰지 않습니다. 아래 컨셉과 조건에 맞는 후보 %d개를 JSON 배열로만 답하세요. '
-            '형식: [{"item":"pinbutton","conn":"컨셉과 연결되는 이유 한 문장(한국어, 60자 이내)","check":"제작 전 확인할 것 한 문장(한국어, 40자 이내)"}]. '
-            'item 은 반드시 다음 중에서만: %s\n컨셉: %s\n조건: %s')%(n,names,concept,context)
+    prompt='후보 개수: %d\n품목 목록: %s\n컨셉: %s\n조건: %s'%(n,names,concept,context)
     try:
-        url='https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent'%model
-        body={'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'responseMimeType':'application/json'}}
-        with _post(url,body,{'Content-Type':'application/json','x-goog-api-key':key},25) as r:
-            arr=json.loads(json.load(r)['candidates'][0]['content']['parts'][0]['text'])
+        arr=json.loads(_ask_text('goods_recommender',prompt,25,temperature=1,json_mode=True))
         out=[]
         for a in arr:
             k=a.get('item')
@@ -128,13 +129,8 @@ def _post(url,body,headers,timeout):
 
 def english_concept(concept):
     """컨셉(한글)을 이미지 모델이 알아듣는 짧은 영어로 옮긴다. 실패하면 원문을 그대로 쓴다."""
-    key,model=os.getenv('GEMINI_API_KEY'),os.getenv('GEMINI_MODEL')
-    if not key or not model:return concept
     try:
-        url='https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent'%model
-        body={'contents':[{'parts':[{'text':'Translate this Korean festival concept into one short English phrase of visual keywords (max 25 words), output only the phrase:\n'+concept}]}]}
-        with _post(url,body,{'Content-Type':'application/json','x-goog-api-key':key},15) as r:
-            t=json.load(r)['candidates'][0]['content']['parts'][0]['text'].strip()
+        t=_ask_text('concept_translator',concept,15,temperature=1).strip()
         return t[:300] or concept
     except Exception:return concept
 

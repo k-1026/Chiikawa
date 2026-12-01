@@ -2,7 +2,7 @@
 import csv
 
 from agent_core import basic_tools, models
-from config import GEMINI_API_KEY, GEMINI_MODEL, TABLE_CSV, rgh  # config 가 docs 경로를 등록한다
+from config import TABLE_CSV, rgh  # config 가 docs 경로를 등록한다
 
 TOP_K = 4
 _client = None  # rgh 의 함수 모양을 맞추기 위한 자리. 검색용 변환은 아래 _embed_texts 가 한다.
@@ -29,7 +29,7 @@ def search_docs(query: str) -> str:
 
 def web_search(query: str) -> str:
     """구글 검색으로 최신 외부 정보를 찾아 답변한다."""
-    return models.GeminiModel(GEMINI_API_KEY, GEMINI_MODEL).web_search(query)
+    return models.gemini_model().web_search(query)  # 구글 검색은 Gemini 전용 기능
 
 
 def query_table(keyword: str, column: str = "") -> str:

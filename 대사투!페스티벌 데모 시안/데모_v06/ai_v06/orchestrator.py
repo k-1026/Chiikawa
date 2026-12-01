@@ -1,19 +1,34 @@
 """오케스트레이터: 요청을 다시 써서 서브에이전트에게 지시하고 보고를 모아 답한다.
 실행 기반은 agent_core (직접 구현). 에이전트마다 정의/<이름>.md 의 자기 지침·자기 도구를 쓰고,
 호출할 때마다 새 대화로 실행한다. 같은 단계의 서브에이전트는 동시에 실행한다."""
+import re
 import threading
 from pathlib import Path
 
 from agent_core import agents as agent_defs
 from agent_core import loop, models
-from config import GEMINI_API_KEY, GEMINI_MODEL
-from tool import TOOL_FUNCS, TOOL_SPECS
+from tool import TOOL_FUNCS, TOOL_SPECS  # tool 이 config(환경변수·자료 경로)를 먼저 준비한다
 
 HERE = Path(__file__).resolve().parent
 DEFS = agent_defs.load(HERE / '정의', known_tools=set(TOOL_SPECS))
 AGENTS = {n: a for n, a in DEFS.items() if a['kind'] == 'sub'}
 SYSTEM_PROMPT = DEFS['orchestrator']['prompt']
-MODEL = models.GeminiModel(GEMINI_API_KEY, GEMINI_MODEL)
+MODEL = models.default_model()
+
+
+STATUS = re.compile(r'상태[\s*]*[:：][\s*]*(일부 못 찾음|못 찾음|완료)')
+FAILED = '실패'
+UNKNOWN_STATUS = '확인 안 됨'   # 보고 양식의 상태 줄이 없는 답
+
+
+def failure_report(reason):
+    """끝내지 못한 서브에이전트의 결과가 정상 보고처럼 넘어가지 않게 같은 양식의 실패 보고를 만든다."""
+    return '## 보고\n- 상태: %s\n- 답: 없음\n- 못 찾은 것: 지시받은 내용 전부 (%s)\n- 근거: 없음' % (FAILED, reason)
+
+
+def report_status(report):
+    found = STATUS.search(report)
+    return found.group(1) if found else UNKNOWN_STATUS
 
 
 def run_subagent(name, instruction, record=None):
@@ -26,11 +41,21 @@ def run_subagent(name, instruction, record=None):
             return TOOL_FUNCS[tool_name](**kw)
         return call
 
-    result = agent_defs.run_agent(AGENTS[name], instruction, MODEL, TOOL_SPECS,
-                                  {t: recorder(t) for t in AGENTS[name]['tools']})
-    if record is not None:
-        record({'agent': name, 'instruction': instruction, 'searches': searches, 'report': result['reply']})
-    return result['reply']
+    def keep(report, status):
+        if record is not None:
+            record({'agent': name, 'instruction': instruction, 'searches': searches, 'report': report, 'status': status})
+        return report
+
+    try:
+        result = agent_defs.run_agent(AGENTS[name], instruction, MODEL, TOOL_SPECS,
+                                      {t: recorder(t) for t in AGENTS[name]['tools']})
+    except Exception as e:
+        return keep(failure_report('실행 오류 %s' % type(e).__name__), FAILED)
+    if not result['finished']:
+        return keep(failure_report('실행 한도에 걸림'), FAILED)
+    if not result['reply'].strip():
+        return keep(failure_report('빈 답'), FAILED)
+    return keep(result['reply'], report_status(result['reply']))
 
 
 def _spec(name):
@@ -48,7 +73,20 @@ def run(message, extra_system='', only=None, max_steps=8):
         with lock:
             records.append(item)
 
-    funcs = {'ask_' + n: (lambda instruction, n=n: run_subagent(n, instruction, record)) for n in names}
+    def blocked(name):
+        """선행 조건(after)을 지키지 못하면 이유를 돌려준다. 같은 답에서 함께 불러도 앞 단계가 먼저 끝난다."""
+        before = AGENTS[name]['after']
+        if not before:
+            return None
+        with lock:
+            if any(r['agent'] == before and r['status'] != '완료' for r in records):
+                return None
+        return '실행하지 않았습니다: %s 는 %s 가 끝까지 찾지 못했다고 보고한 뒤에만 부를 수 있습니다.' % (name, before)
+
+    def ask(instruction, name):
+        return blocked(name) or run_subagent(name, instruction, record)
+
+    funcs = {'ask_' + n: (lambda instruction, n=n: ask(instruction, n)) for n in names}
     result = loop.run(MODEL, SYSTEM_PROMPT + extra_system, message, [_spec(n) for n in names], funcs,
                       max_steps=max_steps, stages={'ask_' + n: AGENTS[n]['stage'] for n in names}, parallel=True)
     if not result['finished']:

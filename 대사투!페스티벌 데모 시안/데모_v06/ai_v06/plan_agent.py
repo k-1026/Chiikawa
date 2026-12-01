@@ -2,10 +2,11 @@
 search_docs 로 main 자료를 찾아 사실(기간·장소 등)을 확인하고, 대화에서 정해진 것만 채운다."""
 import json
 import re
+import threading
 from pathlib import Path
 
 from agent_core import agents, loop, models
-from config import GEMINI_API_KEY, GEMINI_MODEL
+import config  # noqa: F401  환경변수와 자료 경로를 먼저 준비한다
 from tool import TOOL_FUNCS, TOOL_SPECS
 
 KEYS = {
@@ -36,20 +37,34 @@ def _parse(text: str) -> dict:
     return json.loads(t[a:b + 1])
 
 
+MIN_SEARCHES, MAX_SEARCHES = 2, 5   # planner.md 의 검색 규칙을 코드가 지키게 한다
+
+
 def write_plan(transcript: list, selections: str = "") -> dict:
     lines = [f"{'사용자' if m.get('role') == 'user' else '대키미봇'}: {str(m.get('text', ''))[:600]}"
              for m in transcript[-40:] if str(m.get("text", "")).strip()]
     q = "## 대화 기록\n" + "\n".join(lines) + (f"\n\n## 사용자가 고른 선택\n{selections}" if selections else "") + \
         "\n\n위 내용으로 기획안 JSON을 작성해."
-    searches = []
+    searches, lock = [], threading.Lock()
 
     def search(query):
-        searches.append(query)
+        with lock:
+            if len(searches) >= MAX_SEARCHES:
+                return "실행하지 않았습니다: 검색은 %d번까지입니다. 받은 결과로 답하세요." % MAX_SEARCHES
+            searches.append(query)
         return TOOL_FUNCS["search_docs"](query)
 
+    def todo(steps):
+        if len(searches) >= MIN_SEARCHES:
+            return None
+        return ("[안내] 아직 답을 받을 수 없다. search_docs 를 %d번 이상 부른 뒤에 JSON 을 써라. (지금 %d번)"
+                % (MIN_SEARCHES, len(searches)))
+
     funcs = {name: (search if name == "search_docs" else TOOL_FUNCS[name]) for name in AGENT["tools"]}
-    out = loop.run(models.GeminiModel(GEMINI_API_KEY, GEMINI_MODEL), SYSTEM, q, [TOOL_SPECS[t] for t in AGENT["tools"]],
-                   funcs, max_steps=8, parallel=True)  # 여러 검색을 한 번에 부르면 동시에 찾는다
+    out = loop.run(models.default_model(), SYSTEM, q, [TOOL_SPECS[t] for t in AGENT["tools"]],
+                   funcs, max_steps=8, parallel=True, until=todo)  # 여러 검색을 한 번에 부르면 동시에 찾는다
+    if not out["finished"]:
+        raise ValueError(out["reply"])
     raw = out["reply"]
     f = _parse(raw)
     f["_searches"] = searches

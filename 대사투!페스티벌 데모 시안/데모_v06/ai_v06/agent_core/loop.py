@@ -2,6 +2,7 @@
 
 한 번의 답에서 여러 도구를 부르면 '단계(stage)'로 묶는다. 같은 단계끼리는 동시에 실행하고,
 앞 단계가 끝난 뒤에 다음 단계를 실행한다. 단계를 정하지 않은 도구는 모두 1단계다.
+끝낼 조건은 코드가 정할 수 있다: until(steps) 가 할 일(글)을 돌려주면 그 답을 받지 않고 이어서 시킨다.
 실행할 때마다 대화(messages)를 새로 만들므로 에이전트마다 대화가 서로 섞이지 않는다.
 """
 from .parallel import run_all
@@ -10,7 +11,7 @@ LIMIT_REPLY = '최대 단계 수에 도달해 답을 만들지 못했습니다.'
 LAST_TURN = '\n\n[안내] 도구를 더 쓸 수 없다. 지금까지 받은 결과만으로 정해진 형식의 최종 답을 써라. 확인하지 못한 것은 못 찾았다고 적는다.'
 
 
-def run(model, system, task, tool_specs=(), tool_funcs=None, max_steps=12, stages=None, parallel=False, **options):
+def run(model, system, task, tool_specs=(), tool_funcs=None, max_steps=12, stages=None, parallel=False, until=None, **options):
     """{"reply": 마지막 답, "steps": [{"tool","args","result"}], "finished": bool}"""
     tool_funcs, stages = tool_funcs or {}, stages or {}
     messages = [{'role': 'user', 'text': task}]
@@ -22,7 +23,11 @@ def run(model, system, task, tool_specs=(), tool_funcs=None, max_steps=12, stage
         messages.append(answer)
         calls = answer.get('tool_calls') or []
         if not calls:
-            return {'reply': answer['text'], 'steps': steps, 'finished': True}
+            todo = until(steps) if until else None
+            if not todo:
+                return {'reply': answer['text'], 'steps': steps, 'finished': True}
+            messages.append({'role': 'user', 'text': todo})
+            continue
 
         outputs = [None] * len(calls)
 

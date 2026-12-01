@@ -2,6 +2,7 @@
 name: researcher
 kind: sub
 stage: 2
+after: web_searcher
 tools: web_search
 description: web_searcher가 '일부 못 찾음' 또는 '못 찾음'으로 보고한 외부 사실만 다시 조사한다. 웹 검색을 먼저 시도해야 하는 경우에는 쓰지 않는다. (순서는 web_searcher 다음)
 ---

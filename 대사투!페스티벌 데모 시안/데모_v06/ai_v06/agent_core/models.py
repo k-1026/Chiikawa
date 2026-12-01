@@ -1,5 +1,9 @@
 """모델 연결부. 모델 회사와 통신하는 코드는 이 파일에만 둔다(SDK 없이 HTTP 호출).
 
+모델 교체: MODEL_PROVIDER 가 비었거나 gemini 면 Gemini, openai 면 OpenAI 호환 방식(OPENAI_API_KEY, OPENAI_MODEL,
+OPENAI_BASE_URL)을 쓴다. 다른 방식은 complete() 를 가진 객체를 만들어 PROVIDERS 에 넣으면 된다.
+구글 검색·영상 보기·PDF 읽기·검색용 벡터는 Gemini 전용이라 gemini_model() 과 embed() 를 쓴다.
+
 공통 메시지 형식
   {"role": "user", "text": str}
   {"role": "assistant", "text": str, "tool_calls": [{"id", "name", "args"}], "raw": 모델이 준 원본}
@@ -29,7 +33,7 @@ class ModelError(RuntimeError):
         self.code = code
 
 
-def post(url, key, body, timeout=90, tries=4, sleep=time.sleep, opener=urllib.request.urlopen, budget=150, clock=time.monotonic):
+def post(url, key, body, timeout=90, tries=4, sleep=time.sleep, opener=urllib.request.urlopen, budget=150, clock=time.monotonic, headers=None):
     """POST 하고 JSON 을 돌려준다. 한도 초과·서버 오류·연결 끊김은 간격을 늘려 다시 시도한다."""
     data = json.dumps(body).encode('utf-8')
     started = clock()
@@ -40,7 +44,7 @@ def post(url, key, body, timeout=90, tries=4, sleep=time.sleep, opener=urllib.re
     for attempt in range(tries):
         wait = min(30, 4 * 2 ** attempt)
         request = urllib.request.Request(url, data=data, method='POST',
-                                         headers={'Content-Type': 'application/json', 'x-goog-api-key': key})
+                                         headers={'Content-Type': 'application/json', **(headers or {'x-goog-api-key': key})})
         try:
             with _GATE:  # 기다리는 동안(sleep)에는 자리를 비워 준다
                 with opener(request, timeout=max(1, min(timeout, budget - (clock() - started)))) as response:
@@ -131,6 +135,75 @@ class GeminiModel:
         return out['text'] + ('\n\n출처:\n' + '\n'.join(sources[:6]) if sources else '')
 
 
+def to_openai(system, messages, tools=None, temperature=0, json_mode=False, schema=None, max_tokens=None, google_search=False):
+    if google_search:
+        raise ModelError('이 모델 연결부는 구글 검색을 지원하지 않습니다')
+    if schema:
+        system = (system + '\n\n' if system else '') + '답은 다음 JSON 스키마를 따르는 JSON 하나만 쓴다:\n' + json.dumps(schema, ensure_ascii=False)
+    elif json_mode:
+        system = (system + '\n\n' if system else '') + '답은 JSON 으로만 쓴다.'
+    out = [{'role': 'system', 'content': system}] if system else []
+    for m in messages:
+        if m['role'] == 'user':
+            if m.get('videos'):
+                raise ModelError('이 모델 연결부는 영상을 보지 못합니다')
+            content = m['text']
+            if m.get('files'):
+                content = [{'type': 'text', 'text': m['text']}]
+                for f in m['files']:
+                    if not f['mime'].startswith('image/'):
+                        raise ModelError('이 모델 연결부는 이미지 파일만 읽습니다')
+                    data = base64.b64encode(f['data']).decode()
+                    content.append({'type': 'image_url', 'image_url': {'url': 'data:%s;base64,%s' % (f['mime'], data)}})
+            out.append({'role': 'user', 'content': content})
+        elif m['role'] == 'assistant':
+            out.append(m.get('raw') or {'role': 'assistant', 'content': m['text']})
+        else:
+            out += [{'role': 'tool', 'tool_call_id': r['id'], 'content': r['content']} for r in m['results']]
+    body = {'messages': out, 'temperature': temperature}
+    if json_mode or schema:
+        body['response_format'] = {'type': 'json_object'}
+    if max_tokens:
+        body['max_tokens'] = max_tokens
+    if tools:
+        body['tools'] = [{'type': 'function', 'function': {k: t[k] for k in ('name', 'description', 'parameters')}} for t in tools]
+    return body
+
+
+def from_openai(data):
+    choices = data.get('choices') or []
+    if not choices:
+        raise ModelError('모델이 답을 주지 않았습니다')
+    message = choices[0].get('message') or {}
+    calls = []
+    for call in message.get('tool_calls') or []:
+        try:
+            args = json.loads(call['function'].get('arguments') or '{}')
+        except ValueError:
+            args = {}   # 빈 입력으로 실행하면 도구 오류가 모델에게 돌아가 다시 시도한다
+        calls.append({'id': call['id'], 'name': call['function']['name'], 'args': args if isinstance(args, dict) else {}})
+    finish = choices[0].get('finish_reason') or ''
+    return {'role': 'assistant', 'text': message.get('content') or '', 'tool_calls': calls, 'raw': message,
+            'finish': 'MAX_TOKENS' if finish == 'length' else finish, 'sources': []}
+
+
+class OpenAICompatibleModel:
+    """OpenAI 의 chat/completions 방식을 받는 서버. 가짜 통신으로만 시험했다."""
+
+    def __init__(self, api_key, model, base_url='https://api.openai.com/v1', transport=post):
+        self.api_key, self.model, self._post = api_key, model, transport
+        self.url = base_url.rstrip('/') + '/chat/completions'
+
+    def complete(self, system, messages, tools=None, timeout=90, **options):
+        body = {'model': self.model, **to_openai(system, messages, tools, **options)}
+        return from_openai(self._post(self.url, self.api_key, body, timeout=timeout,
+                                      headers={'Authorization': 'Bearer ' + self.api_key}))
+
+    def ask(self, prompt, system='', **options):
+        """대화 없이 한 번 묻고 글만 받는다."""
+        return self.complete(system, [{'role': 'user', 'text': prompt}], **options)['text']
+
+
 def embed(texts, task_type, api_key=None, model=None, dim=None, transport=post):
     """글 목록을 숫자 벡터(길이 1로 맞춤)로 바꾼다. 지침 문서 검색에 쓴다."""
     key = api_key or os.getenv('GEMINI_API_KEY')
@@ -148,8 +221,27 @@ def embed(texts, task_type, api_key=None, model=None, dim=None, transport=post):
     return out
 
 
-def default_model(transport=post):
+def gemini_model(transport=post):
+    """Gemini 전용 기능(구글 검색·영상·PDF 읽기·검색용 벡터)에 쓴다."""
     key, name = os.getenv('GEMINI_API_KEY'), os.getenv('GEMINI_MODEL')
     if not key or not name:
         raise ModelError('AI 설정이 없습니다')
     return GeminiModel(key, name, transport)
+
+
+def openai_model(transport=post):
+    key, name = os.getenv('OPENAI_API_KEY'), os.getenv('OPENAI_MODEL')
+    if not key or not name:
+        raise ModelError('AI 설정이 없습니다')
+    return OpenAICompatibleModel(key, name, os.getenv('OPENAI_BASE_URL') or 'https://api.openai.com/v1', transport)
+
+
+PROVIDERS = {'gemini': gemini_model, 'openai': openai_model}
+
+
+def default_model(transport=post):
+    """글과 도구를 쓰는 에이전트의 모델. MODEL_PROVIDER 로 고른다."""
+    provider = (os.getenv('MODEL_PROVIDER') or 'gemini').strip().lower()
+    if provider not in PROVIDERS:
+        raise ModelError('MODEL_PROVIDER 는 %s 중 하나여야 합니다' % ', '.join(PROVIDERS))
+    return PROVIDERS[provider](transport)

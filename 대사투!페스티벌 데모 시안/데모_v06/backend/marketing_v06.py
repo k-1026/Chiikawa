@@ -111,7 +111,7 @@ def _watch(system, prompt, url):
     if folder not in sys.path:
         sys.path.append(folder)
     from agent_core import models
-    model = models.default_model(transport=functools.partial(models.post, tries=2, budget=WATCH_BUDGET))
+    model = models.gemini_model(transport=functools.partial(models.post, tries=2, budget=WATCH_BUDGET))
     if os.getenv('GEMINI_VIDEO_MODEL'):
         model.model = os.getenv('GEMINI_VIDEO_MODEL')
     return model.complete(system, [{'role': 'user', 'text': prompt, 'videos': [url]}], timeout=WATCH_BUDGET,
