@@ -608,6 +608,34 @@ for day in ("금", "토", "일"):
                            sat["10미 포장마차"], sat["7구 맛집거리"], sat["플리마켓"], sat["토론 대회"], sat["부대 프로그램"],
                            best, total, stay, "true" if agree else "false", channel))
 
+# ============================ 18. 2026 입구 계수 (가상) ============================
+# I02 2-2-3: 출입로 모든 곳에서 계수기로 셈, 출입구별 × 1시간 × 3일. 재입장도 다시 셈(연인원).
+# 요일 합계 = 실적 방문객(ACTUAL_DAY)과 정확히 같게 함(I02: 총 방문객 1순위 = 입구 계수).
+# 출입구: 공식 축제 출입로 1곳(Y01 3장 (0), H04) + 사람이 지나갈 수 있는 바리게이트 통로(Y01 3-3). 비중은 [가정].
+GATES = [("축제 출입로(공식)", 0.85, "두류도서관 아래, 두류공원로와 공원순환로가 만나는 곳"),
+         ("바리게이트 ⑴ 통로", 0.06, "7구 맛집거리 끝 오르막길(길 끝에 주차장)"),
+         ("바리게이트 ⑵ 통로", 0.06, "테니스장 아래 샛길, 두류공원주차장 입구 근처"),
+         ("바리게이트 ⑶ 통로", 0.03, "2·28 자유광장 서남쪽 갈림길"),
+         ("바리게이트 ⑷ 통로", 0.00, "야외음악당로, 운영 중에는 축제 관계자만(방문객 0)")]
+ARRIVE = {  # 시각별 입장 비중 [가정]: 저녁 식사 전후에 몰리고, 일요일은 토론 결승(16~17시) 전에 몰림
+    "금": {12: 5, 13: 7, 14: 6, 15: 7, 16: 10, 17: 15, 18: 18, 19: 16, 20: 10, 21: 6},
+    "토": {12: 8, 13: 10, 14: 8, 15: 8, 16: 10, 17: 14, 18: 16, 19: 14, 20: 8, 21: 4},
+    "일": {12: 10, 13: 13, 14: 11, 15: 13, 16: 18, 17: 16, 18: 11, 19: 8}}
+def split_exact(total, weights):              # 비중대로 나누되 합계를 정확히 맞춤(큰 나머지 순)
+    s = sum(weights); raw = [total * w / s for w in weights]
+    out = [int(x) for x in raw]
+    for i in sorted(range(len(raw)), key=lambda i: raw[i] - out[i], reverse=True)[:total - sum(out)]:
+        out[i] += 1
+    return out
+entry_rows = []
+for day, shape in ARRIVE.items():
+    hours = list(shape)
+    per_hour = split_exact(ACTUAL_DAY[day], [shape[h] * random.uniform(0.9, 1.1) for h in hours])
+    for h, n in zip(hours, per_hour):
+        per_gate = split_exact(n, [g[1] * random.uniform(0.8, 1.2) for g in GATES])
+        for (gname, _, gnote), c in zip(GATES, per_gate):
+            entry_rows.append((day, DATES[day], f"{h:02d}:00", gname, c, gnote))
+
 # ============================ SQL 출력 ============================
 # 표 정의: 이름 → create 문
 DDL = {
@@ -657,6 +685,8 @@ DDL = {
     "dummy_stamp_survey": """(resp_no int primary key, day text, date date, exchanged_at text, order_of_day int, item_received text,
   region text, sat_10mi int, sat_7gu int, sat_flea int, sat_debate int, sat_program int, best_content text, sat_total int,
   stay_today text, contact_agree boolean, contact_channel text)""",
+    "dummy_entry_counts": """(day text, date date, hour text, gate text, entries int, gate_note text,
+  primary key (day, hour, gate))""",
 }
 DATA = {
     "dummy_booths": (["booth_id", "zone", "grp", "name", "menu", "price_won", "service_min", "service_note", "popularity", "source"],
@@ -696,15 +726,16 @@ DATA = {
     "dummy_stamp_survey": (["resp_no", "day", "date", "exchanged_at", "order_of_day", "item_received", "region", "sat_10mi",
                             "sat_7gu", "sat_flea", "sat_debate", "sat_program", "best_content", "sat_total", "stay_today",
                             "contact_agree", "contact_channel"], stamp_rows),
+    "dummy_entry_counts": (["day", "date", "hour", "gate", "entries", "gate_note"], entry_rows),
 }
 FILES = {
     "dummy_visitor_seed.sql": ("축제 방문객용 웹페이지 (부스·메뉴, 음식 부스 대기, 토론 투표, 사전 설문)",
                                ["dummy_booths", "dummy_queue_snapshots", "dummy_votes", "dummy_survey"]),
-    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문)",
+    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수)",
                                 ["dummy_booth_sales", "dummy_crowd", "dummy_safety_staff", "dummy_budget_lines", "dummy_incidents",
                                  "dummy_live_events", "dummy_plan_scenarios", "dummy_plan_alternatives", "dummy_actuals",
                                  "dummy_goods_items", "dummy_goods_price_tiers", "dummy_spend_actuals", "dummy_goods_actuals",
-                                 "dummy_post_survey", "dummy_vendor_survey", "dummy_stamp_survey"]),
+                                 "dummy_post_survey", "dummy_vendor_survey", "dummy_stamp_survey", "dummy_entry_counts"]),
 }
 here = os.path.dirname(os.path.abspath(__file__))
 for fname, (title, tables) in FILES.items():
