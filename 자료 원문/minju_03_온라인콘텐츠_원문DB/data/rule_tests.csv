@@ -1,0 +1,9 @@
+test_id,rule_id,test_type,blocked_chunk_id,passing_chunk_id,note
+RT-M03-01,RULE-M03-001,rule,CHK-M03-JN-001,CHK-M03-D21-001,"전남 사례는 경고, 대구시 보도자료는 지역 경고 없음"
+RT-M03-02,RULE-M03-002,rule,CHK-M03-KU-001,CHK-M03-D21-001,"기사는 확정 사실 불가, 보도자료는 통과"
+RT-M03-03,RULE-M03-003,rule,CHK-M03-AI-001,CHK-M03-DL-001,"AI허브 규모에 경고, 국립국어원 소개는 대상 아님"
+RT-M03-04,RULE-M03-004,rule,CHK-M03-DGY-001,CHK-M03-D21-001,"예정 안내에 경고, 분석 결과 보도자료는 대상 아님"
+RT-M03-05,RULE-M03-005,rule,CHK-M03-D23-001,CHK-M03-D21-002,"조회수에 시점 경고, 언급 순위는 대상 아님"
+RT-M03-06,RULE-M03-006,global,,,전역 지시가 항상 반환됨
+RT-M03-07,RULE-M03-007,global,,,전역 지시가 항상 반환됨
+RT-M03-08,RULE-M03-008,global,,,전역 지시가 항상 반환됨

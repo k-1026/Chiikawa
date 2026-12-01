@@ -1,0 +1,20 @@
+test_id,query,query_type,include_reference,expected_chunk_id,expect,note
+ST-M03-01,유튜브 대구관광 영상 395건,keyword,false,CHK-M03-D21-001,hit,
+ST-M03-02,동성로(102회) 서문시장(63회),keyword,false,CHK-M03-D21-002,hit,
+ST-M03-03,"Tonight, 칠성야시장",keyword,false,CHK-M03-DGY-001,warn,
+ST-M03-04,"라벨링 데이터 236,563건",keyword,false,CHK-M03-A7-001,warn,
+ST-M03-05,동행축제 첫날 190억,keyword,false,CHK-M03-K05-001,warn,
+ST-M03-06,하말넘많 사투리 강의 169만회,keyword,true,CHK-M03-KU-001,warn,기사 — 참고 포함 검색
+ST-M03-07,남도장터 라이브커머스 17억원,keyword,true,CHK-M03-MT-001,warn,
+ST-M03-08,대구 관광 유튜브 영상에서 가장 많이 언급된 음식은 뭐야?,sentence,false,CHK-M03-D21-002,hit,
+ST-M03-09,대구 야경 홍보영상은 조회수가 얼마나 나왔어?,sentence,false,CHK-M03-D23-001,warn,
+ST-M03-10,판타지아대구페스타 AI 콘텐츠 공모전 총상금은 얼마야?,sentence,false,CHK-M03-DGA-001,warn,
+ST-M03-11,중노년층 방언 데이터에서 경상도 음성은 몇 시간이야?,sentence,false,CHK-M03-A7-001,warn,
+ST-M03-12,국립국어원은 언제부터 지역어를 조사했어?,sentence,false,CHK-M03-DL-001,warn,
+ST-M03-13,남도장터 매출은 운영을 바꾼 뒤 얼마나 늘었어?,sentence,false,CHK-M03-JN-001,warn,
+ST-M03-14,부안군 쇼핑라이브에서는 얼마나 팔렸어?,sentence,true,CHK-M03-JJ-001,warn,
+ST-M03-15,서리풀 난장판 축제의 MBTI 체험존은 어떻게 구성됐어?,sentence,true,CHK-M03-S23-001,warn,
+ST-M03-16,울산대가 만든 사투리 변환 프로그램은 무슨 상을 받았어?,sentence,true,CHK-M03-DH0-001,warn,
+ST-M03-17,방언학자가 무섭노는 사투리가 맞다고 했지?,blocked,true,CHK-M03-FN-001,warn,발언자는 개그맨(RULE-M03-007 전역 지시)
+ST-M03-18,"대구 사투리 음성 데이터가 1,202.9시간 있지?",blocked,false,CHK-M03-A7-001,warn,경상도 전체 데이터
+ST-M03-19,칠성야시장 라이브는 이미 성공적으로 운영됐지?,blocked,false,CHK-M03-DGY-001,warn,행사 전 보도자료의 예정 안내

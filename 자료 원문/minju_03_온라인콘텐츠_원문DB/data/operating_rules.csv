@@ -1,0 +1,9 @@
+rule_id,rule_scope,rule_text,enforcement,apply_mode,applies_scope,scope_md_id,condition_text,match_column,match_operator,match_value,warning_text,rule_source_id,rule_chunk_id,approval_status
+RULE-M03-001,region,대구가 아닌 지역·전국 단위 자료는 대구의 사실로 쓰지 않는다. 참고 사례로만 쓴다.,warn,condition,package,MD-M03,region <> '대구',region,<>,대구,대구 사례가 아님 — 다른 지역·전국 단위의 참고 사례,,,approved
+RULE-M03-002,source_grade,언론 기사(B)는 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-M03,source_grade = 'B',source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,,,approved
+RULE-M03-003,figure_scope,AI허브 방언 데이터 규모는 경상도(또는 강원도·경상도) 전체의 값이다. 대구 사투리 데이터의 규모로 답하지 않는다. 상업적 이용 조건은 확인되지 않았다.,warn,targets,package,MD-M03,대상 청크 지정,,,,경상도 전체 데이터 — 대구만의 규모가 아님. 상업적 이용 조건 미확인,SRC-M03-MD,CHK-M03-MD-002,approved
+RULE-M03-004,time,"행사 전 보도자료의 계획(라이브 송출 예정, 공모전 접수)은 실제 운영 결과가 아니다. '예정'이었다고 밝히고 답한다.",warn,targets,package,MD-M03,대상 청크 지정,,,,행사 전 보도자료의 계획 — 실제 운영 결과·성과는 확인되지 않음,SRC-M03-DGP-278227,CHK-M03-DGY-001,approved
+RULE-M03-005,time,매출·조회수는 발표·기사 시점의 값이다. 시점을 밝히고 답한다.,warn,targets,package,MD-M03,대상 청크 지정,,,,"발표 시점의 값(남도장터 2019-08, 야경 영상 2023-08, 동행축제 2022-09)",SRC-M03-JEONNAM-1943633,CHK-M03-JN-001,approved
+RULE-M03-006,claim_ban,"다른 지역·기관의 라이브커머스 매출, 영상 조회수, 데이터 규모를 사투리 축제의 예상 성과로 답하지 않는다. 그 사례의 관측값이다.",directive,global,package,MD-M03,항상,,,,,SRC-M03-MD,CHK-M03-MD-005,approved
+RULE-M03-007,claim_ban,'무섭노' 반박을 방언학자의 견해라고 답하지 않는다. 기사에서 반박한 김시덕은 개그맨이다. 미디어 사투리 비판 게시물의 재게시 횟수도 기사에서 확인되지 않았다.,directive,global,package,MD-M03,항상,,,,,SRC-M03-NEWS-FN-20260706,CHK-M03-FN-001,approved
+RULE-M03-008,claim_ban,"'사투리 능력고사' 참여자 수, 칠성야시장 라이브 시청 성과, 숏폼 연령별 이용률, 남도장터 2020년 매출 305억 원처럼 원문에서 확인되지 않은 수치는 답하지 않는다.",directive,global,package,MD-M03,항상,,,,,SRC-M03-MD,CHK-M03-MD-001,approved

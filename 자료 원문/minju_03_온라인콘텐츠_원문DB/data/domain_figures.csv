@@ -1,0 +1,14 @@
+record_id,domain,subject,metric,value_numeric,value_text,unit,currency,vat_basis,quantity_basis,base_year,period_start,period_end,value_status,source_id,chunk_id,claim_id,note,approval_status
+FIG-M03-001,statistic,대구시 유튜브 대구관광 콘텐츠 분석,분석 영상 수,395,395건,count,,not_stated,,2020,,,reported,SRC-M03-DGP-246793,CHK-M03-D21-001,CLM-M03-3-01,2018-01~2020-12 게시 영상,approved
+FIG-M03-002,statistic,대구시 유튜브 대구관광 콘텐츠 분석,동성로 언급 횟수,102,102회,count,,not_stated,,2020,,,reported,SRC-M03-DGP-246793,CHK-M03-D21-002,CLM-M03-3-01,,approved
+FIG-M03-003,statistic,대구시 유튜브 대구관광 콘텐츠 분석,디저트·카페 언급 횟수,147,147회,count,,not_stated,,2020,,,reported,SRC-M03-DGP-246793,CHK-M03-D21-002,CLM-M03-3-01,,approved
+FIG-M03-004,statistic,대구관광 4K 야경 홍보영상,누적 조회수,,120만 회,views,,not_stated,,2023,,,reported,SRC-M03-DGP-261506,CHK-M03-D23-001,CLM-M03-3-02,만 단위 어림값 — 숫자 칸 비움,approved
+FIG-M03-005,statistic,AI허브 중·노년층 방언 데이터(경상도),음성 시간,1202.9,"1,202.9시간",hours,,not_stated,,2022,,,reported,SRC-M03-AIHUB-71517,CHK-M03-A7-001,CLM-M03-2-02,,approved
+FIG-M03-006,statistic,AI허브 중·노년층 방언 데이터(경상도),라벨링 데이터,236563,"236,563건",count,,not_stated,,2022,,,reported,SRC-M03-AIHUB-71517,CHK-M03-A7-001,CLM-M03-2-02,,approved
+FIG-M03-007,statistic,판타지아대구페스타 AI 콘텐츠 공모전,총상금,8000000,800만 원,KRW,KRW,not_stated,,2026,,,reported,SRC-M03-DGP-278228,CHK-M03-DGA-001,CLM-M03-3-05,,approved
+FIG-M03-008,statistic,전라남도 남도장터,매출(2019년 8월 말),2700000000,27억 원,KRW,KRW,not_stated,,2019,,,reported,SRC-M03-JEONNAM-1943633,CHK-M03-JN-001,CLM-M03-4-03,전년(2018) 5억 원,approved
+FIG-M03-009,statistic,전라남도 남도장터,2020년 매출,,,KRW,KRW,not_stated,,2020,,,unconfirmed,,,CLM-M03-4-03,MD 의 '305억 원'은 링크한 보도자료에 없어 확인하지 못함,pending
+FIG-M03-010,statistic,2022 동행축제,첫날 판매실적,19027000000,190억 2700만 원,KRW,KRW,not_stated,,2022,,,reported,SRC-M03-KOREA-148905580,CHK-M03-K05-001,CLM-M03-4-04,,approved
+FIG-M03-011,statistic,남도장터 라이브커머스,매출(2026),,17억원 규모,KRW,KRW,not_stated,,2026,,,reported,SRC-M03-NEWS-MTN-20260511,CHK-M03-MT-001,CLM-M03-4-05,기사 수치·어림값 — 숫자 칸 비움. 라이브커머스 전체,reference_only
+FIG-M03-012,statistic,국립한글박물관 '사투리 능력고사',참여자 수,,,persons,,not_stated,,2024,,,not_available,SRC-M03-HANGEUL-PRESS-20240418,,CLM-M03-1-01,공식 자료에 없음,pending
+FIG-M03-013,statistic,칠성야시장 'Tonight' 라이브,시청 성과,,,views,,not_stated,,2026,,,not_available,SRC-M03-DGP-278227,,CLM-M03-4-01,보도자료에 없음(행사 전 안내),pending

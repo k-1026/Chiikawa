@@ -1,0 +1,1703 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<!--[if IE 9]><html lang="ko" class="ie9"><![endif]-->
+<!--[if !IE]><!-->
+<html lang="ko"><!--<![endif]-->
+
+<head>
+    <meta charset="utf-8">
+    <meta name="theme-color" content="#0036ba">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="shortcut icon" href="/v1/images/favicon.ico" type="image/x-icon">
+    <title>
+    	보도자료 (상세보기) - 우리의 삶을 담은 진짜 말, ‘방언’  - 국립한글박물관, 개관 10주년 기념 기획특별전 &lt;사투리는 못 참지!&gt; 개최 | 새소식 | 소식 | 국립한글박물관
+    	
+    </title>
+
+ 	<!-- Common css -->
+    
+        
+        
+            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<link rel="stylesheet" type="text/css" href="/v1/css/libs/swiper-8.4.5.min.css">
+<link rel="stylesheet" type="text/css" href="/v1/css/reset.css">
+<link rel="preload" type="text/css" href="/v1/css/NotoSansKR.css" as="style" onload="this.rel='stylesheet'">
+<link rel="preload" type="text/css" href="/v1/css/NanumBarunGothicYetHangul.css" as="style" onload="this.rel='stylesheet'">
+<link rel="stylesheet" type="text/css" href="/css/common/jquery-ui.css"/>
+<link rel="stylesheet" type="text/css" href="/v1/css/common.css?260427">
+<link rel="stylesheet" type="text/css" href="/v1/css/buttons.css">
+<link rel="stylesheet" type="text/css" href="/v1/css/header.css?260427">
+<link rel="stylesheet" type="text/css" href="/v1/css/footer.css">
+<link rel="stylesheet" type="text/css" href="/v1/css/main.css?250918">
+<link rel="stylesheet" type="text/css" href="/v1/css/sub.css?250827_2">
+<link rel="stylesheet" type="text/css" href="/v1/css/mediaQuery.css?250916">
+<link rel="stylesheet" type="text/css" href="/v1/css/mediaPrint.css" media="print">
+
+        
+    
+
+    <!-- Common js -->
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script src="/v1/js/libs/jquery-3.5.1.min.js"></script>
+<script src="/v1/js/libs/swiper-8.4.5.min.js"></script>
+<script src="/v1/js/libs/jquery.rwdImageMaps.min.js"></script>
+<script src="/v1/js/common.js?261126"></script>
+<script src="/v1/js/header.js?250903"></script>
+<script src="/js/user/jquery-ui.js"></script>
+<script src="/js/common/jquery.form.js"></script>
+<script src="/js/util.js"></script>
+<script src="/js/ui-script.js"></script>
+
+
+    <!-- 20251218 구글통계태그 -->
+    <!-- Global site tag (gtag.js) - Google Analytics -->
+    
+        
+        
+            <script async src="https://www.googletagmanager.com/gtag/js?id=G-QWSE1V2S2M"></script>
+        
+    
+    <script>
+        window.dataLayer = window.dataLayer || [];
+
+        function gtag() {
+            dataLayer.push(arguments);
+        }
+
+        gtag('js', new Date());
+        
+            
+            
+                gtag('config', 'G-QWSE1V2S2M');
+            
+        
+    </script>
+
+    <script>
+        (function () {
+            const fnInit = function (menuId) {
+                if (menuId == '0108000000') {
+                    $('.sub-cont > aside.drop-menu').hide();
+                    return false;
+                }
+
+                if (menuId != '' && !menuId.startsWith('null')) {
+                    fnInitMenu(menuId);
+                }
+            }
+
+            $(document).ready(function () {
+                fnInit('0106000000');
+                $("#depth2-list a").attr("href", "javascript:void(0)");
+            });
+
+            function fnInitMenu(menuId) {
+
+                $('.depth1').each(function (idx, item) {
+                    if ($(item).data().menuCd == menuId) {
+                        $(item).children('a').attr('aria-current', 'page');
+                        $('#depth1-name').text($(item).text());
+                    }
+                });
+                $.ajax({
+                    url: "/api/front-menu/;jsessionid=299F1C1E68358FD79BC79EFA117DAC50" + menuId + '/2/ajax',
+                    async: false,
+                    type: "post",
+                    dataType: "json",
+                    data: {
+                        lang: 'ko' // 추가된 데이터
+                    },
+                    success: function (data, textStatus, XMLHttpRequest) {
+                        if (data.header.status === 200) {
+                            let $ul = $('#depth2-list');
+                            $ul.html('');
+                            for (let vo of data.body) {
+                                let $a = $('<a/>').text(vo.menu_name).on('click', function () {
+                                    onTopMenu(vo.menu_cd, vo.target_url, vo.new_window_yn);
+                                });
+                                $a.attr('href', void (0));
+                                if (vo.menu_cd === '0106010000') {
+                                    $a.attr('aria-current', 'page');
+                                    $('#depth2-name').text(vo.menu_name);
+                                }
+                                $ul.append($('<li>').append($a));
+                            }
+                        }
+                    },
+                    error: function (request, status, error) {
+                        console.log("fnDepth2Menu 에러 : " + request.responseText);
+                    }
+                });
+            }
+        })();
+    </script>
+    
+   
+    
+
+    <meta property="og:url" content="https://www.hangeul.go.kr/">
+    <meta property="og:title"
+          content="보도자료 (상세보기) - 우리의 삶을 담은 진짜 말, ‘방언’  - 국립한글박물관, 개관 10주년 기념 기획특별전 &lt;사투리는 못 참지!&gt; 개최 | 새소식 | 소식 | 국립한글박물관">
+    <meta property="og:image" content="/v1/images/common/logo.svg">
+    <meta property="og:description" content="국립한글박물관의 한글놀이터 공공기관 및 개인 연구자 대상 성인 현장 답사 안내에 대한 내용">
+    <meta name="keywords" content="소식, 새소식, 촬영 신청, 소식지, 자원봉사, 정보공개, 공공데이터 개방, 전자민원, 분실물 정보알림">
+    <meta name="description"
+          content="국립한글박물관  보도자료 상세 화면">
+    <link rel="canonical" href="https://www.hangeul.go.kr/news/newsList.do?bbs_id=1">
+    <link href="/summernote/summernote-editor.css" rel="stylesheet">
+
+</head>
+<body class="">
+<div class="wrapper">
+    <!-- Header -->
+    
+        
+        
+            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script>
+    //<[CDATA[
+    function fnOldHangeulPopup(obj) {
+        var options = "menubars=no, scrollbars=no, location=no, status=no, resizable=no, width=700, height=600";
+        var param = obj == "m" ? "?obj=m_frm_top" : "";
+        var popup = window.open("/user/oldHangeul.jsp" + param,
+                "oldHangeulPopup", options);
+
+        popup.focus();
+    }
+
+    function fnSearchTop(obj) {
+        let total_search_text = $("#total_search_text");
+        if (obj === "m") {
+            total_search_text = $("#m_total_search_text");
+        }
+        // total_search_text.val(XSS_CSRF_Check(total_search_text.val(), 1));
+
+        var searchText = $.trim(total_search_text.val());
+
+        if (searchText === "") {
+            alert("검색어를 입력하세요.");
+            total_search_text.focus();
+            return false;
+        } else {
+            var keyword = searchText;
+            total_search_text.val(searchText);
+
+            // 스토리지에 값이 저장되어 있는 경우 불러온다.
+            if (localStorage.getItem("item1") != null) {
+                var item1 = localStorage.getItem("item1");
+                var item2 = localStorage.getItem("item2");
+                var item3 = localStorage.getItem("item3");
+                var item4 = localStorage.getItem("item4");
+                var item5 = localStorage.getItem("item5");
+
+                var isSame = false;
+
+                for (var i = 1; i < 6; i++) {
+                    var key = "item" + i;
+                    var txt = localStorage.getItem(key);
+                    if (txt == keyword) {
+                        isSame = true;
+                        break;
+                    }
+                }
+
+                if (!isSame) {
+                    if (item2 == null) {
+                        item2 = item1;
+                        item1 = keyword;
+
+                        localStorage.setItem("item1", item1);
+                        localStorage.setItem("item2", item2);
+                    } else if (item3 == null) {
+                        item3 = item2;
+                        item2 = item1;
+                        item1 = keyword;
+
+                        localStorage.setItem("item1", item1);
+                        localStorage.setItem("item2", item2);
+                        localStorage.setItem("item3", item3);
+                    } else if (item4 == null) {
+                        item4 = item3;
+                        item3 = item2;
+                        item2 = item1;
+                        item1 = keyword;
+
+                        localStorage.setItem("item1", item1);
+                        localStorage.setItem("item2", item2);
+                        localStorage.setItem("item3", item3);
+                        localStorage.setItem("item4", item4);
+                    } else {
+                        item5 = item4;
+                        item4 = item3;
+                        item3 = item2;
+                        item2 = item1;
+                        item1 = keyword;
+
+                        localStorage.setItem("item1", item1);
+                        localStorage.setItem("item2", item2);
+                        localStorage.setItem("item3", item3);
+                        localStorage.setItem("item4", item4);
+                        localStorage.setItem("item5", item5);
+                    }
+                }
+            } else { //저장되어있지 않을 경우 저장한다.
+                localStorage.setItem("item1", keyword);
+            }
+
+            window.location.href = "/user/search/list.do;jsessionid=299F1C1E68358FD79BC79EFA117DAC50?keyword="
+                    + encodeURIComponent(keyword);
+            return false;
+        }
+    }
+
+    // function XSS_CSRF_Check(strTemp, level) {
+    //     if (level == undefined || level == 0) {
+    //         strTemp = strTemp.replace(/\<|\>|\"|\'|\%|\;|\(|\)|\&|\+|\-/g, "");
+    //     } else if (level != undefined && level == 1) {
+    //         strTemp = strTemp.replace("<", "&lt;");
+    //         strTemp = strTemp.replace(">", "&gt;");
+    //     }
+    //     return strTemp;
+    // }
+
+    function checkDownload() {
+        var check = $("#r-check").is(":checked");
+
+        if (!check) {
+            alert("저작권 안내를 읽으세요.");
+            return false;
+        } else {
+            $('a#fileId').attr({
+                target : '_blank',
+                href : '/file/한글누리_글꼴.zip'
+            });
+        }
+    }
+
+    function setButton(param) {
+        if ($("input:checkbox[id='r-check']").is(":checked") == true) {
+            $("#fileIdBt").addClass("_active");
+        } else {
+            $("#fileIdBt").removeClass("_active");
+        }
+    }
+
+    function allSearchButton() {
+        document.location.href = '/user/search/list.do';
+    }
+
+    $(document).ready(function() {
+        var gnbMenu = new URLSearchParams(window.location.search).get('curr_menu_cd')?.substring(0, 4);
+        if (gnbMenu) {
+          var targetId = '#gnb-' + gnbMenu + '000000';
+          $(targetId).closest('li').addClass('active-gnb');
+        }
+        $('.active-gnb> a').css({'text-decoration': 'underline', 'text-decoration-thickness': '4px', 'text-underline-offset': '7px'});
+    });
+    //]]>
+</script>
+<script language="javascript" src="/v1/js/commonFnc.js"></script>
+
+<div class="sr-only">스킵네비게이션</div>
+<p id="skipNav">
+    <a href="#gnb">주메뉴 바로가기</a> 
+    <!--<a href="#total_search_text">통합검색 바로가기</a> -->
+    <a href="#container">본문바로가기</a>
+</p>
+<!-- //바로가기 링크 -->
+<iframe title="공통파일다운로드" name="hiddenFrame" id="hiddenFrame"
+    style="display: none"></iframe>
+
+<header class="header">
+
+    <!--<div class="header-top" style="background: #335fc8;padding: 20px 0">
+
+    <p style="text-align: center;color: #fff"><a href="https://www.hangeul.go.kr/en" target="_blank" title="새창">새로운 영문 누리집<span style="color:#335fc8">　</span>I<span style="color:#335fc8">　</span>New English Website</a></p>
+
+</div>-->
+
+
+
+
+ <div id="for_bg" style="background: var(--secondary-pale);">
+  <div class="header-top">
+    <div class="toggle-head">
+      <div class="inner">
+          <p class="nuri-txt"><img src="/v1/images/common/header_flag.png" alt="">이 누리집은 대한민국 공식 전자정부 누리집입니다.</p>
+
+
+
+          <!--<button class="toggle-btn ico-arr-down" id="top_flag" onclick="fntopFlag();">공식 누리집 확인방법<span>열기</span></button>-->
+      </div>
+    </div>
+    <div class="toggle-body" style="display:none;" id="chk_nuri">
+      <div class="inner">
+          <strong>공식 누리집 주소 확인하기</strong>
+          <p>go.kr 주소를 사용하는 누리집은 대한민국 정부기관이 관리하는 누리집입니다. <br>
+            이 밖에 or.kr 또는 .kr등 다른 도메인 주소를 사용하고 있다면 아래 URL에서 도메인 주소를 확인해 보세요. <br>
+            <a href="https://uiux.egovframe.go.kr/search.do" target="_blank" title="새 창열림">운영중인 공식 누리집보기</a>
+          </p>
+      </div>
+    </div>
+
+
+  </div>
+  </div>
+
+  <div id="add_area1">
+        <script>
+            function fntopFlag() {
+                document.getElementById("top_flag").classList.toggle('on');
+
+                var topid = document.getElementById("chk_nuri");
+
+                if (topid.style.display === 'none'
+                        || topid.style.display === '') {
+                    topid.style.display = 'block';
+                } else {
+                    topid.style.display = 'none';
+                }
+            }
+        </script>
+        <!-- // 전자정부표시 -->
+
+
+        <div id="add_area">
+
+            <div class="logo">
+                <a href="/"><img src="/v1/images/common/logo.svg" alt="문화체육관광부 국립한글박물관"></a>
+            </div>
+
+            <!-- resize -->
+            <div class="head-search">
+                <form name="frm_top" id="frm_top" action="/user/search/list.do;jsessionid=299F1C1E68358FD79BC79EFA117DAC50"
+                    method="get" onsubmit="return fnSearchTop();">
+                    <fieldset>
+                        <legend>통합검색</legend>
+                        <label for="total_search_text" class="sr-only">검색어 입력</label> <input
+                            type="text" name="keyword" id="total_search_text"
+                            class="ui-input" aria-label="검색어" placeholder="검색어를 입력해주세요"
+                            required title="검색어를 입력하세요.">
+                       <!-- <button type="button" class="old-cha-link"
+                            onclick="fnOldHangeulPopup(); return false;" title="새창으로 이동">옛한글
+                            입력기</button> -->
+                        <button type="submit" class="btn-head-search">검색 버튼</button>
+                    </fieldset>
+                </form>
+            </div>
+            
+            <div class="krds-drop-wrap krds-resize drop-right" data-adjust="scale">
+              <button type="button" class="krds-btn small text drop-btn">화면크기 <img src="/v1/images/common/ico_angle.svg" alt="" /></button>
+              <div class="drop-menu">
+                <div class="drop-in">
+                  <ul class="drop-list">
+                    <li><button type="button" class="item-link sm" data-adjust-scale="sm">작게</button></li>
+                    <li><button type="button" class="item-link md active" data-adjust-scale="md">보통</button></li>
+                    <li><button type="button" class="item-link lg" data-adjust-scale="lg">조금 크게</button></li>
+                    <li><button type="button" class="item-link xlg" data-adjust-scale="xlg">크게</button></li>
+                    <li><button type="button" class="item-link xxlg" data-adjust-scale="xxlg">가장크게</button></li>
+                  </ul>
+                  <div class="drop-bottom">
+                    <button type="button" class="krds-btn medium text" data-adjust-scale="md"> <img src="/v1/images/common/ico_reset.svg" alt="" /> 초기화</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- //resize -->
+
+            <div class="lang">
+                <button type="button" class="btn-lang" title="다국어 사이트 목록 펼치기 - 한국어, English, 日本語, 中文">Language
+                </button>
+                <ul class="lang-list">
+                    
+                    <li><a title="국립한글박물관 일문 사이트로 이동 - 새 창 열림" href="https://www.hangeul.go.kr/en" target="_blank">English</a></li>
+                    <li><a title="국립한글박물관 일문 사이트로 이동 - 새 창 열림" href="https://www.hangeul.go.kr/lang/jp/main.do" target="_blank">日本語</a></li>
+                    <li><a title="국립한글박물관 중문 사이트로 이동 - 새 창 열림" href="https://www.hangeul.go.kr/lang/ch/main.do" target="_blank">中文</a></li>
+                </ul>
+            </div>
+        </div>
+
+        </div>
+        <!-- Navigation -->
+        <nav class="head-nav">
+            <p class="sr-only">주메뉴 영역</p>
+            <ul id="gnb">
+                <!-- :: li class="is-active" -->
+                
+                
+                    
+                        <li>
+                            <a href="javascript:void(0);" onclick="onTopGnb('gnb-0101000000'); return false;">관람안내</a>
+                            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<ul id="gnb-0101000000" class="submenu" style="display: none; opacity: 1;">
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0101010000', '/info/watchGuide.do', 'N'); return false;">
+                관람 및 해설 안내
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0101020000', '/viewing/reservIndex.do', 'N'); return false;">
+                예약 및 취소
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0101030000', '/info/floorGuide.do', 'N'); return false;">
+                층별안내
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0101050000', '/info/locationGuide.do', 'N'); return false;">
+                오시는 길
+            </a>
+        </li>
+    
+</ul>
+
+                        </li>
+                    
+                
+                    
+                        <li>
+                            <a href="javascript:void(0);" onclick="onTopGnb('gnb-0102000000'); return false;">전시·체험</a>
+                            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<ul id="gnb-0102000000" class="submenu" style="display: none; opacity: 1;">
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0102010000', '/exhi/dailyExhibition.do', 'N'); return false;">
+                상설 전시
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0102020000', '/exhibition', 'N'); return false;">
+                기획 전시
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0102040000', '/exhi/playground/exhibitionGuide.do', 'N'); return false;">
+                한글놀이터
+            </a>
+        </li>
+    
+</ul>
+
+                        </li>
+                    
+                
+                    
+                        <li>
+                            <a href="javascript:void(0);" onclick="onTopGnb('gnb-0103000000'); return false;">교육·문화행사</a>
+                            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<ul id="gnb-0103000000" class="submenu" style="display: none; opacity: 1;">
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0103010000', '/education?page=1&target=0&showGubun=0&curr_menu_cd=0103010000&searchKeyword=', 'N'); return false;">
+                교육 신청
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0103020000', '/education?target=8&curr_menu_cd=0103020200', 'N'); return false;">
+                특별 강연
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0103030000', '/eduCul/event/reservList.do?page=1&eventType=1&showGubun=0&curr_menu_cd=0103030100&searchKeyword=', 'N'); return false;">
+                행사
+            </a>
+        </li>
+    
+</ul>
+
+                        </li>
+                    
+                
+                    
+                        <li>
+                            <a href="javascript:void(0);" onclick="onTopGnb('gnb-0104000000'); return false;">학술·연구</a>
+                            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<ul id="gnb-0104000000" class="submenu" style="display: none; opacity: 1;">
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0104010000', '/published-data/collectionEdition', 'N'); return false;">
+                소장자료 연구
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0104020000', '/published-data/academicArchives', 'N'); return false;">
+                전시도록/교육자료
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0104030000', '/published-data/etcResearch', 'N'); return false;">
+                연구조사 자료집
+            </a>
+        </li>
+    
+</ul>
+
+                        </li>
+                    
+                
+                    
+                        <li>
+                            <a href="javascript:void(0);" onclick="onTopGnb('gnb-0105000000'); return false;">소장자료</a>
+                            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<ul id="gnb-0105000000" class="submenu" style="display: none; opacity: 1;">
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0105010000', '/collect/donation/donationGuide.do', 'N'); return false;">
+                기증/구입
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0105030000', '/relic', 'N'); return false;">
+                주요 문화유산
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0105040000', '/collect/preservation/preservationPaper.do', 'N'); return false;">
+                보존처리
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0105050000', 'https://www.hangeul.go.kr/library/', 'Y'); return false;">
+                한글도서관(새창)
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0105060000', '/published-data', 'N'); return false;">
+                발간자료
+            </a>
+        </li>
+    
+</ul>
+
+                        </li>
+                    
+                
+                    
+                        <li>
+                            <a href="javascript:void(0);" onclick="onTopGnb('gnb-0106000000'); return false;">소식</a>
+                            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<ul id="gnb-0106000000" class="submenu" style="display: none; opacity: 1;">
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0106010000', '/news/newsList.do?bbs_id=1', 'N'); return false;">
+                새소식
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0106020000', '/news/newsApplication.do', 'N'); return false;">
+                촬영 신청
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0106030000', '/news/newsLetterList.do', 'N'); return false;">
+                소식지 한박웃음
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0106040000', '/news/volunteerWork/volunteerWork.do', 'N'); return false;">
+                자원봉사
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0106050000', '/news/infoOpen/infoOpenSystem.do?curr_menu_cd=0106050100', 'N'); return false;">
+                정보공개
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0106060000', '/news/publicdata.do', 'N'); return false;">
+                공공데이터 개방
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0106070000', '/news/civilService.do', 'N'); return false;">
+                전자민원
+            </a>
+        </li>
+    
+</ul>
+
+                        </li>
+                    
+                
+                    
+                        <li>
+                            <a href="javascript:void(0);" onclick="onTopGnb('gnb-0107000000'); return false;">소개</a>
+                            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<ul id="gnb-0107000000" class="submenu" style="display: none; opacity: 1;">
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0107010000', '/about/greeting.do', 'N'); return false;">
+                인사말
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0107020000', '/info/organization.do', 'N'); return false;">
+                조직 및 업무
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0107030000', '/info/building.do', 'N'); return false;">
+                건축물 소개
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0107040000', '/info/history.do', 'N'); return false;">
+                연혁
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0107050000', 'https://www.fnhm.or.kr', 'Y'); return false;">
+                박물관 후원회(새창)
+            </a>
+        </li>
+    
+</ul>
+
+                        </li>
+                    
+                
+                
+            </ul>
+
+            <ul class="new-row">
+
+                <li><a href="https://www.hangeul.go.kr/library/"
+                    target="_blank" title="한글도서관 바로가기(새창)"> <span>한글도서관</span>
+                </a></li>
+
+                <li><a href="https://hanfont.hangeul.go.kr/" target="_blank"
+                    title="한글꼴큰사전 바로가기(새창)"> <span>한글꼴큰사전</span>
+                </a></li>
+
+                <li><a href="https://archives.hangeul.go.kr/" target="_blank"
+                    title="국립한글박물관 아카이브 바로가기(새창)"> <span>한글박물관<br>아카이브
+                    </span>
+                </a></li>
+
+            </ul>
+
+            <!-- <p class="sr-only">관련 링크</p>
+        <div class="head-links">
+            <ul class="social">
+                <li>
+                    <a href="https://www.facebook.com/Hangeul.Museum" target="_blank" title="페이스북 바로가기 - 새 창 열림"><img src="/v1/images/common/ico_social_facebook.png" alt="페이스북 로고"></a>
+                </li>
+                <li>
+                    <a href="https://www.instagram.com/hangeul_m" target="_blank" title="인스타그램 바로가기 - 새 창 열림"><img src="/v1/images/common/ico_social_instagram.png" alt="인스타그램 로고"></a>
+                </li>
+                <li>
+                    <a href="https://blog.naver.com/hangeul_m" target="_blank" title="네이버블로그 바로가기 - 새 창 열림"><img src="/v1/images/common/ico_social_nblog.png" alt="네이버블로그 로고"></a>
+                </li>
+                <li>
+                    <a href="https://www.youtube.com/channel/UCkhi9ZGyfs-G1-6FFLWS1LA" target="_blank" title="유튜브채널 바로가기 - 새 창 열림"><img src="/v1/images/common/ico_social_youtube.png" alt="유튜브채널 로고"></a>
+                </li>
+            </ul>
+            <ul class="related">
+                <li>
+                    <a href="https://hanfont.hangeul.go.kr/main/index.do" target="_blank" title="한글꼴큰사전 바로가기 - 새 창 열림">한글꼴큰사전</a>
+                </li>
+                <li>
+                    <a href="https://archives.hangeul.go.kr/" target="_blank" title="디지털한글박물관 바로가기 - 새 창 열림">디지털한글박물관</a>
+                </li>
+            </ul>
+        </div> -->
+        </nav>
+        <div class="submenu-bg"></div>
+        <!-- Total search -->
+        <!--<div class="head-search">
+        <form name="frm_top" id="frm_top">
+            <fieldset>
+                <legend>통합검색</legend>
+                <label for="total_search_text" class="sr-only">검색어 입력</label>
+                <input type="text" name="keyword" id="total_search_text" class="ui-input" aria-label="검색어" placeholder="검색어를 입력해주세요" onkeyUp="fnEnterTop()">
+                <button type="button" class="old-cha-link" onclick="fnOldHangeulPopup(); return false;" title="새창으로 이동">옛한글 입력기</button>
+                <button type="button" class="btn-head-search" onclick="fnSearchTop();">검색 버튼</button>
+            </fieldset>
+        </form>
+    </div>-->
+        <!-- Languages -->
+        <!--<div class="lang">
+        <button type="button" class="btn-lang" aria-label="다국어 사이트 목록보기 - 한국어, English, 日本語, 中文">
+            한국어
+        </button>
+        <ul class="lang-list">
+            
+            <li><a title="국립한글박물관 일문 사이트로 이동 - 새 창 열림" href="https://www.hangeul.go.kr/en" target="_blank">English</a></li>
+            <li><a title="국립한글박물관 일문 사이트로 이동 - 새 창 열림" href="https://www.hangeul.go.kr/lang/jp/main.do" target="_blank">日本語</a></li>
+            <li><a title="국립한글박물관 중문 사이트로 이동 - 새 창 열림" href="https://www.hangeul.go.kr/lang/ch/main.do" target="_blank">中文</a></li>
+        </ul>
+    </div>-->
+
+        <!-- FOR MOBILE -->
+        <button type="button" class="btn-mobile-menu">
+            모바일 메뉴 버튼 <i class="icon"></i>
+        </button>
+        <div id="mobile-menu-wrap">
+            <div class="mobile-menu">
+                <div class="mo-logo">
+                    <!-- ... -->
+                </div>
+                <nav class="mo-nav">
+                    <ul id="mo_gnb">
+                        <!-- :: li class="is-active" -->
+                        
+                        
+                            
+                                <li>
+                                    <a href="javascript:void(0);">관람안내</a>
+                                    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<ul class="submenu" style="display: none; opacity: 1;">
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0101010000', '/info/watchGuide.do', 'N'); return false;">
+                관람 및 해설 안내
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0101020000', '/viewing/reservIndex.do', 'N'); return false;">
+                예약 및 취소
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0101030000', '/info/floorGuide.do', 'N'); return false;">
+                층별안내
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0101050000', '/info/locationGuide.do', 'N'); return false;">
+                오시는 길
+            </a>
+        </li>
+    
+</ul>
+
+                                </li>
+                            
+                        
+                            
+                                <li>
+                                    <a href="javascript:void(0);">전시·체험</a>
+                                    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<ul class="submenu" style="display: none; opacity: 1;">
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0102010000', '/exhi/dailyExhibition.do', 'N'); return false;">
+                상설 전시
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0102020000', '/exhibition', 'N'); return false;">
+                기획 전시
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0102040000', '/exhi/playground/exhibitionGuide.do', 'N'); return false;">
+                한글놀이터
+            </a>
+        </li>
+    
+</ul>
+
+                                </li>
+                            
+                        
+                            
+                                <li>
+                                    <a href="javascript:void(0);">교육·문화행사</a>
+                                    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<ul class="submenu" style="display: none; opacity: 1;">
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0103010000', '/education?page=1&target=0&showGubun=0&curr_menu_cd=0103010000&searchKeyword=', 'N'); return false;">
+                교육 신청
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0103020000', '/education?target=8&curr_menu_cd=0103020200', 'N'); return false;">
+                특별 강연
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0103030000', '/eduCul/event/reservList.do?page=1&eventType=1&showGubun=0&curr_menu_cd=0103030100&searchKeyword=', 'N'); return false;">
+                행사
+            </a>
+        </li>
+    
+</ul>
+
+                                </li>
+                            
+                        
+                            
+                                <li>
+                                    <a href="javascript:void(0);">학술·연구</a>
+                                    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<ul class="submenu" style="display: none; opacity: 1;">
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0104010000', '/published-data/collectionEdition', 'N'); return false;">
+                소장자료 연구
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0104020000', '/published-data/academicArchives', 'N'); return false;">
+                전시도록/교육자료
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0104030000', '/published-data/etcResearch', 'N'); return false;">
+                연구조사 자료집
+            </a>
+        </li>
+    
+</ul>
+
+                                </li>
+                            
+                        
+                            
+                                <li>
+                                    <a href="javascript:void(0);">소장자료</a>
+                                    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<ul class="submenu" style="display: none; opacity: 1;">
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0105010000', '/collect/donation/donationGuide.do', 'N'); return false;">
+                기증/구입
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0105030000', '/relic', 'N'); return false;">
+                주요 문화유산
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0105040000', '/collect/preservation/preservationPaper.do', 'N'); return false;">
+                보존처리
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0105050000', 'https://www.hangeul.go.kr/library/', 'Y'); return false;">
+                한글도서관(새창)
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0105060000', '/published-data', 'N'); return false;">
+                발간자료
+            </a>
+        </li>
+    
+</ul>
+
+                                </li>
+                            
+                        
+                            
+                                <li>
+                                    <a href="javascript:void(0);">소식</a>
+                                    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<ul class="submenu" style="display: none; opacity: 1;">
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0106010000', '/news/newsList.do?bbs_id=1', 'N'); return false;">
+                새소식
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0106020000', '/news/newsApplication.do', 'N'); return false;">
+                촬영 신청
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0106030000', '/news/newsLetterList.do', 'N'); return false;">
+                소식지 한박웃음
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0106040000', '/news/volunteerWork/volunteerWork.do', 'N'); return false;">
+                자원봉사
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0106050000', '/news/infoOpen/infoOpenSystem.do?curr_menu_cd=0106050100', 'N'); return false;">
+                정보공개
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0106060000', '/news/publicdata.do', 'N'); return false;">
+                공공데이터 개방
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0106070000', '/news/civilService.do', 'N'); return false;">
+                전자민원
+            </a>
+        </li>
+    
+</ul>
+
+                                </li>
+                            
+                        
+                            
+                                <li>
+                                    <a href="javascript:void(0);">소개</a>
+                                    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<ul class="submenu" style="display: none; opacity: 1;">
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0107010000', '/about/greeting.do', 'N'); return false;">
+                인사말
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0107020000', '/info/organization.do', 'N'); return false;">
+                조직 및 업무
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0107030000', '/info/building.do', 'N'); return false;">
+                건축물 소개
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0107040000', '/info/history.do', 'N'); return false;">
+                연혁
+            </a>
+        </li>
+    
+        <li>
+            <a href="javascript:void(0);" onclick="onTopMenu('0107050000', 'https://www.fnhm.or.kr', 'Y'); return false;">
+                박물관 후원회(새창)
+            </a>
+        </li>
+    
+</ul>
+
+                                </li>
+                            
+                        
+                    
+                    </ul>
+                    <div class="mo-links">
+                        <!-- ... -->
+                    </div>
+                    <div class="mo-lang">
+                        <!-- ... -->
+                    </div>
+                </nav>
+            </div>
+        </div>
+        <button type="button" class="btn-mobile-search" aria-label="모바일 통합검색 열기">모바일 통합 검색 버튼</button>
+        <div class="mo-head-search">
+            <form name="m_frm_top" id="m_frm_top" action="/user/search/list.do;jsessionid=299F1C1E68358FD79BC79EFA117DAC50"
+                method="get" onsubmit="return fnSearchTop('m');">
+                <fieldset>
+                    <legend>통합검색</legend>
+                    <label for="m_total_search_text" class="sr-only">검색어 입력</label> <input
+                        type="text" name="keyword" id="m_total_search_text"
+                        class="ui-input" aria-label="검색어" placeholder="검색어를 입력해주세요"
+                        required title="검색어를 입력하세요.">
+                    <button type="submit" class="btn-head-search">검색 버튼</button>
+                </fieldset>
+            </form>
+        </div>
+</header>
+
+        
+    
+    <!-- // Header -->
+    <!-- Page Content -->
+    <div id="container" class="container">
+        <div class="sub-cont">
+            
+                <!-- path menu -->
+                <aside class="drop-menu">
+                    <div class="contain">
+                        <div class="home">
+                        	
+								
+								
+									
+								
+							
+							<a href="/main.do">
+                                <img src="/v1/images/common/ico_home.png" alt="">
+                                <span class="sr-only">홈</span>
+                            </a>
+                        </div>
+                        <div class="path"> <!-- class : on -->
+                            <button type="button" id="depth1-name">대메뉴</button>
+                            <ul>
+                                
+                                    
+                                    <li class="depth1" data-menu-cd="0101000000">
+                                        <a href="javascript:void(0);" onclick="onTopGnb('gnb-0101000000'); return false;">관람안내</a>
+                                    </li>
+                                
+                                    
+                                    <li class="depth1" data-menu-cd="0102000000">
+                                        <a href="javascript:void(0);" onclick="onTopGnb('gnb-0102000000'); return false;">전시·체험</a>
+                                    </li>
+                                
+                                    
+                                    <li class="depth1" data-menu-cd="0103000000">
+                                        <a href="javascript:void(0);" onclick="onTopGnb('gnb-0103000000'); return false;">교육·문화행사</a>
+                                    </li>
+                                
+                                    
+                                    <li class="depth1" data-menu-cd="0104000000">
+                                        <a href="javascript:void(0);" onclick="onTopGnb('gnb-0104000000'); return false;">학술·연구</a>
+                                    </li>
+                                
+                                    
+                                    <li class="depth1" data-menu-cd="0105000000">
+                                        <a href="javascript:void(0);" onclick="onTopGnb('gnb-0105000000'); return false;">소장자료</a>
+                                    </li>
+                                
+                                    
+                                    <li class="depth1" data-menu-cd="0106000000">
+                                        <a href="javascript:void(0);" onclick="onTopGnb('gnb-0106000000'); return false;">소식</a>
+                                    </li>
+                                
+                                    
+                                    <li class="depth1" data-menu-cd="0107000000">
+                                        <a href="javascript:void(0);" onclick="onTopGnb('gnb-0107000000'); return false;">소개</a>
+                                    </li>
+                                
+                            </ul>
+                        </div>
+                        <div class="path">
+                            <button type="button" id="depth2-name">소메뉴</button>
+                            <ul id="depth2-list">
+                            </ul>
+                        </div>
+                    </div>
+                </aside>
+                <!-- share area -->
+                <div class="share-area">
+                    <ul>
+                        <li><a href="javascript:void(0);" onclick="goSns('twitter','소식지')" title="새 창 열림" class="twitter">트위터로
+                            공유하기</a>
+                        </li>
+                        <li><a href="javascript:void(0);" onclick="goSns('facebook','소식지')" title="새 창 열림" class="facebook">페이스북으로
+                            공유하기</a></li>
+                        <li><a href="javascript:void(0);" onclick="copyCurUrl()" title="새 창 열림" class="clipboard">주소 클립보드 복사</a></li>
+                    </ul>
+                </div>
+            
+            
+<form name="frm_search" id="frm_search" action="">
+    <input type="hidden" name="curr_menu_cd" value="0106010700"/>
+    <input type="hidden" name="pageIndex" value="1"/>
+    <input type="hidden" name="search_type" value=""/>
+    <input type="hidden" name="search_text" value=""/>
+    <input type="hidden" name="bbs_id" value="2"/>
+    <input type="hidden" name="bbs_no" value="428"/>
+    <!-- <input type="hidden" name="mode"/> -->
+</form>
+<form name="frm" id="frm" enctype="multipart/form-data" method="post">
+	<input type="hidden" name="curr_menu_cd" value="0106010700"/>
+	<input type="hidden" name="file_size_limit" value="50"/>
+	<input type="hidden" name="bbs_id" value="2"/>
+	<input type="hidden" name="bbs_no" value="428"/>
+	<input type="hidden" id="fileInfoJSON" name="fileInfoJSON" value="" /> 
+</form>
+<!-- sub title -->
+<div class="sub-title">
+    <h1>우리의 삶을 담은 진짜 말, ‘방언’  - 국립한글박물관, 개관 10주년 기념 기획특별전 <사투리는 못 참지!> 개최</h1>
+</div>
+<!-- sub contents -->
+<section class="cont-area">
+    <div class="detail-view">
+
+        <div class="head">
+            <div class="info">
+                <dl>
+                    <dt>작성일</dt>
+                    <dd>2024-04-18</dd>
+                </dl>
+                <dl>
+                    <dt>조회수</dt>
+                    <dd>1154</dd>
+                </dl>
+                <dl>
+                    <dt>작성자</dt>
+                    <dd>전시운영과 문영은 / 02-2124-6354</dd>
+                </dl>
+            </div>
+            <div class="files">
+                <strong>첨부파일</strong>
+                <ul>
+                    
+                        <li>
+                            <a href="javascript:void(0);" onclick="fnFileDown('BBS_202405080909505900.hwp', '[20240418]국립한글박물관보도자료-기획특별전 사투리는 못 참지 개최.hwp')"
+                               class="btn-download" title="파일 다운로드">[20240418]국립한글박물관보도자료-기획특별전 사투리는 못 참지 개최.hwp</a>
+							
+								
+							
+								
+					                
+										<a href="/user/synapView.jsp?filename=BBS_202405080909505900.hwp" class="btn-preview" target="_blank" title="미리보기 - 새 창 열림">미리보기</a>
+									
+								
+							
+                        </li>
+                    
+                </ul>
+            </div>
+            <!-- 채용공고/일반공고 상세화면 :: 상단 공고번호 고정 출력 -->
+            
+            <!-- 채용공고/일반공고 상세화면 :: 상단 공고번호 고정 출력 end -->
+        </div>
+        <div class="body summernote-editor">
+            
+                
+                <h5 style="margin:0 0 0px 0;text-align:center;font-size:1.5rem;line-height:1.45em">
+
+우리의 삶을 담은 진짜 말, ‘방언’
+</h5>
+
+<p style="margin:10px 0px 70px;text-align:center;font-size:1.2rem">- 국립한글박물관, 개관 10주년 기념 기획특별전 &lt;사투리는 못 참지!&gt; 개최
+</p>
+
+
+  <div style="margin:0px 0 30px;border:1px solid #999;padding:16px;letter-spacing:-0.01em">
+국립한글박물관(관장 김일환)은 ‘방언’을 주제로 개관 10주년 기념 기획특별전 &lt;사투리는 못 참지!&gt;를 개최한다. 이번 전시는 방언의 말맛과 다양성, 방언 보전 노력을 보여주는 각종 자료를 한자리에 모아 최초로 공개한다. 전시는 오는 4월 19일부터 10월 13일까지 국립한글박물관 기획전시실에서 열린다. 방언의 다양성과 가치, 그리고 이를 보전하는 한글의 힘을 발견하고 우리 말글의 미래를 그려보는 자리가 되기를 바란다.<br />
+○ 전시명 : &lt;사투리는 못 참지!&gt;<br />
+○ 전시기간 : 2024. 4. 19.(금) ~ 2024. 10. 13.(일) <br />
+○ 전시장소 : 국립한글박물관 3층 기획전시실<br />
+○ 전시자료 : 「동학농민혁명군 한달문이 어머니에게 쓴 편지」(1894), 『감자』 초판본(1935), 
+             석주명 『제주도 방언집』 초판본(1947) 등 관련 자료 294건 432점 <br />
+○ 전시내용 : &lt;1부 이 땅의 말&gt;에서는 옛 문헌 기록에서부터 현대의 미디어 콘텐츠까지 다양한 자료를 통해 지역 방언의 말맛과 특징을 소개한다. 실제 방언 화자의 입말을 풍부하게 보고 들을 수 있다. &lt;2부 풍경을 담은 말&gt;에서는 방언 화자가 문학어로 꺼내어 손으로 쓴 방언과, 타지 사람이 귀로 듣고 기록한 방언을 통해 방언에 담긴 삶의 풍경을 살펴본다. &lt;3부 캐어 모으는 말&gt;에서는 방방곡곡 발로 뛰며 방언을 캐어 모은 여러 사람들의 노력을 소개한다. 실제 방언 조사에 사용한 각종 장비와 기록물, 방언 지도, 다양한 방언 사전을 만나볼 수 있다. 
+  </div>
+  
+  
+  
+
+
+<p style="margin:12px 0px 0px"> 문화체육관광부(장관 유인촌)와 국립한글박물관(관장 김일환)은 ‘방언’을 주제로 개관 10주년 기념 기획특별전 &lt;사투리는 못 참지!&gt;를 개최한다. 전시는 오는 4월 19일부터 10월 13일까지 국립한글박물관 기획전시실에서 열린다.
+</p>
+
+  <h6 style="margin:70px 0 10px;font-size:1.2rem">삶을 담은 진짜 말, 방언</h6>
+  <p style="margin:0px 0px 0px">
+  문화와 정체성을 담고 있는 방언은 우리말을 풍부하게 해 주는 언어적 자산이다. 이번 전시는 방언의 말맛과 다양성을 보여주는 자료를 한자리에 모두 모았다. 우리 모두는 방언 화자이므로, 언어로 펼쳐지는 우리의 삶 그 자체가 이번 전시의 생생한 콘텐츠이다. 이번 전시가 방언의 다양성과 가치, 그리고 이를 보전하는 한글의 힘을 발견하고 우리 말글의 미래를 그려보는 자리가 되기를 바란다.
+</p>
+  <h6 style="margin:70px 0 10px;font-size:1.2rem">관람객과 함께 만들고 즐기는 전시</h6>
+   <p style="margin:0px 0px 0px">
+  특히 이번 전시는 방언 화자들의 언어를 생생하게 담아 전시 콘텐츠로 선보이고, 전시 기획 과정에서 박물관 직원들이 직접 수집한 자료로 전시장을 풍성하게 채운 점이 특징이다. 서울 중구 토박이회를 찾아 ‘서울 토박이말’을 포착하고 그 특징을 영상으로 풀어냈으며, 제주 구좌읍 평대리를 찾아 ‘제주 해녀들의 삶과 말’을 살펴볼 수 있는 ‘삼춘의 바당’ 영상을 제작했다. 방언 연구자이자 방언 화자인 이기갑, 충청도 출신 개그맨 김두영 등 팔도 화자들이 참여한 ‘같은 듯 다른 듯 경상도 사투리’, ‘팔도의 말맛’ 콘텐츠도 선보인다. 그래픽 디자이너들이 문학 속 방언을 재해석한 작품도 선보인다. 이밖에도 방언 연구자들이 실제로 사용한 카세트 테이프, 조사 노트, 가방, 녹음기 등을 제공 받아 전시장에서 소개하며 당시 연구자들이 채록한 방언 화자의 음성도 직접 들을 수 있도록 전시를 연출했다.
+</p>
+  <h6 style="margin:70px 0 10px;font-size:1.2rem">기록문화유산으로서의 한글 가치 재조명</h6>
+   <p style="margin:0px 0px 0px">
+  이번 전시에서는 한글 편지, 실용서, 문학 작품, 방언 조사 기록과 사전 등을 통해 기록문화유산으로서 한글의 역할과 가치를 재조명한다. 정보통신과 이동 수단 등의 발달로 지역 간, 문화 간 섞임 현상이 가속화되면서 방언 간 경계는 흐릿해지고 있다. 방언은 우리들의 입에서 생생하게 쓰이면서도 시간이 지나고 환경이 달라지면 그 특성이 변하거나 사라지게 된다. 따라서 방언을 모으고 한글로 남겨두는 것 그 자체가 언어문화를 보전하는 일이다. 특히 지역 방언을 살펴보면 국어 변화의 흔적이 남아 있기도 한데, 문자로 기록되지 않으면 후대에 전해지기 어렵다는 점에서 기록문화유산으로서의 한글의 힘을 확인할 수 있다. 이번 전시 자체가 지금 여기 우리말의 모습을 남기는 또 하나의 자리이기도 하다. 
+</p>
+  <h6 style="margin:70px 0 10px;font-size:1.2rem">누구나 즐길 수 있는 전시 (Barrier Free)</h6>
+<p style="margin:0px 0px 0px">
+  문화체육관광부 (장관 유인촌)와 국립한글박물관은 문화취약계층의 문화예술 접근성을 높이기 위한 노력을 지속적으로 하고 있다. 전시장에는 청각장애인들을 위해 공간별 주요 내용에 대한 수어 해설 영상이 상영된다. 시각장애인을 위한 점자 안내지와 주요 유물 음성 설명도 제공한다. 전시장의 모든 설명은 되도록이면 쉬운 표현을 사용하여 대화체로 작성했다. 아울러 모바일 가이드를 통해 고화질 원문 서비스와 한국어, 영어 해설을 제공한다. 직접 전시장에 오지 못하는 분들도 박물관 누리집이나 누리소통망(SNS)의 정보 무늬(QR 코드)를 휴대폰으로 촬영해 동일한 서비스를 즐길 수 있다. 이밖에 웹 콘텐츠 &#39;사투리 능력고사&#39;를 통해 손 안에서 전시장 1부에서 선보이는 주요 내용을 즐길 수 있다. 국립한글박물관은 앞으로도 이러한 노력을 통해 문화로 하나 되는 대한민국을 만드는 데 힘을 보태고자 한다. 
+</p>
+<p style="margin:60px 0px 0px"> 
+  전시 연계 프로그램으로는 공연과 강연을 아우르는 &lt;찾아가는 사투리 이야기 콘서트&gt;를 준비하고 있다. 강릉은 6월 10일, 제주는 10월 6일 진행 예정으로, 강릉단오제(6.6.~6.13.)와 제주 탐라문화제(10.5.~10.9.) 축제 기간 동안 더 많은 지역민과 함께 즐기는 자리가 될 것으로 기대한다. 현장 부스를 통해 다양한 체험을 제공할 예정이다. 본 전시가 끝나면 순회전을 통해 지역민의 문화예술 향유 증진을 위한 행보를 이어갈 예정이다. 개막 후 6월 30일까지 관내 이벤트도 준비되어 있다. 전시를 관람하면서 전시실 입구에 비치된 문제를 풀고 응모하면 추첨을 통해 상품을 증정한다. 
+  </p>
+  
+  <p style="margin:12px 0px 0px"> 
+
+  유인촌 문화체육관광부 장관은 “지난 장관 재임 시절 건립을 추진했던 국립한글박물관이 한글을 널리 알리는 대표 기관으로 성장하여 10주년을 맞이하였다니 무척 뜻깊게 생각한다.”라며 “말은 눈에 보이지 않지만 가장 강력한 힘을 가진 문화 콘텐츠이다.”, “한국 방문의 해를 맞아 외국인들에게도 한국 구석구석을 보고 듣고 만나는 풍성한 전시가 되리라 기대한다.”라는 소감을 밝혔다.</p>
+
+
+
+
+
+<div style="margin:60px 0 0">붙임<br />
+1. 전시 개요 및 구성안<br />
+     2. 전시 주요 유물 소개<br />
+     3. 전시 포스터.  끝.
+ 
+
+ </div>
+            
+            <!--
+            한글놀이터는 공공기관 및 개인 연구자를 대상으로 성인 현장 답사를 운영합니다. <br>
+            어린이들의 안전 및 코로나19 감염 예방을 위해 제한적으로 운영하오니 아래 사항을 참고하시기 바랍니다. <br>
+            <br>
+            <strong>방문 시간: 평일 10:00~17:00 (* 방문 일정에 대한 자세한 사항은 담당자와 협의: 02-2124-6443)</strong> <br>
+            <strong>입장 인원: 회차당 4명 이내</strong> <br>
+             -->
+        </div>
+
+        
+            <div class="kogl-type mb-2">
+                
+                    
+                    
+                    
+                    
+                        
+                    
+                
+                <a href="http://www.kogl.or.kr/" target="_blank" title="공공누리 사이트 바로가기 - 새 창 열림">
+                    <img src="/v1/images/sub/img_opentype01.jpg" alt="공공누리마크">
+                </a>
+                <p class="kogl-text">공공누리의 공공저작물 자유이용허락 표시제도에 따라 누구나 이용할 수 있습니다.</p>
+            </div>
+        
+
+        <div class="hr"></div>
+        <div class="btns-group justify-center">
+            <a href="/news/newsList.do?bbs_id=2&curr_menu_cd=0106010700" class="btn lrg outline primary">목록</a>
+        </div>
+        <div class="move-article">
+            <div class="prev-article">
+                <span>이전글</span>
+                
+                    
+                    
+                        <a href="#none" onclick="fnView('432')">국립한글박물관 ‘4.23 세계 책의 날’ 행사</a>
+                    
+                
+            </div>
+            <div class="next-article">
+                <span>다음글</span>
+                
+                    
+                    
+                        <a href="#none" onclick="fnView('427')">국립한글박물관-세종특별자치시 업무협약 체결</a>
+                    
+                
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<!-- Js -->
+<script src="/v1/js/main.js"></script>
+<script type="text/javascript">
+    function fnFileDown(saved_filename, filename) {
+        var frm = document.frm;
+        //공통 파일 다운로드
+        //프론트메뉴코드, 게시판ID, 글번호, 서버에저장된파일명, 다운될파일명, DB에 다운횟수증가여부[Y|N] => default:Y
+        commonFileDownload(frm.curr_menu_cd.value, frm.bbs_id.value, frm.bbs_no.value, saved_filename, filename, "Y", "BBS_CONTENT");
+    }
+
+    function fnView(bbs_no) {
+
+        var frm = document.frm_search;
+        var actionUrl = "newsDetail.do";
+
+        frm.bbs_no.value = bbs_no;
+        frm.action = actionUrl;
+        frm.method = "get";
+        frm.submit();
+    }
+</script>
+
+        </div>
+    </div>
+    <!-- // Page Content -->
+    <!-- Footer -->
+    
+        
+        
+            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<p class="sr-only">하단메뉴 영역</p>
+<footer class="footer">
+    <div class="contain">
+
+        <div class="footer-cont">
+            <div class="logo">
+                <a href="/"><img src="/v1/images/common/logo_wh.svg" alt="문화체육관광부 국립한글박물관"></a>
+            </div>
+            
+	            <div class="info">                
+	                <address>
+	                    <span>04383 서울시 용산구 서빙고로 139 국립한글박물관</span>
+	                    <span>사무실 주소 : 04387 서울 용산구 서빙고로 17 센트럴파크타워 25층</span>
+	                    <span>대표전화 02-2124-6200</span><br>
+	                </address>
+	                <!-- 2026.02.19 사무실 주소 추가 -->	              
+	                <ul class="link-list">
+	                	<li><a href="/info/locationGuide.do?curr_menu_cd=0101050000">찾아오시는 길</a></li>                    
+	                    <li><a href="/html/nurizip/faqList.do?bbs_id=6&curr_menu_cd=0108060000">자주하는 질문</a></li>
+	                </ul>                
+	            </div>
+      
+            <div class="footer-btm">
+            	<div class="left">
+		            <ul class="link-list">
+	                    <li><a href="/sitemap">누리집 안내 지도</a></li>
+	                    <li><a href="/html/nurizip/personalInfoProcessPolicy.do?curr_menu_cd=0108010000" class="point">개인정보 처리방침</a></li>
+	                    <li><a href="/html/nurizip/copyrightPolicy.do">저작권 정책</a></li>
+	                    <li><a href="/html/nurizip/imageInformation.do?curr_menu_cd=0108080000">영상정보처리기기 운영·관리 규정</a></li>
+	                    <li><a href="/html/nurizip/terms.do?curr_menu_cd=0108020000">이용 약관</a></li>
+	                    <li><a href="/html/nurizip/keeperRoom.do?curr_menu_cd=0108030000">청백리 지킴이 방</a></li>	                    
+	                    <li><a href="/news/infoOpen/infoOpenPublishedList.do?bbs_id=7&curr_menu_cd=0106050300" class="point">사전정보공표</a></li>
+	                    <!-- <li><a href="/html/nurizip/rssService.do?curr_menu_cd=0108050000" title="RSS서비스">RSS서비스</a></li> -->
+		            </ul>
+		            <p class="copyright">Copyright © National Hangeul Museum. All rights reserved.</p>
+	            </div>
+	            <ul class="cert-list">
+	                <li>
+	                  <a href="http://www.webwatch.or.kr/Situation/WA_Situation.html?MenuCD=110" target="_blank" title="WA 품질인증 마크, 웹와치(WebWatch) 2026.05.27. ~ 2027.05.26 - a new window">
+	                    <img src="/v1/images/common/logo_wa.png" alt="과학기술정보통신부 WA(WEB접근성) 품질인증 마크, 웹와치(WebWatch) 2026.05.27. ~ 2027.05.26">
+	                  </a>
+	                </li>
+	                <li><a href="http://www.kogl.or.kr/" target="_blank" title="공공누리 사이트 바로가기 - 새 창 열림"><img src="/v1/images/common/logo_kogl.png" alt="open 공공누리, 공공저작물 자유이용허락"></a></li>
+	            </ul>
+	           </div>
+        </div>
+
+    </div>
+</footer>
+<!-- reserv button -->
+
+    
+    
+        <a href="/viewing/reservIndex.do?curr_menu_cd=0101020000" class="btn-quick-reserv" >
+            <img src="/v1/images/common/ico_reserv.png" alt="">
+            <span>예약하기</span>
+        </a>
+    
+
+
+<!-- sns buttons -->
+<div class="quick-social">
+    <a href="https://www.facebook.com/Hangeul.Museum" target="_blank" title="새 창 열림"><img src="/v1/images/common/ico_social_facebook.png" alt="페이스북"></a>
+    <a href="https://www.instagram.com/hangeul_m" target="_blank" title="새 창 열림"><img src="/v1/images/common/ico_social_instagram.png" alt="인스타그램"></a>
+    <a href="https://blog.naver.com/hangeul_m" target="_blank" title="새 창 열림"><img src="/v1/images/common/ico_social_nblog.png" alt="네이버블로그"></a>
+    <a href="https://www.youtube.com/channel/UCkhi9ZGyfs-G1-6FFLWS1LA" target="_blank" title="새 창 열림"><img src="/v1/images/common/ico_social_youtube.png" alt="유튜브채널"></a>
+</div>
+<!-- top button -->
+<button class="btn-top"><img src="/v1/images/common/btn_top.png" alt="TOP">맨 위로</button>
+<script>
+    function goCopyright() {
+        var options = "menubars=no, scrollbars=no, location=no, status=no, resizable=no, width=550, height=550";
+        var popup = window.open("/html/nurizip/copyrightPolicyPop.do", "copyrightPolicyPop", options);
+        popup.focus();
+    }
+</script>
+
+        
+    
+    <!-- // Footer -->
+</div>
+
+</body>
+</html>
