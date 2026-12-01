@@ -1,0 +1,91 @@
+"""지침 문서 검색이 기존 지침 조각에 kb(조사 근거) 검색 결과를 더하는지 확인한다. DB·AI 호출은 가짜."""
+import contextlib
+import io
+import sys
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'backend'))
+from kb_pg_v06 import install  # noqa: E402
+
+OLD = {'id': 'o1', 'source': 'D파트v1', 'file': 'D-01_IP규칙검수.md', 'heading': '검수', 'seq': 0,
+       'text': '지침 본문', 'score': 0.8}
+FOUND = {'chunk_id': 'CHK-K07-A-001', 'short_title': '사투리 데이터 범위', 'text_original': '경상도 전체 단위 자료',
+         'source_title': 'AI허브 안내', 'publisher': 'AI허브', 'official_url': 'https://example.test/a',
+         'locator': '2쪽', 'region': '경상', 'usable_as_fact': True,
+         'warnings': ['RULE-K07-001: 대구 단독 자료가 아님'], 'score': 0.5}
+RULE = {'rule_id': 'RULE-K07-006', 'rule_text': '경상도 데이터를 대구 데이터라고 답하지 않는다.'}
+
+
+class Rows:
+    def __init__(self, rows): self.rows = rows
+    def fetchall(self): return self.rows
+
+
+class FakeStore:
+    pg = True
+
+    def __init__(self, found=(FOUND,), rules=(RULE,), kb_error=None):
+        self.found, self.rules, self.kb_error, self.sql = list(found), list(rules), kb_error, []
+
+    @contextlib.contextmanager
+    def db(self):
+        yield self
+
+    def execute(self, sql, params=()):
+        self.sql.append((sql, params))
+        if 'kb.' in sql and self.kb_error:
+            raise self.kb_error
+        if 'kb.search_chunks' in sql:
+            return Rows(self.found)
+        if 'kb.global_directives' in sql:
+            return Rows(self.rules)
+        return Rows([OLD])
+
+
+class KbSearchTest(unittest.TestCase):
+    def run_search(self, store):
+        rgh = types.ModuleType('rgh')
+        rgh.embed_texts = lambda client, texts, kind: [[0.1, 0.2]]
+        with mock.patch.dict(sys.modules, {'rgh': rgh}):
+            self.assertTrue(install(store))
+            return rgh.retrieve(None, '사투리 데이터', 4)
+
+    def test_keeps_guideline_hits_and_adds_research_hits(self):
+        hits = self.run_search(FakeStore())
+        self.assertEqual([c['id'] for c, _ in hits], ['o1', 'kb:CHK-K07-A-001'])
+        chunk, score = hits[1]
+        self.assertEqual((chunk['file'], chunk['heading'], score), ('AI허브 안내', '사투리 데이터 범위', 0.5))
+
+    def test_research_hit_carries_region_warning_source_and_rules(self):
+        text = self.run_search(FakeStore())[1][0]['text']
+        for part in ('조사 자료', '지역: 경상', '확정 사실로 사용: 예', '대구 단독 자료가 아님', '경상도 전체 단위 자료',
+                     'AI허브 / https://example.test/a / 2쪽', '경상도 데이터를 대구 데이터라고 답하지 않는다.'):
+            self.assertIn(part, text)
+
+    def test_asks_only_approved_rows_and_writes_nothing(self):
+        store = FakeStore()
+        self.run_search(store)
+        search = [s for s, _ in store.sql if 'kb.search_chunks' in s][0]
+        self.assertIn('NULL::extensions.vector, false', search)
+        for sql, _ in store.sql:
+            self.assertTrue(sql.lstrip().upper().startswith('SELECT'), sql)
+
+    def test_no_research_hit_means_no_rule_lookup(self):
+        store = FakeStore(found=())
+        self.assertEqual([c['id'] for c, _ in self.run_search(store)], ['o1'])
+        self.assertFalse([s for s, _ in store.sql if 'global_directives' in s])
+
+    def test_kb_failure_keeps_guideline_hits_and_logs_only_error_type(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            hits = self.run_search(FakeStore(kb_error=RuntimeError('secret detail')))
+        self.assertEqual([c['id'] for c, _ in hits], ['o1'])
+        self.assertIn('RuntimeError', out.getvalue())
+        self.assertNotIn('secret detail', out.getvalue())
+
+
+if __name__ == '__main__':
+    unittest.main()
