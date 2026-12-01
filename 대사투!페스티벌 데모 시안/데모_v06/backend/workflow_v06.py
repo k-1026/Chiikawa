@@ -29,8 +29,8 @@ def review_report(w,goods_ids=None):
     if empty:blockers.append('설명 글이 없는 장 %d개: %s'%(len(empty),', '.join(empty)))
     if plan and fields.get('public'):
         import public_data_v06 as PD
-        if PD.is_stale(fields['public'],fields.get('period','')):blockers.append('개최 기간이 바뀌었습니다. 06 기획안 작성에서 공공데이터를 다시 불러와 주세요.')
-    if plan and not complete:blockers.append('07 최종 검토에서 확인 항목 4개와 검토 담당자를 저장해 주세요.'+(' (검토 뒤에 내용이 바뀌었습니다.)' if r and not fresh else ''))
+        if PD.is_stale(fields['public'],fields.get('period','')):blockers.append('개최 기간이 바뀌었습니다. 기획안 편집·완성 화면에서 공공데이터를 다시 불러와 주세요.')
+    if plan and not complete:blockers.append('최종 검토 화면에서 확인 항목 4개와 검토 담당자를 저장해 주세요.'+(' (검토 뒤에 내용이 바뀌었습니다.)' if r and not fresh else ''))
     auto=None  # 숫자·값 자동 검사. 안내만 하고 제출을 막지 않으며, 검사에 실패해도 검토 화면은 열린다.
     if plan:
         try:

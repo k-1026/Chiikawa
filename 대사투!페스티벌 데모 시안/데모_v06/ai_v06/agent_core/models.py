@@ -410,6 +410,19 @@ def gpt_model(transport=post):
                                 os.getenv('OPENAI_BASE_URL') or 'https://api.openai.com/v1', transport)
 
 
+def openai_image(api_key, prompt, model, base_url='https://api.openai.com/v1', transport=post):
+    """OpenAI Images API 로 그림 한 장을 만든다. base64(JPEG) 를 돌려준다.
+    오래 걸릴 수 있고, 시간이 넘은 요청은 다시 보내지 않는다(이중 과금 방지)."""
+    body = {'model': model, 'prompt': prompt, 'n': 1, 'size': '1024x1024', 'quality': 'medium',
+            'output_format': 'jpeg', 'output_compression': 85}
+    reply = transport(base_url.rstrip('/') + '/images/generations', api_key, body, timeout=180, budget=200, tries=3,
+                      retry_network=False, gate=PAID_GATE, headers={'Authorization': 'Bearer ' + api_key})
+    image = ((reply.get('data') or [{}])[0] or {}).get('b64_json')
+    if not image:
+        raise ModelError('이미지를 받지 못했습니다')
+    return image
+
+
 def embed(texts, task_type, api_key=None, model=None, dim=None, transport=post):
     """글 목록을 숫자 벡터(길이 1로 맞춤)로 바꾼다. 지침 문서 검색에 쓴다."""
     key = api_key or os.getenv('GEMINI_API_KEY')

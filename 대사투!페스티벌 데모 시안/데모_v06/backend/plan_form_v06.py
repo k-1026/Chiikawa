@@ -11,7 +11,7 @@ MAX_APPENDIX = 3          # 별첨에 넣는 굿즈 품목 수 상한
 CHAPTER_TITLES = dict(NARRATIVE_CHAPTERS)
 TOC = [t for _, t in NARRATIVE_CHAPTERS] + ['12. 신청 단체 · 확약']
 JOINED = ('effects',)       # 짧은 장은 앞 장에 이어서 시작한다
-NO_NARR = '아직 설명 글이 없습니다. 06. 기획안 작성에서 "AI로 설명 글 쓰기"를 누르거나 직접 적어 주세요.'
+NO_NARR = '아직 설명 글이 없습니다. 기획안 편집·완성 화면에서 "AI로 설명 글 쓰기"를 누르거나 직접 적어 주세요.'
 
 
 def narrative_blocks(value, final):

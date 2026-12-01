@@ -22,6 +22,8 @@ async function goodsPlan(d){const dialog=$('#guide');let pdfUrl='';const qty=el(
 function goodsDesign(){
   if(!GOODS.loaded)goodsLoad();
   const concept=GOODS.concept||S.w.plan?.concept||S.w.conditions?.concept||'';
+  const artist=p('','hint');
+  aiWatch(artist,()=>{artist.textContent=AIC.picked.includes('gpt')?'배경 그림: GPT(유료). 누르면 컨셉으로 만든 지시문을 OpenAI 에 보내요. 몇 분 걸릴 수 있어요.':'배경 그림: 기존 이미지 API. 왼쪽 아래 AI 선택에서 GPT 를 고르면 GPT 로 만들어요.'});
   const top=heading('굿즈 시안','축제 컨셉에 맞춘 굿즈 시안 이미지를 만들고, 마음에 드는 시안의 제작 계획서를 받아요.');
   const form=el('form',{class:'card'},
     el('div',{class:'field'},el('label',{for:'g-item'},'굿즈 종류'),el('select',{id:'g-item',onchange:e=>GOODS.item=e.target.value},...[['신규 후보 (추천 대상)',(GOODS.groups||{}).new||[]],['기본 품목',(GOODS.groups||{}).basic||Object.keys(GOODS.items)]].map(([label,keys])=>el('optgroup',{label},...keys.filter(k=>GOODS.items[k]).map(k=>el('option',{value:k,selected:k===GOODS.item},GOODS.items[k])))))),
@@ -29,7 +31,8 @@ function goodsDesign(){
     el('div',{class:'field'},el('label',{for:'g-pose'},'포즈·표정'),el('select',{id:'g-pose',onchange:e=>GOODS.poseMode=e.target.value},...[['auto','올해 추천 포즈 (공식 표정·자세에서 매년 다르게)'],['default','기본 포즈 (공식 대표 이미지)']].map(([k,v])=>el('option',{value:k,selected:k===GOODS.poseMode},v))),p('생김새와 색은 공식 원본 그대로이고, 포즈·표정만 공식 표정·자세 시트의 승인된 그림에서 골라 올해 다르게 씁니다. 이미 쓴 포즈는 피합니다.','hint')),
     el('div',{class:'field'},el('label',{for:'g-concept'},'컨셉'),el('textarea',{id:'g-concept',maxlength:300,rows:3,placeholder:'예) 우주 정거장에서 만나는 대구 사투리 파티',value:concept,oninput:e=>GOODS.concept=e.target.value})),
     el('div',{class:'field'},el('div',{class:'row'},button(GOODS.recBusy?'추천을 고르는 중…':'굿즈 종류 추천받기',()=>goodsRecommend(false),'button secondary',{disabled:GOODS.recBusy}),GOODS.recs?button('🔄',()=>goodsRecommend(true),'button secondary goods-refresh',{disabled:GOODS.recBusy,title:'다른 굿즈로 다시 추천','aria-label':'다른 굿즈로 다시 추천'}):null),GOODS.recs?el('div',{class:'goods-recs'},...GOODS.recs.recommendations.map((r,i)=>el('button',{type:'button',class:'goods-rec'+(r.item===GOODS.item?' on':''),onclick:()=>{GOODS.item=r.item;render()}},el('strong',{},(i+1)+'. '+r.name+' · '+(r.yoy||'신규')),el('small',{},'컨셉 연결: '+(r.conn||r.reason)),el('small',{},'제작 전 확인: '+(r.check||'업체 확인 필요'))))):null,GOODS.recs?p((GOODS.recs.by==='ai'?'AI가 컨셉과 조건을 보고 고른 후보예요. ':'컨셉 키워드로 고른 후보예요(AI 연결 시 더 정교해져요). ')+'팀 규칙: 고정 8종과 다른 새 품목 후보 5종 중 사람이 2종을 골라요. 눌러서 선택하세요.','hint'):null),
-    el('button',{type:'submit',class:'button',disabled:GOODS.busy||!GOODS.enabled},GOODS.busy?'시안을 만드는 중… (약 30초)':'시안 2장 만들기'),
+    artist,
+    el('button',{type:'submit',class:'button',disabled:GOODS.busy||!GOODS.enabled},GOODS.busy?'시안을 만드는 중…'+(AIC.picked.includes('gpt')?' (GPT 는 몇 분 걸릴 수 있어요)':' (약 30초)'):'시안 2장 만들기'),
     GOODS.enabled?null:p('시안 이미지 서비스가 아직 연결되지 않았습니다. 운영자의 서비스 설정 후 이용할 수 있습니다.','hint'),
     p('시안은 공식 캐릭터 원본 이미지를 그대로 사용하고, 배경·제품 사진만 AI가 만듭니다. 인쇄용 고해상도 파일은 디자이너가 원본으로 다시 정리해야 해요.','hint'));
   form.addEventListener('submit',e=>{e.preventDefault();goodsMake()});

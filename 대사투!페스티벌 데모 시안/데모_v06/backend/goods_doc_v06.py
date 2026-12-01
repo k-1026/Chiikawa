@@ -268,7 +268,7 @@ def goods_plan_model(info):
 def goods_part_blocks(designs, concept, final=False):
     """기획안 본문의 '굿즈 운영 및 성과품 납품' 블록. designs: 선택한 시안 목록 [{item_name, did, who, image_b64, qty?}]"""
     if not designs:
-        return [_p('선택한 굿즈 시안이 아직 없습니다. 「05. 굿즈 시안」에서 시안을 만들고 "이 시안 선택"을 눌러 주세요.'),
+        return [_p('선택한 굿즈 시안이 아직 없습니다. 「굿즈 시안」 단계에서 시안을 만들고 "이 시안 선택"을 눌러 주세요.'),
                 _tbl([['구분', '내용'], ['컨셉', concept or NEED], ['굿즈', '선택한 시안 없음']], hdr='row')]
     rows = [['구분', '내용', '규격', '수량', '비고']]
     for d in designs:

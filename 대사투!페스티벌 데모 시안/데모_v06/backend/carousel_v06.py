@@ -77,22 +77,15 @@ def shape(data):
             'alt': _text(data['alt'], 150)}
 
 
-def create(body, write=None, choice=None):
+def create(body, write=None, model=None):
     given = clean_input(body)
     try:
-        system, material = instructions('carousel_writer'), '다음 입력 자료로 작성해 줘.\n' + json.dumps(given, ensure_ascii=False)
-        if choice:
+        if model:
             def write(system, prompt):
-                return choice.writer.ask(prompt, system=system, schema=SCHEMA, max_tokens=12000)
-
-        def read(text):
-            return shape(json.loads(text, strict=False))
-
+                return model.ask(prompt, system=system, schema=SCHEMA, max_tokens=12000)
+        system, material = instructions('carousel_writer'), '다음 입력 자료로 작성해 줘.\n' + json.dumps(given, ensure_ascii=False)
         answer = (write or _ask)(system, material)
-        value = read(answer)
-        if choice:
-            value = choice.polish(answer, value, material, system, read, schema=SCHEMA, max_tokens=12000)
-        return value
+        return shape(json.loads(answer, strict=False))
     except Exception as error:   # 모델 오류 내용은 화면에 보내지 않는다
         print('carousel failed:', type(error).__name__, file=sys.stderr)
         raise Error(BAD_ANSWER, 502)

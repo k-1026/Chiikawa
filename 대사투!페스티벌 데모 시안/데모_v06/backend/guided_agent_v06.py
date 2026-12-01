@@ -31,8 +31,7 @@ def closing(text,next_line):
     while paragraphs and re.search(r'(편하게\s*말씀|추가로\s*조정하고\s*싶|다른\s*도움이\s*필요|궁금한\s*점이\s*있으시면)',paragraphs[-1]):paragraphs.pop()
     return '\n\n'.join(paragraphs)+'\n\n'+next_line
 
-def run_guided(orch,planner,w,question,file_context,attachments,choice=None):
-    model=choice.writer if choice else None
+def run_guided(orch,planner,w,question,file_context,attachments,model=None):
     require_conditions(w['conditions'])
     brief=extract_brief(orch,w,question,file_context,model)
     # AI 가 '미입력' 같은 빈 값을 돌려줘도 담당자가 저장한 조건은 덮지 않는다.
@@ -48,7 +47,7 @@ def run_guided(orch,planner,w,question,file_context,attachments,choice=None):
     if brief['intent']=='plan':
         selections={'conditions':conditions,'selected_goods':w['goods'],'previous_draft':previous_for_ai(w['plan']),'schedule_days':schedule_headers(condition_values(conditions).get('period','')),'user_attachments_reference_only':file_context,'workflow_rules':RULES,'research_report_reference_only':str(answer)[:30000],'approval_state':'검토용 초안. 담당자가 확정하지 않은 조건·주제·아이디어·예산·최종 승인은 확인 필요로 표시한다.'}
         transcript=[{'role':m['role'],'text':m['content']} for m in w['messages']]
-        fields=planner.write_plan(transcript,json.dumps(selections,ensure_ascii=False),**({'choice':choice} if choice else {}))
+        fields=planner.write_plan(transcript,json.dumps(selections,ensure_ascii=False),**({'model':model} if model else {}))
         if not isinstance(fields,dict):raise ValueError('invalid plan')
         w['plan']=apply_fixed(normalize_plan(dict(apply_conditions(fields,conditions),public=(w['plan'] or {}).get('public'))),generated=True)
         stages.append({'label':'고정 양식 기획안 초안 작성','status':'done'})
@@ -58,9 +57,9 @@ def run_guided(orch,planner,w,question,file_context,attachments,choice=None):
             found=len(checks_v06.run(w['plan'],conditions)['findings'])
         except Exception:
             found=0   # 검사에 실패해도 만든 초안은 돌려준다
-        if found:next_action['description']+=' 자동 검사에서 확인이 필요한 항목이 %d건 있어요. 07 최종 검토 위쪽에서 확인하세요.'%found
+        if found:next_action['description']+=' 자동 검사에서 확인이 필요한 항목이 %d건 있어요. 최종 검토 화면 위쪽에서 확인하세요.'%found
     else:
-        next_action={'page':'results' if w['plan'] else 'conditions','label':'다음: 기획 결과 확인' if w['plan'] else '다음: 조건 선택','description':'답변을 기존 기획과 대조하세요.' if w['plan'] else '정리한 조건을 확인하고 조사·기획을 이어서 진행하세요.'}
+        next_action={'page':'results' if w['plan'] else 'conditions','label':'다음: AI 초안 확인' if w['plan'] else '다음: 조건 선택','description':'답변을 기존 기획과 대조하세요.' if w['plan'] else '정리한 조건을 확인하고 조사·기획을 이어서 진행하세요.'}
     w['messages'][-1]['content']=closing(answer,next_action['description'])
     w['agent']={'stages':stages,'next':next_action}
     return {'workspace':w,'answer':w['messages'][-1]['content'],'steps':response.get('steps',[]),'next_action':next_action}

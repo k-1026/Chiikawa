@@ -41,12 +41,32 @@ class ParseTest(unittest.TestCase):
         for value in (None, [], ['free']):
             self.assertEqual(AC.parse(value), [])
 
-    def test_paid_order_is_kept(self):
-        self.assertEqual(AC.parse(['gpt', 'claude']), ['gpt', 'claude'])
+    def test_three_choices(self):
+        # Claude+GPT, GPT+API, Claude+API
+        for value in (['claude', 'gpt'], ['gpt'], ['claude']):
+            self.assertEqual(AC.parse(value), value)
 
     def test_free_and_paid_cannot_mix_and_unknown_is_refused(self):
         for value in (['free', 'claude'], ['llama'], ['claude', 'claude'], 'claude', [1], ['claude', 'gpt', 'claude']):
             self.assertEqual(status_of(lambda: AC.parse(value)), 400, value)
+
+
+class AreaTest(unittest.TestCase):
+    """Claude 는 축제 기획, GPT 는 마케팅 문구와 굿즈 시안 이미지. 고르지 않은 쪽은 기존 API."""
+    PLANNING = ('/api/chat', '/api/chat/edit', '/api/plan', '/api/plan/narrative')
+    MARKETING = ('/api/marketing/carousel', '/api/goods/design')
+
+    def test_who_does_what(self):
+        for ids, planning, marketing in ((['claude', 'gpt'], 'claude', 'gpt'), (['gpt'], None, 'gpt'),
+                                         (['claude'], 'claude', None), ([], None, None)):
+            for path in self.PLANNING:
+                self.assertEqual(AC.for_route(ids, path), planning, (ids, path))
+            for path in self.MARKETING:
+                self.assertEqual(AC.for_route(ids, path), marketing, (ids, path))
+
+    def test_order_does_not_matter_and_other_routes_stay_free(self):
+        self.assertEqual(AC.for_route(['gpt', 'claude'], '/api/plan'), 'claude')
+        self.assertIsNone(AC.for_route(['claude', 'gpt'], '/api/goods/recommend'))
 
 
 class RulesTest(unittest.TestCase):
@@ -75,31 +95,37 @@ class RulesTest(unittest.TestCase):
 
     def test_check_order(self):
         with mock.patch.dict(os.environ, KEYS):
-            self.assertEqual(status_of(lambda: AC.check(self.store, MANAGER, ['claude'])), 403)
+            self.assertEqual(status_of(lambda: AC.check(self.store, MANAGER, 'claude')), 403)
         with mock.patch.dict(os.environ, NO_KEYS):
-            self.assertEqual(status_of(lambda: AC.check(self.store, OWNER, ['claude'])), 400)
+            self.assertEqual(status_of(lambda: AC.check(self.store, OWNER, 'claude')), 400)
 
     def test_daily_limit(self):
         with mock.patch.dict(os.environ, {**KEYS, 'PAID_AI_DAILY_LIMIT': '2'}):
             self.assertEqual(AC.remaining(self.store, OWNER), 2)
             for _ in range(2):
-                AC.start(self.store, OWNER, {'ai': ['claude']})
+                AC.start(self.store, OWNER, {'ai': ['claude']}, '/api/plan')
             self.assertEqual(AC.remaining(self.store, OWNER), 0)
-            self.assertEqual(status_of(lambda: AC.start(self.store, OWNER, {'ai': ['claude']})), 429)
+            self.assertEqual(status_of(lambda: AC.start(self.store, OWNER, {'ai': ['claude']}, '/api/plan')), 429)
 
     def test_bad_limit_setting_falls_back_and_zero_blocks(self):
         for value, expected in (('', 10), ('abc', 10), ('-3', 10), ('0', 0)):
             with mock.patch.dict(os.environ, {'PAID_AI_DAILY_LIMIT': value}):
                 self.assertEqual(AC.daily_limit(), expected, value)
 
-    def test_start_builds_writer_and_reviewer_in_chosen_order(self):
+    def test_start_builds_the_model_for_that_area(self):
+        both = {'ai': ['claude', 'gpt']}
         with mock.patch.dict(os.environ, KEYS):
-            self.assertIsNone(AC.start(self.store, MANAGER, {}))   # 무료는 허용 여부와 무관
-            choice = AC.start(self.store, OWNER, {'ai': ['gpt', 'claude']})
-            self.assertIsInstance(choice.writer, models.OpenAIResponsesModel)
-            self.assertIsInstance(choice.reviewer, models.ClaudeModel)
-            self.assertEqual((choice.writer_label, choice.reviewer_label), ('GPT', 'Claude'))
-            self.assertIsNone(AC.start(self.store, OWNER, {'ai': ['claude']}).reviewer)
+            self.assertIsInstance(AC.start(self.store, OWNER, both, '/api/plan'), models.ClaudeModel)
+            self.assertIsInstance(AC.start(self.store, OWNER, both, '/api/marketing/carousel'), models.OpenAIResponsesModel)
+            self.assertIsNone(AC.start(self.store, MANAGER, {}, '/api/plan'))   # 무료는 허용 여부와 무관
+            # 그 화면의 담당이 선택에 없으면 무료이고, 유료 횟수를 쓰지 않는다
+            left = AC.remaining(self.store, OWNER)
+            self.assertIsNone(AC.start(self.store, OWNER, {'ai': ['gpt']}, '/api/plan'))
+            self.assertEqual(AC.remaining(self.store, OWNER), left)
+
+    def test_unused_area_does_not_need_its_key(self):
+        with mock.patch.dict(os.environ, {**NO_KEYS, 'ANTHROPIC_API_KEY': 'k'}):
+            self.assertIsNone(AC.start(self.store, OWNER, {'ai': ['claude']}, '/api/marketing/carousel'))
 
 
 class JobsTest(unittest.TestCase):
@@ -223,38 +249,69 @@ class HttpTest(unittest.TestCase):
     def test_paid_choice_is_refused_without_permission(self):
         call = self.client(self.user)
         with mock.patch.dict(os.environ, KEYS):
-            code, data = call('/api/marketing/carousel', {'topic': '축제 알림', 'ai': ['claude']})
+            code, data = call('/api/marketing/carousel', {'topic': '축제 알림', 'ai': ['gpt']})
         self.assertEqual(code, 403)
         self.assertNotIn('job', data)
 
-    def test_paid_request_runs_in_background(self):
-        call = self.client(self.user)
-        server.STORE.set_paid_user(self.user['id'], True)
-        with mock.patch.dict(os.environ, KEYS), mock.patch.object(models, 'claude_model', lambda: Fake(SLIDES)):
-            code, data = call('/api/marketing/carousel', {'topic': '축제 알림', 'ai': ['claude']})
-            self.assertEqual(code, 202)
-            code, state = self.finish(call, data['job'])
-            self.assertEqual((code, state['state']), (200, 'done'))
-            self.assertEqual(len(state['result']['slides']), 6)
-            self.assertEqual(state['result']['ai_notes'], [])
-            self.assertEqual(call('/api/ai/options')[1]['remaining'], 9)
-        self.assertEqual(self.client(self.other)('/api/jobs/' + data['job'])[0], 404)
+    def run_paid(self, call, path, body):
+        code, data = call(path, body)
+        self.assertEqual(code, 202, data)
+        code, state = self.finish(call, data['job'])
+        self.assertEqual(code, 200)
+        return data['job'], state
 
-    def test_review_note_reaches_the_screen(self):
-        call = self.client(self.user)
+    def allow(self):
         server.STORE.set_paid_user(self.user['id'], True)
-        with mock.patch.dict(os.environ, KEYS), mock.patch.object(models, 'claude_model', lambda: Fake(SLIDES)), \
-                mock.patch.object(models, 'gpt_model', lambda: Fake('수정 없음')):
-            _, data = call('/api/marketing/carousel', {'topic': '축제 알림', 'ai': ['claude', 'gpt']})
-            _, state = self.finish(call, data['job'])
-        self.assertEqual(state['result']['ai_notes'], ['Claude 작성 → GPT 검토: 고칠 점이 없었어요.'])
+        return self.client(self.user)
+
+    def test_carousel_uses_gpt_in_background(self):
+        call = self.allow()
+        with mock.patch.dict(os.environ, KEYS), mock.patch.object(models, 'gpt_model', lambda: Fake(SLIDES)):
+            job, state = self.run_paid(call, '/api/marketing/carousel', {'topic': '축제 알림', 'ai': ['claude', 'gpt']})
+            self.assertEqual(state['state'], 'done', state)
+            self.assertEqual(len(state['result']['slides']), 6)
+            self.assertEqual(call('/api/ai/options')[1]['remaining'], 9)
+        self.assertEqual(self.client(self.other)('/api/jobs/' + job)[0], 404)
+
+    def test_carousel_stays_free_when_only_claude_is_chosen(self):
+        call = self.client(self.user)   # 유료 허용이 없어도 무료 화면은 된다
+        with mock.patch.dict(os.environ, KEYS), mock.patch.object(models, 'default_model', lambda *a: Fake(SLIDES)), \
+                mock.patch.object(models, 'claude_model', side_effect=AssertionError('유료를 부름')), \
+                mock.patch.object(Fake, 'complete', lambda self, *a, **k: {'text': self.replies.pop(0)}, create=True):
+            code, data = call('/api/marketing/carousel', {'topic': '축제 알림', 'ai': ['claude']})
+        self.assertEqual(code, 200, data)
+        self.assertNotIn('job', data)
+
+    def test_goods_images_use_gpt_in_background(self):
+        import goods_v06 as G
+        call = self.allow()
+        made = []
+
+        def create(store, uid, item, concept, count, who, year, pose_mode, image=None):
+            made.append(image('배경 지시문') if image else None)
+            return [{'id': 'x'}]
+
+        with mock.patch.dict(os.environ, KEYS), mock.patch.object(G, 'create', create), \
+                mock.patch.object(G, 'gpt_image', lambda: lambda prompt: 'gpt:' + prompt):
+            _, state = self.run_paid(call, '/api/goods/design', {'item': 'keyring', 'concept': '사투리', 'ai': ['gpt']})
+            self.assertEqual(state['result']['designs'], [{'id': 'x'}])
+            self.assertEqual(call('/api/ai/options')[1]['remaining'], 9)
+            code, data = call('/api/goods/design', {'item': 'keyring', 'concept': '사투리', 'ai': ['claude']})
+        self.assertEqual(code, 200, data)
+        self.assertEqual(made, ['gpt:배경 지시문', None])
+
+    def test_goods_without_a_new_image_does_not_use_up_the_limit(self):
+        import goods_v06 as G
+        call = self.allow()
+        with mock.patch.dict(os.environ, KEYS), mock.patch.object(G, 'create', lambda *a, **k: []), \
+                mock.patch.object(G, 'gpt_image', lambda: lambda prompt: 'x'):
+            self.run_paid(call, '/api/goods/design', {'item': 'keyring', 'concept': '사투리', 'ai': ['gpt']})
+            self.assertEqual(call('/api/ai/options')[1]['remaining'], 10)
 
     def test_input_error_does_not_use_up_the_limit(self):
-        call = self.client(self.user)
-        server.STORE.set_paid_user(self.user['id'], True)
+        call = self.allow()
         with mock.patch.dict(os.environ, KEYS):
-            _, data = call('/api/marketing/carousel', {'topic': '', 'ai': ['claude']})
-            _, state = self.finish(call, data['job'])
+            _, state = self.run_paid(call, '/api/marketing/carousel', {'topic': '', 'ai': ['gpt']})
             self.assertEqual((state['state'], state['status']), ('error', 400))
             self.assertEqual(call('/api/ai/options')[1]['remaining'], 10)
 

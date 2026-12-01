@@ -40,7 +40,7 @@ services:
         sync: false
       - key: HF_API_KEY_SECRET
         sync: false
-      # 유료 AI 선택(Claude·GPT). 값은 Render 화면에서 직접 입력한다. 비어 있으면 그 버튼은 '연결 안 됨'. 기본은 무료 Gemini.
+      # 유료 AI 선택(Claude=축제 기획, GPT=마케팅 문구·굿즈 이미지). 값은 Render 화면에서 직접 입력한다. 비어 있으면 그 AI 가 든 구성은 '연결 안 됨'. 기본은 무료 API.
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: OPENAI_API_KEY

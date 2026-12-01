@@ -37,18 +37,11 @@ def _parse(text: str) -> dict:
     return json.loads(t[a:b + 1])
 
 
-def _revised(first, text):
-    new = {k: v for k, v in _parse(text).items() if k in KEYS}
-    if not new:
-        raise ValueError("고친 글에 기획안 항목이 없어요")
-    return {**first, **new}
-
-
 MIN_SEARCHES, MAX_SEARCHES = 2, 5   # planner.md 의 검색 규칙을 코드가 지키게 한다
 
 
-def write_plan(transcript: list, selections: str = "", choice=None) -> dict:
-    """choice 는 화면에서 고른 모델(ai_review_v06.Choice). 없으면 기본 모델."""
+def write_plan(transcript: list, selections: str = "", model=None) -> dict:
+    """model 은 화면에서 고른 모델. 없으면 기본 모델."""
     lines = [f"{'사용자' if m.get('role') == 'user' else '대키미봇'}: {str(m.get('text', ''))[:600]}"
              for m in transcript[-40:] if str(m.get("text", "")).strip()]
     q = "## 대화 기록\n" + "\n".join(lines) + (f"\n\n## 사용자가 고른 선택\n{selections}" if selections else "") + \
@@ -69,14 +62,11 @@ def write_plan(transcript: list, selections: str = "", choice=None) -> dict:
                 % (MIN_SEARCHES, len(searches)))
 
     funcs = {name: (search if name == "search_docs" else TOOL_FUNCS[name]) for name in AGENT["tools"]}
-    out = loop.run(choice.writer if choice else models.default_model(), SYSTEM, q, [TOOL_SPECS[t] for t in AGENT["tools"]],
+    out = loop.run(model or models.default_model(), SYSTEM, q, [TOOL_SPECS[t] for t in AGENT["tools"]],
                    funcs, max_steps=8, parallel=True, until=todo)  # 여러 검색을 한 번에 부르면 동시에 찾는다
     if not out["finished"]:
         raise ValueError(out["reply"])
     raw = out["reply"]
     f = _parse(raw)
-    if choice:  # 고친 글에서 빠진 항목은 처음 값을 남긴다
-        first = f
-        f = choice.polish(raw, first, q, SYSTEM, lambda text: _revised(first, text))
     f["_searches"] = searches
     return f

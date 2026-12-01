@@ -86,17 +86,6 @@ def groups(keys):
     return [out[g] for g in sorted(out)]
 
 
-KEEP = 0.7   # 고친 글이 처음 글의 이 비율보다 짧으면 처음 글을 남긴다
-
-
-def _revised(first, text):
-    result = _parse(text)
-    new = {k: _as_text(result.get(k)) for k in first if _as_text(result.get(k))}
-    if not new:
-        raise ValueError('고친 글에 장이 없습니다')
-    return {k: new[k] if k in new and len(new[k]) >= len(v) * KEEP else v for k, v in first.items()}
-
-
 SHORT = 0.75   # 목표의 이 비율보다 짧으면 한 번 더 보강한다
 
 
@@ -106,11 +95,11 @@ def _expand(data, keys, drafts, call):
     return _parse(call('## 자료\n%s\n\n## 보강할 장\n아래 글의 구조와 사실을 유지하면서, 각 ○ 의 이유·실행 방법·확인 방법을 구체적으로 늘리고 빠진 항목을 더한다. 같은 말을 반복하지 않고 새 사실·수치·기관명을 만들지 않는다. 각 장의 전체 글을 다시 준다.\n%s' % (data, ask), SYSTEM))
 
 
-def write(plan, conditions, goods, keys, call=_call, choice=None):
-    """keys 에 있는 장의 설명 글을 {키: 글}로 돌려준다. choice 는 화면에서 고른 모델."""
-    if choice:
+def write(plan, conditions, goods, keys, call=_call, model=None):
+    """keys 에 있는 장의 설명 글을 {키: 글}로 돌려준다. model 은 화면에서 고른 모델."""
+    if model:
         def call(prompt, system):
-            return choice.writer.ask(prompt, system=system, json_mode=True, max_tokens=16000)
+            return model.ask(prompt, system=system, json_mode=True, max_tokens=16000)
     titles = dict(NARRATIVE_CHAPTERS)
     data = json.dumps(facts(plan, conditions, goods), ensure_ascii=False)
     def write_group(group):
@@ -137,9 +126,4 @@ def write(plan, conditions, goods, keys, call=_call, choice=None):
             errors.append(value)
     if errors and not out:
         raise errors[0]
-    if choice and out:
-        first = out
-        out = choice.polish(json.dumps(first, ensure_ascii=False), first, '%s\n\n## 장마다 써야 할 내용\n%s' % (
-            data, '\n'.join('- %s (%s): %s' % (k, titles[k], GUIDE[k][2]) for k in first)), SYSTEM,
-            lambda text: _revised(first, text), json_mode=True, max_tokens=16000)
     return out

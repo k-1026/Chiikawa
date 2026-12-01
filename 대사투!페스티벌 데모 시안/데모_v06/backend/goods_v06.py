@@ -1,4 +1,4 @@
-"""굿즈 시안 이미지(Cloudflare Workers AI · FLUX)와 시안에 맞춘 제작 계획서(md)."""
+"""굿즈 시안 이미지(기본 Cloudflare Workers AI · FLUX, 화면에서 GPT 를 고르면 OpenAI)와 시안에 맞춘 제작 계획서(md)."""
 import base64,functools,hashlib,io,json,os,secrets,ssl,sys,time,urllib.error,urllib.request
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'vendor'))
 
@@ -186,6 +186,25 @@ def generate_image(prompt):
         if attempt<2:time.sleep(1.5*(attempt+1))
     raise last
 
+# ───────── GPT 이미지 (유료. 화면에서 GPT 를 고른 요청에만 쓴다)
+GPT_IMAGE_MODEL='gpt-image-2.6-flare'
+def gpt_image_model():return os.getenv('OPENAI_IMAGE_MODEL') or GPT_IMAGE_MODEL
+
+def gpt_image():
+    """지시문 → base64 그림 함수. 실패하면 GoodsError. 무료 서비스로 바꾸지 않는다."""
+    ai=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','ai_v06')
+    if ai not in sys.path:sys.path.append(ai)
+    from agent_core import models
+    key=os.getenv('OPENAI_API_KEY','');model=gpt_image_model();base=os.getenv('OPENAI_BASE_URL') or 'https://api.openai.com/v1'
+    def paint(prompt):
+        try:return models.openai_image(key,prompt,model,base)
+        except Exception as e:
+            err=GoodsError('GPT 로 시안 이미지를 만들지 못했습니다. API 설정·크레딧을 확인하거나, 선택을 해제해 무료 이미지로 만들어 주세요.')
+            status=getattr(e,'code',None)
+            err.detail='OpenAI 이미지 %s%s'%(type(e).__name__,' HTTP %s'%status if status else '')
+            raise err from None
+    return paint
+
 # ───────── 포즈 라이브러리 (공식 표정·자세 시트에서 오린 포즈)
 POSE_FILE=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets_v06','poses','poses.json')
 def pose_library():
@@ -245,14 +264,15 @@ def _shrink(jpeg_b64):
         buf=io.BytesIO();im.save(buf,'JPEG',quality=82);return base64.b64encode(buf.getvalue()).decode()
     except Exception:return jpeg_b64
 
-def get_background(store,prompt,variant):
-    """같은 지시문+변형 번호의 배경이 이미 있으면 그대로 쓰고, 없을 때만 Cloudflare 로 만든다. 반환: (이미지 bytes, 새로 만들었는가)"""
+def get_background(store,prompt,variant,paint=None,source=''):
+    """같은 지시문+변형 번호의 배경이 이미 있으면 그대로 쓰고, 없을 때만 새로 만든다. 반환: (이미지 bytes, 새로 만들었는가)
+    paint 가 없으면 Cloudflare. source 는 만든 곳 이름으로, 서로의 저장본을 섞지 않는다."""
     ensure_bg_table(store)
-    key=hashlib.sha1(prompt.encode('utf-8')).hexdigest()[:24]+':'+str(variant%3)
+    key=hashlib.sha1((source+prompt).encode('utf-8')).hexdigest()[:24]+':'+str(variant%3)
     with store.db() as db:
         r=db.execute('SELECT image FROM goods_bg_cache WHERE key=?',(key,)).fetchone()
     if r:return base64.b64decode(r['image']),False
-    img=_shrink(generate_image(prompt))
+    img=_shrink((paint or generate_image)(prompt))
     try:
         with store.db() as db:
             db.execute('INSERT INTO goods_bg_cache(key,image,created_at) VALUES(?,?,?)',(key,img,int(time.time())))
@@ -260,7 +280,7 @@ def get_background(store,prompt,variant):
     except Exception:pass   # 같은 키가 동시에 들어가도 문제없다
     return base64.b64decode(img),True
 
-def create(store,uid,item,concept,count,who='both',year=None,pose_mode='auto'):
+def create(store,uid,item,concept,count,who='both',year=None,pose_mode='auto',image=None):
     import goods_compose_v06 as C
     if item not in ITEMS:raise GoodsError('지원하지 않는 굿즈 종류입니다.')
     if who not in ('both','daekimi','oejimong'):who='both'
@@ -273,9 +293,9 @@ def create(store,uid,item,concept,count,who='both',year=None,pose_mode='auto'):
     for i in range(count):
         raw=None;bg_failed=False
         if prompt:
-            try:raw,_new=get_background(store,prompt,i)
+            try:raw,_new=get_background(store,prompt,i,image,'gpt:'+gpt_image_model()+':' if image else '')
             except GoodsError:
-                if item in NEEDS_BG:raise
+                if image or item in NEEDS_BG:raise   # 고른 GPT 가 실패하면 알려 준다
                 bg_failed=True   # 배경만 못 만든 경우: 기본 배경으로 시안은 만든다
         poses=choose_poses(who,item,year or time.localtime().tm_year,i,used,taken) if pose_mode=='auto' else {}
         taken.update(poses.values())

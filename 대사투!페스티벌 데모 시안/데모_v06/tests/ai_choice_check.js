@@ -3,30 +3,39 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const code = fs.readFileSync(path.join(__dirname, '..', 'ai_choice_v06.js'), 'utf8');
 const box = { console, setTimeout, clearTimeout };
 vm.createContext(box);
-vm.runInContext(code + '\nthis.T={AIC,aiToggle,aiBody,aiWait,aiForget,aiKeepUsable}', box);
-const { AIC, aiToggle, aiBody, aiWait, aiForget, aiKeepUsable } = box.T;
+vm.runInContext(code + '\nthis.T={AIC,AI_ROWS,aiSet,aiSummary,aiBody,aiWait,aiForget,aiKeepUsable}', box);
+const { AIC, AI_ROWS, aiSet, aiSummary, aiBody, aiWait, aiForget, aiKeepUsable } = box.T;
 const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
 
 (async () => {
-  // 기본은 무료. 유료는 둘 다 고를 수 있고, 무료를 누르면 모두 해제된다.
+  // 기본은 기존 API. 작업별 두 줄이고, 줄마다 따로 켜고 끈다(Claude+GPT, GPT+API, Claude+API 를 모두 만들 수 있다).
   same(AIC.picked, []);
-  same(aiToggle([], 'claude'), ['claude']);
-  same(aiToggle(['claude'], 'gpt'), ['claude', 'gpt']);
-  same(aiToggle(['claude', 'gpt'], 'claude'), ['gpt']);
-  same(aiToggle(['gpt'], 'gpt'), []);
-  same(aiToggle(['claude', 'gpt'], 'free'), []);
+  same(AI_ROWS.map(r => [r.id, r.label]), [['claude', '기획 글'], ['gpt', '마케팅·굿즈 이미지']]);
+  same(aiSet([], 'gpt', true), ['gpt']);
+  same(aiSet(['gpt'], 'claude', true), ['claude', 'gpt']);
+  same(aiSet(['claude', 'gpt'], 'claude', false), ['gpt']);
+  same(aiSet(['gpt'], 'gpt', true), ['gpt']);
+  same(aiSet(['gpt'], 'gpt', false), []);
+
+  // 접힌 상태에서 보이는 요약
+  assert.strictEqual(aiSummary([]), '무료 API');
+  assert.strictEqual(aiSummary(['claude', 'gpt']), 'Claude + GPT (유료)');
+  assert.strictEqual(aiSummary(['gpt']), 'GPT + API (유료 포함)');
+  assert.strictEqual(aiSummary(['claude']), 'Claude + API (유료 포함)');
 
   // 고른 값은 결과를 만드는 요청에만 붙는다
   same(aiBody('/api/chat', { question: 'q' }), { question: 'q' });
-  AIC.picked = ['gpt', 'claude'];
-  for (const route of ['/api/chat', '/api/chat/edit', '/api/plan', '/api/plan/narrative', '/api/marketing/carousel'])
-    same(aiBody(route, { a: 1 }), { a: 1, ai: ['gpt', 'claude'] });
+  AIC.picked = ['claude', 'gpt'];
+  for (const route of ['/api/chat', '/api/chat/edit', '/api/plan', '/api/plan/narrative', '/api/marketing/carousel', '/api/goods/design'])
+    same(aiBody(route, { a: 1 }), { a: 1, ai: ['claude', 'gpt'] });
   same(aiBody('/api/workspace', { a: 1 }), { a: 1 });
+  same(aiBody('/api/goods/recommend', { a: 1 }), { a: 1 });
   assert.strictEqual(aiBody('/api/chat', undefined), undefined);
 
-  // 연결이 끊기거나 허용이 풀린 모델은 선택에서 빠진다
+  // 한쪽이라도 못 쓰게 되면 다른 구성으로 몰래 바꾸지 않고 선택을 해제한다
   const options = [{ id: 'claude', connected: false }, { id: 'gpt', connected: true }];
-  same(aiKeepUsable(['gpt', 'claude'], { options, allowed: true }), ['gpt']);
+  same(aiKeepUsable(['claude', 'gpt'], { options, allowed: true }), []);
+  same(aiKeepUsable(['gpt'], { options, allowed: true }), ['gpt']);
   same(aiKeepUsable(['gpt'], { options, allowed: false }), []);
 
   // 로그아웃하면 선택이 남지 않는다
@@ -60,37 +69,68 @@ const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
   box.api = async () => ({ options: [{ id: 'claude', connected: true }, { id: 'gpt', connected: true }], allowed: true, limit: 10, remaining: 10 });
   const text = n => typeof n === 'string' ? n : n && n.kids ? n.kids.map(text).join(' ') : '';
   const find = (n, label) => !n || !n.kids ? null : n.attrs && n.attrs.onclick && text(n).includes(label) ? n : n.kids.map(k => find(k, label)).find(Boolean) || null;
-  const { aiDock, aiDockHide, aiWatch, aiDone, aiPick } = vm.runInContext('({aiDock,aiDockHide,aiWatch,aiDone,aiPick})', box);
+  const { aiDock, aiDockHide, aiWatch, aiDone, aiPick, aiNames } = vm.runInContext('({aiDock,aiDockHide,aiWatch,aiDone,aiPick,aiNames})', box);
+  // 같은 글의 '무료 API' 버튼이 줄마다 있으므로 id 로 찾는다
+  const byId = (n, id) => !n || !n.kids ? null : n.attrs && n.attrs.id === id ? n : n.kids.map(k => byId(k, id)).find(Boolean) || null;
+  const opt = (row, kind) => byId(host, 'ai-opt-' + row + '-' + kind);
+  const pressed = (row, kind) => opt(row, kind).attrs['aria-pressed'];
+  let loads = 0, claudeConnected = true;
+  box.api = async () => { loads++; return { options: [{ id: 'claude', connected: claudeConnected }, { id: 'gpt', connected: true }], allowed: true, limit: 10, remaining: 10 }; };
+  const settle = () => new Promise(r => setImmediate(r));
   const host = node();
   host.hidden = true;
   aiDock(host);
-  await new Promise(r => setImmediate(r));
+  await settle();
   const toggle = () => find(host, 'AI 선택');
   assert.strictEqual(host.hidden, false);
   assert.ok(text(host).includes('무료 API'));
   assert.strictEqual(toggle().attrs['aria-expanded'], 'false');
-  assert.strictEqual(find(host, 'Claude'), null);          // 접힌 상태에는 선택 버튼이 없다
+  assert.strictEqual(opt('claude', 'paid'), null);          // 접힌 상태에는 선택 버튼이 없다
   assert.ok(text(toggle()).includes('▲'));
   toggle().attrs.onclick();
   assert.strictEqual(toggle().attrs['aria-expanded'], 'true');
   assert.ok(text(toggle()).includes('▼'));
-  find(host, 'Claude').attrs.onclick();
-  find(host, 'GPT').attrs.onclick();
+  for (const label of ['기획 글', '마케팅·굿즈 이미지']) assert.ok(text(host).includes(label), label);
+  assert.ok(!text(host).includes('구독'));                    // API 키 연결이라 '구독'이라고 부르지 않는다
+  same(['claude', 'gpt'].map(r => [text(opt(r, 'free')), text(opt(r, 'paid'))]), [['무료 API', 'Claude'], ['무료 API', 'GPT']]);
+  same(['claude', 'gpt'].map(r => [pressed(r, 'free'), pressed(r, 'paid')]), [['true', 'false'], ['true', 'false']]);
+  opt('claude', 'paid').attrs.onclick();
+  opt('gpt', 'paid').attrs.onclick();
   same(AIC.picked, ['claude', 'gpt']);
+  opt('gpt', 'paid').attrs.onclick();                       // 켠 것을 다시 눌러도 그대로
+  same(AIC.picked, ['claude', 'gpt']);
+  opt('gpt', 'free').attrs.onclick();
+  same(AIC.picked, ['claude']);
+  same([pressed('gpt', 'free'), pressed('gpt', 'paid')], ['true', 'false']);
+  assert.ok(text(host).includes('남은 횟수'));
   toggle().attrs.onclick();
-  assert.strictEqual(find(host, '역할 바꾸기'), null);
-  assert.ok(text(toggle()).includes('Claude → GPT (유료)'));   // 접어도 유료를 고른 것은 보인다
+  assert.strictEqual(opt('gpt', 'paid'), null);
+  assert.ok(text(toggle()).includes('Claude + API (유료 포함)'));   // 접어도 유료를 고른 것은 보인다
 
-  // 검토 결과가 오면 놓치지 않게 창을 연다
-  aiDone({ ai_notes: ['GPT 검토를 마치지 못했어요.'] });
-  assert.strictEqual(toggle().attrs['aria-expanded'], 'true');
-  assert.ok(text(host).includes('지난 작업: GPT 검토를 마치지 못했어요.'));
+  // 유료 작업이 끝나면 남은 횟수를 다시 읽는다
+  const before = loads;
+  aiDone();
+  await settle();
+  assert.strictEqual(loads, before + 1);
 
-  // 화면의 안내 문구는 선택이 바뀌면 따라 바뀐다
+  // 화면의 안내 문구는 선택이 바뀌면 따라 바뀐다(마케팅 문구는 GPT 만 바꾼다)
   const seen = [];
-  aiWatch(node(), () => seen.push(AIC.picked.length));
-  aiPick('free');
-  same(seen, [2, 0]);
+  aiWatch(node(), () => seen.push(aiNames()));
+  aiPick('gpt', true);
+  aiPick('gpt', false);
+  same(seen, ['Google Gemini', 'OpenAI GPT', 'Google Gemini']);
+
+  // 연결 안 된 AI 는 누를 수 없고 이유가 보인다. 선택된 것처럼 보이지 않는다. 다른 줄은 그대로 쓸 수 있다.
+  claudeConnected = false;
+  aiDone();
+  await settle();
+  toggle().attrs.onclick();
+  same(AIC.picked, []);
+  assert.strictEqual(opt('claude', 'paid').attrs.disabled, true);
+  assert.strictEqual(pressed('claude', 'paid'), 'false');
+  assert.strictEqual(pressed('claude', 'free'), 'true');
+  assert.ok(text(host).includes('Claude 연결 안 됨'));
+  assert.strictEqual(opt('gpt', 'paid').attrs.disabled, false);
 
   // 로그인 전 화면과 로그아웃에서는 숨기고, 다시 로그인하면 접힌 상태로 시작한다
   aiDockHide(host);
