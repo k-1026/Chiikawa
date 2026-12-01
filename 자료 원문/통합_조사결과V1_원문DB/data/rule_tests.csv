@@ -1,0 +1,8 @@
+test_id,rule_id,test_type,blocked_chunk_id,passing_chunk_id,note
+RT-TGV-01,RULE-TGV-001,rule,CHK-TGV-SG-001,CHK-TGV-D24-001,"기사는 확정 사실 불가, 보도자료는 통과"
+RT-TGV-02,RULE-TGV-002,rule,CHK-TGV-D24-001,CHK-TGV-D24-003,"방문객 수에 범위 경고, 좌석 수는 대상 아님"
+RT-TGV-03,RULE-TGV-003,rule,CHK-TGV-D25-004,CHK-TGV-D24-002,"개막 전 계획에 경고, 2024 폐막 보도자료는 대상 아님"
+RT-TGV-04,RULE-TGV-004,rule,CHK-TGV-KP-001,CHK-TGV-PK-001,"행안부 기준에 경고, 두류공원 면적은 대상 아님"
+RT-TGV-05,RULE-TGV-005,global,,,전역 지시가 항상 반환됨
+RT-TGV-06,RULE-TGV-006,global,,,전역 지시가 항상 반환됨
+RT-TGV-07,RULE-TGV-007,global,,,전역 지시가 항상 반환됨

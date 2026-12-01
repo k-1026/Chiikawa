@@ -1,0 +1,2 @@
+md_id,repo_path,git_branch,last_commit_sha,branch_head_sha,git_blob_sha,file_sha256,title,written_date,md_version,source_id,notes
+MD-TGV,local 리서치/통합_조사결과V1.md,main,5f61dc486f15fe7db07c025d9e9d065fcc32dda0,e3a40af6d46674ca8b5a699ea3b4e75d210e029e,c6722128ac141f0dd6d989d074b9d0354df253b3,2291bfdb922cb25ee2dfd777e1ae7a15ade1041b4433c26d33f68ab915ea7b8a,대구 사투리 축제 — 팀 자료조사 통합본 (2027 기획용),2026-10-30,V1,SRC-TGV-MD,"written_date 는 문서의 통합일. 기준 main e3a40af, blob c672212. 원본은 originals/SRC-TGV-MD.md"

@@ -228,7 +228,17 @@
 6) 적재 후 건수 {"source_documents": 418, "md_documents": 20, "source_sections": 1711, "knowledge_chunks": 992, "chunk_links": 907, "md_claims": 563, "evidence_links": 1033, "domain_figures": 376, "domain_places": 97, "operating_rules": 128, "rule_targets": 184, "review_issues": 235, "review_issue_claims": 219, "review_issue_sources": 198}
   적재 완료(커밋됨)
 
-적재: 성공 20 / 전체 20
+=== 통합_조사결과V1_원문DB
+1) 패키지 검증
+  통과(DB 가 거부할 오류 없음. [품질 오류]가 위에 있으면 적재는 하되 사람이 확인해야 함)
+2) 행 변환·형식 검사
+  source_documents=9, md_documents=1, source_sections=36, knowledge_chunks=22, chunk_links=16, md_claims=15, evidence_links=25, domain_figures=8, domain_places=0, operating_rules=7, rule_targets=7, review_issues=8, review_issue_claims=6, review_issue_sources=7
+4) 적재 전 건수 {"source_documents": 418, "md_documents": 20, "source_sections": 1711, "knowledge_chunks": 992, "chunk_links": 907, "md_claims": 563, "evidence_links": 1033, "domain_figures": 376, "domain_places": 97, "operating_rules": 128, "rule_targets": 184, "review_issues": 235, "review_issue_claims": 219, "review_issue_sources": 198}
+5) 적재(upsert) — 코드표 {"regions": 21, "issue_types": 40, "rule_scopes": 25}
+6) 적재 후 건수 {"source_documents": 427, "md_documents": 21, "source_sections": 1747, "knowledge_chunks": 1014, "chunk_links": 923, "md_claims": 578, "evidence_links": 1058, "domain_figures": 384, "domain_places": 97, "operating_rules": 135, "rule_targets": 191, "review_issues": 243, "review_issue_claims": 225, "review_issue_sources": 205}
+  적재 완료(커밋됨)
+
+적재: 성공 21 / 전체 21
 적재 후 _common/database/verify_after_load.sql 로 확인하세요. 임베딩은 비어 있습니다(적재 후 생성 필요).
 C:\Users\admin\Desktop\k뉴딜 팀 프로젝트\자료 원문\_common\database\load_kb.py:230: DeprecationWarning: os.path.commonprefix() is deprecated. Use os.path.commonpath() for longest path prefix.
   prefix = os.path.commonprefix(ids) if len(ids) > 1 else ""

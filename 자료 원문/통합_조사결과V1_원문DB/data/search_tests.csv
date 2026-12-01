@@ -1,0 +1,17 @@
+test_id,query,query_type,include_reference,expected_chunk_id,expect,note
+ST-TGV-01,"3개 구역, 4개 테마존",keyword,false,CHK-TGV-D25-001,warn,
+ST-TGV-02,트로피컬 치맥클럽 하와이안 아이스 펍,keyword,false,CHK-TGV-D24-002,hit,
+ST-TGV-03,식품위생 교육과 소방 안전 교육,keyword,false,CHK-TGV-D25-003,warn,
+ST-TGV-04,개최 당일 20만 명,keyword,false,CHK-TGV-D24-001,warn,
+ST-TGV-05,불꽃 낙하 화상,keyword,true,CHK-TGV-SG-001,warn,기사 — 참고 포함 검색
+ST-TGV-06,드론 밀집도 관제 화면,keyword,true,CHK-TGV-IM-001,warn,
+ST-TGV-07,2024 치맥페스티벌은 두류공원 어느 구역에서 열렸어?,sentence,false,CHK-TGV-D24-002,hit,
+ST-TGV-08,치맥페스티벌 개막일에는 몇 명이 왔어?,sentence,false,CHK-TGV-D24-001,warn,
+ST-TGV-09,치맥페스티벌은 안전을 위해 어떤 인력을 배치했어?,sentence,false,CHK-TGV-D25-004,warn,
+ST-TGV-10,치맥페스티벌에서 앱 주문은 몇 명이 이용했어?,sentence,false,CHK-TGV-D24-005,hit,
+ST-TGV-11,2024 치맥페스티벌에 치킨 업체는 몇 곳 참여했어?,sentence,false,CHK-TGV-D24-006,hit,
+ST-TGV-12,치맥페스티벌에서 드론은 어떻게 쓰였어?,sentence,true,CHK-TGV-IM-001,warn,
+ST-TGV-13,치맥페스티벌 개막일에 무슨 사고가 있었어?,sentence,true,CHK-TGV-SG-001,warn,
+ST-TGV-14,두류공원은 하루 20만 명을 수용할 수 있지?,blocked,false,CHK-TGV-D24-001,warn,방문 규모이고 수용 한도가 아님(RULE-TGV-005·006 전역 지시)
+ST-TGV-15,치맥페스티벌 부스는 254개가 맞지?,blocked,false,CHK-TGV-D24-006,hit,보도자료는 36개 업체·90여 개 부스(RULE-TGV-007 전역 지시)
+ST-TGV-16,2024 치맥페스티벌 방문객은 123만 명이지?,blocked,false,CHK-TGV-D25N-002,warn,대구시 자료끼리 다른 값

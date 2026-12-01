@@ -1,0 +1,8 @@
+rule_id,rule_scope,rule_text,enforcement,apply_mode,applies_scope,scope_md_id,condition_text,match_column,match_operator,match_value,warning_text,rule_source_id,rule_chunk_id,approval_status
+RULE-TGV-001,source_grade,언론 기사(B)는 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-TGV,source_grade = 'B',source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,,,approved
+RULE-TGV-002,figure_scope,치맥페스티벌 방문객 수는 기간·하루 누적 방문 규모다. 두류공원의 수용 한도나 동시 체류 인원으로 답하지 않는다. 2024년 값은 대구시 자료끼리 다르다(100만 명 정도 / 123만 명).,warn,targets,package,MD-TGV,대상 청크 지정,,,,누적 방문 규모 — 수용 한도·동시 체류 인원이 아님. 2024년 값은 자료마다 다름,SRC-TGV-MD,CHK-TGV-MD-001,approved
+RULE-TGV-003,time,2025 치맥페스티벌의 구역 구성과 안전 대책은 개막 전 보도자료의 계획이다. 실제 운영 결과라고 답하지 않는다.,warn,targets,package,MD-TGV,대상 청크 지정,,,,개막 전 보도자료의 계획 — 실제 운영 결과는 확인되지 않음,SRC-TGV-DGP-272303,CHK-TGV-D25-004,approved
+RULE-TGV-004,region,행정안전부 기준은 전국 공통 기준이다. 대구시가 정한 기준이라고 답하지 않는다.,warn,condition,package,MD-TGV,region <> '대구',region,<>,대구,전국 공통 기준 — 대구시 기준이 아님,,,approved
+RULE-TGV-005,claim_ban,"두류공원의 공식 수용 인원, 순간 최대 인원, 구역별 수용 인원, 대관 조건·사용료를 지어내 답하지 않는다. 확인된 자료가 없다. 치맥페스티벌 방문객 수를 두류공원 수용 한도라고 답하지 않는다.",directive,global,package,MD-TGV,항상,,,,,SRC-TGV-MD,CHK-TGV-MD-002,approved
+RULE-TGV-006,claim_ban,'하루 약 20만 명'을 실측값이라고 답하지 않는다. 통합본이 누적 방문객을 5일로 나눈 계산값이다. 보도자료에 있는 하루 수치는 2024년 개막일 '20만 명 정도'뿐이다.,directive,global,package,MD-TGV,항상,,,,,SRC-TGV-MD,CHK-TGV-MD-003,approved
+RULE-TGV-007,claim_ban,"치맥페스티벌 부스 수를 '86개 업체·254개 부스'나 '253곳'이라고 답하지 않는다. 대구시 2024 보도자료의 값은 치킨 36개 업체·90여 개 부스이고, 다른 값은 공식 자료에서 확인되지 않았다.",directive,global,package,MD-TGV,항상,,,,,SRC-TGV-DGP-266595,CHK-TGV-D24-006,approved

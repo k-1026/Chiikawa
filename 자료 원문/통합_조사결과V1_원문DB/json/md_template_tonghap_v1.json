@@ -1,0 +1,76 @@
+{
+  "template_id": "TPL-TGV-INDEX",
+  "md_id": "MD-TGV",
+  "description": "팀 자료조사 통합본(목차 겸 요약)의 양식. 값이 아니라 양식만 담음",
+  "front_matter": [
+    "통합일·기준 지침",
+    "축제 전제",
+    "문서 성격"
+  ],
+  "sections": [
+    {
+      "key": "S0",
+      "title": "0. 원본 파일 위치",
+      "kind": "table",
+      "columns": [
+        "담당",
+        "파트",
+        "원본 파일",
+        "원래 브랜치"
+      ]
+    },
+    {
+      "key": "S1",
+      "title": "1. 출처 등급 표기",
+      "kind": "table",
+      "columns": [
+        "통일 표기",
+        "hyunhee",
+        "king",
+        "kimseunghee",
+        "minju"
+      ]
+    },
+    {
+      "key": "S2",
+      "title": "2. 파트별 핵심 요약",
+      "kind": "subsections"
+    },
+    {
+      "key": "S3",
+      "title": "3. 지침 v1 요소별로 다시 묶기",
+      "kind": "table"
+    },
+    {
+      "key": "S4",
+      "title": "4. 여러 명이 같이 다룬 항목",
+      "kind": "table",
+      "columns": [
+        "항목",
+        "다룬 사람",
+        "상태"
+      ]
+    },
+    {
+      "key": "S5",
+      "title": "5. 서로 맞지 않는 수치",
+      "kind": "table",
+      "columns": [
+        "항목",
+        "값 A",
+        "값 B",
+        "비고"
+      ]
+    },
+    {
+      "key": "S51",
+      "title": "5-1. 두류공원 수용 규모 참고",
+      "kind": "tables"
+    },
+    {
+      "key": "S6",
+      "title": "6~8. 팀이 정할 것·공백·다음 단계",
+      "kind": "lists"
+    }
+  ]
+}
