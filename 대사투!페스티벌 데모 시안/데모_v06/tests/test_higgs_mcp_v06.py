@@ -38,6 +38,18 @@ TOOL_USE_WITHOUT_RESULT_STREAM = lines(use(P + 'balance'))
 DENIED_STREAM = lines(use(P + 'balance'), result('permission not granted', True), FINAL)
 
 
+def use_id(name, call_id):
+    return {'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': call_id, 'name': name, 'input': {}}]}}
+
+
+def result_id(call_id, content, is_error=None):
+    return {'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': call_id, 'content': content, 'is_error': is_error}]}}
+
+
+# 첫 시도는 입력이 달라 훅이 막고, 두 번째 시도가 승인돼 실행된 경우(검토에서 지적, 2026-12-01)
+RETRY_STREAM = lines(use_id(P + 'balance', 'a'), result_id('a', 'denied', True), use_id(P + 'balance', 'b'), result_id('b', '{"credits":7}'), FINAL)
+
+
 def fake(stream, allowed=True, seen=None):
     """claude 대신. allowed 면 진짜 훅처럼 표시 파일을 남긴다."""
     def run(cmd, **kw):
@@ -145,8 +157,17 @@ class BridgeTests(unittest.TestCase):
         self.assertFalse(self.error(fake(DENIED_STREAM, allowed=False)).sent)
         self.assertTrue(self.error(fake(DENIED_STREAM, allowed=True)).sent)
         self.assertTrue(self.error(fake(TOOL_USE_WITHOUT_RESULT_STREAM)).sent)
-        self.assertTrue(self.error(raises(subprocess.TimeoutExpired('claude', 1))).sent)
+        self.assertFalse(self.error(raises(subprocess.TimeoutExpired('claude', 1))).sent)   # 승인 표시가 없으면 실행되지 않았다
         self.assertFalse(self.error(raises(FileNotFoundError('claude'))).sent)
+
+    def test_timeout_after_approval_counts_as_sent(self):
+        def run(cmd, **kw):
+            (Path(kw['cwd']) / 'spec.json.used').write_text('')
+            raise subprocess.TimeoutExpired('claude', 1)
+        self.assertTrue(self.error(run).sent)
+
+    def test_approved_retry_after_denied_first_try_is_read(self):
+        self.assertEqual(M.call('balance', {}, runner=fake(RETRY_STREAM)), {'credits': 7})
 
     def test_success_without_guard_approval_is_not_trusted(self):
         error = self.error(fake(OK_STREAM, allowed=False))

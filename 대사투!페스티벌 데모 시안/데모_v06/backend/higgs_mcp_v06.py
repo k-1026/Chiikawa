@@ -48,8 +48,10 @@ def _value(content):
 
 
 def parse_stream(text, tool):
-    """(도구를 불렀는지, 오류인지, 값). 결과를 못 받았으면 오류=True, 값=None."""
-    call_id, called, failed, value = None, False, True, None
+    """(도구를 불렀는지, 오류인지, 값). 결과를 못 받았으면 오류=True, 값=None.
+    Claude 가 같은 도구를 여러 번 시도할 수 있다(첫 시도는 훅이 막고 다음 시도가 승인되는 경우). 오류가 아닌 첫 결과를 쓴다.
+    훅이 한 번만 허용하므로 성공한 결과는 많아야 하나다."""
+    ids, called, failed, value = set(), False, True, None
     for line in text.splitlines():
         try:
             event = json.loads(line)
@@ -58,10 +60,13 @@ def parse_stream(text, tool):
         message = event.get('message') if isinstance(event, dict) else None
         blocks = message.get('content') if isinstance(message, dict) else None
         for block in blocks if isinstance(blocks, list) else []:
-            if block.get('type') == 'tool_use' and block.get('name') == PREFIX + tool and not called:
-                call_id, called = block.get('id'), True
-            elif block.get('type') == 'tool_result' and called and block.get('tool_use_id') == call_id and failed:
-                failed = bool(block.get('is_error'))
+            if block.get('type') == 'tool_use' and block.get('name') == PREFIX + tool:
+                ids.add(block.get('id'))
+                called = True
+            elif block.get('type') == 'tool_result' and block.get('tool_use_id') in ids and failed:
+                if block.get('is_error'):
+                    continue
+                failed = False
                 extra = event.get('tool_use_result')
                 structured = extra.get('structuredContent') if isinstance(extra, dict) else None
                 value = structured if structured is not None else _value(block.get('content'))
@@ -82,7 +87,8 @@ def call(tool, params, timeout=120, runner=subprocess.run):
             done = runner(command(shlex.join([sys.executable, str(GUARD), str(spec)]), model), input=prompt, cwd=folder,
                           env=clean_env(os.environ), capture_output=True, text=True, timeout=timeout)
         except subprocess.TimeoutExpired:
-            raise BridgeError('Claude 응답 시간이 지났습니다.', True) from None
+            # 훅이 승인 표시를 남기지 않았다면 도구는 실행되지 않았다(시간이 지나 claude 는 이미 끝났다)
+            raise BridgeError('Claude 응답 시간이 지났습니다.', mark.exists()) from None
         except OSError:
             raise BridgeError('Claude Code 를 실행하지 못했습니다.', False) from None
         approved = mark.exists()

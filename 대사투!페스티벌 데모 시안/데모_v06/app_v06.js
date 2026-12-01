@@ -1,7 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const S={user:null,csrf:'',status:null,w:null,page:'home',mode:'login',busy:false,adminTab:'users',enrollment:null};
-const PAGES=[['home','홈'],['conditions','조건·기획봇의 조건'],['chat','기획봇'],['results','AI 초안 확인'],['goodsdesign','굿즈 시안'],['plan','기획안 편집·완성'],['review','최종 검토'],['save','제출·저장'],['template','양식 선택'],['final','최종 기획안'],['myplans','내 기획안'],['refs','유튜브 쇼츠'],['upload','업로드'],['insta','인스타그램'],['mktmine','내 결과물'],['mktstart','만들 것 고르기'],['motion','동작 따라 하기']];
+const PAGES=[['home','홈'],['conditions','조건·기획봇의 조건'],['chat','기획봇'],['results','AI 초안 확인'],['goodsdesign','굿즈 시안'],['plan','기획안 편집·완성'],['review','최종 검토'],['save','제출·저장'],['template','양식 선택'],['final','최종 기획안'],['myplans','내 기획안'],['refs','유튜브 쇼츠'],['upload','업로드'],['insta','인스타그램'],['mktmine','내 결과물'],['mktstart','만들 것 고르기'],['motion','마스코트 챌린지 영상']];
 const CONDITIONS={year:'개최 연도',host:'주최·주관',concept:'컨셉',programs:'프로그램',scale:'운영 규모 · 예상 관람객',theme:'테마',period:'개최 기간',place:'개최 장소',budget_total:'예산 범위',target:'대상 관람객',goal:'핵심 목표'};
 const LABELS={festival_name:'축제 이름',concept:'컨셉',period:'개최 기간',place:'개최 장소',host:'주최·주관',visitors:'예상 관람객',budget_total:'총 사업비',goal:'핵심 목표',necessity:'필요성',differentiation:'차별화 전략',programs:'프로그램',schedule:'일정표',layout:'배치도',stay_link:'체류·상권 연계',mascot:'마스코트 활용',scale:'운영 규모',partners:'협력 기관',prep:'준비 일정',budget_items:'사업비 산출내역',safety_staff:'안전 인력',safety_peak:'순간 최대 인원',safety_org:'안전관리 조직',heat:'폭염 대응',cautions:'유의 사항',effects:'기대효과',org_intro:'기관 소개',track_record:'운영 실적',commitment:'자기부담 확약',missing:'추가로 확인할 사항'};
 const STATUS={pending:'승인 대기',approved:'승인 완료',rejected:'반려',suspended:'이용 정지'};

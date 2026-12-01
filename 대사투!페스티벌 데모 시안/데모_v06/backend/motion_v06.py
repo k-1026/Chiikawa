@@ -21,12 +21,16 @@ TYPES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.mov':
 KINDS = {'image': ('.png', '.jpg'), 'video': ('.mp4', '.mov')}
 MAX_SECONDS = 15
 RATES = {'720p': 7, '1080p': 12}   # 5초당 크레딧. 2026-12-01 가격 페이지의 ‘약’ 값
-SCENES = ('video', 'image')
-POST_SITES = ('youtube.com', 'youtu.be', 'instagram.com', 'tiktok.com')
+SCENES = ('video',)   # 결과가 참고 영상의 세로 9:16 비율을 따르게 배경은 참고 영상으로 고정한다
+# 게시물 주소와 그 서비스의 영상 저장소(CDN) 주소
+POST_SITES = ('youtube.com', 'youtu.be', 'instagram.com', 'tiktok.com', 'cdninstagram.com', 'fbcdn.net', 'facebook.com',
+              'tiktokcdn.com', 'tiktokv.com', 'googlevideo.com', 'twimg.com', 'twitter.com', 'x.com')
 FAILED = ('failed', 'nsfw', 'ip_detected', 'canceled')
 INPUT_KEYS = ('params', 'input', 'inputs', 'medias')   # 결과를 찾을 때 보낸 값은 보지 않는다
 PRIVATE = ('raw', 'image_media', 'video_media')
 BUSY = ('submitting', 'running')
+VIDEO_BRANDS = (b'isom', b'iso2', b'iso4', b'iso5', b'iso6', b'mp41', b'mp42', b'avc1', b'M4V ', b'MSNV', b'dash')
+STALE_SECONDS = 3600   # 보낸 지 한 시간이 넘도록 끝나지 않으면 unknown 으로 둔다(힉스필드에서 직접 확인)
 FILE_ID = re.compile(r'[0-9a-f]{32}\.(png|jpg|mp4|mov)')
 
 _lock = threading.Lock()
@@ -41,8 +45,11 @@ def _file_type(kind, raw):
             return '.jpg'
     elif kind == 'video' and raw[4:8] == b'ftyp':
         brand = raw[8:12]
-        if brand[:3] not in (b'hei', b'hev', b'mif', b'msf', b'avi'):   # HEIC·AVIF 사진도 ftyp 로 시작한다
-            return '.mov' if brand == b'qt  ' else '.mp4'
+        # 영상 브랜드만 받는다. 같은 ftyp 로 시작하는 HEIC·AVIF 사진, M4A 소리, 카메라 RAW 는 받지 않는다.
+        if brand == b'qt  ':
+            return '.mov'
+        if brand in VIDEO_BRANDS or brand[:3] == b'3gp':
+            return '.mp4'
     return None
 
 
@@ -91,6 +98,39 @@ def check_link(url):
     if not parts.path.lower().endswith(('.mp4', '.mov')):
         raise bad
     return url
+
+
+def vertical(width, height):
+    """쇼츠·릴스용 세로 9:16 인가. 크기는 화면(브라우저)이 읽어 보낸 값이다."""
+    return (type(width) is int and type(height) is int and width > 0 and height > 0
+            and abs(width / height - 9 / 16) <= 0.01)
+
+
+CROP_SCRIPT = Path(__file__).resolve().parent / 'crop_vertical.swift'
+
+
+def crop_box(width, height):
+    """9:16 으로 가운데를 자를 영역 (x, y, 너비, 높이). 가로 영상은 좌우를, 세로로 긴 영상은 위아래를 자른다. 짝수 픽셀."""
+    if width / height > 9 / 16:
+        cw, ch = height * 9 / 16, height
+    else:
+        cw, ch = width, width * 16 / 9
+    cw, ch = int(cw) // 2 * 2, int(ch) // 2 * 2
+    return (width - cw) // 2, (height - ch) // 2, cw, ch
+
+
+def crop_vertical(src, dst, width, height, runner=None):
+    """가운데를 잘라 9:16 영상 dst 를 만든다(macOS AVFoundation, 추가 설치 없음)."""
+    x, y, cw, ch = crop_box(width, height)
+    try:
+        done = (runner or subprocess.run)(['swift', str(CROP_SCRIPT), str(src), str(dst), str(x), str(y), str(cw), str(ch)],
+                      capture_output=True, text=True, timeout=300)
+    except (OSError, subprocess.TimeoutExpired):
+        raise Error('영상을 9:16 으로 자르지 못했어요. 세로 영상 파일로 다시 넣어 주세요.', 500) from None
+    if done.returncode != 0 or not Path(dst).is_file() or Path(dst).stat().st_size == 0:
+        raise Error('영상을 9:16 으로 자르지 못했어요. 세로 영상 파일로 다시 넣어 주세요.', 500)
+    os.chmod(dst, 0o600)
+    return dst
 
 
 def estimate(seconds, resolution):
@@ -221,8 +261,11 @@ def prepare(root, uid, body, call=H.call, put=http_put):
     if bool(video_id) == bool(link):
         raise Error('따라 할 영상을 파일이나 링크 중 하나로 넣어 주세요.')
     video = seconds = None
+    width, height = body.get('width'), body.get('height')
     if video_id:
         video = _file(root, uid, 'video', video_id)
+        if not (type(width) is int and type(height) is int and width > 0 and height > 0):
+            raise Error('영상의 화면 크기를 읽지 못했어요. 다른 MP4 파일로 다시 넣어 주세요.')
         seconds = body.get('seconds')
         if type(seconds) not in (int, float) or not 0 < seconds < math.inf:
             raise Error('영상 길이를 확인하지 못했어요. 다른 MP4 파일로 다시 첨부해 주세요.')
@@ -230,8 +273,14 @@ def prepare(root, uid, body, call=H.call, put=http_put):
             raise Error('영상은 %d초까지 넣을 수 있어요.' % MAX_SECONDS)
     else:
         link = check_link(link)
+        if not vertical(width, height):
+            raise Error('링크 영상은 가운데를 자를 수 없어요. 세로 9:16 영상 링크만 넣거나, 영상 파일로 첨부해 주세요.')
     with _lock:
         _load(root, uid)   # 기록을 못 읽는 상태면 파일을 보내기 전에 멈춘다
+    if video and not vertical(width, height):
+        # 가로 영상은 가운데를 잘라 9:16 으로 만든 뒤 올린다(원본 파일은 그대로 둔다)
+        cropped = video.with_name(secrets.token_hex(16) + '.mp4')
+        video = Path(crop_vertical(video, cropped, width, height))
     image_media = _upload(image, 'image', call, put)
     video_media = _upload(video, 'video', call, put) if video else _import_link(link, call)
     balance = _ask(call, 'balance', {})
@@ -259,7 +308,7 @@ def confirm(root, uid, body, call=H.call):
     """생성 요청을 한 번 보낸다. 보냈는지 알 수 없으면 unknown 으로 두고 다시는 보내지 않는다."""
     resolution, scene = body.get('resolution'), body.get('scene')
     if resolution not in tuple(RATES) or scene not in SCENES:
-        raise Error('화질과 배경을 다시 골라 주세요.')
+        raise Error('화질을 다시 골라 주세요. 배경은 참고 영상(세로 9:16)만 쓸 수 있어요.')
     with _lock:
         jobs = _jobs(root, uid)
         job = _find(jobs, body)
@@ -269,7 +318,7 @@ def confirm(root, uid, body, call=H.call):
         users = [int(p.parent.name) for p in Path(root).glob('*/jobs.json') if p.parent.name.isdigit()]
         if any(other['state'] in BUSY for user in users for other in _jobs(root, user)):
             raise Error('만들고 있는 영상이 있어요. 끝난 뒤에 눌러 주세요.', 409)
-        job.update(state='submitting', resolution=resolution, scene=scene)
+        job.update(state='submitting', resolution=resolution, scene=scene, sent_at=int(time.time()))
         _save(root, uid, jobs)   # 부르기 전에 남긴다
         key = (str(root), int(uid), job['id'])
         _sending.add(key)
@@ -322,11 +371,14 @@ def refresh(root, uid, body, call=H.call):
         if not status or request_id not in (item.get('job_id'), item.get('id')):
             continue
         url = _result_url(item)
-        if status.lower() == 'completed' and url:
-            changes.update(state='completed', video_url=url)
+        if status.lower() == 'completed':
+            # 완성인데 결과 주소를 못 찾으면 running 에 두지 않는다(새 생성·삭제가 막힌다). 힉스필드에서 직접 확인하게 한다.
+            changes.update(state='completed', video_url=url) if url else changes.update(state='unknown')
         elif status.lower() in FAILED:
             changes['state'] = 'failed'
         break
+    if 'state' not in changes and time.time() - job.get('sent_at', time.time()) > STALE_SECONDS:
+        changes['state'] = 'unknown'
     with _lock:
         jobs = _jobs(root, uid)
         job = _find(jobs, body)

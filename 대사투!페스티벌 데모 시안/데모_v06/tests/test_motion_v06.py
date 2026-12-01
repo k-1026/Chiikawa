@@ -6,6 +6,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 BACKEND = Path(__file__).resolve().parents[1] / 'backend'
 sys.path.insert(0, str(BACKEND))
@@ -86,7 +87,7 @@ class Base(unittest.TestCase):
         self.root = Path(tmp.name) / 'motion'
         self.image = M.save_file(self.root, 1, 'image', PNG)
         self.video = M.save_file(self.root, 1, 'video', MP4)
-        self.body = {'image_id': self.image, 'video_id': self.video, 'seconds': 6, 'consent': True}
+        self.body = {'image_id': self.image, 'video_id': self.video, 'seconds': 6, 'width': 1080, 'height': 1920, 'consent': True}
         self.call, self.put = Fake(), Puts()
 
     def ready(self):
@@ -113,7 +114,8 @@ class FileTests(Base):
             self.assertEqual((path.suffix, path.read_bytes(), path.stat().st_mode & 0o777), (ext, raw, 0o600))
 
     def test_rejects_bad_files(self):
-        for kind, raw in (('image', b'not a png'), ('video', PNG), ('video', b''), ('image', MP4), ('video', HEIC), ('audio', MP4)):
+        m4a = b'\x00\x00\x00\x18ftypM4A ' + b'0' * 32
+        for kind, raw in (('image', b'not a png'), ('video', PNG), ('video', b''), ('image', MP4), ('video', HEIC), ('audio', MP4), ('video', m4a)):
             with self.assertRaises(Error, msg=(kind, raw[:12])):
                 M.save_file(self.root, 1, kind, raw)
 
@@ -128,7 +130,9 @@ class FileTests(Base):
         for bad in ('http://cdn.example.com/a.mp4', 'https://youtube.com/shorts/abc', 'https://youtu.be/a.mp4',
                     'https://www.instagram.com/reel/x/', 'https://www.tiktok.com/@a/video/1', 'https://localhost/a.mp4',
                     'https://127.0.0.1/a.mp4', 'https://10.0.0.1/a.mp4', 'https://[::1]/a.mp4', 'https://user@cdn.example.com/a.mp4',
-                    'https://cdn.example.com/page?file=a.mp4', 'https://cdn.example.com/a b.mp4', '', None):
+                    'https://cdn.example.com/page?file=a.mp4', 'https://cdn.example.com/a b.mp4', '', None,
+                    'https://scontent.cdninstagram.com/v/a.mp4', 'https://video.fbcdn.net/a.mp4', 'https://v16.tiktokcdn.com/a.mp4',
+                    'https://r1.googlevideo.com/a.mp4'):
             with self.assertRaises(Error, msg=bad):
                 M.check_link(bad)
 
@@ -197,7 +201,7 @@ class PrepareTests(Base):
         self.assertEqual((self.stored()[0]['image_media'], self.stored()[0]['video_media']), (IMG, VID))
 
     def test_link_is_imported_not_downloaded(self):
-        body = {'image_id': self.image, 'link': 'https://cdn.example.com/a.mp4', 'seconds': None, 'consent': True}
+        body = {'image_id': self.image, 'link': 'https://cdn.example.com/a.mp4', 'seconds': None, 'width': 720, 'height': 1280, 'consent': True}
         job = M.prepare(self.root, 1, body, self.call, self.put)
         self.assertEqual(self.call.params('media_import_url'), [{'url': 'https://cdn.example.com/a.mp4', 'type': 'video'}])
         self.assertEqual(len(self.put.sent), 1)
@@ -210,6 +214,51 @@ class PrepareTests(Base):
                         {'image_id': self.video}, {'video_id': None, 'link': 'http://cdn.example.com/a.mp4'}):
             with self.assertRaises(Error, msg=changes):
                 M.prepare(self.root, 1, dict(self.body, **changes), self.call, self.put)
+        self.assertEqual((self.call.tools, self.put.sent), ([], []))
+
+    def test_crop_box_is_centered_9_16(self):
+        self.assertEqual(M.crop_box(1280, 720), (438, 0, 404, 720))   # 가운데 세로 영역
+        self.assertEqual(M.crop_box(1920, 1080), (657, 0, 606, 1080))
+        self.assertEqual(M.crop_box(1080, 1350), (161, 0, 758, 1350))   # 4:5 는 좌우를 자른다
+        self.assertEqual(M.crop_box(1080, 1920), (0, 0, 1080, 1920))   # 이미 9:16 이면 그대로
+        for w, h in ((1280, 720), (1920, 1080), (1080, 1350), (720, 1280), (3840, 2160)):
+            x, y, cw, ch = M.crop_box(w, h)
+            self.assertTrue(abs(cw / ch - 9 / 16) <= 0.01, (w, h, cw, ch))
+            self.assertTrue(0 <= x and x + cw <= w and 0 <= y and y + ch <= h, (w, h))
+
+    def test_landscape_video_is_cropped_before_upload(self):
+        seen = {}
+        def fake_crop(cmd, **kw):
+            seen['cmd'] = cmd
+            Path(cmd[3]).write_bytes(MP4 + b'cropped')
+            return subprocess.CompletedProcess(cmd, 0, stdout='', stderr='')
+        with patch.object(M.subprocess, 'run', side_effect=fake_crop):
+            job = M.prepare(self.root, 1, dict(self.body, width=1280, height=720), self.call, self.put)
+        self.assertEqual(seen['cmd'][4:8], ['438', '0', '404', '720'])
+        self.assertEqual(self.put.sent[1][1], MP4 + b'cropped')   # 올라간 것은 잘린 파일이다
+        self.assertEqual(job['state'], 'ready')
+        self.assertEqual(self.call.params('media_upload')[1]['content_type'], 'video/mp4')
+
+    def test_crop_failure_refuses_before_upload(self):
+        with patch.object(M.subprocess, 'run', return_value=subprocess.CompletedProcess([], 5, stdout='', stderr='')):
+            with self.assertRaises(Error) as ctx:
+                M.prepare(self.root, 1, dict(self.body, width=1280, height=720), self.call, self.put)
+        self.assertIn('9:16', str(ctx.exception))
+        self.assertEqual((self.call.tools, self.put.sent), ([], []))
+
+    def test_missing_or_bad_size_is_refused_before_upload(self):
+        for changes in ({'width': None, 'height': None}, {'width': '1080', 'height': '1920'}, {'width': 0, 'height': 0}, {'width': True, 'height': 2}):
+            with self.assertRaises(Error, msg=changes) as ctx:
+                M.prepare(self.root, 1, dict(self.body, **changes), self.call, self.put)
+            self.assertIn('화면 크기', str(ctx.exception))
+        self.assertEqual((self.call.tools, self.put.sent), ([], []))
+        self.assertEqual(self.ready()['state'], 'ready')
+
+    def test_link_must_already_be_vertical(self):
+        body = {'image_id': self.image, 'link': 'https://cdn.example.com/a.mp4', 'width': 1280, 'height': 720, 'consent': True}
+        with self.assertRaises(Error) as ctx:
+            M.prepare(self.root, 1, body, self.call, self.put)
+        self.assertIn('링크', str(ctx.exception))
         self.assertEqual((self.call.tools, self.put.sent), ([], []))
 
     def test_other_users_file_is_not_usable(self):
@@ -245,7 +294,7 @@ class ConfirmTests(Base):
 
     def test_bad_options_send_nothing(self):
         job = self.ready()
-        for changes in ({'resolution': '4k'}, {'scene': 'sky'}, {'resolution': None}):
+        for changes in ({'resolution': '4k'}, {'scene': 'sky'}, {'scene': 'image'}, {'resolution': None}):
             with self.assertRaises(Error, msg=changes):
                 self.confirm(job, **changes)
         self.assertNotIn('motion_control', self.call.tools)
@@ -283,7 +332,7 @@ class ConfirmTests(Base):
     def test_running_job_of_another_user_blocks_too(self):
         # 크레딧은 힉스필드 계정 하나에서 나간다.
         self.confirm(self.ready())
-        body = {'image_id': M.save_file(self.root, 2, 'image', PNG), 'link': 'https://cdn.example.com/a.mp4', 'consent': True}
+        body = {'image_id': M.save_file(self.root, 2, 'image', PNG), 'link': 'https://cdn.example.com/a.mp4', 'width': 720, 'height': 1280, 'consent': True}
         other = M.prepare(self.root, 2, body, self.call, self.put)
         self.refused(409, M.confirm, self.root, 2, {'id': other['id'], 'resolution': '720p', 'scene': 'video'}, self.call)
         self.assertEqual(self.call.tools.count('motion_control'), 1)
@@ -344,8 +393,10 @@ class RefreshTests(Base):
     def test_refresh_completed_stores_https_video_url(self):
         job = self.running()
         waiting, call = self.refresh(job, {'jobs': [{'job_id': JOB, 'status': 'completed', 'url': 'http://cdn.example.com/a.mp4'}]})
-        self.assertEqual((waiting['state'], waiting['video_url']), ('running', None))
+        # http 주소만 있는 완성은 결과로 쓰지 않고 unknown 으로 둔다(힉스필드에서 직접 확인)
+        self.assertEqual((waiting['state'], waiting['video_url']), ('unknown', None))
         self.assertEqual(call.log, [('jobs_wait', {'jobs': [{'index': 0, 'job_id': JOB}], 'timeout_seconds': 0})])
+        job = self.confirm(self.ready())
         done, _ = self.refresh(job, {'jobs': [{'job_id': JOB, 'status': 'completed',
                                               'params': {'motion': 'https://cdn.example.com/my-input.mp4'},
                                               'results': {'raw': {'url': OUT}}}]})
@@ -354,7 +405,7 @@ class RefreshTests(Base):
     def test_input_video_address_is_not_taken_as_result(self):
         done, _ = self.refresh(self.running(), {'jobs': [{'job_id': JOB, 'status': 'completed',
                                                          'params': {'motion': 'https://cdn.example.com/my-input.mp4'}}]})
-        self.assertEqual((done['state'], done['video_url']), ('running', None))
+        self.assertEqual((done['state'], done['video_url']), ('unknown', None))
 
     def test_status_of_another_job_is_ignored(self):
         done, _ = self.refresh(self.running(), {'jobs': [{'job_id': 'other', 'status': 'completed', 'url': OUT}]})
@@ -375,6 +426,22 @@ class RefreshTests(Base):
         job = self.ready()
         same, call = self.refresh(job, {})
         self.assertEqual((same['state'], call.tools), ('ready', []))
+
+    def test_completed_without_result_address_is_not_stuck(self):
+        # 완성이라는데 결과 주소를 못 찾으면 unknown 으로 둔다. running 에 머물면 새 생성과 삭제가 영원히 막힌다.
+        job = self.running()
+        done, _ = self.refresh(job, {'jobs': [{'job_id': JOB, 'status': 'completed', 'url': 'https://cdn.example.com/out.webm'}]})
+        self.assertEqual(done['state'], 'unknown')
+        self.assertEqual(M.delete(self.root, 1, {'id': job['id']}), [])
+
+    def test_running_too_long_becomes_unknown(self):
+        job = self.running()
+        jobs = self.stored()
+        jobs[0]['sent_at'] -= M.STALE_SECONDS + 1
+        (self.root / '1' / 'jobs.json').write_text(json.dumps(jobs), encoding='utf-8')
+        done, _ = self.refresh(job, {'jobs': []})
+        self.assertEqual(done['state'], 'unknown')
+        self.confirm(self.ready())   # 다른 영상을 다시 만들 수 있다
 
     def test_delete_refuses_active_job(self):
         job = self.running()

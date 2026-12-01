@@ -7,6 +7,7 @@ export LOCAL_MOTION=1
 PORT=8002
 if lsof -nP -iTCP:$PORT -sTCP:LISTEN >/dev/null 2>&1; then
   echo "이미 켜져 있어요. 브라우저만 열게요."
+  echo "마스코트 챌린지 영상 칸이 안 보이면, 켜져 있는 서버 창을 닫고 이 파일을 다시 실행하세요."
   open "http://localhost:$PORT/index_v06.html"
   exit 0
 fi
