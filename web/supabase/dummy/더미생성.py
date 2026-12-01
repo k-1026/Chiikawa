@@ -502,6 +502,68 @@ for i in range(1, POST_N + 1):
                       food, goods, flea, stay_w, o_food, shop, tour, trans, party, places,
                       stamp, coupon, c_type, sat, s_debate, s_10mi, s_flea, revisit, recommend, dialect, inc))
 
+# ============================ 16. 2026 참가 업소 설문 (가상) ============================
+# I04 2-5 ④ 참가 업소 설문 필수 9문항. 대상: 10미·7구 식당, 플리마켓 셀러. D+1~D+7 응답. 전원 응답(사용자 결정).
+# 응답 단위는 업소: 10미는 부스마다 다른 업소, 7구 인기 업소의 2호 부스는 1호와 합침, 플리마켓은 셀러마다.
+# 답은 실적과 연결: 매출 순위 → 매출 체감, 최대 대기 → 준비량·바빴던 시간대. 사이사이 무작위 흔들림.
+VENDOR_START = "2026-08-24"
+sales_by_booth = {}
+for bid, day, _, amt, _, _ in sales_rows:
+    sales_by_booth[bid] = sales_by_booth.get(bid, 0) + amt
+peak_by_booth = {}                                  # 부스별 최대 대기 (팀, 요일, 시각)
+for bid, day, t, band, rho, qn, wait, flag in queue_rows:
+    if bid not in peak_by_booth or qn > peak_by_booth[bid][0]:
+        peak_by_booth[bid] = (qn, day, t)
+vendors = {}                                        # 업소 키 → 부스 목록
+for b in booths:
+    key = b["name"].replace(" 2호(가명)", "(가명)") if b["zone"] == "7구" else b["id"]
+    vendors.setdefault(key, []).append(b)
+rank_pct = {}
+for z in ("10미", "7구", "플리마켓"):               # 구역 안 매출 순위 (0=최하, 1=최고)
+    keys = [k for k, bs in vendors.items() if bs[0]["zone"] == z]
+    keys.sort(key=lambda k: sum(sales_by_booth[b["id"]] for b in vendors[k]))
+    for i, k in enumerate(keys): rank_pct[k] = i / max(1, len(keys) - 1)
+IMPROVE = {"food": ["화장실이 멀었음", "한낮에 너무 더웠음(그늘·냉방 부족)", "전기 용량이 부족했음", "대기 줄 정리 인력이 필요함",
+                    "정산 절차 안내가 늦었음", None, None],
+           "flea": ["손님이 플리마켓을 지나쳐 감(동선)", "한낮에 너무 더웠음(그늘·냉방 부족)", "현금 판매 기록 제출이 번거로움",
+                    "부스 간격이 좁았음", "안내 표지판이 부족했음", None, None]}
+def clamp5(x): return max(1, min(5, round(x)))
+vendor_rows = []
+for vi, (key, bs) in enumerate(vendors.items(), 1):
+    b0 = bs[0]; zone = b0["zone"]; food = zone != "플리마켓"
+    sales = sum(sales_by_booth[b["id"]] for b in bs)
+    pct = rank_pct[key]
+    feel = clamp5(1.8 + 2.8 * pct + random.gauss(0, 0.6))                       # 2 매출 체감
+    if food:
+        pk = max((peak_by_booth[b["id"]] for b in bs), key=lambda x: x[0])
+        if pk[0] >= NOTICE_QUEUE:
+            h = min(int(pk[2][:2]) + 1, CLOSE[pk[1]] - 1)                           # 줄이 가장 길었던 뒤 약 1시간에 재료 소진(폐장 전)
+            prep, soldout = "부족", f"{pk[1]} {h:02d}:{pk[2][3:]}"
+        elif pk[0] >= 2:
+            prep, soldout = random.choice(["적당", "적당", "부족"]), None
+        else:
+            prep, soldout = random.choice(["남음", "남음", "적당"]), None
+        busiest, max_q = f"{pk[1]} {pk[2]}", pk[0]                                 # 4 바빴던 시간대·대기
+    else:
+        prep = "부족" if pct > 0.9 else "적당" if pct > 0.4 else "남음"
+        soldout = None
+        best_day = max(DAY_MULT, key=lambda d: next(r[3] for r in sales_rows if r[0] == b0["id"] and r[1] == d))
+        busiest, max_q = f"{best_day} {random.choice(['17:00', '18:00', '19:00', '13:00'])}", None
+    stamp_plan = random.choices(["계획대로 함", "일부만 함", "못 함"], [70, 22, 8])[0]          # 5 스탬프 운영
+    stamp_react = random.choices(["좋음", "보통", "관심 적음"], [45, 40, 15])[0] if stamp_plan != "못 함" else None
+    s_booth = clamp5(random.gauss(3.9, 0.7))                                     # 6 운영 지원
+    s_power = clamp5(random.gauss(3.3 if food else 3.9, 0.8))                    # 화기·조리 부스는 전기 불만이 더 많게
+    s_guide = clamp5(random.gauss(3.6, 0.7))
+    s_settle = clamp5(random.gauss(3.8 if food else 3.4, 0.7))                   # 플리마켓은 현금 판매 기록(C04)이 번거로움
+    store = random.choices(["늘었음", "비슷함", "모르겠음"], [35, 45, 20])[0] if food else None   # 7 식당만
+    p_again = 0.9 if feel >= 4 else 0.7 if feel == 3 else 0.4                     # 8 다음 해 참여
+    again = "참여" if random.random() < p_again else random.choice(["미정", "미정", "불참"])
+    improve = random.choice(IMPROVE["food" if food else "flea"])                  # 9 개선 요청
+    date = f"2026-08-{int(VENDOR_START[-2:]) + min(6, int(random.expovariate(0.6))):02d}"
+    vendor_rows.append((f"V{vi:03d}", date, zone, b0["group"], b0["name"], ",".join(b["id"] for b in bs),
+                        len(bs), sales, feel, prep, soldout, busiest, max_q, stamp_plan, stamp_react,
+                        s_booth, s_power, s_guide, s_settle, store, again, improve))
+
 # ============================ SQL 출력 ============================
 # 표 정의: 이름 → create 문
 DDL = {
@@ -544,6 +606,10 @@ DDL = {
   spend_out_stay_won int, spend_out_food_won int, spend_out_shop_won int, spend_out_tour_won int, spend_out_transport_won int,
   party_size int, other_places text, stamp_completed boolean, coupon_use text, coupon_place_type text,
   sat_total int, sat_debate int, sat_10mi int, sat_flea int, revisit int, recommend int, dialect_awareness int, inconvenience text)""",
+    "dummy_vendor_survey": """(resp_id text primary key, answered_on date, zone text, grp text, vendor_name text, booth_ids text,
+  booth_count int, actual_sales_won int, sales_feel int, prep_vs_sales text, sold_out_at text, busiest_at text, max_queue_teams int,
+  stamp_done text, stamp_reaction text, sat_booth int, sat_power int, sat_guide int, sat_settlement int,
+  store_visits_after text, next_year text, improvement text)""",
 }
 DATA = {
     "dummy_booths": (["booth_id", "zone", "grp", "name", "menu", "price_won", "service_min", "service_note", "popularity", "source"],
@@ -576,15 +642,19 @@ DATA = {
                            "coupon_place_type", "sat_total", "sat_debate", "sat_10mi", "sat_flea", "revisit", "recommend",
                            "dialect_awareness", "inconvenience"],
                           [r[:19] + ("true" if r[19] else "false",) + r[20:] for r in post_rows]),
+    "dummy_vendor_survey": (["resp_id", "answered_on", "zone", "grp", "vendor_name", "booth_ids", "booth_count", "actual_sales_won",
+                             "sales_feel", "prep_vs_sales", "sold_out_at", "busiest_at", "max_queue_teams", "stamp_done",
+                             "stamp_reaction", "sat_booth", "sat_power", "sat_guide", "sat_settlement", "store_visits_after",
+                             "next_year", "improvement"], vendor_rows),
 }
 FILES = {
     "dummy_visitor_seed.sql": ("축제 방문객용 웹페이지 (부스·메뉴, 음식 부스 대기, 토론 투표, 사전 설문)",
                                ["dummy_booths", "dummy_queue_snapshots", "dummy_votes", "dummy_survey"]),
-    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문)",
+    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문)",
                                 ["dummy_booth_sales", "dummy_crowd", "dummy_safety_staff", "dummy_budget_lines", "dummy_incidents",
                                  "dummy_live_events", "dummy_plan_scenarios", "dummy_plan_alternatives", "dummy_actuals",
                                  "dummy_goods_items", "dummy_goods_price_tiers", "dummy_spend_actuals", "dummy_goods_actuals",
-                                 "dummy_post_survey"]),
+                                 "dummy_post_survey", "dummy_vendor_survey"]),
 }
 here = os.path.dirname(os.path.abspath(__file__))
 for fname, (title, tables) in FILES.items():
