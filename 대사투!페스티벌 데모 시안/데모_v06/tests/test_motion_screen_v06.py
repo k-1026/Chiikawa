@@ -1,0 +1,26 @@
+"""motion_v06.js 화면 동작 시험(node)을 전체 테스트에 넣는다."""
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class MotionScreenTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('node'), 'node 가 없으면 화면 동작 시험은 건너뛴다')
+    def test_motion_flow(self):
+        done = subprocess.run(['node', str(ROOT / 'tests' / 'motion_flow_check.js')], capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_script_is_served_and_packaged(self):
+        html = (ROOT / 'index_v06.html').read_text(encoding='utf-8')
+        self.assertLess(html.index('marketing_v06.js'), html.index('motion_v06.js'))
+        self.assertLess(html.index('motion_v06.js'), html.index('app_v06.js'))
+        self.assertIn("'/motion_v06.js'", (ROOT / 'backend' / 'server_v06.py').read_text(encoding='utf-8'))
+        self.assertIn("'motion_v06.js'", (ROOT / 'tools' / 'package_vercel.py').read_text(encoding='utf-8'))
+        self.assertIn('motionSection', (ROOT / 'marketing_v06.js').read_text(encoding='utf-8'))
+
+
+if __name__ == '__main__':
+    unittest.main()

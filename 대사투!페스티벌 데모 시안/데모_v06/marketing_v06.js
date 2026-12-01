@@ -65,7 +65,7 @@ function videoStudio(where){const m=mktState();const connected=!!S.status?.featu
   el('div',{class:'field'},el('label',{for:'f-mkt-link'},'1. 트렌드 영상 링크 붙여넣기'),input),el('div',{class:'field'},el('label',{},'2. 캐릭터'),chips),make,status,
   p('누르면 영상 주소를 AI(Google Gemini)에 보내 동작을 분석하고, 고른 캐릭터 자료를 영상 서비스(Higgsfield)에 올려 예상 비용을 확인해요. 영상 생성은 비용을 확인한 뒤에 시작해요. 앞 15초의 흐름과 동작만 참고하고, 원본 영상·음원은 가져오지 않아요.','hint'));
  refresh();mktPoll();
- return el('div',{},where==='reels'?heading('인스타 릴스 만들기','트렌드 영상의 흐름과 동작을 대키미·외지몽 릴스로 만들어요. 유튜브 쇼츠와 같은 세로 영상이에요.'):heading('유튜브 쇼츠 만들기','트렌드 영상의 흐름과 동작을 대키미·외지몽 쇼츠로 만들어요.'),form,current,referenceSearch(v=>{m.link=v.url;input.value=v.url;m.error='';paintStatus();form.scrollIntoView({block:'start'});feedback('링크를 넣었어요.')}))}
+ return el('div',{},where==='reels'?heading('인스타 릴스 만들기','트렌드 영상의 흐름과 동작을 대키미·외지몽 릴스로 만들어요. 유튜브 쇼츠와 같은 세로 영상이에요.'):heading('유튜브 쇼츠 만들기','트렌드 영상의 흐름과 동작을 대키미·외지몽 쇼츠로 만들어요.'),form,current,referenceSearch(v=>{m.link=v.url;input.value=v.url;m.error='';paintStatus();form.scrollIntoView({block:'start'});feedback('링크를 넣었어요.')}),typeof motionSection==='function'?motionSection():null)}
 
 function marketingResults(){const box=el('div',{},heading('내 마케팅 결과물','마케팅 AI 로 만든 영상이에요. 쇼츠와 릴스에 같은 영상을 쓸 수 있어요. 캐러셀은 저장되지 않아요.'));const list=el('div',{});
  const paint=()=>list.replaceChildren(...(mktJobs().length?mktJobs().map(j=>mktJob(j,paint)):[el('section',{class:'card empty-state'},el('h2',{},'아직 만든 영상이 없어요'),p('트렌드 영상 링크를 붙여 넣어 만들어 보세요.'),button('유튜브 쇼츠 만들기',()=>route('refs'),'button'),button('인스타그램 만들기',()=>route('insta')))]));
