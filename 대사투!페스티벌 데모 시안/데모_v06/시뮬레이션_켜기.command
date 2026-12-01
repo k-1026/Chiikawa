@@ -2,8 +2,17 @@
 # 내 컴퓨터 시뮬레이션 사이트를 켠다. 이 파일을 두 번 눌러 실행하고, 끝낼 때는 이 창을 닫는다.
 # '동작 따라 하기'(힉스필드 MCP)도 켠다. 이 컴퓨터(localhost)에서 최고관리자로 로그인했을 때만 보인다.
 cd "${0:A:h}" || exit 1
-export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH:/usr/local/bin"
 export LOCAL_MOTION=1
+# 이 컴퓨터에는 파이썬이 여러 개 있을 수 있다. 사이트에 필요한 부품(dotenv, psycopg)이 있는 파이썬을 고른다.
+PY=""
+for candidate in /Library/Frameworks/Python.framework/Versions/Current/bin/python3 /usr/local/bin/python3 $(which -a python3 2>/dev/null); do
+  if [ -x "$candidate" ] && "$candidate" -c "import dotenv, psycopg" >/dev/null 2>&1; then PY="$candidate"; break; fi
+done
+if [ -z "$PY" ]; then
+  echo "필요한 파이썬 부품(python-dotenv, psycopg)을 찾지 못했어요. Claude 에게 설치를 요청해 주세요."
+  read -k1 "?아무 키나 누르면 닫혀요."; exit 1
+fi
 PORT=8002
 if lsof -nP -iTCP:$PORT -sTCP:LISTEN >/dev/null 2>&1; then
   echo "이미 켜져 있어요. 브라우저만 열게요."
@@ -15,4 +24,4 @@ command -v claude >/dev/null || echo "주의: claude 명령을 찾지 못했어�
 (sleep 2; open "http://localhost:$PORT/index_v06.html") &
 echo "시뮬레이션 사이트를 켜요: http://localhost:$PORT/index_v06.html"
 echo "끝내려면 이 창을 닫으세요."
-exec python3 -u backend/server_v06.py --host 127.0.0.1 --port $PORT
+exec "$PY" -u backend/server_v06.py --host 127.0.0.1 --port $PORT
