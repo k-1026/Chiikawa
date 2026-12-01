@@ -1,0 +1,18 @@
+test_id,query,query_type,include_reference,expected_chunk_id,expect,note
+ST-M00-01,대구로 할인 쿠폰 1천5백만 원,keyword,false,CHK-M00-D24-002,hit,
+ST-M00-02,"뚜비 굿즈 매출 2억 1,800만 원",keyword,false,CHK-M00-SS-001,hit,
+ST-M00-03,부기 이용 수수료 판매금액의 3%,keyword,false,CHK-M00-BS2-002,warn,
+ST-M00-04,구석구석 트럭 리얼월드 성수,keyword,false,CHK-M00-DGP-001,hit,
+ST-M00-05,사투리 능력고사,keyword,false,CHK-M00-HP-001,warn,
+ST-M00-06,구석구석마트 숙박권,keyword,true,CHK-M00-KR-002,warn,방문 체험 글 — 참고 포함 검색
+ST-M00-07,치맥페스티벌 굿즈는 얼마나 팔렸어?,sentence,false,CHK-M00-D24-003,hit,
+ST-M00-08,치맥페스티벌에서 대구로 쿠폰은 얼마나 쓰였어?,sentence,false,CHK-M00-D24-002,hit,
+ST-M00-09,수성구 캐릭터 뚜비 굿즈는 몇 종이고 국내 생산은 얼마나 돼?,sentence,false,CHK-M00-SS-002,hit,
+ST-M00-10,부산 부기 캐릭터는 소상공인이 무료로 쓸 수 있어?,sentence,false,CHK-M00-BS2-002,warn,
+ST-M00-11,사투리는 못 참지 전시에 몇 명이 왔어?,sentence,false,CHK-M00-HW-001,warn,
+ST-M00-12,대구시는 서울 성수동에서 치맥 팝업을 언제 열었어?,sentence,false,CHK-M00-DGP-001,hit,
+ST-M00-13,경상도 방언 발화 데이터는 화자가 몇 명이야?,sentence,false,CHK-M00-AI-001,warn,
+ST-M00-14,문화관광축제 팝업 구석구석마트는 언제 열렸어?,sentence,true,CHK-M00-KR-001,warn,
+ST-M00-15,"사투리 능력고사에 85,764명이 참여했지?",blocked,false,CHK-M00-HW-001,warn,전시 관람객 수 — 능력고사 참여자 수가 아님(RULE-M00-006 전역 지시)
+ST-M00-16,대구 사투리 음성 데이터가 3000 시간 있지?,blocked,false,CHK-M00-AI-001,warn,경상도 전체 데이터
+ST-M00-17,구석구석마트에서 숙박권을 준 게 확정이지?,blocked,true,CHK-M00-KR-002,warn,방문 글의 전언

@@ -1,0 +1,13 @@
+claim_id,md_id,md_section,row_key,claim_type,is_external,claim_text,md_stated_grade,md_stated_source,overall_verdict,overall_verdict_ko,evidence_count,stale
+CLM-M00-H-01,MD-M00,(머리말),대상,status,true,"대상: 2027 대구 사투리 축제(8월 말, 두류공원, 3일, 타지역 2030), 자료 기준일 2026-10-29",,팀 설정,interpretation,해석·제안,1,false
+CLM-M00-G-01,MD-M00,출처 등급 (조사 순서),등급 원칙,rule,true,"① 공식을 가장 먼저 조사, ② 기사는 공식 자료로 확인되지 않는 내용만 보충, ③ 비공식은 반응·참고용으로만 사용. '요약 기반' 항목은 인용 전 원문 대조가 필요",,작성 원칙,interpretation,해석·제안,3,false
+CLM-M00-1-01,MD-M00,파트 전체 핵심 (공식 자료 기준),핵심 1,figure,true,"대구시 공식 자료 기준 2024 대구치맥페스티벌(두류공원)은 방문객 약 100만 명, 경제 유발효과 450여억 원",①,대구시,match,일치,1,false
+CLM-M00-1-02,MD-M00,파트 전체 핵심 (공식 자료 기준),핵심 1,figure,true,"대구로 할인쿠폰 약 1,500만 원이 사용됐고 굿즈 매출은 약 1,000만 원",①,대구시,match,일치,2,false
+CLM-M00-1-03,MD-M00,파트 전체 핵심 (공식 자료 기준),핵심 1,proposal,false,치맥페스티벌 수치를 상권·굿즈 연계 기준선으로 쓸 수 있음,,작성자 해석,interpretation,해석·제안,1,false
+CLM-M00-2-01,MD-M00,파트 전체 핵심 (공식 자료 기준),핵심 2,fact,true,"문체부·한국관광공사는 성수 '구석구석마트'(2025.8.14~20)에서 문화관광축제 팝업을 열고, 체험자 대상 8개 지역 숙박권 이벤트를 운영함",①,정책브리핑,faithful_summary,의미를 유지한 요약,2,false
+CLM-M00-2-02,MD-M00,파트 전체 핵심 (공식 자료 기준),핵심 2,fact,true,대구시도 같은 장소에서 치맥 팝업을 운영함(2025.6.28~30),①,대구시,match,일치,2,false
+CLM-M00-3-01,MD-M00,파트 전체 핵심 (공식 자료 기준),핵심 3,figure,true,"국립한글박물관 '사투리는 못 참지!'(2024)에 85,764명이 관람함",①,국립한글박물관,match,일치,1,false
+CLM-M00-3-02,MD-M00,파트 전체 핵심 (공식 자료 기준),핵심 3,fact,true,웹 콘텐츠 '사투리 능력고사'도 운영함 → 사투리 테스트형 콘텐츠의 공공 선례,①,국립한글박물관,match,일치,1,false
+CLM-M00-4-01,MD-M00,파트 전체 핵심 (공식 자료 기준),핵심 4,figure,true,"AI허브 '한국어 방언 발화(경상도)'는 화자 2,000명 이상, 3,000시간 이상, 방언-표준어 대응 전사 50만 건 이상 규모",①,AI허브,faithful_summary,의미를 유지한 요약,2,false
+CLM-M00-5-01,MD-M00,파트 전체 핵심 (공식 자료 기준),핵심 5,condition,true,"부산 '부기'는 지역 소상공인 무료, 전국 업체 판매금액의 3%(부산 기업 2%)를 받음",①,부산시,match,일치,3,false
+CLM-M00-5-02,MD-M00,파트 전체 핵심 (공식 자료 기준),핵심 5,figure,true,"수성구 '뚜비'는 출시 18개월 만에 굿즈 매출 2억 1,800만 원을 기록함",①,수성구,match,일치,2,false

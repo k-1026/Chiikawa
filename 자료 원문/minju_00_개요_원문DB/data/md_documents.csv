@@ -1,0 +1,2 @@
+md_id,repo_path,git_branch,last_commit_sha,branch_head_sha,git_blob_sha,file_sha256,title,written_date,md_version,source_id,notes
+MD-M00,local 리서치/minju_00_개요.md,main,5f61dc486f15fe7db07c025d9e9d065fcc32dda0,e3a40af6d46674ca8b5a699ea3b4e75d210e029e,d5af25c8e144e8ee0c61e548d9e3123a2783bb68,c97afe0927f79077b7b07821dd19c10fe2dae136deb2cddb15a4f682449a1e20,local자료조사03 — 개요,2026-10-29,local자료조사03,SRC-M00-MD,"written_date 는 문서의 '자료 기준일'. 기준 main e3a40af, blob d5af25c. 원본은 originals/SRC-M00-MD.md"

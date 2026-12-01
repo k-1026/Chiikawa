@@ -1,0 +1,8 @@
+test_id,rule_id,test_type,blocked_chunk_id,passing_chunk_id,note
+RT-M00-01,RULE-M00-001,rule,CHK-M00-BS2-002,CHK-M00-SS-001,"부산 사례는 경고, 수성구(대구) 사례는 지역 경고 없음"
+RT-M00-02,RULE-M00-002,rule,CHK-M00-KR-002,CHK-M00-DGP-001,"방문 체험 글은 확정 사실 불가, 대구시 보도자료는 통과"
+RT-M00-03,RULE-M00-003,rule,CHK-M00-D24-001,CHK-M00-D24-003,"방문객·유발효과에 경고, 굿즈 매출은 대상 아님"
+RT-M00-04,RULE-M00-004,rule,CHK-M00-AI-001,CHK-M00-HW-001,"AI허브 규모에 경고, 한글박물관 관람객은 대상 아님"
+RT-M00-05,RULE-M00-005,global,,,전역 지시가 항상 반환됨
+RT-M00-06,RULE-M00-006,global,,,전역 지시가 항상 반환됨
+RT-M00-07,RULE-M00-007,global,,,전역 지시가 항상 반환됨

@@ -1,0 +1,8 @@
+rule_id,rule_scope,rule_text,enforcement,apply_mode,applies_scope,scope_md_id,condition_text,match_column,match_operator,match_value,warning_text,rule_source_id,rule_chunk_id,approval_status
+RULE-M00-001,region,대구가 아닌 지역·전국 단위 자료는 대구의 사실로 쓰지 않는다. 참고 사례로만 쓴다.,warn,condition,package,MD-M00,region <> '대구',region,<>,대구,대구 사례가 아님 — 다른 지역·전국 단위의 참고 사례,,,approved
+RULE-M00-002,source_grade,기관 보도자료가 아닌 방문 체험 글(D)은 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-M00,source_grade = 'D',source_grade,=,D,정책브리핑에 실린 방문 체험 글 — 기관 보도자료가 아님,SRC-M00-MD,CHK-M00-MD-002,approved
+RULE-M00-003,figure_accuracy,2024 대구치맥페스티벌의 방문객·경제 유발효과는 폐막 직후 대구시가 발표한 어림값이고 산출 방법이 없다. 추정치라고 밝히고 답한다.,warn,targets,package,MD-M00,대상 청크 지정,,,,폐막 직후 발표한 어림값 — 산출 기관·방법 없음. 2025년 보도자료는 2024년 방문객을 123만 명으로 적음,SRC-M00-DGP-266595,CHK-M00-D24-001,approved
+RULE-M00-004,figure_scope,AI허브 방언 데이터 규모는 경상도 전체의 값이다. 대구 사투리 데이터의 규모로 답하지 않는다.,warn,targets,package,MD-M00,대상 청크 지정,,,,경상도 전체 데이터 — 대구만의 규모가 아님,SRC-M00-AIHUB-119,CHK-M00-AI-001,approved
+RULE-M00-005,claim_ban,"다른 축제·캐릭터의 수치(치맥페스티벌 방문객·쿠폰·굿즈 매출, 뚜비 매출 등)를 2027 대구 사투리 축제의 목표나 예상 성과로 답하지 않는다. 그 사례의 관측값이다.",directive,global,package,MD-M00,항상,,,,,SRC-M00-MD,CHK-M00-MD-005,approved
+RULE-M00-006,claim_ban,"국립한글박물관의 85,764명을 '사투리 능력고사 참여자 수'로 답하지 않는다. 전시 관람객 수이고, 웹 콘텐츠 참여자 수는 공식 자료에 없다.",directive,global,package,MD-M00,항상,,,,,SRC-M00-HANGEUL-WEBZINE-202412,CHK-M00-HW-001,approved
+RULE-M00-007,claim_ban,"'2027 대구 사투리 축제(8월 말, 두류공원, 3일)'를 확정된 행사로 답하지 않는다. 팀이 조사에 쓴 전제다.",directive,global,package,MD-M00,항상,,,,,SRC-M00-MD,CHK-M00-MD-001,approved

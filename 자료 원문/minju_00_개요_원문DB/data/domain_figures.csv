@@ -1,0 +1,12 @@
+record_id,domain,subject,metric,value_numeric,value_text,unit,currency,vat_basis,quantity_basis,base_year,period_start,period_end,value_status,source_id,chunk_id,claim_id,note,approval_status
+FIG-M00-001,statistic,2024 대구치맥페스티벌,방문객,,100만 명 이상,persons,,not_stated,,2024,,,reported,SRC-M00-DGP-266595,CHK-M00-D24-001,CLM-M00-1-01,하한 표현 — 숫자 칸 비움. 2025년 보도자료는 123만 명,approved
+FIG-M00-002,statistic,2024 대구치맥페스티벌,경제적 유발효과,,450여억 원,KRW,KRW,not_stated,,2024,,,reported,SRC-M00-DGP-266595,CHK-M00-D24-001,CLM-M00-1-01,어림값 — 숫자 칸 비움. 산출 기관·방법 없음,approved
+FIG-M00-003,statistic,2024 대구치맥페스티벌,대구로 할인 쿠폰 사용액,,1천5백만 원 정도,KRW,KRW,not_stated,,2024,,,reported,SRC-M00-DGP-266595,CHK-M00-D24-002,CLM-M00-1-02,어림값 — 숫자 칸 비움,approved
+FIG-M00-004,statistic,2024 대구치맥페스티벌,캐릭터 굿즈 매출,,약 1천만 원 가량,KRW,KRW,not_stated,,2024,,,reported,SRC-M00-DGP-266595,CHK-M00-D24-003,CLM-M00-1-02,어림값 — 숫자 칸 비움. 부가세 기준 없음,approved
+FIG-M00-005,statistic,국립한글박물관 '사투리는 못 참지!'(2024),관람객,85764,"85,764명",persons,,not_stated,,2024,,,reported,SRC-M00-HANGEUL-WEBZINE-202412,CHK-M00-HW-001,CLM-M00-3-01,전시 관람객,approved
+FIG-M00-006,statistic,국립한글박물관 웹 콘텐츠 '사투리 능력고사',참여자 수,,,persons,,not_stated,,2024,,,not_available,SRC-M00-HANGEUL-PRESS-20240418,,CLM-M00-3-02,공식 자료에 없음,pending
+FIG-M00-007,statistic,AI허브 한국어 방언 발화(경상도),화자 수,,2000명 이상,persons,,not_stated,,2020,,,reported,SRC-M00-AIHUB-119,CHK-M00-AI-001,CLM-M00-4-01,하한 표현 — 숫자 칸 비움,approved
+FIG-M00-008,statistic,AI허브 한국어 방언 발화(경상도),음성 시간,,3000 시간 이상,hours,,not_stated,,2020,,,reported,SRC-M00-AIHUB-119,CHK-M00-AI-001,CLM-M00-4-01,하한 표현 — 숫자 칸 비움,approved
+FIG-M00-009,statistic,부산시 캐릭터 '부기' 라이선스,이용 수수료율(전국 업체),3,판매금액의 3%,percent,,not_stated,,2025,,,reported,SRC-M00-BUSAN-NEWS-71506,CHK-M00-BS2-002,CLM-M00-5-01,"부산지역 기업은 2%, 부산 중소기업·소상공인은 무료",approved
+FIG-M00-010,statistic,수성구 캐릭터 '뚜비',굿즈 매출(출시 18개월),218000000,"2억 1,800만 원",KRW,KRW,not_stated,,2025,,,reported,SRC-M00-SUSEONG-NEWS-17838,CHK-M00-SS-001,CLM-M00-5-02,수성구 발표. '돌파' 표현. 집계 기준 없음,approved
+FIG-M00-011,statistic,문화관광축제 팝업 '구석구석마트',방문객·성과,,,persons,,not_stated,,2025,,,not_available,SRC-M00-KOREA-148947660,,CLM-M00-2-01,확인한 글에 없음,pending

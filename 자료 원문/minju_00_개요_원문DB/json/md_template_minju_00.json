@@ -1,0 +1,36 @@
+{
+  "template_id": "TPL-M00-OVERVIEW",
+  "md_id": "MD-M00",
+  "description": "minju 시리즈 개요 문서의 양식. 값이 아니라 양식만 담음",
+  "front_matter": [
+    "담당 파트",
+    "대상",
+    "자료 기준일"
+  ],
+  "sections": [
+    {
+      "key": "S1",
+      "title": "파일 구성",
+      "kind": "table",
+      "columns": [
+        "파일",
+        "하위 키워드"
+      ]
+    },
+    {
+      "key": "S2",
+      "title": "출처 등급 (조사 순서)",
+      "kind": "table",
+      "columns": [
+        "등급",
+        "범위",
+        "사용 원칙"
+      ]
+    },
+    {
+      "key": "S3",
+      "title": "파트 전체 핵심 (공식 자료 기준)",
+      "kind": "numbered_list"
+    }
+  ]
+}
