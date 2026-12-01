@@ -1,0 +1,5 @@
+.env
+outputs/
+__pycache__/
+data/*.md
+!data/README.md
