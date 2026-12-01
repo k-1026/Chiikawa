@@ -196,8 +196,9 @@ def gpt_image():
     if ai not in sys.path:sys.path.append(ai)
     from agent_core import models
     key=os.getenv('OPENAI_API_KEY','');model=gpt_image_model();base=os.getenv('OPENAI_BASE_URL') or 'https://api.openai.com/v1'
+    mine=not key and os.getenv('LOCAL_GPT')=='1'   # 내 컴퓨터 시뮬레이션: 로그인된 ChatGPT 계정(Codex)으로 그린다
     def paint(prompt):
-        try:return models.openai_image(key,prompt,model,base)
+        try:return models.codex_image(prompt) if mine else models.openai_image(key,prompt,model,base)
         except Exception as e:
             err=GoodsError('GPT 로 시안 이미지를 만들지 못했습니다. API 설정·크레딧을 확인하거나, 선택을 해제해 무료 이미지로 만들어 주세요.')
             status=getattr(e,'code',None)

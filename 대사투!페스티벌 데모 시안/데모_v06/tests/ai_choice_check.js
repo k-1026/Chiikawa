@@ -74,8 +74,8 @@ const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
   const byId = (n, id) => !n || !n.kids ? null : n.attrs && n.attrs.id === id ? n : n.kids.map(k => byId(k, id)).find(Boolean) || null;
   const opt = (row, kind) => byId(host, 'ai-opt-' + row + '-' + kind);
   const pressed = (row, kind) => opt(row, kind).attrs['aria-pressed'];
-  let loads = 0, claudeConnected = true;
-  box.api = async () => { loads++; return { options: [{ id: 'claude', connected: claudeConnected }, { id: 'gpt', connected: true }], allowed: true, limit: 10, remaining: 10 }; };
+  let loads = 0, claudeConnected = true, claudeVia = null, gptConnected = true, gptVia = null;
+  box.api = async () => { loads++; return { options: [{ id: 'claude', connected: claudeConnected, ...(claudeVia ? { via: claudeVia } : {}) }, { id: 'gpt', connected: gptConnected, ...(gptVia ? { via: gptVia } : {}) }], allowed: true, limit: 10, remaining: 10 }; };
   const settle = () => new Promise(r => setImmediate(r));
   const host = node();
   host.hidden = true;
@@ -129,7 +129,39 @@ const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
   assert.strictEqual(opt('claude', 'paid').attrs.disabled, true);
   assert.strictEqual(pressed('claude', 'paid'), 'false');
   assert.strictEqual(pressed('claude', 'free'), 'true');
-  assert.ok(text(host).includes('Claude 연결 안 됨'));
+  // Claude 는 본인 계정 연동이 필요하다고 안내한다(배포 사이트). 연결 안 됨 이라고만 하지 않는다.
+  assert.ok(text(host).includes('Claude 계정 연동 필요'), text(host));
+  assert.ok(text(host).includes('내 컴퓨터 시뮬레이션'), text(host));
+
+  // 시뮬레이션: 내 Claude 구독으로 연결되면 고를 수 있고, 구독을 쓴다고 보인다
+  claudeConnected = true; claudeVia = 'subscription';
+  aiDone();
+  await settle();
+  assert.strictEqual(opt('claude', 'paid').attrs.disabled, false);
+  assert.ok(text(opt('claude', 'paid')).includes('내 구독'), text(opt('claude', 'paid')));
+  aiPick('claude', true);
+  assert.ok(text(host).includes('내 Claude 구독'), text(host));
+  aiPick('claude', false);
+  claudeConnected = false; claudeVia = null;
+  aiDone();
+  await settle();
+
+  // GPT: 배포 사이트에서는 계정 연동 안내, 시뮬레이션에서는 내 ChatGPT 계정으로 굿즈 시안 그림만
+  gptConnected = false;
+  aiDone();
+  await settle();
+  assert.strictEqual(opt('gpt', 'paid').attrs.disabled, true);
+  assert.ok(text(host).includes('GPT 계정 연동 필요'), text(host));
+  gptConnected = true; gptVia = 'subscription';
+  aiDone();
+  await settle();
+  assert.ok(text(opt('gpt', 'paid')).includes('내 계정'), text(opt('gpt', 'paid')));
+  aiPick('gpt', true);
+  assert.ok(text(host).includes('굿즈 시안 그림'), text(host));
+  aiPick('gpt', false);
+  gptVia = null;
+  aiDone();
+  await settle();
   assert.strictEqual(opt('gpt', 'paid').attrs.disabled, false);
 
   // 로그인 전 화면과 로그아웃에서는 숨기고, 다시 로그인하면 접힌 상태로 시작한다

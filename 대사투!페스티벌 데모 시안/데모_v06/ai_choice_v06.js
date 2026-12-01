@@ -38,18 +38,21 @@ function aiWatch(node,onchange){const view={node,shown:false,paint:onchange};AIC
 function aiRow({id,label}){
  const info=AIC.info,on=AIC.picked.includes(id);
  if(info?.local&&id==='gpt')label='굿즈 시안 이미지';
- const off=!info?'확인 중':!info.options.find(o=>o.id===id)?.connected?(info.local?AI_COMMAND[id]+' 설치 필요':AI_NAME[id]+' 연결 안 됨'):!info.allowed?AI_NAME[id]+' 허용 필요':'';
+ const opt=info?.options.find(o=>o.id===id);
+ // API 키 대신 본인 계정을 연동해 쓴다(Claude 구독, ChatGPT 계정의 Codex). 내 컴퓨터 시뮬레이션에서만 연동된다.
+ const link={claude:'Claude 계정 연동 필요 · 내 컴퓨터 시뮬레이션에서 본인 Claude 구독으로 쓸 수 있어요',gpt:'GPT 계정 연동 필요 · 내 컴퓨터 시뮬레이션에서 본인 ChatGPT 계정으로 굿즈 시안 그림을 만들 수 있어요'};
+ const off=!info?'확인 중':!opt?.connected?(info.local?AI_COMMAND[id]+' 설치 필요':link[id]):!info.allowed?AI_NAME[id]+' 허용 필요':'';
  const choice=(kind,text,picked,disabled)=>button(text,()=>{aiPick(id,kind==='paid');AIC.dock?.node.querySelector('#ai-opt-'+id+'-'+kind)?.focus()},'ai-seg'+(picked?' on':''),{id:'ai-opt-'+id+'-'+kind,'aria-pressed':String(picked),disabled});
  return el('div',{class:'ai-row',role:'group','aria-label':label},el('span',{class:'ai-row-label'},label),
-  el('div',{class:'ai-segs'},choice('free','무료 API',!on,false),choice('paid',AI_NAME[id],on,!!off)),
+  el('div',{class:'ai-segs'},choice('free','무료 API',!on,false),choice('paid',AI_NAME[id]+(opt?.via==='subscription'?(id==='gpt'?' (내 계정)':' (내 구독)'):''),on,!!off)),
   ...(off?[p(off,'hint ai-reason')]:[]))}
 function aiPanelRows(){
  const info=AIC.info,rows=AI_ROWS.map(aiRow);
  if(!AIC.picked.length)rows.push(p('지금은 무료 API 만 써요.','hint'));
  else if(aiLocal())rows.push(p('이 컴퓨터의 구독 사용 · 24시간 안에 남은 횟수 '+info.remaining+' / '+info.limit,'hint'),
   p('구독 사용 한도를 함께 써요. GPT 는 굿즈 시안 이미지에만 써요. 캐러셀 문구, 웹 검색, 지침 문서 검색, 첨부 PDF·이미지 읽기, 영상 분석, 굿즈 추천은 무료 API 를 써요.','hint'));
- else rows.push(p('유료 API · 24시간 안에 남은 횟수 '+(info?info.remaining+' / '+info.limit:'확인 중'),'hint'),
-  p('GPT 는 캐러셀 문구와 굿즈 시안 이미지에만 써요. 웹 검색, 지침 문서 검색, 첨부 PDF·이미지 읽기, 영상 분석, 굿즈 추천은 무료 API 를 써요.','hint'));
+ else rows.push(p((AIC.picked.includes('claude')&&info?.options.find(o=>o.id==='claude')?.via==='subscription'?'Claude 는 내 Claude 구독 사용':'유료 API')+' · 24시간 안에 남은 횟수 '+(info?info.remaining+' / '+info.limit:'확인 중'),'hint'),
+  p((info?.options.find(o=>o.id==='gpt')?.via==='subscription'?'GPT 는 내 ChatGPT 계정으로 굿즈 시안 그림에만 써요(캐러셀 문구는 무료 API).':'GPT 는 캐러셀 문구와 굿즈 시안 이미지에만 써요.')+' 웹 검색, 지침 문서 검색, 첨부 PDF·이미지 읽기, 영상 분석, 굿즈 추천은 무료 API 를 써요.','hint'));
  return rows}
 /* 화면 왼쪽 아래의 선택 창. 평소에는 한 줄로 접혀 있고 화살표를 누르면 열린다.
    접혀 있어도 지금 고른 것은 보인다(모르고 유료를 쓰지 않게). */
