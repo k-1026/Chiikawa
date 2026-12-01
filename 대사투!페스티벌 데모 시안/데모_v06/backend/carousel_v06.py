@@ -1,4 +1,4 @@
-"""마케팅 AI: 인스타그램 게시물(캐러셀) 장별 문구를 Gemini 로 쓴다.
+"""마케팅 AI: 인스타그램 게시물(캐러셀) 장별 문구를 AI 로 쓴다(기본 Gemini, 화면에서 고른 모델이 있으면 그 모델).
 - 규칙 출처는 ai_v06/third_party/instagram-agent-skill-LICENSE.txt (MIT).
 - 이미지는 화면(carousel_v06.js)이 브라우저에서 그린다. 입력과 결과는 저장하지 않는다.
 - 입력에 없는 숫자·빈칸·글자 수는 담당자가 고친 글까지 보도록 화면에서 확인한다."""
@@ -77,11 +77,22 @@ def shape(data):
             'alt': _text(data['alt'], 150)}
 
 
-def create(body, write=None):
+def create(body, write=None, choice=None):
     given = clean_input(body)
     try:
-        answer = (write or _ask)(instructions('carousel_writer'), '다음 입력 자료로 작성해 줘.\n' + json.dumps(given, ensure_ascii=False))
-        return shape(json.loads(answer, strict=False))
+        system, material = instructions('carousel_writer'), '다음 입력 자료로 작성해 줘.\n' + json.dumps(given, ensure_ascii=False)
+        if choice:
+            def write(system, prompt):
+                return choice.writer.ask(prompt, system=system, schema=SCHEMA, max_tokens=12000)
+
+        def read(text):
+            return shape(json.loads(text, strict=False))
+
+        answer = (write or _ask)(system, material)
+        value = read(answer)
+        if choice:
+            value = choice.polish(answer, value, material, system, read, schema=SCHEMA, max_tokens=12000)
+        return value
     except Exception as error:   # 모델 오류 내용은 화면에 보내지 않는다
         print('carousel failed:', type(error).__name__, file=sys.stderr)
         raise Error(BAD_ANSWER, 502)

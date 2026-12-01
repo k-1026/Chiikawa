@@ -18,8 +18,13 @@ def run(model, system, task, tool_specs=(), tool_funcs=None, max_steps=12, stage
     steps = []
     for turn in range(max_steps):
         last = turn == max_steps - 1 and max_steps > 1 and bool(tool_specs)
-        answer = model.complete(system + (LAST_TURN if last else ''), messages,
-                                None if last else (list(tool_specs) or None), **options)
+        if last and getattr(model, 'fixed_prefix', False):
+            # 앞 대화를 고치면 안 되는 모델: 안내는 대화 끝에 덧붙이고 도구 사용만 막는다
+            messages.append({'role': 'user', 'text': LAST_TURN.strip()})
+            answer = model.complete(system, messages, list(tool_specs), final=True, **options)
+        else:
+            answer = model.complete(system + (LAST_TURN if last else ''), messages,
+                                    None if last else (list(tool_specs) or None), **options)
         messages.append(answer)
         calls = answer.get('tool_calls') or []
         if not calls:

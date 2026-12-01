@@ -87,5 +87,7 @@ function carouselStudio(){const c=carState();const status=el('div',{role:'status
   try{const files=await carRender(c);if(c.draft!==draft||JSON.stringify([draft,c.handle])!==before){for(const f of files)URL.revokeObjectURL(f.url)}else c.files=files}catch(e){c.error=e.message}finally{c.busy=''}
   if(!here())return;paintStatus();check();paintOutput();if(c.files.length)output.scrollIntoView({block:'start'})}
  paintStatus();paintEditor();paintOutput();
+ const sendNote=el('p',{class:'hint'});
+ aiWatch(sendNote,()=>{sendNote.textContent='누르면 위에 적은 내용을 AI('+aiNames()+')에 보내요. 공개하면 안 되는 정보는 적지 마세요. 계정 이름은 보내지 않아요.'});
  return el('div',{},heading('인스타 캐러셀 만들기','넘겨 보는 게시물의 문구를 AI 가 쓰고, 번호가 붙은 이미지로 만들어요.'),
-  el('section',{class:'card'},el('h2',{},'1. 알릴 내용'),...inputs,el('div',{class:'field'},el('label',{for:'f-car-handle'},'계정 이름 (이미지 아래에 표시)'),handle),make,status,p('누르면 위에 적은 내용을 AI(Google Gemini)에 보내요. 공개하면 안 되는 정보는 적지 마세요. 계정 이름은 보내지 않아요.','hint')),editor,output)}
+  el('section',{class:'card'},el('h2',{},'1. 알릴 내용'),...inputs,el('div',{class:'field'},el('label',{for:'f-car-handle'},'계정 이름 (이미지 아래에 표시)'),handle),make,status,sendNote),editor,output)}

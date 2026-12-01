@@ -1,7 +1,7 @@
 """모델 연결부. 모델 회사와 통신하는 코드는 이 파일에만 둔다(SDK 없이 HTTP 호출).
 
-모델 교체: MODEL_PROVIDER 가 비었거나 gemini 면 Gemini, openai 면 OpenAI 호환 방식(OPENAI_API_KEY, OPENAI_MODEL,
-OPENAI_BASE_URL)을 쓴다. 다른 방식은 complete() 를 가진 객체를 만들어 PROVIDERS 에 넣으면 된다.
+기본 모델: MODEL_PROVIDER 가 비었거나 gemini 면 Gemini, openai 면 OpenAI 호환 방식(OPENAI_API_KEY, OPENAI_MODEL,
+OPENAI_BASE_URL)을 쓴다. 사용자가 화면에서 고르는 유료 모델은 claude_model()(Messages API)과 gpt_model()(Responses API)이다. 다른 방식은 complete() 를 가진 객체를 만들어 PROVIDERS 에 넣으면 된다.
 구글 검색·영상 보기·PDF 읽기·검색용 벡터는 Gemini 전용이라 gemini_model() 과 embed() 를 쓴다.
 
 공통 메시지 형식
@@ -23,6 +23,8 @@ BASE = 'https://generativelanguage.googleapis.com/v1beta/models/'
 RETRY_STATUS = (429, 500, 502, 503, 504)
 # 서버 전체에서 동시에 보내는 모델 요청 수. 무료 한도(분당 요청 수)를 넘기지 않게 막는다.
 _GATE = threading.BoundedSemaphore(max(1, int(os.getenv('MODEL_PARALLEL', '3') or 3)))
+# 유료 모델은 답이 오래 걸리므로, 무료 API 의 자리를 막지 않게 따로 둔다.
+PAID_GATE = threading.BoundedSemaphore(4)
 
 
 class ModelError(RuntimeError):
@@ -33,7 +35,7 @@ class ModelError(RuntimeError):
         self.code = code
 
 
-def post(url, key, body, timeout=90, tries=4, sleep=time.sleep, opener=urllib.request.urlopen, budget=150, clock=time.monotonic, headers=None):
+def post(url, key, body, timeout=90, tries=4, sleep=time.sleep, opener=urllib.request.urlopen, budget=150, clock=time.monotonic, headers=None, retry_network=True, gate=None):
     """POST 하고 JSON 을 돌려준다. 한도 초과·서버 오류·연결 끊김은 간격을 늘려 다시 시도한다."""
     data = json.dumps(body).encode('utf-8')
     started = clock()
@@ -46,7 +48,7 @@ def post(url, key, body, timeout=90, tries=4, sleep=time.sleep, opener=urllib.re
         request = urllib.request.Request(url, data=data, method='POST',
                                          headers={'Content-Type': 'application/json', **(headers or {'x-goog-api-key': key})})
         try:
-            with _GATE:  # 기다리는 동안(sleep)에는 자리를 비워 준다
+            with gate or _GATE:  # 기다리는 동안(sleep)에는 자리를 비워 준다
                 with opener(request, timeout=max(1, min(timeout, budget - (clock() - started)))) as response:
                     return json.loads(response.read().decode('utf-8'))
         except urllib.error.HTTPError as e:
@@ -58,7 +60,7 @@ def post(url, key, body, timeout=90, tries=4, sleep=time.sleep, opener=urllib.re
             if e.code not in RETRY_STATUS or 'PerDay' in detail or attempt == tries - 1 or out_of_time(wait):
                 raise ModelError('모델 호출 실패 (HTTP %d)' % e.code, e.code) from None
         except OSError as e:
-            if attempt == tries - 1 or out_of_time(wait):
+            if not retry_network or attempt == tries - 1 or out_of_time(wait):
                 raise ModelError('모델에 연결하지 못했습니다 (%s)' % type(e).__name__) from None
         sleep(wait)
 
@@ -202,6 +204,210 @@ class OpenAICompatibleModel:
     def ask(self, prompt, system='', **options):
         """대화 없이 한 번 묻고 글만 받는다."""
         return self.complete(system, [{'role': 'user', 'text': prompt}], **options)['text']
+
+
+UNSUPPORTED_LIMITS = ('minItems', 'maxItems', 'minimum', 'maximum', 'multipleOf', 'minLength', 'maxLength')
+
+
+def plain_schema(schema):
+    """Gemini 식으로 적은 스키마(대문자 type 등)를 Claude·GPT 가 받는 JSON Schema 로 바꾼 새 사본."""
+    if not isinstance(schema, dict):
+        return schema
+    out = {k: v for k, v in schema.items() if k not in UNSUPPORTED_LIMITS}
+    if isinstance(out.get('type'), str):
+        out['type'] = out['type'].lower()
+    if 'properties' in out:
+        out['properties'] = {name: plain_schema(v) for name, v in out['properties'].items()}
+    if 'items' in out:
+        out['items'] = plain_schema(out['items'])
+    for key in ('anyOf', 'allOf'):
+        if key in out:
+            out[key] = [plain_schema(v) for v in out[key]]
+    if out.get('type') == 'object':
+        out['additionalProperties'] = False
+    return out
+
+
+JSON_ONLY = '답은 설명 없이 JSON 하나만 쓴다.'
+
+
+def _data(f):
+    return base64.b64encode(f['data']).decode()
+
+
+def to_claude(system, messages, tools=None, json_mode=False, schema=None, max_tokens=None, final=False,
+              temperature=None, google_search=False):
+    """temperature 는 이 모델이 받지 않아 보내지 않는다."""
+    if google_search:
+        raise ModelError('Claude 연결부는 구글 검색을 지원하지 않습니다')
+    if json_mode and not schema:
+        system = (system + '\n\n' if system else '') + JSON_ONLY
+    out = []
+
+    def add_user(blocks):  # 도구 결과와 이어지는 안내는 한 사용자 차례로 합친다
+        if out and out[-1]['role'] == 'user':
+            out[-1]['content'] += blocks
+        else:
+            out.append({'role': 'user', 'content': blocks})
+
+    for m in messages:
+        if m['role'] == 'user':
+            if m.get('videos'):
+                raise ModelError('Claude 연결부는 영상을 보지 못합니다')
+            blocks = []
+            for f in m.get('files', []):
+                if f['mime'] != 'application/pdf' and not f['mime'].startswith('image/'):
+                    raise ModelError('Claude 연결부는 이미지와 PDF 만 읽습니다')
+                blocks.append({'type': 'document' if f['mime'] == 'application/pdf' else 'image',
+                               'source': {'type': 'base64', 'media_type': f['mime'], 'data': _data(f)}})
+            add_user(blocks + [{'type': 'text', 'text': m['text']}])
+        elif m['role'] == 'assistant':
+            # 받은 블록을 그대로 돌려보낸다(생각 블록을 고치면 거절된다)
+            out.append({'role': 'assistant', 'content': m.get('raw') or [{'type': 'text', 'text': m['text']}]})
+        else:
+            add_user([{'type': 'tool_result', 'tool_use_id': r['id'], 'content': r['content']} for r in m['results']])
+    body = {'messages': out, 'max_tokens': max(max_tokens or 0, 16000),
+            'output_config': {'effort': 'high'}, 'fallbacks': 'default'}
+    if schema:
+        body['output_config']['format'] = {'type': 'json_schema', 'schema': plain_schema(schema)}
+    if system:
+        body['system'] = system
+    if tools:
+        body['tools'] = [{'name': t['name'], 'description': t['description'], 'input_schema': t['parameters']} for t in tools]
+        if final:
+            body['tool_choice'] = {'type': 'none'}
+    return body
+
+
+def from_claude(data):
+    stop = data.get('stop_reason') or ''
+    if stop == 'refusal':
+        raise ModelError('모델이 이 요청에 답하지 않았습니다')
+    content = data.get('content') or []
+    calls = [{'id': b['id'], 'name': b['name'], 'args': b.get('input') or {}} for b in content if b.get('type') == 'tool_use']
+    if stop == 'max_tokens' and calls:
+        raise ModelError('답이 길이 한도에서 잘려 도구를 실행하지 않았습니다')
+    text = ''.join(b['text'] for b in content if b.get('type') == 'text')
+    if not content:
+        raise ModelError('모델이 답을 주지 않았습니다')
+    return {'role': 'assistant', 'text': text, 'tool_calls': calls, 'raw': content,
+            'finish': 'MAX_TOKENS' if stop == 'max_tokens' else stop, 'sources': []}
+
+
+class _PaidModel:
+    """유료 모델 공통: 답을 오래 기다리고, 시간이 넘은 요청은 다시 보내지 않는다(이중 과금 방지)."""
+
+    def __init__(self, api_key, model, transport=post):
+        self.api_key, self.model, self._post = api_key, model, transport
+
+    def _send(self, url, body, timeout, headers):
+        wait = max(timeout, 240)
+        return self._post(url, self.api_key, body, timeout=wait, budget=wait + 60, tries=3,
+                          retry_network=False, gate=PAID_GATE, headers=headers)
+
+    def ask(self, prompt, system='', **options):
+        """대화 없이 한 번 묻고 글만 받는다."""
+        return self.complete(system, [{'role': 'user', 'text': prompt}], **options)['text']
+
+
+class ClaudeModel(_PaidModel):
+    # 마지막 차례에도 지침·도구 목록을 바꾸지 말아야 한다(loop.run 이 본다)
+    fixed_prefix = True
+
+    def complete(self, system, messages, tools=None, timeout=90, **options):
+        body = {'model': self.model, **to_claude(system, messages, tools, **options)}
+        return from_claude(self._send('https://api.anthropic.com/v1/messages', body, timeout, {
+            'x-api-key': self.api_key, 'anthropic-version': '2026-10-21',
+            'anthropic-beta': 'server-side-fallback-2026-07-01'}))
+
+
+def to_responses(system, messages, tools=None, json_mode=False, schema=None, max_tokens=None,
+                 temperature=None, google_search=False):
+    """temperature 는 최신 GPT 가 받지 않아 보내지 않는다."""
+    if google_search:
+        raise ModelError('GPT 연결부는 구글 검색을 지원하지 않습니다')
+    if json_mode and not schema:
+        system = (system + '\n\n' if system else '') + JSON_ONLY
+    items = []
+    for m in messages:
+        if m['role'] == 'user':
+            if m.get('videos'):
+                raise ModelError('GPT 연결부는 영상을 보지 못합니다')
+            content = [{'type': 'input_text', 'text': m['text']}]
+            for f in m.get('files', []):
+                if not f['mime'].startswith('image/'):
+                    raise ModelError('GPT 연결부는 이미지 파일만 읽습니다')
+                content.append({'type': 'input_image', 'image_url': 'data:%s;base64,%s' % (f['mime'], _data(f))})
+            items.append({'role': 'user', 'content': content})
+        elif m['role'] == 'assistant':
+            items += m.get('raw') or [{'role': 'assistant', 'content': m['text']}]
+        else:
+            items += [{'type': 'function_call_output', 'call_id': r['id'], 'output': r['content']} for r in m['results']]
+    body = {'input': items, 'store': False, 'max_output_tokens': max(max_tokens or 0, 25000)}
+    if system:
+        body['instructions'] = system
+    if schema:
+        body['text'] = {'format': {'type': 'json_schema', 'name': 'answer', 'strict': False, 'schema': plain_schema(schema)}}
+    if tools:
+        body['tools'] = [{'type': 'function', 'name': t['name'], 'description': t['description'],
+                          'parameters': t['parameters'], 'strict': False} for t in tools]
+    return body
+
+
+def from_responses(data):
+    status = data.get('status') or ''
+    if status not in ('completed', 'incomplete'):
+        raise ModelError('모델이 답을 만들지 못했습니다')
+    output = data.get('output') or []
+    calls, texts = [], []
+    for item in output:
+        if item.get('type') == 'function_call':
+            try:
+                args = json.loads(item.get('arguments') or '{}')
+            except ValueError:
+                args = {}
+            calls.append({'id': item['call_id'], 'name': item['name'], 'args': args if isinstance(args, dict) else {}})
+        elif item.get('type') == 'message':
+            for part in item.get('content') or []:
+                if part.get('type') == 'refusal':
+                    raise ModelError('모델이 이 요청에 답하지 않았습니다')
+                if part.get('type') == 'output_text':
+                    texts.append(part.get('text') or '')
+    cut = status == 'incomplete'
+    if cut and (calls or not ''.join(texts)):
+        raise ModelError('답이 한도에서 잘렸습니다')
+    if not calls and not texts:
+        raise ModelError('모델이 답을 주지 않았습니다')
+    return {'role': 'assistant', 'text': ''.join(texts), 'tool_calls': calls, 'raw': output,
+            'finish': 'MAX_TOKENS' if cut else status, 'sources': []}
+
+
+class OpenAIResponsesModel(_PaidModel):
+    """OpenAI Responses API. 최신 GPT 는 도구를 쓸 때 이 방식이 필요하다. 가짜 통신으로만 시험했다."""
+
+    def __init__(self, api_key, model, base_url='https://api.openai.com/v1', transport=post):
+        super().__init__(api_key, model, transport)
+        self.url = base_url.rstrip('/') + '/responses'
+
+    def complete(self, system, messages, tools=None, timeout=90, **options):
+        options.pop('final', None)
+        body = {'model': self.model, **to_responses(system, messages, tools, **options)}
+        return from_responses(self._send(self.url, body, timeout, {'Authorization': 'Bearer ' + self.api_key}))
+
+
+def claude_model(transport=post):
+    key = os.getenv('ANTHROPIC_API_KEY')
+    if not key:
+        raise ModelError('AI 설정이 없습니다')
+    return ClaudeModel(key, os.getenv('ANTHROPIC_MODEL') or 'claude-opus-5-5', transport)
+
+
+def gpt_model(transport=post):
+    key = os.getenv('OPENAI_API_KEY')
+    if not key:
+        raise ModelError('AI 설정이 없습니다')
+    return OpenAIResponsesModel(key, os.getenv('OPENAI_MODEL') or 'gpt-6.2-sol',
+                                os.getenv('OPENAI_BASE_URL') or 'https://api.openai.com/v1', transport)
 
 
 def embed(texts, task_type, api_key=None, model=None, dim=None, transport=post):

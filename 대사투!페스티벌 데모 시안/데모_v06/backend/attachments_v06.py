@@ -150,8 +150,8 @@ class Attachments:
         return '\n'.join(out)
 
 
-def answer_with_files(orch,content):
+def answer_with_files(orch,content,model=None):
     """Attachment-aware mode can quote user material and use local reference tools."""
     guide=Path(__file__).resolve().parent.parent/'ai_v06'/'지침'/'attachment_mode.md'
     extra='\n'+guide.read_text(encoding='utf-8').strip()
-    return orch.run(content,extra_system=extra,only=['doc_searcher','data_analyst'])
+    return orch.run(content,extra_system=extra,only=['doc_searcher','data_analyst'],**({'model':model} if model else {}))

@@ -31,8 +31,8 @@ def report_status(report):
     return found.group(1) if found else UNKNOWN_STATUS
 
 
-def run_subagent(name, instruction, record=None):
-    """서브에이전트 하나를 실행하고 보고를 돌려준다. record(dict) 로 호출 기록을 넘긴다."""
+def run_subagent(name, instruction, record=None, model=None):
+    """서브에이전트 하나를 실행하고 보고를 돌려준다. record(dict) 로 호출 기록을 넘긴다. model 이 없으면 기본 모델."""
     searches = []
 
     def recorder(tool_name):
@@ -47,7 +47,7 @@ def run_subagent(name, instruction, record=None):
         return report
 
     try:
-        result = agent_defs.run_agent(AGENTS[name], instruction, MODEL, TOOL_SPECS,
+        result = agent_defs.run_agent(AGENTS[name], instruction, model or MODEL, TOOL_SPECS,
                                       {t: recorder(t) for t in AGENTS[name]['tools']})
     except Exception as e:
         return keep(failure_report('실행 오류 %s' % type(e).__name__), FAILED)
@@ -64,8 +64,10 @@ def _spec(name):
                 'type': 'string', 'description': '사용자 질문을 그대로 옮기지 말고, 이 서브에이전트가 찾을 내용 하나를 구체적인 지시문으로 다시 쓴 것'}}}}
 
 
-def run(message, extra_system='', only=None, max_steps=8):
-    """{"reply", "steps"}. only 를 주면 그 이름의 서브에이전트만 부를 수 있다(첨부 파일이 있을 때 웹 검색 차단 등)."""
+def run(message, extra_system='', only=None, max_steps=8, model=None):
+    """{"reply", "steps"}. only 를 주면 그 이름의 서브에이전트만 부를 수 있다(첨부 파일이 있을 때 웹 검색 차단 등).
+    model 은 이번 요청에서만 쓴다. 전역 값을 바꾸지 않아 동시에 쓰는 사람끼리 섞이지 않는다."""
+    model = model or MODEL
     names = [n for n in AGENTS if only is None or n in only]
     records, lock = [], threading.Lock()
 
@@ -84,10 +86,10 @@ def run(message, extra_system='', only=None, max_steps=8):
         return '실행하지 않았습니다: %s 는 %s 가 끝까지 찾지 못했다고 보고한 뒤에만 부를 수 있습니다.' % (name, before)
 
     def ask(instruction, name):
-        return blocked(name) or run_subagent(name, instruction, record)
+        return blocked(name) or run_subagent(name, instruction, record, model)
 
     funcs = {'ask_' + n: (lambda instruction, n=n: ask(instruction, n)) for n in names}
-    result = loop.run(MODEL, SYSTEM_PROMPT + extra_system, message, [_spec(n) for n in names], funcs,
+    result = loop.run(model, SYSTEM_PROMPT + extra_system, message, [_spec(n) for n in names], funcs,
                       max_steps=max_steps, stages={'ask_' + n: AGENTS[n]['stage'] for n in names}, parallel=True)
     if not result['finished']:
         raise RuntimeError(result['reply'])

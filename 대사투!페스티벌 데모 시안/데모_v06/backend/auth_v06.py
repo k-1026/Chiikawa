@@ -56,6 +56,8 @@ def totp_counter(secret,code,last=-1):
 
 # 메일 시험용 도메인을 담는 숨은 줄. ORGS 에 없으므로 기관 목록·가입 선택에는 나오지 않는다.
 TEST_ORG=('_mailtest','메일 테스트 도메인')
+# 유료 AI 를 허용한 계정 번호를 담는 숨은 줄(DB 구조를 바꾸지 않으려고 같은 표를 쓴다).
+PAID_ORG=('_paid_ai','유료 AI 허용 계정')
 
 class Store:
     def __init__(self,path,url=None,schema='daesatu'):
@@ -90,7 +92,7 @@ class Store:
                 db.execute("ALTER TABLE users ADD COLUMN role_label TEXT NOT NULL DEFAULT ''")
             if 'direct_login' not in [r[1] for r in db.execute('PRAGMA table_info(users)')]:
                 db.execute('ALTER TABLE users ADD COLUMN direct_login INTEGER NOT NULL DEFAULT 0')
-            db.executemany('INSERT OR IGNORE INTO orgs(id,name) VALUES(?,?)',list(ORGS)+[TEST_ORG])
+            db.executemany('INSERT OR IGNORE INTO orgs(id,name) VALUES(?,?)',list(ORGS)+[TEST_ORG,PAID_ORG])
         if not self.pg and self.path.exists():os.chmod(self.path,0o600)
         self.bootstrap=self.path.parent/'owner_setup_token.txt'
         with self.db() as db: has_owner=db.execute("SELECT 1 FROM users WHERE role='owner'").fetchone()
@@ -131,6 +133,17 @@ class Store:
         """저장해 둔 동안에는 어느 기관이든 이 도메인의 메일로 가입을 신청할 수 있다(승인은 그대로 필요)."""
         with self.db() as db:row=db.execute('SELECT domains FROM orgs WHERE id=?',(TEST_ORG[0],)).fetchone()
         return json.loads(row[0]) if row else []
+
+    def paid_users(self):
+        with self.db() as db:row=db.execute('SELECT domains FROM orgs WHERE id=?',(PAID_ORG[0],)).fetchone()
+        return set(json.loads(row[0])) if row else set()
+
+    def set_paid_user(self,uid,allowed):
+        with self.db() as db:
+            db.execute('BEGIN IMMEDIATE')
+            ids=set(json.loads(db.execute('SELECT domains FROM orgs WHERE id=?',(PAID_ORG[0],)).fetchone()[0]))
+            ids.add(uid) if allowed else ids.discard(uid)
+            db.execute('UPDATE orgs SET domains=? WHERE id=?',(json.dumps(sorted(ids)),PAID_ORG[0]))
 
     def user(self,uid):
         with self.db() as db: row=db.execute('SELECT * FROM users WHERE id=?',(uid,)).fetchone()
