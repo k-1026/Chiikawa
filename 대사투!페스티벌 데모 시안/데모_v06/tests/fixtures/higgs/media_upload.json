@@ -1,0 +1,13 @@
+{
+ "uploads": [
+  {
+   "upload_url": "https://example.invalid/u",
+   "media_id": "00000000-0000-0000-0000-000000000000",
+   "url": "https://example.invalid/u",
+   "expires_in_seconds": 86400,
+   "method": "PUT",
+   "content_type": "image/png",
+   "instructions": "Upload the file using: curl -X PUT -H \"Content-Type: image/png\" --data-binary @probe.png 'https://example.invalid/u'. Run that PUT where the bytes already are: the user's own machine for a path they supplied, or the same sandbox_exec command that creates a sandbox file. Never relay the bytes between environments as base64 or text chunks, and never upload through the higgsfield.ai web interface. After upload, call the media_confirm tool with type \"image\" and media_id \"00000000-0000-0000-0000-000000000000\"."
+  }
+ ]
+}
