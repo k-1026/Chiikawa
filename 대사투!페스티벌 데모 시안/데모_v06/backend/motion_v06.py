@@ -1,0 +1,347 @@
+"""‘동작 따라 하기’ 영상의 작업 순서(내 컴퓨터 전용).
+준비(크레딧 안 씀) → 사용자가 확인 → 생성 요청 한 번(크레딧 씀) → 상태 확인.
+작업과 파일은 root(.runtime/motion)에만 두고 DB 에 넣지 않는다. 업로드 주소와 도구 응답은 로그에 남기지 않는다."""
+import ipaddress
+import json
+import math
+import os
+import re
+import secrets
+import subprocess
+import threading
+import time
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import higgs_mcp_v06 as H
+from auth_v06 import Error
+
+LIMITS = {'image': 10 * 1024 * 1024, 'video': 50 * 1024 * 1024}
+TYPES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.mov': 'video/quicktime'}
+KINDS = {'image': ('.png', '.jpg'), 'video': ('.mp4', '.mov')}
+MAX_SECONDS = 15
+RATES = {'720p': 7, '1080p': 12}   # 5초당 크레딧. 2026-12-01 가격 페이지의 ‘약’ 값
+SCENES = ('video', 'image')
+POST_SITES = ('youtube.com', 'youtu.be', 'instagram.com', 'tiktok.com')
+FAILED = ('failed', 'nsfw', 'ip_detected', 'canceled')
+INPUT_KEYS = ('params', 'input', 'inputs', 'medias')   # 결과를 찾을 때 보낸 값은 보지 않는다
+PRIVATE = ('raw', 'image_media', 'video_media')
+BUSY = ('submitting', 'running')
+FILE_ID = re.compile(r'[0-9a-f]{32}\.(png|jpg|mp4|mov)')
+
+_lock = threading.Lock()
+_sending = set()   # 지금 이 서버가 생성 요청을 보내고 있는 (root, uid, 작업 id)
+
+
+def _file_type(kind, raw):
+    if kind == 'image':
+        if raw.startswith(b'\x89PNG\r\n\x1a\n'):
+            return '.png'
+        if raw.startswith(b'\xff\xd8\xff'):
+            return '.jpg'
+    elif kind == 'video' and raw[4:8] == b'ftyp':
+        brand = raw[8:12]
+        if brand[:3] not in (b'hei', b'hev', b'mif', b'msf', b'avi'):   # HEIC·AVIF 사진도 ftyp 로 시작한다
+            return '.mov' if brand == b'qt  ' else '.mp4'
+    return None
+
+
+def save_file(root, uid, kind, raw):
+    ext = _file_type(kind, raw)
+    if not ext:
+        raise Error('사진은 PNG·JPG, 영상은 MP4·MOV 파일만 넣을 수 있어요.')
+    if len(raw) > LIMITS[kind]:
+        raise Error('파일이 너무 커요. 사진은 10MB, 영상은 50MB 까지예요.', 413)
+    folder = Path(root) / str(int(uid))
+    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    file_id = secrets.token_hex(16) + ext
+    with os.fdopen(os.open(folder / file_id, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'wb') as out:
+        out.write(raw)
+    return file_id
+
+
+def _file(root, uid, kind, file_id):
+    if isinstance(file_id, str) and FILE_ID.fullmatch(file_id):
+        path = Path(root) / str(int(uid)) / file_id
+        if path.suffix in KINDS[kind] and path.is_file():
+            return path
+    raise Error('첨부한 파일을 찾지 못했어요. 다시 첨부해 주세요.', 404)
+
+
+def check_link(url):
+    bad = Error('영상 파일을 바로 가리키는 https 주소(.mp4, .mov)만 넣을 수 있어요. '
+                'YouTube·인스타·틱톡 게시물 주소는 안 돼요. 허락받은 영상을 파일로 첨부해 주세요.')
+    if not isinstance(url, str) or len(url) > 2000 or not url.isprintable() or any(c.isspace() for c in url):
+        raise bad
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or '').rstrip('.')
+    except ValueError:
+        raise bad from None
+    if parts.scheme != 'https' or '@' in parts.netloc or '.' not in host or host.endswith(('.local', '.localhost')):
+        raise bad
+    if any(host == site or host.endswith('.' + site) for site in POST_SITES):
+        raise bad
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        pass
+    else:
+        raise bad   # 숫자 주소는 받지 않는다
+    if not parts.path.lower().endswith(('.mp4', '.mov')):
+        raise bad
+    return url
+
+
+def estimate(seconds, resolution):
+    return None if seconds is None else math.ceil(seconds * RATES[resolution] / 5)
+
+
+def http_put(url, path, content_type, runner=subprocess.run):
+    """힉스필드가 준 업로드 주소로 파일을 보낸다.
+    파이썬 urllib 의 전송은 앞단(Cloudflare)에서 403 으로 거부돼, 힉스필드 안내대로 curl 을 쓴다(2026-12-01 확인)."""
+    if not isinstance(url, str) or not url.startswith('https://') or not url.isprintable() or any(c in ' "\\' for c in url):
+        raise Error('업로드 주소가 올바르지 않아요.', 502)
+    # 주소에는 임시 서명이 있어 프로세스 목록에 남지 않게 표준 입력(-K -)으로 넘긴다.
+    command = ['curl', '-q', '-sS', '--proto', '=https', '-X', 'PUT', '-H', 'Content-Type: ' + content_type,
+               '--data-binary', '@' + str(path), '-o', os.devnull, '-w', '%{http_code}', '--max-time', '180', '-K', '-']
+    try:
+        done = runner(command, input='url = "%s"\n' % url, capture_output=True, text=True, timeout=200)
+    except (OSError, subprocess.TimeoutExpired):
+        raise Error('파일을 힉스필드로 보내지 못했어요.', 502) from None
+    if done.returncode != 0 or done.stdout.strip() not in ('200', '201', '204'):
+        status = done.stdout.strip()[:3]
+        raise Error('파일을 힉스필드로 보내지 못했어요. (HTTP %s)' % (status if status.isdigit() else '?'), 502)
+
+
+def _dicts(value, skip=()):
+    if isinstance(value, dict):
+        yield value
+        value = [v for k, v in value.items() if k not in skip]
+    if isinstance(value, list):
+        for item in value:
+            yield from _dicts(item, skip)
+
+
+def _text(value):
+    return value if isinstance(value, str) and value else None
+
+
+def _ask(call, tool, params):
+    """크레딧을 쓰지 않는 도구 호출. 실패해도 다시 눌러도 된다."""
+    try:
+        return call(tool, params)
+    except H.BridgeError as error:
+        raise Error('힉스필드에 연결하지 못했어요. ' + str(error), 503) from None
+
+
+def _upload(path, kind, call, put):
+    content_type = TYPES[path.suffix]
+    answer = _ask(call, 'media_upload', {'filename': path.name, 'content_type': content_type})
+    for item in _dicts(answer):
+        media = _text(item.get('media_id')) or _text(item.get('id'))
+        if media and _text(item.get('upload_url')):
+            put(item['upload_url'], path, content_type)
+            _ask(call, 'media_confirm', {'type': kind, 'media_id': media})
+            return media
+    raise Error('힉스필드가 업로드 주소를 주지 않았어요. 요금제나 계정 상태를 확인해 주세요.', 503)
+
+
+def _import_link(url, call):
+    answer = _ask(call, 'media_import_url', {'url': url, 'type': 'video'})
+    for item in _dicts(answer):
+        if _text(item.get('media_id')):
+            return item['media_id']
+    raise Error('힉스필드가 그 주소의 영상을 가져오지 못했어요. 파일로 첨부해 주세요.', 503)
+
+
+def _path(root, uid):
+    return Path(root) / str(int(uid)) / 'jobs.json'
+
+
+def _load(root, uid):
+    try:
+        text = _path(root, uid).read_text(encoding='utf-8')
+    except FileNotFoundError:
+        return []
+    try:
+        jobs = json.loads(text)
+        if isinstance(jobs, list):
+            return jobs
+    except ValueError:
+        pass
+    # 빈 목록으로 덮어쓰면 보낸 기록이 사라져 두 번 생성할 수 있다.
+    raise Error('작업 기록 파일을 읽지 못했어요. 힉스필드 생성 내역을 확인해 주세요.', 500)
+
+
+def _save(root, uid, jobs):
+    path = _path(root, uid)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    temp = path.with_name('jobs.json.tmp')
+    with os.fdopen(os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w', encoding='utf-8') as out:
+        json.dump(jobs, out, ensure_ascii=False)
+        out.flush()
+        os.fsync(out.fileno())
+    os.replace(temp, path)
+
+
+def _jobs(root, uid):
+    """_lock 안에서 부른다. 보내는 중이 아닌데 submitting 이면(서버가 꺼졌던 것) unknown 으로 바꾼다."""
+    jobs = _load(root, uid)
+    stale = [j for j in jobs if j['state'] == 'submitting' and (str(root), int(uid), j['id']) not in _sending]
+    for job in stale:
+        job['state'] = 'unknown'
+    if stale:
+        _save(root, uid, jobs)
+    return jobs
+
+
+def _find(jobs, body):
+    for job in jobs:
+        if job['id'] == body.get('id'):
+            return job
+    raise Error('작업을 찾지 못했어요.', 404)
+
+
+def _public(job):
+    return {k: v for k, v in job.items() if k not in PRIVATE}
+
+
+def listing(root, uid):
+    with _lock:
+        return [_public(j) for j in reversed(_jobs(root, uid))]
+
+
+def prepare(root, uid, body, call=H.call, put=http_put):
+    """파일을 힉스필드에 올리고 잔액을 확인한다. 생성은 하지 않는다."""
+    if body.get('consent') is not True:
+        raise Error('직접 찍었거나 허락받은 영상이고, 파일이 힉스필드로 전송된다는 데 동의해 주세요.')
+    image = _file(root, uid, 'image', body.get('image_id'))
+    video_id, link = body.get('video_id'), body.get('link')
+    if bool(video_id) == bool(link):
+        raise Error('따라 할 영상을 파일이나 링크 중 하나로 넣어 주세요.')
+    video = seconds = None
+    if video_id:
+        video = _file(root, uid, 'video', video_id)
+        seconds = body.get('seconds')
+        if type(seconds) not in (int, float) or not 0 < seconds < math.inf:
+            raise Error('영상 길이를 확인하지 못했어요. 다른 MP4 파일로 다시 첨부해 주세요.')
+        if seconds > MAX_SECONDS:
+            raise Error('영상은 %d초까지 넣을 수 있어요.' % MAX_SECONDS)
+    else:
+        link = check_link(link)
+    with _lock:
+        _load(root, uid)   # 기록을 못 읽는 상태면 파일을 보내기 전에 멈춘다
+    image_media = _upload(image, 'image', call, put)
+    video_media = _upload(video, 'video', call, put) if video else _import_link(link, call)
+    balance = _ask(call, 'balance', {})
+    credits = balance.get('credits') if isinstance(balance, dict) else None
+    job = {'id': secrets.token_hex(8), 'state': 'ready', 'at': int(time.time()), 'seconds': seconds,
+           'image_media': image_media, 'video_media': video_media,
+           'balance': credits if type(credits) in (int, float) else None, 'resolution': None, 'scene': None,
+           'estimate': {r: estimate(seconds, r) for r in RATES}, 'request_id': None, 'video_url': None, 'raw': None}
+    with _lock:
+        _save(root, uid, _jobs(root, uid) + [job])
+    return _public(job)
+
+
+def _request_id(answer):
+    for item in _dicts(answer, INPUT_KEYS):
+        if _text(item.get('job_id')):
+            return item['job_id']
+    results = answer.get('results') if isinstance(answer, dict) else None
+    if isinstance(results, list) and results and isinstance(results[0], dict):
+        return _text(results[0].get('id'))
+    return None
+
+
+def confirm(root, uid, body, call=H.call):
+    """생성 요청을 한 번 보낸다. 보냈는지 알 수 없으면 unknown 으로 두고 다시는 보내지 않는다."""
+    resolution, scene = body.get('resolution'), body.get('scene')
+    if resolution not in tuple(RATES) or scene not in SCENES:
+        raise Error('화질과 배경을 다시 골라 주세요.')
+    with _lock:
+        jobs = _jobs(root, uid)
+        job = _find(jobs, body)
+        if job['state'] != 'ready':
+            raise Error('이미 보낸 작업이에요. 다시 보내지 않아요. 힉스필드 생성 내역을 확인해 주세요.', 409)
+        # 크레딧은 힉스필드 계정 하나에서 나가므로 모든 사용자의 작업을 본다.
+        users = [int(p.parent.name) for p in Path(root).glob('*/jobs.json') if p.parent.name.isdigit()]
+        if any(other['state'] in BUSY for user in users for other in _jobs(root, user)):
+            raise Error('만들고 있는 영상이 있어요. 끝난 뒤에 눌러 주세요.', 409)
+        job.update(state='submitting', resolution=resolution, scene=scene)
+        _save(root, uid, jobs)   # 부르기 전에 남긴다
+        key = (str(root), int(uid), job['id'])
+        _sending.add(key)
+    changes = {'state': 'unknown'}
+    refused = None
+    try:
+        try:
+            answer = call('motion_control', {'params': {'image_id': job['image_media'], 'motion_video_id': job['video_media'],
+                                                        'resolution': resolution, 'scene_control': scene}})
+        except H.BridgeError as error:
+            if not error.sent:
+                changes, refused = {'state': 'ready'}, str(error)
+        except Exception:
+            pass   # 무슨 일이 있었는지 모르므로 unknown
+        else:
+            request_id = _request_id(answer)
+            changes = {'state': 'running' if request_id else 'unknown', 'request_id': request_id, 'raw': answer}
+    finally:
+        with _lock:
+            try:
+                jobs = _load(root, uid)
+                job = _find(jobs, body)
+                job.update(changes)
+                _save(root, uid, jobs)
+            finally:
+                _sending.discard(key)
+    if refused:
+        raise Error('생성 요청을 보내지 못했어요. 크레딧은 쓰지 않았어요. ' + refused, 503)
+    return _public(job)
+
+
+def _result_url(item):
+    for found in _dicts(item, INPUT_KEYS):
+        for value in found.values():
+            if isinstance(value, str) and value.startswith('https://') and urlsplit(value).path.lower().endswith('.mp4'):
+                return value
+    return None
+
+
+def refresh(root, uid, body, call=H.call):
+    with _lock:
+        job = _find(_jobs(root, uid), body)
+    if job['state'] != 'running':
+        return _public(job)
+    request_id = job['request_id']
+    answer = _ask(call, 'jobs_wait', {'jobs': [{'index': 0, 'job_id': request_id}], 'timeout_seconds': 0})
+    changes = {'raw': answer}
+    for item in _dicts(answer, INPUT_KEYS):
+        status = _text(item.get('status'))
+        if not status or request_id not in (item.get('job_id'), item.get('id')):
+            continue
+        url = _result_url(item)
+        if status.lower() == 'completed' and url:
+            changes.update(state='completed', video_url=url)
+        elif status.lower() in FAILED:
+            changes['state'] = 'failed'
+        break
+    with _lock:
+        jobs = _jobs(root, uid)
+        job = _find(jobs, body)
+        if job['state'] == 'running':
+            job.update(changes)
+            _save(root, uid, jobs)
+    return _public(job)
+
+
+def delete(root, uid, body):
+    with _lock:
+        jobs = _jobs(root, uid)
+        job = _find(jobs, body)
+        if job['state'] in BUSY:
+            raise Error('만들고 있는 작업은 지울 수 없어요.', 409)
+        jobs.remove(job)
+        _save(root, uid, jobs)
+        return [_public(j) for j in reversed(jobs)]
