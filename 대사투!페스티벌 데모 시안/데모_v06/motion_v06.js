@@ -66,8 +66,7 @@ function moJob(job){const m=moState();const busy=!!m.busy;const remove=()=>butto
   const est=job.estimate?.[m.resolution];
   card.append(...[el('p',{class:'mkt-cost'},moCost(job)),
    job.balance!=null&&est!=null&&job.balance<est?el('div',{class:'info-box warning'},'크레딧이 모자랄 수 있어요. 힉스필드에서 잔액을 확인해 주세요.'):null,
-   el('div',{class:'field'},el('label',{for:'f-mo-res-'+job.id},'화질'),res),
-   el('div',{class:'field'},el('label',{for:'f-mo-scene-'+job.id},'배경'),scene),
+   el('div',{class:'mo-options'},el('div',{class:'field'},el('label',{for:'f-mo-res-'+job.id},'화질'),res),el('div',{class:'field'},el('label',{for:'f-mo-scene-'+job.id},'배경'),scene)),
    p('참고 영상 배경을 고르면 분위기를 맞추기 쉬워요. 동작과 분위기가 똑같이 나온다고 보장하지는 않아요.','hint'),
    el('div',{class:'row'},button(m.busy==='confirm'?'보내는 중…':'영상 만들기',()=>moConfirm(job),'button',{disabled:busy}),remove())].filter(Boolean))}   // DOM append 는 null 을 글자로 넣는다
  else if(job.state==='submitting')card.append(el('p',{role:'status'},'힉스필드에 보내고 있어요. 이 화면을 닫지 말고 기다려 주세요.'))
@@ -101,7 +100,8 @@ function moForm(){const m=moState();const busy=!!m.busy;
 function motionSection(){if(!S.status?.features?.local_motion||S.user?.role!=='owner')return null;const m=moState();
  const view=el('div',{class:'motion-studio'});moView=view;
  const paint=()=>{if(moView!==view)return;const jobs=m.jobs===null?[p('작업 목록을 불러오고 있어요.','hint')]:m.jobs.map(moJob);
-  view.replaceChildren(el('h2',{},'동작 따라 하기 (내 컴퓨터 전용)'),p('마스코트 사진과 따라 할 영상을 넣으면, 이 컴퓨터의 Claude 가 내 힉스필드 계정으로 동작을 옮긴 영상을 만들어요.','hint'),moForm(),...jobs)};
+  view.replaceChildren(el('h2',{},'동작 따라 하기 (내 컴퓨터 전용)'),p('마스코트 사진과 따라 할 영상을 넣으면, 이 컴퓨터의 Claude 가 내 힉스필드 계정으로 동작을 옮긴 영상을 만들어요.','hint'),
+  el('div',{class:'mo-grid'},moForm(),el('div',{class:'mo-jobs'},el('h3',{},'만든 영상'),...(m.jobs&&!m.jobs.length?[p('아직 만든 영상이 없어요. 왼쪽에서 준비하기를 눌러 시작하세요.','hint')]:jobs))))};
  moPaint=paint;paint();
  if(m.jobs===null)moLoad();else moPoll();
  return view}
