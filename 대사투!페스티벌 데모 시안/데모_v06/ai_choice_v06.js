@@ -26,7 +26,7 @@ async function aiWait(job,{get=url=>api(url),sleep=ms=>new Promise(r=>setTimeout
 function aiDone(){AIC.info=null;AIC.loading=null;aiLoad().catch(()=>{})}
 function aiLoad(){if(AIC.info)return Promise.resolve(AIC.info);AIC.loading||=api('/api/ai/options').then(info=>{AIC.info=info;AIC.picked=aiKeepUsable(AIC.picked,info);aiRepaint();return info}).finally(()=>{AIC.loading=null});return AIC.loading}
 function aiRepaint(){for(const view of AIC.views){if(view.node.isConnected){view.shown=true;view.paint()}else if(view.shown)AIC.views.delete(view)}}
-function aiPick(id,on){AIC.picked=aiSet(AIC.picked,id,on);aiRepaint()}
+function aiPick(id,on){AIC.picked=aiSet(AIC.picked,id,on);aiRepaint();if(id==='gpt'&&typeof S!=='undefined'&&S.page==='goodsdesign'&&typeof render==='function')render()}   // 굿즈 시안 화면은 GPT 선택에 따라 입력칸이 바뀐다
 /* 마케팅 문구를 보내는 곳 */
 function aiNames(){return AIC.picked.includes('gpt')?'OpenAI GPT':'Google Gemini'}
 /* 선택이 바뀔 때마다 화면의 다른 글(보내는 곳 안내 등)도 따라 바꾼다. */

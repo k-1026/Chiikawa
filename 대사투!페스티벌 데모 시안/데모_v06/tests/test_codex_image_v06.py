@@ -63,6 +63,7 @@ class CodexImageTests(unittest.TestCase):
         self.assertEqual(cmd[:2], ['codex', 'exec'])
         self.assertEqual(cmd[cmd.index('-s') + 1], 'read-only')     # 파일을 쓰거나 명령을 실행하지 않는다
         self.assertIn('--json', cmd)
+        self.assertIn('model_reasoning_effort="low"', cmd)   # 그림 지시는 길게 생각할 필요가 없다
         self.assertIn('$imagegen', runner.seen['input'])
         self.assertIn('대키미 머그컵 시안', runner.seen['input'])
         self.assertNotIn('대키미 머그컵 시안', ' '.join(cmd))       # 지시문은 표준 입력으로

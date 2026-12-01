@@ -46,8 +46,11 @@ def run_subagent(name, instruction, record=None, model=None):
             record({'agent': name, 'instruction': instruction, 'searches': searches, 'report': report, 'status': status})
         return report
 
+    model = model or MODEL
+    if callable(getattr(model, 'helper', None)):
+        model = model.helper()   # 내 Claude 구독: 보조 AI 는 더 빠른 모델로(최종 답은 고른 모델)
     try:
-        result = agent_defs.run_agent(AGENTS[name], instruction, model or MODEL, TOOL_SPECS,
+        result = agent_defs.run_agent(AGENTS[name], instruction, model, TOOL_SPECS,
                                       {t: recorder(t) for t in AGENTS[name]['tools']})
     except Exception as e:
         return keep(failure_report('실행 오류 %s' % type(e).__name__), FAILED)

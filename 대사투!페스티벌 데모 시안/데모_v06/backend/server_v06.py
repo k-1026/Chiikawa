@@ -479,7 +479,7 @@ class Handler(BaseHTTPRequestHandler):
                     if not counted:AC.consume(STORE,u);counted.append(True)  # 새 그림을 만들 때만 한 번 센다
                     return paint(prompt)
                 extra={'image':image}
-            try:out=G.create(STORE,u['id'],b.get('item'),b.get('concept'),b.get('count',2),b.get('who','both'),G.design_year(STORE.workspace(u['id'])),'default' if b.get('pose_mode')=='default' else 'auto',**extra)
+            try:out=G.create(STORE,u['id'],b.get('item'),b.get('concept'),b.get('count',2),b.get('who','both'),G.design_year(STORE.workspace(u['id'])),'default' if b.get('pose_mode')=='default' else 'auto',pose_request=str(b.get('pose_request') or '')[:200],**extra)
             except G.GoodsError as e:
                 STORE.event(u['id'],'goods_design_fail',detail=re.sub(r'(cfut_|cfat_|cf_)[A-Za-z0-9_\-]+|[A-Za-z0-9_\-]{32,}','[가림]',str(e)+' | '+getattr(e,'detail',''))[:300]);raise Error(str(e),503)
             STORE.event(u['id'],'goods_design',detail=str(b.get('item'))[:20]);return self.output({'designs':out})
