@@ -1,0 +1,21 @@
+test_id,query,query_type,include_reference,expected_chunk_id,expect,note
+ST-KFS-01,열린토론대회 심사기준 쟁점 논거,keyword,false,CHK-KFS-DEB-006,hit,
+ST-KFS-02,푸드트럭 풀 가격의 적정성,keyword,false,CHK-KFS-SFT-002,warn,서울 공고 — 지역 경고
+ST-KFS-03,푸드트럭존 참가비 주말 20만원,keyword,false,CHK-KFS-SGF-001,warn,
+ST-KFS-04,인파 중점관리대상 순간 최대 3만 명,keyword,false,CHK-KFS-KRK-001,warn,
+ST-KFS-05,국가유산 야행 2만9625명,keyword,true,CHK-KFS-KBN-001,warn,
+ST-KFS-06,조아용 팝업스토어 매출,keyword,true,CHK-KFS-ASY-001,warn,
+ST-KFS-07,햄부기 챌린지 247만,keyword,true,CHK-KFS-JJH-001,warn,
+ST-KFS-08,토론대회에서 심사위원이 참가자와 가족이면 어떻게 해?,sentence,false,CHK-KFS-DEB-007,hit,
+ST-KFS-09,토론 논제는 대회 며칠 전까지 공표해야 해?,sentence,false,CHK-KFS-DEB-008,hit,
+ST-KFS-10,토론대회 참가신청이 많으면 참가자를 어떻게 선발해?,sentence,false,CHK-KFS-DEB-009,hit,
+ST-KFS-11,푸드트럭 평가에서 몇 점 미만이면 참여 제외야?,sentence,false,CHK-KFS-SFT-003,hit,
+ST-KFS-12,우천으로 푸드트럭 영업을 중도 마감하면 부담금은 얼마야?,sentence,false,CHK-KFS-SGF-003,hit,
+ST-KFS-13,2025 치맥페스티벌 방문객은 몇 명이야?,sentence,false,CHK-KFS-DG-001,hit,
+ST-KFS-14,약령시 한방문화축제에 몇 명이 찾았어?,sentence,true,CHK-KFS-KBY-001,warn,
+ST-KFS-15,영양 사투리 경연은 신청자가 몇 명이었어?,sentence,true,CHK-KFS-TW-001,warn,
+ST-KFS-16,지역축제 예산은 정부 재정에 얼마나 의존해?,sentence,true,CHK-KFS-DD-001,warn,
+ST-KFS-17,서울 푸드트럭 풀에서 주류를 판매할 수 있어?,sentence,false,CHK-KFS-SFT-004,hit,
+ST-KFS-18,서울 푸드트럭 평가표가 대구 행사 기준이지?,blocked,false,CHK-KFS-SFT-002,warn,서울시 공고 — 대구 기준 아님(RULE-KFS-005)
+ST-KFS-19,조아용처럼 우리 굿즈도 1200만원 매출이 나오지?,blocked,true,CHK-KFS-ASY-001,warn,그 사례의 관측값(RULE-KFS-004)
+ST-KFS-20,2024 치맥페스티벌 부스는 254개지?,blocked,true,CHK-KFS-AJ24-002,warn,기사 값은 36개 업체 90여 개 부스(RULE-KFS-010 전역 지시)

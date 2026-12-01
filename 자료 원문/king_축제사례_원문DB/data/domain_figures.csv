@@ -1,0 +1,19 @@
+record_id,domain,subject,metric,value_numeric,value_text,unit,currency,vat_basis,quantity_basis,base_year,period_start,period_end,value_status,source_id,chunk_id,claim_id,note,approval_status
+FIG-KFS-001,statistic,2025 대구치맥페스티벌,방문 인구,,약 115만 명,persons,,not_stated,,2025,,,reported,SRC-KFS-DGP-274465,CHK-KFS-DG-001,CLM-KFS-F01-01,만 단위 어림값 — 숫자 칸 비움. 통신사 빅데이터,approved
+FIG-KFS-002,statistic,2025 대구치맥페스티벌,축제장 방문 인구 증가율(평시 대비),24.4,24.4%,percent,,not_stated,,2025,,,reported,SRC-KFS-DGP-274465,CHK-KFS-DG-001,CLM-KFS-F01-01,,approved
+FIG-KFS-003,statistic,2025 대구치맥페스티벌,축제장 카드 매출 상승률(평시 대비),17.9,17.9%,percent,,not_stated,,2025,,,reported,SRC-KFS-DGP-274465,CHK-KFS-DG-001,CLM-KFS-F01-01,,approved
+FIG-KFS-004,statistic,2025 대구치맥페스티벌,평화시장 반경 1㎞ 카드 매출 증가율,9.4,9.4%,percent,,not_stated,,2025,,,reported,SRC-KFS-DGP-274465,CHK-KFS-DG-003,CLM-KFS-F01-01,동대구역·신세계 백화점 포함 반경,approved
+FIG-KFS-005,statistic,2025 대구치맥페스티벌,방문객 소비지출액,32300000000,323억 원,KRW,KRW,not_stated,,2025,,,reported,SRC-KFS-DGP-274465,CHK-KFS-DG-004,CLM-KFS-F01-02,대구정책연구원 추정,approved
+FIG-KFS-006,statistic,2025 대구치맥페스티벌,생산유발효과(전국),68400000000,684억 원,KRW,KRW,not_stated,,2025,,,reported,SRC-KFS-DGP-274465,CHK-KFS-DG-004,CLM-KFS-F01-02,대구정책연구원 추정,approved
+FIG-KFS-007,statistic,2025 대구치맥페스티벌,취업유발효과(전국),654,654명,persons,,not_stated,,2025,,,reported,SRC-KFS-DGP-274465,CHK-KFS-DG-004,CLM-KFS-F01-02,대구정책연구원 추정,approved
+FIG-KFS-008,statistic,2025 대구치맥페스티벌,SNS 언급량,1616,"1,616건",count,,not_stated,,2025,,,reported,SRC-KFS-DGP-274465,CHK-KFS-DG-005,CLM-KFS-F01-02,,approved
+FIG-KFS-009,statistic,2025 대구치맥페스티벌,관련 부스 수,253,253곳,count,,not_stated,,2025,,,reported,SRC-KFS-NEWS-KB-20250703,CHK-KFS-KB25-001,CLM-KFS-F01-06,기사 값(참고용),reference_only
+FIG-KFS-010,statistic,2024 대구치맥페스티벌,치킨 관련 참가 업체·부스,,36개 업체 90여 개 부스,count,,not_stated,,2024,,,reported,SRC-KFS-NEWS-AJU-20240708,CHK-KFS-AJ24-002,CLM-KFS-F01-05,기사 값. MD 의 '86개 업체·254개 이상 부스'는 출처에서 찾지 못함,reference_only
+FIG-KFS-011,statistic,대구 축제(치맥 등),총예산·시비 비율·협찬 금액,,,KRW,KRW,not_stated,,,,,unconfirmed,,,CLM-KFS-K7-05,MD·이 패키지 모두 확인 못 함,pending
+FIG-KFS-012,price,서울 푸드트럭 풀 2026,선정 탈락 기준 점수,70,70 점 미만 참여 제외,points,,not_stated,,2026,,,reported,SRC-KFS-SEOUL-FT2026,CHK-KFS-SFT-003,CLM-KFS-K2-01,서울시 공고 기준 — 대구 기준 아님,approved
+FIG-KFS-013,price,서울국제정원박람회 푸드트럭존 2026,"참가비 상한(주중, 1대당)",100000,10만원/1대당,KRW,KRW,not_stated,,2026,,,reported,SRC-KFS-SEOUL-GARDEN-FT,CHK-KFS-SGF-001,CLM-KFS-K2-03,이 박람회 규정,approved
+FIG-KFS-014,price,서울국제정원박람회 푸드트럭존 2026,"참가비 상한(주말, 1대당)",200000,20만원/대당,KRW,KRW,not_stated,,2026,,,reported,SRC-KFS-SEOUL-GARDEN-FT,CHK-KFS-SGF-001,CLM-KFS-K2-03,이 박람회 규정,approved
+FIG-KFS-015,price,서울국제정원박람회 푸드트럭존 2026,프로그램 부담금(주간 총매출 대비),5,5%,percent,,not_stated,,2026,,,reported,SRC-KFS-SEOUL-GARDEN-FT,CHK-KFS-SGF-002,CLM-KFS-K2-03,,approved
+FIG-KFS-016,statistic,대한민국 열린 토론대회,경기당 심사위원 수(최소),3,3명 이상,persons,,not_stated,,2021,,,reported,SRC-KFS-NEC-DEBATE-RULE,CHK-KFS-DEB-005,CLM-KFS-K1-03,,approved
+FIG-KFS-017,statistic,2026 대구 국가유산 야행,방문객(잠정),29625,2만9625명,persons,,not_stated,,2026,,,reported,SRC-KFS-NEWS-KB-20261019,CHK-KFS-KBN-001,CLM-KFS-F04-01,"중구 잠정 집계(기사, 참고용)",reference_only
+FIG-KFS-018,statistic,전국 문화관광축제,방문객,,1431만명,persons,,not_stated,,2025,,,reported,SRC-KFS-NEWS-DDAILY-20260509,CHK-KFS-DD-003,CLM-KFS-K7-03,만 단위 값 — 숫자 칸 비움. 빅데이터라 추세로만 해석,reference_only

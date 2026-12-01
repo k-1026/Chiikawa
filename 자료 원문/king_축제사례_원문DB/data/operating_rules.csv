@@ -1,0 +1,13 @@
+rule_id,rule_scope,rule_text,enforcement,apply_mode,applies_scope,scope_md_id,condition_text,match_column,match_operator,match_value,warning_text,rule_source_id,rule_chunk_id,approval_status
+RULE-KFS-001,region,대구가 아닌 지역의 사례는 대구의 사실로 쓰지 않는다. 참고 사례로만 쓴다.,warn,condition,package,MD-KFS,region <> '대구',region,<>,대구,대구 사례가 아님 — 다른 지역의 참고 사례,SRC-KFS-MD,CHK-KFS-MD-002,approved
+RULE-KFS-002,source_grade,언론 기사(B)는 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-KFS,source_grade = 'B',source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,,,approved
+RULE-KFS-003,source_grade,공모정보 누리집(D)이 옮긴 공고는 공식 공고 원문으로 답하지 않는다.,warn,condition,package,MD-KFS,source_grade = 'D',source_grade,=,D,공모정보 누리집이 옮긴 공고 — 공식 공고 원문 미확인,,,approved
+RULE-KFS-004,figure_scope,다른 사례의 매출·부스 수·방문객·조회수는 그 사례의 관측값이다. 사투리 축제의 목표나 하한으로 쓰지 않는다.,warn,targets,package,MD-KFS,대상 청크 지정,,,,그 사례의 관측값 — 우리 축제의 목표·기준이 아님,SRC-KFS-MD,CHK-KFS-MD-001,approved
+RULE-KFS-005,scope,다른 행사·기관의 운영규정·공고·정부 발표는 대구 행사에 적용되는 법적 기준으로 답하지 않는다. 설계 검토 항목으로만 쓴다.,warn,targets,package,MD-KFS,대상 청크 지정,,,,해당 행사·기관의 규정 — 대구 적용 기준이 아님(설계 참고용),SRC-KFS-MD,CHK-KFS-MD-002,approved
+RULE-KFS-006,count,2025 국가유산 야행의 '약 2만 명'은 행사 기간 중구 방문 인원이다. 2026 행사장 방문객(2만9625명)과 같은 집계라고 답하지 않는다.,warn,targets,package,MD-KFS,대상 청크 지정,,,,2025 값은 '행사 기간 중구 방문 인원' — 2026 집계와 같은 기준인지 미확인,SRC-KFS-NEWS-KB-20250901,CHK-KFS-KBN-000,approved
+RULE-KFS-007,figure_accuracy,치맥페스티벌 경제 파급효과는 추정치다. 실제 매출로 답하지 않는다.,warn,targets,package,MD-KFS,대상 청크 지정,,,,추정치 — 연구원·시가 산출한 파급효과(실제 매출 아님),SRC-KFS-DGP-274465,CHK-KFS-DG-004,approved
+RULE-KFS-008,time,서문·칠성 야시장 50여 명은 2025년 1월 모집 '계획'이다. 선정 결과로 답하지 않는다.,warn,targets,package,MD-KFS,대상 청크 지정,,,,모집 계획(공고 예정) — 실제 선정 결과가 아님,SRC-KFS-NEWS-WIKI-20250102,CHK-KFS-WK-003,approved
+RULE-KFS-009,count,약령시 11만여 명·앞산축제 9만여명은 집계 주체·방식이 기사에 없다. 공식 집계로 답하지 않는다.,warn,targets,package,MD-KFS,대상 청크 지정,,,,집계 주체·방식 불명 — 공식 집계로 쓰지 말 것,SRC-KFS-MD,CHK-KFS-MD-003,approved
+RULE-KFS-010,claim_ban,"2024 대구치맥페스티벌을 '86개 업체·254개 부스'라고 답하지 않는다. 출처에서 확인되지 않았고, 2024년 7월 기사 값은 치킨 관련 36개 업체 90여 개 부스다.",directive,global,package,MD-KFS,항상,,,,,SRC-KFS-NEWS-AJU-20240708,CHK-KFS-AJ24-002,approved
+RULE-KFS-011,claim_ban,'대구에는 사투리·토론 대회 선례가 없다'고 단정하지 않는다. 이번 조사 범위에서 확인하지 못했을 뿐이다.,directive,global,package,MD-KFS,항상,,,,,SRC-KFS-MD,CHK-KFS-MD-005,approved
+RULE-KFS-012,claim_ban,대구 축제의 총예산·시비 비율·협찬 금액·임시 영업신고 절차를 지어내 답하지 않는다. 이 자료에서 확인되지 않았다.,directive,global,package,MD-KFS,항상,,,,,SRC-KFS-MD,CHK-KFS-MD-007,approved

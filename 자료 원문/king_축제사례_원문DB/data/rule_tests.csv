@@ -1,0 +1,13 @@
+test_id,rule_id,test_type,blocked_chunk_id,passing_chunk_id,note
+RT-KFS-01,RULE-KFS-001,rule,CHK-KFS-SFT-002,CHK-KFS-DG-001,"서울 공고는 지역 경고, 대구시 보도자료는 지역 경고 없음"
+RT-KFS-02,RULE-KFS-002,rule,CHK-KFS-KBY-001,CHK-KFS-DG-001,"기사는 확정 사실 불가, 보도자료는 통과"
+RT-KFS-03,RULE-KFS-003,rule,CHK-KFS-TY-001,CHK-KFS-DG-006,"공모정보 누리집은 경고, 보도자료는 통과"
+RT-KFS-04,RULE-KFS-004,rule,CHK-KFS-ASY-001,CHK-KFS-DLY-001,"조아용 매출에 관측값 경고, 수익 구조 청크는 대상 아님"
+RT-KFS-05,RULE-KFS-005,rule,CHK-KFS-SFT-002,CHK-KFS-SFT-001,"평가표에 '대구 기준 아님' 경고, 일정 청크는 대상 아님"
+RT-KFS-06,RULE-KFS-006,rule,CHK-KFS-KBN-000,CHK-KFS-IN-001,"야행 방문객 수치에 집계 경고, 개최 예고는 대상 아님"
+RT-KFS-07,RULE-KFS-007,rule,CHK-KFS-DG-004,CHK-KFS-DG-005,"경제 파급효과에 추정치 경고, SNS 언급량은 대상 아님"
+RT-KFS-08,RULE-KFS-008,rule,CHK-KFS-WK-003,CHK-KFS-WK-001,"모집 계획에 경고, 누적 방문은 대상 아님"
+RT-KFS-09,RULE-KFS-009,rule,CHK-KFS-KBY-001,CHK-KFS-KBY-002,"11만여 명에 집계 경고, 체험 청크는 대상 아님"
+RT-KFS-10,RULE-KFS-010,global,,,전역 지시가 항상 반환됨
+RT-KFS-11,RULE-KFS-011,global,,,전역 지시가 항상 반환됨
+RT-KFS-12,RULE-KFS-012,global,,,전역 지시가 항상 반환됨

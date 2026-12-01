@@ -1,0 +1,2 @@
+md_id,repo_path,git_branch,last_commit_sha,branch_head_sha,git_blob_sha,file_sha256,title,written_date,md_version,source_id,notes
+MD-KFS,local 리서치/king_축제 사례.md,main,5f61dc486f15fe7db07c025d9e9d065fcc32dda0,e3a40af6d46674ca8b5a699ea3b4e75d210e029e,7ca88021df84e02ded3f1b8350c3fda96f3d413d,a360e8c464c3f2ffa04263bba1b690b684cfda94667aa6f9e61834f7337effa0,축제 사례 조사 v2.1 (지침 v1 기준 7개 키워드),2026-10-29,v2.1,SRC-KFS-MD,"written_date 는 문서의 '수정: 2026-10-29'. 기준 main e3a40af, blob 7ca8802. 원본은 originals/SRC-KFS-MD.md"
