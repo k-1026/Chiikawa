@@ -18,7 +18,7 @@ function world({local = false, role = 'owner'} = {}) {
     el: node, p: (t, c = '') => node('p', {class: c}, t), heading: (t, d) => node('div', {class: 'page-heading'}, node('h1', {}, t), node('p', {}, d)),
     button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
     areaTabs: (label, items) => node('div', {class: 'area-tabs', 'aria-label': label}, ...items.map(([t, on, target]) => node('button', {'aria-selected': String(on), onclick: () => routes.push(target)}, t))),
-    route: page => routes.push(page), feedback() {}, motionSection: () => node('div', {class: 'motion-studio'}, '동작 따라 하기 (내 컴퓨터 전용)')}
+    route: page => routes.push(page), feedback() {}, motionSection: () => node('div', {class: 'motion-studio'}, '마스코트 챌린지 영상 (쇼츠·릴스 시연)')}
   vm.createContext(ctx); vm.runInContext(code, ctx)
   return {routes, run: c => vm.runInContext(c, ctx)}
 }
@@ -49,8 +49,10 @@ const tests = {
   motion_only_on_my_computer_for_owner() {
     for (const [local, role, shown] of [[true, 'owner', true], [false, 'owner', false], [true, 'manager', false]]) {
       const w = world({local, role})
-      assert.strictEqual(text(w.run('mktStart()')).includes('동작 따라 하기'), shown, [local, role])
-      assert.strictEqual(buttons(w.run('mktHeader("refs")')[2]).map(text).includes('동작 따라 하기'), shown, [local, role])
+      assert.strictEqual(text(w.run('mktStart()')).includes('마스코트 챌린지 영상'), shown, String([local, role]))
+      assert.strictEqual(text(w.run('mktStart()')).includes('쇼츠·릴스 시연'), shown, String([local, role]))
+      assert.ok(!text(w.run('mktStart()')).includes('동작 따라 하기'))
+      assert.strictEqual(buttons(w.run('mktHeader("refs")')[2]).map(text).includes('마스코트 챌린지 영상'), shown, String([local, role]))
     }
   },
   start_cards_route_to_each_maker() {
@@ -59,7 +61,7 @@ const tests = {
     assert.deepStrictEqual(w.routes, ['refs', 'insta', 'motion'])
   },
   motion_page_falls_back_when_off() {
-    assert.ok(text(world({local: true}).run('mktMotionPage()')).includes('내 컴퓨터 전용'))
+    assert.ok(text(world({local: true}).run('mktMotionPage()')).includes('쇼츠·릴스 시연'))
     const off = world(); assert.ok(text(off.run('mktMotionPage()')).includes('내 컴퓨터의 시뮬레이션 사이트에서만'))
   },
 }
