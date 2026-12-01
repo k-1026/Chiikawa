@@ -16,6 +16,7 @@ from pathlib import Path
 from urllib.parse import urlsplit,unquote,quote
 from auth_v06 import Store,Error,now
 import ai_choice_v06 as AC
+import local_sub_v06 as L
 import jobs_v06
 import time
 from plan_schema_v06 import normalize_plan,plan_model,apply_fixed,apply_conditions,previous_for_ai,NARRATIVE_CHAPTERS,schedule_headers,condition_values
@@ -47,7 +48,7 @@ try:
 except ImportError:pass
 def clean_env():
     """환경변수 값에 '이름=' 이나 따옴표가 같이 붙어 들어온 경우(복사 실수)를 바로잡는다. 값은 출력하지 않는다."""
-    for key in ('DATABASE_URL','GEMINI_API_KEY','GEMINI_MODEL','EMBEDDING_MODEL','EMBEDDING_DIM','CF_ACCOUNT_ID','CF_API_TOKEN','EMAIL_SCRIPT_URL','EMAIL_SCRIPT_SECRET','YOUTUBE_API_KEY','GOOGLE_CLIENT_ID','HF_API_KEY_ID','HF_API_KEY_SECRET','GEMINI_VIDEO_MODEL','MODEL_PROVIDER','OPENAI_API_KEY','OPENAI_MODEL','OPENAI_BASE_URL','ANTHROPIC_API_KEY','ANTHROPIC_MODEL','OPENAI_IMAGE_MODEL','PAID_AI_DAILY_LIMIT','PUBLIC_ORIGIN','PUBLIC_WEB_ORIGINS'):
+    for key in ('DATABASE_URL','GEMINI_API_KEY','GEMINI_MODEL','EMBEDDING_MODEL','EMBEDDING_DIM','CF_ACCOUNT_ID','CF_API_TOKEN','EMAIL_SCRIPT_URL','EMAIL_SCRIPT_SECRET','YOUTUBE_API_KEY','GOOGLE_CLIENT_ID','HF_API_KEY_ID','HF_API_KEY_SECRET','GEMINI_VIDEO_MODEL','MODEL_PROVIDER','OPENAI_API_KEY','OPENAI_MODEL','OPENAI_BASE_URL','ANTHROPIC_API_KEY','ANTHROPIC_MODEL','OPENAI_IMAGE_MODEL','PAID_AI_DAILY_LIMIT','LOCAL_SUBSCRIPTION','LOCAL_SEPARATE_DATA','PUBLIC_ORIGIN','PUBLIC_WEB_ORIGINS'):
         v=os.environ.get(key)
         if v is None:continue
         c=v.strip().strip('"\'').strip()
@@ -81,7 +82,7 @@ def ai_modules():
         mods=importlib.import_module('orchestrator'),importlib.import_module('plan_agent'),importlib.import_module('plan_export')
         try:
             from kb_pg_v06 import install
-            install(STORE)  # DB 저장소를 쓰면 지침 문서 검색도 Supabase 에서 한다
+            install((L.knowledge_store() or STORE) if L.on() else STORE)  # DB 저장소를 쓰면 지침 문서 검색도 Supabase 에서 한다
         except ImportError:pass
         return mods
 
@@ -118,6 +119,7 @@ class Handler(BaseHTTPRequestHandler):
         origin=public_origin()
         return self.headers.get('Host') in {urlsplit(v).netloc for v in public_web_origins() | ({origin} if origin else set())}
     def host_ok(self):
+        if L.on() and L.forwarded(self.headers):raise Error('이 서버는 이 컴퓨터에서만 쓸 수 있어요.',403)
         allowed={'localhost:'+str(self.server.server_port),'127.0.0.1:'+str(self.server.server_port)}
         origin=public_origin()
         if origin:allowed.add(urlsplit(origin).netloc)
@@ -156,13 +158,19 @@ class Handler(BaseHTTPRequestHandler):
             if p=='/api/goods/list':
                 import goods_v06 as G
                 return self.output({'designs':G.list_designs(STORE,u['id']),'enabled':G.configured(),'items':{k:v[0] for k,v in G.ITEMS.items()},'groups':G.GROUPS})
+            if p.startswith('/api/marketing/board/'):
+                import marketing_v06 as M
+                f=M.board(p.rsplit('/',1)[1])
+                if f is None:raise Error('찾을 수 없습니다.',404)
+                raw=f.read_bytes()
+                return self.headers_base(200,'image/png',len(raw)) or self.wfile.write(raw)
             if p=='/api/goods/image':
                 import goods_v06 as G
                 try:raw=G.image_bytes(STORE,u['id'],parse_qs(urlsplit(self.path).query).get('id',[''])[0])
                 except G.GoodsError as e:raise Error(str(e),404)
                 return self.headers_base(200,'image/jpeg',len(raw)) or self.wfile.write(raw)
             if p=='/api/review':return self.output(report_for(u['id'],STORE.workspace(u['id'])))
-            if p=='/api/ai/options':return self.output({'options':AC.options(),'allowed':AC.allowed(STORE,u),'limit':AC.daily_limit(),'remaining':AC.remaining(STORE,u)})
+            if p=='/api/ai/options':return self.output({'local':L.on(),'options':AC.options(),'allowed':AC.allowed(STORE,u),'limit':AC.daily_limit(),'remaining':AC.remaining(STORE,u)})
             m=re.fullmatch(r'/api/jobs/([A-Za-z0-9_-]{1,64})',p)
             if m:return self.output(JOBS.get(u['id'],m[1]))
             if p.startswith('/api/admin/'):
@@ -188,7 +196,7 @@ class Handler(BaseHTTPRequestHandler):
                 page_cookie=self.raw_session();STORE.renew_session(page_cookie)
             else:page_cookie,_=STORE.new_session(old=self.raw_session())
             f=ROOT/'index_v06.html'
-        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/upload_v06.js','/docs_v06.js','/marketing_v06.js','/carousel_v06.js','/ai_choice_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
+        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/upload_v06.js','/docs_v06.js','/marketing_v06.js','/carousel_v06.js','/ai_choice_v06.js','/plan_paper_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
         elif p.startswith('/assets_v06/'):
             f=(ROOT/p[1:]).resolve()
             if not f.is_relative_to((ROOT/'assets_v06').resolve()) or f.suffix.lower() not in ['.png','.jpg','.webp','.svg','.mp4','.vtt']:raise Error('찾을 수 없습니다.',404)
@@ -298,11 +306,11 @@ class Handler(BaseHTTPRequestHandler):
                     model=AC.start(STORE,u,b,p)
                     return self.output(C.create(b,model=model) if model else C.create(b))
                 finally:slots.release()
-            if p=='/api/marketing/prepare':
+            if p in ['/api/marketing/prepare','/api/marketing/free']:
                 if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다.',503)
                 STORE.limit('ai:'+str(u['id']),30,3600)
                 if not _SEM.acquire(blocking=False):raise Error('다른 기획 작업을 처리 중입니다. 잠시 후 다시 시도해 주세요.',429)
-                try:return self.output(M.prepare(STORE,u,b,user_lock(u['id'])))
+                try:return self.output(M.prepare_free(STORE,u,b) if p.endswith('/free') else M.prepare(STORE,u,b,user_lock(u['id'])))
                 finally:_SEM.release()
         if p.startswith('/api/admin/'):
             STORE.require_owner(u)
@@ -428,7 +436,7 @@ class Handler(BaseHTTPRequestHandler):
             STORE.limit('goods:'+str(u['id']),12,3600)
             extra={}
             if AC.for_route(AC.parse(b.get('ai')),p):
-                AC.check(STORE,u,'gpt');paint=G.gpt_image();counted=[]
+                AC.check(STORE,u,'gpt');paint=L.codex_image if L.on() else G.gpt_image();counted=[]
                 def image(prompt):
                     if not counted:AC.consume(STORE,u);counted.append(True)  # 새 그림을 만들 때만 한 번 센다
                     return paint(prompt)
@@ -512,7 +520,11 @@ class Handler(BaseHTTPRequestHandler):
             fields=b.get('fields')
             if not isinstance(fields,dict):raise Error('기획안 항목이 필요합니다.')
             import goods_v06 as G
-            return self.output(plan_model(fields,goods=G.selected_designs(STORE,u['id']),part='summary' if b.get('part')=='summary' else 'full'))
+            model=plan_model(fields,goods=G.selected_designs(STORE,u['id']),part='summary' if b.get('part')=='summary' else 'full')
+            if b.get('paper') is True:
+                import plan_export_v06 as X
+                return self.output(X.paper(model))
+            return self.output(model)
         if p=='/api/export':
             STORE.limit('export:'+str(u['id']),40,3600)  # 미리보기·다운로드가 모두 세어지므로 넉넉하게
             final=None
@@ -557,9 +569,12 @@ def hmac_equal(a,b):
 def main():
     global STORE
     parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=int(os.getenv('PORT','8002')));parser.add_argument('--host',default=os.getenv('HOST','127.0.0.1'));parser.add_argument('--data',type=Path,default=ROOT/'.runtime'/'accounts.sqlite3');args=parser.parse_args()
-    STORE=Store(args.data,url=os.getenv('DATABASE_URL') or None);srv=ThreadingHTTPServer((args.host,args.port),Handler);srv.daemon_threads=True
+    L.start(args.host,public=bool(public_origin() or public_web_origins()))
+    STORE=Store(args.data,url=L.database_url());srv=ThreadingHTTPServer((args.host,args.port),Handler);srv.daemon_threads=True
     print('저장소: '+('Supabase(PostgreSQL)' if STORE.pg else 'SQLite(이 컴퓨터)'),flush=True)
     print(f'http://localhost:{args.port}/index_v06.html',flush=True)
+    if L.on():print(L.data_notice(),flush=True)
+    if L.on():print('내 컴퓨터 전용 구독 연결: Claude %s · Codex %s · 지침 문서 검색 %s'%('있음' if L.ready('claude') else '없음','있음' if L.ready('gpt') else '없음','DB' if os.getenv('DATABASE_URL') else '사용 불가(DATABASE_URL 없음)'),flush=True)
     if STORE.status()['setup_required']:print('최고관리자 초기 설정 코드 파일: '+str(STORE.bootstrap),flush=True)
     srv.serve_forever()
 

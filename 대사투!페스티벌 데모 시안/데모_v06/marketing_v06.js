@@ -10,7 +10,7 @@ const mktVideo=id=>'https://www.youtube.com/watch?v='+encodeURIComponent(id);
 const mktJobs=()=>S.w?.marketing?.jobs||[];
 let mktTimer=null,mktRefresh=null;
 /* 붙여 넣은 링크와 고른 값은 다른 화면에 다녀와도 남긴다. 계정이 바뀌면 버린다. */
-function mktState(){if(!S.mkt||S.mkt.user!==S.user.id)S.mkt={user:S.user.id,insta:'reels',link:'',character:'both',focus:null,busy:'',error:''};return S.mkt}
+function mktState(){if(!S.mkt||S.mkt.user!==S.user.id)S.mkt={user:S.user.id,insta:'reels',link:'',character:'both',focus:null,free:null,busy:'',error:''};return S.mkt}
 function mktApply(marketing){if(S.w)S.w.marketing=marketing}
 
 /* 만드는 중인 영상이 있으면 마케팅 화면에 있는 동안 상태를 물어본다. */
@@ -41,6 +41,21 @@ function mktJob(job,done,where='all'){const shorts=where!=='reels',reels=where!=
  else{card.append(p(job.state==='nsfw'?'영상 서비스 검수에서 거절됐어요. 다른 영상으로 만들어 주세요. 안내상 이 경우는 비용이 들지 않아요.':job.state==='failed'?'영상을 만들지 못했어요. 다시 만들어 주세요. 안내상 실패는 비용이 들지 않아요.':'취소된 작업이에요.'),el('div',{class:'row'},remove()))}
  return card}
 
+/* 드리미나에서 직접 만들기: 사이트는 지시문과 캐릭터 자료를 준비하고, 영상은 담당자가 드리미나에서 만든다. 사이트가 드리미나에 접속하지 않는다. */
+const MKT_DREAMINA='https://dreamina.capcut.com';
+function mktFreeCard(made,where){const order=made.images.map(i=>i.name).join(' → ');
+ return el('section',{class:'card mkt-job mkt-free'},el('h2',{},'드리미나에서 직접 만들기'),
+  made.may_differ?el('div',{class:'info-box warning'},'빠르거나 복잡한 동작이 있어 원본과 많이 다를 수 있어요.'):null,
+  el('h3',{},'① 마스코트 이미지 내려받기'),el('div',{class:'row'},...made.images.map(i=>el('a',{class:'button secondary',href:i.url,download:i.url.split('/').pop()},i.name+' 이미지 내려받기'))),
+  el('h3',{},'② 지시문 복사'),el('textarea',{readonly:true,rows:8,'aria-label':'영상 지시문'},made.prompt),el('div',{class:'row'},button('지시문 복사',()=>carCopy(made.prompt),'button')),
+  p(made.prompt.length+'자예요. 드리미나 입력칸에 끝까지 들어갔는지 확인해 주세요.','hint'),
+  el('h3',{},'③ 드리미나에서 만들기'),el('ul',{},el('li',{},'영상 생성에서 Seedance 모델과 참고 이미지 방식을 골라요.'),el('li',{},'참고 이미지는 '+order+' 순서로 올려요.'),el('li',{},'화면 비율 9:16, 길이는 '+made.seconds+'초에 가깝게 맞춰요.')),
+  el('div',{class:'row'},el('a',{class:'button',href:MKT_DREAMINA,target:'_blank',rel:'noopener noreferrer'},'드리미나 열기 (새 창)')),
+  el('div',{class:'info-box warning'},'무료 크레딧 양과 고를 수 있는 모델은 드리미나에서 확인해 주세요. 무료로 만든 영상은 워터마크가 붙거나 상업적 이용이 제한될 수 있어요. 홍보에 올리기 전에 이용약관을 확인해 주세요.'),
+  el('h3',{},'④ 확인하고 올리기'),p('캐릭터 생김새(더듬이 2개, 귀·몸 색)와 내용을 확인한 뒤 영상을 내려받아 주세요.','hint'),
+  where==='reels'?p('인스타그램에서 릴스로 올리고, AI 로 만든 영상이라는 표시를 켜 주세요.','hint'):el('div',{class:'row'},button('업로드 화면에서 파일 고르기',()=>route('upload'),'button secondary')),
+  p('이 준비 내용은 새로고침하면 사라져요.','hint'))}
+
 function marketingStudio(){return videoStudio('shorts')}
 /* 인스타그램은 릴스와 캐러셀 가운데 골라서 만든다. */
 function instagramStudio(){const m=mktState();const kinds=[['reels','릴스 (세로 영상)'],['carousel','캐러셀 (넘겨 보는 이미지)']];
@@ -49,21 +64,29 @@ function instagramStudio(){const m=mktState();const kinds=[['reels','릴스 (세
 function videoStudio(where){const m=mktState();const connected=!!S.status?.features?.video;const status=el('div',{role:'status'});const current=el('div',{});
  const input=el('input',{id:'f-mkt-link',type:'url',inputmode:'url',maxlength:500,value:m.link,placeholder:'https://youtube.com/shorts/…',autocomplete:'off',oninput:e=>{m.link=e.target.value}});
  const chips=el('div',{class:'choice-chips',role:'group','aria-label':'등장 캐릭터'});const paintChips=()=>chips.replaceChildren(...MKT_CHARACTERS.map(([id,text])=>button(text,()=>{m.character=id;paintChips()},'choice-chip',{'aria-pressed':String(m.character===id)})));paintChips();
- const make=button('영상 만들기',run,'button');
- function paintStatus(){make.disabled=!connected||m.busy==='prepare';status.replaceChildren(...(m.busy==='prepare'?[p('영상을 보고 동작을 분석하고 있어요. 1~2분쯤 걸려요. 아직 비용은 들지 않아요.','hint')]:m.error?[el('div',{class:'form-error',role:'alert'},m.error)]:[]))}
- function paintCurrent(){const job=mktJobs().find(j=>j.id===m.focus)||mktJobs().find(j=>j.state!=='completed'&&['submitting',...MKT_RUNNING].includes(j.state));current.replaceChildren(...(job?[mktJob(job,refresh,where)]:[]))}
+ const free=button('드리미나에서 직접 만들기',runFree,'button');const make=button('힉스필드로 자동 만들기 (유료)',run,'button secondary');
+ function paintStatus(){const waiting=m.busy==='prepare'||m.busy==='free';free.disabled=waiting;make.disabled=!connected||waiting;status.replaceChildren(...(waiting?[p('영상을 보고 동작을 분석하고 있어요. 1~2분쯤 걸려요. 아직 비용은 들지 않아요.','hint')]:m.error?[el('div',{class:'form-error',role:'alert'},m.error)]:[]))}
+ function paintCurrent(){const job=mktJobs().find(j=>j.id===m.focus)||mktJobs().find(j=>j.state!=='completed'&&['submitting',...MKT_RUNNING].includes(j.state));current.replaceChildren(...(m.free?[mktFreeCard(m.free,where)]:[]),...(job?[mktJob(job,refresh,where)]:[]))}
+ async function runFree(){if(m.busy)return;m.error='';if(!m.link.trim()){m.error='YouTube 영상 링크를 붙여 넣어 주세요.';paintStatus();return}m.busy='free';m.free=null;refresh();let made=false;
+  try{const r=await api('/api/marketing/free',{link:m.link,character:m.character},150000);if(S.mkt!==m||!S.w)return;m.free=r;made=true}
+  catch(e){m.error=e.message}
+  finally{m.busy=''}
+  if(S.mkt!==m||!S.w)return;
+  if(current.isConnected){refresh();if(made)current.scrollIntoView({block:'start'})}
+  else{if(made)feedback('분석이 끝났어요. 영상 만들던 화면에서 이어서 해 주세요.');if(MKT_PAGES.includes(S.page))render()}}
  function refresh(){paintStatus();paintCurrent()}
  async function run(){if(m.busy)return;m.error='';if(!m.link.trim()){m.error='YouTube 영상 링크를 붙여 넣어 주세요.';paintStatus();return}m.busy='prepare';paintStatus();let made=false;
-  try{const r=await api('/api/marketing/prepare',{link:m.link,character:m.character},150000);if(S.mkt!==m||!S.w)return;mktApply(r.marketing);m.focus=r.id;made=true}
+  try{const r=await api('/api/marketing/prepare',{link:m.link,character:m.character},150000);if(S.mkt!==m||!S.w)return;mktApply(r.marketing);m.focus=r.id;m.free=null;made=true}
   catch(e){m.error=e.message}
   finally{m.busy=''}
   if(S.mkt!==m||!S.w)return;
   if(current.isConnected){refresh();if(made)current.scrollIntoView({block:'start'})}
   else{if(made)feedback('분석이 끝났어요. 영상 만들던 화면에서 비용을 확인해 주세요.');if(MKT_PAGES.includes(S.page))render()}}
  mktRefresh=refresh;
- const form=el('section',{class:'card'},connected?null:el('div',{class:'info-box warning'},'영상 생성 연결 전이라 ‘영상 만들기’가 꺼져 있어요. 운영자가 Higgsfield 키를 서버에 넣으면 켜져요.'),
-  el('div',{class:'field'},el('label',{for:'f-mkt-link'},'1. 트렌드 영상 링크 붙여넣기'),input),el('div',{class:'field'},el('label',{},'2. 캐릭터'),chips),make,status,
-  p('누르면 영상 주소를 AI(Google Gemini)에 보내 동작을 분석하고, 고른 캐릭터 자료를 영상 서비스(Higgsfield)에 올려 예상 비용을 확인해요. 영상 생성은 비용을 확인한 뒤에 시작해요. 앞 15초의 흐름과 동작만 참고하고, 원본 영상·음원은 가져오지 않아요.','hint'));
+ const form=el('section',{class:'card'},connected?null:el('div',{class:'info-box warning'},'힉스필드 자동 생성은 연결 전이라 꺼져 있어요. 운영자가 Higgsfield 키를 서버에 넣으면 켜져요. 드리미나에서 직접 만들기는 지금 쓸 수 있어요.'),
+  el('div',{class:'field'},el('label',{for:'f-mkt-link'},'1. 트렌드 영상 링크 붙여넣기'),input),el('div',{class:'field'},el('label',{},'2. 캐릭터'),chips),el('div',{class:'row'},free,make),status,
+  p('‘드리미나에서 직접 만들기’는 영상 주소를 AI(Google Gemini)에 보내 동작을 분석하고, 지시문과 마스코트 이미지를 준비해요. 영상은 드리미나에서 직접 만들고, 이 사이트에서는 결제되지 않아요.','hint'),
+  p('‘힉스필드로 자동 만들기’는 영상 주소를 AI(Google Gemini)에 보내 동작을 분석하고, 고른 캐릭터 자료를 영상 서비스(Higgsfield)에 올려 예상 비용을 확인해요. 영상 생성은 비용을 확인한 뒤에 시작해요. 앞 15초의 흐름과 동작만 참고하고, 원본 영상·음원은 가져오지 않아요.','hint'));
  refresh();mktPoll();
  return el('div',{},where==='reels'?heading('인스타 릴스 만들기','트렌드 영상의 흐름과 동작을 대키미·외지몽 릴스로 만들어요. 유튜브 쇼츠와 같은 세로 영상이에요.'):heading('유튜브 쇼츠 만들기','트렌드 영상의 흐름과 동작을 대키미·외지몽 쇼츠로 만들어요.'),form,current,referenceSearch(v=>{m.link=v.url;input.value=v.url;m.error='';paintStatus();form.scrollIntoView({block:'start'});feedback('링크를 넣었어요.')}))}
 

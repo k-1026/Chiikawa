@@ -9,7 +9,10 @@ const AI_ROUTES=['/api/chat','/api/chat/edit','/api/plan','/api/plan/narrative',
 const AI_POLL_MS=3000,AI_MAX_MS=20*60*1000,AI_MAX_DROPS=20;
 /* 한 줄을 켜거나 끈다. 순서는 항상 줄 순서(claude, gpt)다. */
 function aiSet(list,id,on){return AI_ROWS.map(r=>r.id).filter(x=>x===id?on:list.includes(x))}
-function aiSummary(ids){return !ids.length?'무료 API':ids.length===AI_ROWS.length?ids.map(id=>AI_NAME[id]).join(' + ')+' (유료)':AI_NAME[ids[0]]+' + API (유료 포함)'}
+function aiSummary(ids,local){return !ids.length?'무료 API':ids.length===AI_ROWS.length?ids.map(id=>AI_NAME[id]).join(' + ')+(local?' (내 구독)':' (유료)'):AI_NAME[ids[0]]+(local?' + API (내 구독 포함)':' + API (유료 포함)')}
+/* 내 컴퓨터 전용 구독 연결(서버가 local 로 알려 준다). GPT 는 굿즈 시안 이미지만 맡는다. */
+function aiLocal(){return !!AIC.info?.local}
+const AI_COMMAND={claude:'Claude Code',gpt:'Codex'};
 function aiBody(path,body){return body!==undefined&&AIC.picked.length&&AI_ROUTES.includes(path)?{...body,ai:[...AIC.picked]}:body}
 function aiKeepUsable(list,info){return info.allowed&&list.every(id=>info.options.some(o=>o.id===id&&o.connected))?list:[]}
 function aiForget(){AIC.picked=[];AIC.info=null;AIC.loading=null;AIC.open=false;AIC.dock=null;AIC.views.clear()}
@@ -28,13 +31,14 @@ function aiLoad(){if(AIC.info)return Promise.resolve(AIC.info);AIC.loading||=api
 function aiRepaint(){for(const view of AIC.views){if(view.node.isConnected){view.shown=true;view.paint()}else if(view.shown)AIC.views.delete(view)}}
 function aiPick(id,on){AIC.picked=aiSet(AIC.picked,id,on);aiRepaint()}
 /* 마케팅 문구를 보내는 곳 */
-function aiNames(){return AIC.picked.includes('gpt')?'OpenAI GPT':'Google Gemini'}
+function aiNames(){return AIC.picked.includes('gpt')&&!aiLocal()?'OpenAI GPT':'Google Gemini'}
 /* 선택이 바뀔 때마다 화면의 다른 글(보내는 곳 안내 등)도 따라 바꾼다. */
 function aiWatch(node,onchange){const view={node,shown:false,paint:onchange};AIC.views.add(view);onchange()}
 /* 한 줄: 작업 이름 + [무료 API] [유료 AI]. 쓸 수 없으면 이유를 보여 주고 선택된 것처럼 칠하지 않는다. */
 function aiRow({id,label}){
  const info=AIC.info,on=AIC.picked.includes(id);
- const off=!info?'확인 중':!info.options.find(o=>o.id===id)?.connected?AI_NAME[id]+' 연결 안 됨':!info.allowed?AI_NAME[id]+' 허용 필요':'';
+ if(info?.local&&id==='gpt')label='굿즈 시안 이미지';
+ const off=!info?'확인 중':!info.options.find(o=>o.id===id)?.connected?(info.local?AI_COMMAND[id]+' 설치 필요':AI_NAME[id]+' 연결 안 됨'):!info.allowed?AI_NAME[id]+' 허용 필요':'';
  const choice=(kind,text,picked,disabled)=>button(text,()=>{aiPick(id,kind==='paid');AIC.dock?.node.querySelector('#ai-opt-'+id+'-'+kind)?.focus()},'ai-seg'+(picked?' on':''),{id:'ai-opt-'+id+'-'+kind,'aria-pressed':String(picked),disabled});
  return el('div',{class:'ai-row',role:'group','aria-label':label},el('span',{class:'ai-row-label'},label),
   el('div',{class:'ai-segs'},choice('free','무료 API',!on,false),choice('paid',AI_NAME[id],on,!!off)),
@@ -42,6 +46,8 @@ function aiRow({id,label}){
 function aiPanelRows(){
  const info=AIC.info,rows=AI_ROWS.map(aiRow);
  if(!AIC.picked.length)rows.push(p('지금은 무료 API 만 써요.','hint'));
+ else if(aiLocal())rows.push(p('이 컴퓨터의 구독 사용 · 24시간 안에 남은 횟수 '+info.remaining+' / '+info.limit,'hint'),
+  p('구독 사용 한도를 함께 써요. GPT 는 굿즈 시안 이미지에만 써요. 캐러셀 문구, 웹 검색, 지침 문서 검색, 첨부 PDF·이미지 읽기, 영상 분석, 굿즈 추천은 무료 API 를 써요.','hint'));
  else rows.push(p('유료 API · 24시간 안에 남은 횟수 '+(info?info.remaining+' / '+info.limit:'확인 중'),'hint'),
   p('GPT 는 캐러셀 문구와 굿즈 시안 이미지에만 써요. 웹 검색, 지침 문서 검색, 첨부 PDF·이미지 읽기, 영상 분석, 굿즈 추천은 무료 API 를 써요.','hint'));
  return rows}
@@ -49,7 +55,7 @@ function aiPanelRows(){
    접혀 있어도 지금 고른 것은 보인다(모르고 유료를 쓰지 않게). */
 function aiDock(host){
  if(AIC.dock?.node!==host)AIC.dock={node:host,shown:false,paint(){
-  const now=aiSummary(AIC.picked);
+  const now=aiSummary(AIC.picked,aiLocal());
   const toggle=button('AI 선택: '+now+(AIC.open?'  ▼':'  ▲'),()=>{AIC.open=!AIC.open;aiRepaint();host.querySelector('.ai-dock-toggle')?.focus()},'ai-dock-toggle'+(AIC.picked.length?' paid':''),{'aria-expanded':String(AIC.open),'aria-controls':'ai-dock-panel'});
   host.replaceChildren(...(AIC.open?[el('div',{class:'ai-dock-panel',id:'ai-dock-panel',role:'group','aria-label':'AI 선택'},...aiPanelRows())]:[]),toggle)}};
  AIC.views.add(AIC.dock);host.hidden=false;AIC.dock.paint();aiLoad().catch(()=>{})}

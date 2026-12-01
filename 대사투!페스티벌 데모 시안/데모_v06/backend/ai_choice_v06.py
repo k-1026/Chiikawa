@@ -7,6 +7,7 @@ import os
 import sys
 from pathlib import Path
 
+import local_sub_v06 as L
 from auth_v06 import Error, now
 
 AI_DIR = Path(__file__).resolve().parent.parent / 'ai_v06'
@@ -31,10 +32,14 @@ def parse(value):
 
 def for_route(ids, path):
     """이 요청에 쓸 유료 모델. 기존 API 를 쓰면 None."""
+    if L.on() and path == '/api/marketing/carousel':
+        return None   # 내 컴퓨터의 GPT(Codex)는 이미지에만 쓴다
     return AREA.get(path) if AREA.get(path) in ids else None
 
 
 def connected(model_id):
+    if L.on():
+        return L.ready(model_id)
     return bool(os.getenv(PAID[model_id][1], '').strip())
 
 
@@ -48,6 +53,8 @@ def daily_limit():
 
 
 def allowed(store, u):
+    if L.on():
+        return True   # 이 컴퓨터에서만 열리는 서버
     return u['role'] == 'owner' or u['id'] in store.paid_users()
 
 
@@ -84,6 +91,10 @@ def start(store, u, body, path):
     if not model_id:
         return None
     check(store, u, model_id)
+    if L.on():
+        model = L.claude_model()   # 글을 맡는 구독 AI 는 Claude 뿐이다
+        consume(store, u)
+        return model
     if str(AI_DIR) not in sys.path:
         sys.path.append(str(AI_DIR))
     from agent_core import models

@@ -138,5 +138,21 @@ const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
   aiForget();
   aiDock(host);
   assert.strictEqual(toggle().attrs['aria-expanded'], 'false');
+
+  // 내 컴퓨터 전용 구독 연결: API 가 아니라 구독이라고 알리고, GPT 는 굿즈 이미지만 맡는다
+  aiForget();
+  box.api = async () => ({ local: true, options: [{ id: 'claude', connected: true }, { id: 'gpt', connected: false }], allowed: true, limit: 10, remaining: 9 });
+  aiDock(host);
+  await settle();
+  toggle().attrs.onclick();
+  assert.ok(text(host).includes('Codex 설치 필요'));
+  assert.ok(text(host).includes('굿즈 시안 이미지'));
+  assert.ok(!text(host).includes('마케팅·굿즈 이미지'));
+  opt('claude', 'paid').attrs.onclick();
+  assert.ok(text(host).includes('이 컴퓨터의 구독 사용'));
+  assert.ok(!text(host).includes('유료 API'));
+  assert.ok(text(toggle()).includes('Claude + API (내 구독 포함)'));
+  AIC.picked = ['claude', 'gpt'];
+  assert.strictEqual(vm.runInContext('aiNames()', box), 'Google Gemini');
   console.log('ai_choice_check OK');
 })().catch(e => { console.error(e); process.exit(1); });

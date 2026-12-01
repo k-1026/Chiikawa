@@ -6,8 +6,10 @@ import tempfile
 import threading
 import unittest
 import urllib.error
+from http.cookiejar import CookieJar
 from pathlib import Path
 from unittest.mock import patch
+from urllib.request import HTTPCookieProcessor, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'backend'))
@@ -328,6 +330,107 @@ class Wiring(unittest.TestCase):
 
     def test_analysis_ends_well_before_the_web_proxy_cuts_at_120_seconds(self):
         self.assertLessEqual(M.WATCH_BUDGET, 80)
+
+
+class Free(Base):
+    """드리미나에서 직접 만들기: 영상 서비스 없이 지시문과 캐릭터 자료만 준비한다."""
+
+    def free(self, watch=None, **body):
+        return M.prepare_free(self.store, self.user, dict({'link': LINK, 'character': 'both'}, **body), watch=watch or Watch())
+
+    def test_prepares_prompt_without_video_service_or_saved_job(self):
+        with patch.object(H, 'from_env', side_effect=AssertionError('영상 서비스를 부름')):
+            out = self.free()
+        self.assertEqual(out['prompt'], V.build(timeline(), 'both'))
+        self.assertEqual((out['seconds'], out['ratio'], out['may_differ']), (10, '9:16', True))
+        self.assertEqual(out['images'], [{'name': '대키미', 'url': '/api/marketing/board/daekimi.png'},
+                                         {'name': '외지몽', 'url': '/api/marketing/board/oejimong.png'}])
+        self.assertEqual(self.jobs(), [])
+
+    def test_single_character_gets_one_image(self):
+        self.assertEqual([i['name'] for i in self.free(character='oejimong')['images']], ['외지몽'])
+
+    def test_bad_input_does_not_call_ai(self):
+        watch = Watch()
+        for body in ({'link': 'https://evil.com/x'}, {'character': 'nobody'}):
+            with self.assertRaises(Error):
+                self.free(watch=watch, **body)
+        self.assertEqual(watch.calls, [])
+
+    def test_failed_analysis_says_so(self):
+        with self.assertRaises(Error) as caught:
+            self.free(watch=Watch(RuntimeError('boom')))
+        self.assertIn('분석하지 못했', str(caught.exception))
+
+    def test_board_files_are_only_the_two_characters(self):
+        self.assertEqual(M.board('daekimi.png'), V.images('daekimi')[0])
+        self.assertTrue(M.board('oejimong.png').is_file())
+        for bad in ('both.png', 'rules_v01.md', '../config.py', 'daekimi', ''):
+            self.assertIsNone(M.board(bad), bad)
+
+
+class FreeHttp(unittest.TestCase):
+    """실제 서버를 거쳐 캐릭터 자료와 무료 준비 주소를 확인한다."""
+
+    @classmethod
+    def setUpClass(cls):
+        import server_v06 as server
+        cls.server = server
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.old_store = server.STORE
+        server.STORE = Store(Path(cls.tmp.name) / 'db.sqlite3')
+        cls.user = server.STORE.provision_manager('무료시험담당', 'Free-private-2026!')
+        cls.srv = server.ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
+        cls.srv.daemon_threads = True
+        cls.base = 'http://127.0.0.1:%d' % cls.srv.server_port
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+        cls.srv.server_close()
+        cls.server.STORE = cls.old_store
+        cls.tmp.cleanup()
+
+    def client(self, login=True):
+        opener = build_opener(HTTPCookieProcessor(CookieJar()))
+        token = ['']
+
+        def call(path, body=None):
+            headers = {'Origin': self.base}
+            if body is not None:
+                headers.update({'Content-Type': 'application/json', 'X-CSRF-Token': token[0]})
+            request = Request(self.base + path, data=None if body is None else json.dumps(body).encode(), headers=headers)
+            try:
+                with opener.open(request) as res:
+                    status, kind, raw = res.status, res.headers.get_content_type(), res.read()
+            except urllib.error.HTTPError as e:
+                with e:
+                    status, kind, raw = e.code, e.headers.get_content_type(), e.read()
+            if kind == 'application/json':
+                raw = json.loads(raw)
+                if raw.get('csrf'):
+                    token[0] = raw['csrf']
+            return status, kind, raw
+
+        call('/api/me')
+        if login:
+            self.assertEqual(call('/api/login', {'employee_id': self.user['name'], 'password': 'Free-private-2026!'})[0], 200)
+        return call
+
+    def test_board_image_is_served_to_signed_in_user_only(self):
+        status, kind, raw = self.client()('/api/marketing/board/daekimi.png')
+        self.assertEqual((status, kind), (200, 'image/png'))
+        self.assertEqual(raw, V.images('daekimi')[0].read_bytes())
+        self.assertIn(self.client(login=False)('/api/marketing/board/daekimi.png')[0], (401, 403))
+        self.assertEqual(self.client()('/api/marketing/board/rules_v01.md')[0], 404)
+
+    def test_free_route_works_without_video_keys(self):
+        call = self.client()
+        with patch.object(M, '_watch', Watch()), patch.object(H, 'from_env', return_value=None):
+            status, _, data = call('/api/marketing/free', {'link': LINK, 'character': 'daekimi'})
+        self.assertEqual(status, 200, data)
+        self.assertEqual([i['name'] for i in data['images']], ['대키미'])
 
 
 if __name__ == '__main__':
