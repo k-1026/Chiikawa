@@ -1,0 +1,74 @@
+/* K07 추가 데이터 — 부스·메뉴·설문·챗봇. 가격·업소는 전부 "예시"(미확정). 연도별로 이 파일을 갱신 */
+(() => {
+  const S = window.SITE;
+  S.meta = { basis: 'K파트v1 (K00~K07) · P V14 · A파트v6 · H파트 · J-1', updated: '2026-11-25 로컬 시험판' };
+  S.shortcuts = [
+    { icon: '🍢', title: '주문하기', desc: '10미·7구 부스 온라인 주문', go: 'order' },
+    { icon: '📖', title: '사투리 사전', desc: '사전·번역기·능력고사', go: 'dialect' },
+    { icon: '🎤', title: '토론 대회·투표', desc: '일요일 본선·결승, 관객 투표', go: 'debate' },
+    { icon: '🕒', title: '시간표', desc: '', go: 'time', auto: 'schedule' },   // auto: schedule → 설명을 시간표 날짜에서 만듦
+    { icon: '🗺', title: '지도', desc: '구역·부스 위치', go: 'map' },
+    { icon: '🏨', title: '숙박 혜택', desc: '숙박 관련 혜택 안내', go: 'benefit' },
+  ];
+  // [메뉴명 — 사투리는 괄호 밖, 표준어는 괄호 안: 사투리(표준어), 가격]
+  const ten = [
+    ['따로국밥(육개장)', [['따로국밥', 9000], ['선지 추가', 2000]]],
+    ['찜갈비', [['찜갈비 小', 18000], ['찜갈비 中', 28000]]],
+    ['막창', [['막창 1인분', 12000], ['막창 모둠', 22000]]],
+    ['무침회', [['무침회', 13000], ['국수 사리', 2000]]],
+    ['납작만두', [['납작만두 1인', 6000], ['납작만두 + 당면', 8000]]],
+    ['누른국수', [['누른국수', 7000], ['누른국수 + 만두', 10000]]],
+    ['야끼우동', [['야끼우동', 8000]]],
+    ['뭉티기', [['뭉티기(뭉텅 썬 생고기)', 15000], ['뭉티기 모둠', 25000]]],
+    ['복어불고기', [['복어불고기', 16000]]],
+    ['논메기매운탕', [['논메기매운탕 小', 20000], ['공기밥', 1000]]],
+  ];
+  const gu = [
+    ['중구', [['정구지 지지미(부추전)', 9000], ['막걸리 한 잔', 3000]]],
+    ['동구', [['동구 한상 도시락', 11000]]],
+    ['서구', [['서구 비빔국수', 7000], ['수지비(수제비)', 7000]]],
+    ['남구', [['남구 닭똥집', 11000]]],
+    ['북구', [['북구 분식 세트', 8000]]],
+    ['수성구', [['수성구 디저트 세트', 9000]]],
+    ['달서구', [['달서구 조피(두부) 요리', 10000], ['달서구 미리치(멸치) 국수', 7000]]],
+  ];
+  let k = 0;
+  const mk = (kind, pre, arr, zone) => arr.map(([n, menus], i) => ({
+    id: pre + (i + 1), kind, zone,
+    name: kind === 'ten' ? n + ' 부스' : n + ' 맛집 (후보)',
+    base: [2, 5, 0, 3, 1, 4, 2][(k++) % 7],       // 현재 대기 팀 수(예시)
+    menus: menus.map(([m, p], j) => ({ id: pre + (i + 1) + 'm' + j, name: m, price: p, soldout: false })),
+  }));
+  window.BOOTHS = [...mk('ten', 't', ten, 'ten'), ...mk('gu7', 'g', gu, 'gu7')];
+  window.BOOTHS.find((b) => b.id === 't3').menus[1].soldout = true; // 품절 표시 예시
+
+  // I-4 ① 사전 설문 필수 8항목 (문장·보기는 I-4·F-7·J·K 확정 전 임시)
+  window.SURVEY = [
+    { id: 'sido', n: 1, q: '어느 지역에서 오셨나요? (시·도)', type: 'select', opts: ['대구', '경북', '서울', '경기', '인천', '부산', '울산', '경남', '대전', '세종', '충북', '충남', '광주', '전북', '전남', '강원', '제주', '해외'] },
+    { id: 'age', n: 2, q: '연령대는요?', type: 'radio', opts: ['10대 미만', '10대', '20대', '30대', '40대', '50대', '60대 이상'] },
+    { id: 'with', n: 3, q: '누구랑 오셨나요?', type: 'radio', opts: ['혼자', '친구', '연인', '가족'] },
+    { id: 'days', n: 4, q: '방문일은 언제인가요? (해당하는 날 모두 선택)', type: 'check', opts: [], fromSchedule: true },   // 보기는 시간표(schedule)의 날짜에서 만듦
+    { id: 'stay', n: 5, q: '숙박 계획이 있나요?', type: 'radio', opts: ['당일', '1박', '2박 이상'] },
+    { id: 'dia', n: 6, q: '대구 사투리가 친근하게 느껴지나요? (5일수록 친근해요)', type: 'likert', opts: ['1', '2', '3', '4', '5'] },
+  ];
+  // 설문 영어 번역(값은 한국어 원문으로 저장하고 화면 글자만 바꿈)
+  window.SURVEY_EN = {
+    sido: { q: 'Where are you coming from? (province/city)', opts: ['Daegu', 'North Gyeongsang', 'Seoul', 'Gyeonggi', 'Incheon', 'Busan', 'Ulsan', 'South Gyeongsang', 'Daejeon', 'Sejong', 'North Chungcheong', 'South Chungcheong', 'Gwangju', 'North Jeolla', 'South Jeolla', 'Gangwon', 'Jeju', 'Overseas'] },
+    age: { q: 'What is your age group?', opts: ['Under 10', '10s', '20s', '30s', '40s', '50s', '60s or older'] },
+    with: { q: 'Who are you coming with?', opts: ['Alone', 'Friends', 'Partner', 'Family'] },
+    days: { q: 'Which day(s) will you visit? (select all that apply)' },
+    stay: { q: 'Are you planning to stay overnight?', opts: ['Day trip', '1 night', '2+ nights'] },
+    dia: { q: 'Does Daegu dialect feel friendly to you? (the higher, the friendlier)', opts: ['1', '2', '3', '4', '5'] },
+  };
+
+  // 사전 신청·사연 접수 (구글 폼 링크로 연결). url이 비어 있으면 "링크 준비 중"으로 보임 — 폼 확정 후 채움
+  S.forms = {
+    golden: { label: '골든벨 사전 신청', url: 'https://docs.google.com/forms/d/e/1FAIpQLScVxo9K2zC3wB_1Vtj9Emv6dv7uy64S909D2walouaaq0DO6w/viewform', period: '신청 기간 D-120 ~ D-75 (2027. 4/22 ~ 6/6)', notes: ['선발되면 카카오톡으로 언제까지 어디로 오시면 되는지 연락드려요.', '정원(무대 앞 의자석)보다 많으면 선착순이에요.', '나이 제한 없음. 만 14세 미만은 보호자 연락처·촬영 동의 항목이 있어요.'] },
+    radio: { label: '라디오 사연 보내기', url: 'https://docs.google.com/forms/d/e/1FAIpQLSdWywWwxwWe9X08ubrjjuhpLoP76vRpXXtY5RsJAPY6_7YwzQ/viewform', period: '접수 기간 미정', notes: ['실명·전화번호 같은 개인정보는 쓰지 마세요.', '특정 지역을 깎아내리는 사연은 읽지 않아요.', '사투리 썰·에피소드면 뭐든 좋아요.'] },
+  };
+  const gb = S.stageExtras.find((e) => e.title === '사투리 골든벨'); if (gb) gb.form = 'golden';
+  S.stageExtras.splice(1, 0, { icon: '📻', title: '사투리 라디오', when: '날짜·시간 미정', status: 'tbd', form: 'radio',
+    desc: '사투리에 얽힌 사연·썰을 보내면 라디오처럼 읽어 줘요. 말하기·듣기·이야기를 한 번에 즐겨요.',
+    more: '사연은 개인정보를 지우고 검수를 거쳐 낭독해요.' });
+
+})();
