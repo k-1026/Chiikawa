@@ -1,0 +1,161 @@
+// motion_v06.js 의 화면 동작 시험. 서버·힉스필드는 부르지 않는다. (tests/test_motion_screen_v06.py 가 node 로 실행한다)
+// 화면 도우미(el, button, p, api …)는 app_v06.js 대신 아래의 작은 가짜를 쓴다.
+const fs = require('fs'), vm = require('vm'), assert = require('assert')
+const code = fs.readFileSync(__dirname + '/../motion_v06.js', 'utf8')
+
+function node(tag, attrs = {}, ...children) {
+  const n = {tag, attrs: {...attrs}, children: [], isConnected: true, disabled: !!attrs.disabled, value: attrs.value ?? '', checked: !!attrs.checked,
+    // 진짜 DOM 처럼 append 는 null 을 'null' 글자로 넣는다. el() 만 빈 값을 건너뛴다.
+    append(...c) { this.children.push(...c.map(x => typeof x === 'object' && x !== null ? x : String(x))) },
+    replaceChildren(...c) { this.children = []; this.append(...c) },
+    scrollIntoView() {}}
+  n.append(...children.flat(Infinity).filter(x => x != null && x !== false))
+  return n
+}
+const text = n => n == null ? '' : typeof n === 'object' ? n.children.map(text).join(' ') : String(n)
+const all = (n, pred, out = []) => { if (n && typeof n === 'object') { if (pred(n)) out.push(n); n.children.forEach(c => all(c, pred, out)) } return out }
+const buttons = (n, label) => all(n, x => x.tag === 'button' && text(x).includes(label))
+const click = b => b.attrs.onclick()
+
+const JOB = {id: 'j1', state: 'ready', at: 1, seconds: 6, balance: 1200, resolution: null, scene: null, estimate: {'720p': 9, '1080p': 15}, request_id: null, video_url: null}
+
+function world({role = 'owner', on = true, jobs = [], answer = {}, ok = true} = {}) {
+  const log = {api: [], confirms: [], timers: 0}
+  const ctx = {
+    console, btoa, Uint8Array,
+    S: {user: {id: 1, role}, status: {features: {local_motion: on}}},
+    el: node, p: (t, c = '') => node('p', {class: c}, t),
+    button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
+    feedback() {}, confirm: msg => { log.confirms.push(msg); return ok },
+    setTimeout: () => ++log.timers, clearTimeout() {},
+    api: async (path, body, ms) => {
+      log.api.push({path, body, ms})
+      if (answer[path] instanceof Error) throw answer[path]
+      if (path === '/api/motion/list') return {jobs}
+      if (path === '/api/motion/file') return {file_id: body.kind + '-id'}
+      return answer[path] || {job: {...JOB}}
+    },
+  }
+  vm.createContext(ctx); vm.runInContext(code, ctx)
+  const run = c => vm.runInContext(c, ctx)
+  return {log, run, ctx, view: () => run('motionSection()')}
+}
+const settle = () => new Promise(r => setImmediate(r))
+const file = (name, size = 3) => ({name, size, type: name.endsWith('.png') ? 'image/png' : 'video/mp4', arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer})
+const paths = w => w.log.api.map(x => x.path)
+const same = (a, b) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b))
+
+const tests = {
+  async hidden_when_off_or_not_owner() {
+    assert.strictEqual(world({on: false}).view(), null)
+    assert.strictEqual(world({role: 'manager'}).view(), null)
+    const w = world(); const v = w.view()
+    assert.ok(text(v).includes('마스코트 챌린지 영상 (쇼츠·릴스 시연)'))
+    await settle(); assert.deepStrictEqual(paths(w), ['/api/motion/list'])
+  },
+  async prepare_is_disabled_until_consent() {
+    const w = world(); const v = w.view()
+    const [prep] = buttons(v, '준비하기'); assert.strictEqual(prep.disabled, true)
+    const [box] = all(v, x => x.tag === 'input' && x.attrs.type === 'checkbox')
+    assert.ok(text(all(v, x => x.tag === 'label' && x.children.includes(box))[0]).includes('파일이 힉스필드로 전송되는 것에 동의해요'))
+    box.attrs.onchange({target: {checked: true}}); assert.strictEqual(prep.disabled, false)
+  },
+  async long_video_sends_nothing() {
+    const w = world(); w.view(); await settle(); w.log.api.length = 0
+    w.ctx.img = file('m.png'); w.ctx.vid = file('d.mp4')
+    w.run('Object.assign(moState(), {consent: true, image: img, video: vid, seconds: 15.5, width: 1080, height: 1920})')
+    await w.run('moPrepare()')
+    assert.deepStrictEqual(w.log.api, []); assert.ok(w.run('MO.error').includes('15초'))
+  },
+  async prepare_uploads_then_prepares() {
+    const w = world(); w.view(); await settle(); w.log.api.length = 0
+    w.ctx.img = file('m.png'); w.ctx.vid = file('d.mp4')
+    w.run('Object.assign(moState(), {consent: true, image: img, video: vid, seconds: 6, width: 1080, height: 1920})')
+    await w.run('moPrepare()')
+    assert.deepStrictEqual(paths(w), ['/api/motion/file', '/api/motion/file', '/api/motion/prepare'])
+    same(w.log.api[0].body, {kind: 'image', data: 'AQID'})
+    same(w.log.api[2].body, {image_id: 'image-id', video_id: 'video-id', seconds: 6, width: 1080, height: 1920, consent: true})
+    assert.ok(w.log.api.every(x => x.ms === 300000))
+    assert.strictEqual(w.run('MO.jobs[0].id'), 'j1')
+  },
+  async landscape_files_are_cropped_and_sent() {
+    for (const [w0, h0] of [[1280, 720], [1920, 1080], [1080, 1350]]) {
+      const w = world(); w.view(); await settle(); w.log.api.length = 0
+      w.ctx.img = file('m.png'); w.ctx.vid = file('d.mp4'); w.ctx.dims = {width: w0, height: h0}
+      w.run('Object.assign(moState(), {consent: true, image: img, video: vid, seconds: 6}, dims)')
+      await w.run('moPrepare()')
+      assert.ok(paths(w).includes('/api/motion/prepare'), String([w0, h0]))   // 가운데를 잘라 9:16 으로 보낸다
+      assert.strictEqual(w.log.api[w.log.api.length - 1].body.width, w0, String([w0, h0]))
+    }
+  },
+  async unreadable_size_is_refused() {
+    const w = world(); w.view(); await settle(); w.log.api.length = 0
+    w.ctx.img = file('m.png'); w.ctx.vid = file('d.mp4')
+    w.run('Object.assign(moState(), {consent: true, image: img, video: vid, seconds: 6, width: null, height: null})')
+    await w.run('moPrepare()')
+    assert.deepStrictEqual(w.log.api, []); assert.ok(w.run('MO.error').includes('화면 크기'))
+  },
+  async link_must_be_vertical() {
+    for (const [w0, h0, ok] of [[1280, 720, false], [null, null, false], [720, 1280, true]]) {
+      const w = world(); w.view(); await settle(); w.log.api.length = 0
+      w.ctx.img = file('m.png'); w.ctx.dims = {width: w0, height: h0}
+      w.run('Object.assign(moState(), {consent: true, image: img, link: "https://cdn.example.com/a.mp4"}, dims)')
+      await w.run('moPrepare()')
+      assert.strictEqual(paths(w).includes('/api/motion/prepare'), ok, String([w0, h0]))
+      if (!ok) assert.ok(w.run('MO.error').includes('링크'), String([w0, h0]))
+    }
+  },
+  async link_is_sent_instead_of_a_video_file() {
+    const w = world(); w.view(); await settle(); w.log.api.length = 0
+    w.ctx.img = file('m.png')
+    w.run('Object.assign(moState(), {consent: true, image: img, link: " https://cdn.example.com/a.mp4 ", width: 720, height: 1280})')
+    await w.run('moPrepare()')
+    assert.deepStrictEqual(paths(w), ['/api/motion/file', '/api/motion/prepare'])
+    same(w.log.api[1].body, {image_id: 'image-id', link: 'https://cdn.example.com/a.mp4', width: 720, height: 1280, consent: true})
+  },
+  async ready_card_shows_balance_and_estimate() {
+    const w = world({jobs: [JOB]}); const v = w.view(); await settle()
+    assert.ok(text(v).includes('지금 크레딧 1200 · 예상 약 9 (5초당 720p 7 · 1080p 12 기준, 실제와 다를 수 있어요)'))
+    // 9:16 을 지키려고 배경은 참고 영상으로 고정한다(고르는 칸 없음)
+    assert.deepStrictEqual(all(v, x => x.tag === 'option' && x.attrs.value === 'image'), [])
+    assert.ok(text(v).includes('세로 9:16'))
+    assert.ok(!/\bnull\b|undefined/.test(text(v)), text(v))
+  },
+  async cancelling_the_question_sends_nothing() {
+    const w = world({jobs: [JOB], ok: false}); w.view(); await settle()
+    await click(buttons(w.view(), '영상 만들기')[0]); await settle()
+    assert.strictEqual(w.log.confirms.length, 1); assert.ok(!paths(w).includes('/api/motion/confirm'))
+  },
+  async making_sends_once_even_with_two_clicks() {
+    const w = world({jobs: [JOB], answer: {'/api/motion/confirm': {job: {...JOB, state: 'running', request_id: 'r'}}}}); w.view(); await settle()
+    const [make] = buttons(w.view(), '영상 만들기')
+    await Promise.all([click(make), click(make)]); await settle()
+    const sent = w.log.api.filter(x => x.path === '/api/motion/confirm')
+    assert.strictEqual(sent.length, 1); same(sent[0].body, {id: 'j1', resolution: '720p', scene: 'video'})
+    assert.strictEqual(w.run('MO.jobs[0].state'), 'running'); assert.ok(w.log.timers > 0)   // 만드는 중이면 상태를 다시 묻는다
+  },
+  async unknown_card_has_no_way_to_send_again() {
+    const w = world({jobs: [{...JOB, state: 'unknown'}]}); w.view(); await settle(); const v = w.view()
+    assert.ok(text(v).includes('접수됐는지 알 수 없어요. 힉스필드의 생성 내역을 먼저 확인하세요. 다시 만들면 크레딧이 두 번 나갈 수 있어요.'))
+    assert.deepStrictEqual(buttons(v, '영상 만들기'), []); assert.deepStrictEqual(buttons(v, '다시'), [])
+  },
+  async completed_card_plays_the_video() {
+    const url = 'https://cdn.example.com/out.mp4'
+    const w = world({jobs: [{...JOB, state: 'completed', video_url: url}]}); w.view(); await settle()
+    const [video] = all(w.view(), x => x.tag === 'video'); assert.strictEqual(video.attrs.src, url)
+    assert.strictEqual(buttons(w.view(), '유튜브에 올리기').length, 1)
+  },
+  async error_is_shown_and_list_reloaded() {
+    const w = world({jobs: [JOB], answer: {'/api/motion/confirm': new Error('만들고 있는 영상이 있어요.')}}); w.view(); await settle()
+    await click(buttons(w.view(), '영상 만들기')[0]); await settle()
+    assert.ok(text(w.view()).includes('만들고 있는 영상이 있어요.')); assert.strictEqual(paths(w).filter(x => x === '/api/motion/list').length, 2)
+  },
+}
+
+;(async () => {
+  let failed = 0
+  for (const [name, test] of Object.entries(tests)) {
+    try { await test(); console.log('ok  ', name) } catch (e) { failed++; console.log('FAIL', name, e.message.split('\n')[0]) }
+  }
+  process.exit(failed ? 1 : 0)
+})()
