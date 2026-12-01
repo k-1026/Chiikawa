@@ -297,3 +297,16 @@ Render 에서 `SNS_TOKEN_KEY` 를 지우고 서버를 다시 시작합니다.
 | | 캐러셀 2장 1건 (AI 표시 확인) | | |
 | | 100MB 에 가까운 파일 | | |
 | | 공식 계정 연결 (게시하지 않음) | | |
+
+## 인스타그램 임시 주소(Supabase Storage) — 버셀·내 컴퓨터 시연 모두 인스타 게시
+
+인스타그램은 파일을 우리가 알려 준 인터넷 주소에서 가져갑니다. 내 컴퓨터(localhost) 시연 서버는 밖에서 들어올 수 없으므로,
+아래 두 값을 넣으면 서버가 파일을 Supabase 의 **비공개 저장소 `sns-temp`** 에 잠깐 올리고, 1시간짜리 서명 주소를 인스타그램에 줍니다.
+게시가 끝나면(성공·실패 모두) 바로 지웁니다. 저장소가 없으면 처음 게시할 때 비공개로 자동으로 만듭니다.
+
+1. Supabase → **Project Settings → API**(또는 API Keys)에서 **Project URL** 과 **service_role**(비밀) 키를 확인합니다.
+2. Render Environment 와 내 컴퓨터 `.env` 에 넣습니다: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
+3. 두 값이 없으면 예전처럼 서버 공개 주소(`PUBLIC_ORIGIN`)를 씁니다. 그래서 내 컴퓨터에서는 인스타 게시가 막힙니다.
+
+- service_role 키는 Supabase 의 모든 데이터에 접근할 수 있습니다. 대화창·메신저·Git 에 적지 말고 두 곳에만 넣습니다.
+- 계정 연결(인스타·유튜브)은 버셀 사이트에서 한 번 하면 됩니다. 같은 Supabase 와 같은 `SNS_TOKEN_KEY` 를 쓰면 내 컴퓨터 시연도 그 연결로 게시합니다.

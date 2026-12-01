@@ -129,6 +129,7 @@ class _Stop(Exception):
 class _Task:
     def __init__(self, job, user, flow, fields, files):
         self.job, self.user, self.flow, self.fields, self.files = job, user, flow, fields, files
+        self.relayed = []  # 임시 저장소에 올린 이름(게시가 끝나면 지운다)
         self.publishing = False  # True 가 된 뒤의 실패는 게시됐을 수 있다
 
 
@@ -217,8 +218,9 @@ def _daemon(function):
 
 
 class Publisher:
-    def __init__(self, sns, connect, files, http, origin, sleep=time.sleep, spawn=_daemon, instance=None):
+    def __init__(self, sns, connect, files, http, origin, sleep=time.sleep, spawn=_daemon, instance=None, relay=None):
         self.sns, self.connect, self.files, self.http, self.origin = sns, connect, files, http, origin
+        self.relay = relay  # 있으면 인스타그램용 임시 주소를 Supabase Storage 로 만든다(내 컴퓨터에서도 게시 가능)
         self.sleep, self.spawn = sleep, spawn
         self.instance = instance or secrets.token_hex(8)
         self._lock = threading.Lock()  # 같은 요청 확인부터 자리 잡기·작업 만들기까지 한 번에 하나
@@ -320,6 +322,9 @@ class Publisher:
 
     def _delete_files(self, task):
         """파일과 임시 공개 주소를 없앤다. 하나가 실패해도 나머지는 지운다."""
+        if self.relay and task.relayed:
+            self.relay.delete(task.relayed)
+            task.relayed = []
         for item in task.files:
             try:
                 self.files.delete([item['id']])
@@ -432,16 +437,24 @@ class Publisher:
 
     # ---- 인스타그램 ----
     def _instagram_fields(self, body):
-        origin = self.origin()  # 인스타그램이 파일을 가져갈 주소. 비어 있으면 게시할 수 없다
-        if not origin:
+        origin = self.origin()  # 인스타그램이 파일을 가져갈 주소. 임시 저장소도 없고 이것도 비어 있으면 게시할 수 없다
+        if not origin and not self.relay:
             raise Error(IG_NO_ORIGIN, 503)
         return {**_instagram_caption(body), 'origin': origin}
 
     def _media_urls(self, task):
         """파일마다 임시 공개 주소. 곧 지워질 파일이 하나라도 있으면 아무것도 보내기 전에 그만둔다.
-        주소는 인스타그램에 보내는 요청에만 담는다."""
-        return [task.fields['origin'] + '/sns/media/' + self.files.expose(f['id'], need=IG_URL_SECONDS)
-                for f in task.files]
+        주소는 인스타그램에 보내는 요청에만 담는다. 임시 저장소가 있으면 거기에 올린 주소를 쓴다."""
+        names = [self.files.expose(f['id'], need=IG_URL_SECONDS) for f in task.files]
+        if not self.relay:
+            return [task.fields['origin'] + '/sns/media/' + name for name in names]
+        urls = []
+        for name in names:
+            path, kind = self.files.resolve(name)
+            url, stored = self.relay.put(path, kind, IG_URL_SECONDS)
+            task.relayed.append(stored)
+            urls.append(url)
+        return urls
 
     def _reel(self, task):
         url, = self._media_urls(task)

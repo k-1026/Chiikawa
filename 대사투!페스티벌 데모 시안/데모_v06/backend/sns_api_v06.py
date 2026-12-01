@@ -75,7 +75,7 @@ class App:
     def __init__(self, store, env=None, http=sns_http_v06.call, origin=lambda: '', files=None):
         """origin 은 서버의 공개 주소를 돌려주는 함수. 비어 있으면 이 컴퓨터의 주소를 쓴다."""
         env = os.environ if env is None else env
-        self.store, self.origin, self.http = store, origin, http
+        self.store, self.origin, self.http, self.env = store, origin, http, env
         self.sns = Sns(store, env=env)
         self.connect = Connect(self.sns, http=http, env=env)
         self._files, self._files_lock = files, threading.Lock()
@@ -96,7 +96,9 @@ class App:
         with self._publisher_lock:
             if self._publisher is None:
                 import sns_publish_v06
-                self._publisher = sns_publish_v06.Publisher(self.sns, self.connect, _LazyFiles(self), self.http, self.origin)
+                import sns_relay_v06
+                self._publisher = sns_publish_v06.Publisher(self.sns, self.connect, _LazyFiles(self), self.http, self.origin,
+                                                             relay=sns_relay_v06.Relay.from_env(self.env, self.http))
             return self._publisher
 
     # ---- 읽기 ----
