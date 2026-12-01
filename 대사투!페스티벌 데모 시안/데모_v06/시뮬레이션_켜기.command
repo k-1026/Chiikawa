@@ -2,9 +2,10 @@
 # 내 컴퓨터 시뮬레이션 사이트를 켠다. 이 파일을 두 번 눌러 실행하고, 끝낼 때는 이 창을 닫는다.
 # '동작 따라 하기'(힉스필드 MCP)도 켠다. 이 컴퓨터(localhost)에서 최고관리자로 로그인했을 때만 보인다.
 cd "${0:A:h}" || exit 1
-export PATH="$HOME/.local/bin:$PATH:/usr/local/bin"
+export PATH="$HOME/.local/bin:$PATH:/usr/local/bin:/opt/homebrew/bin"   # claude, codex
 export LOCAL_MOTION=1
 export LOCAL_CLAUDE=1   # 기획 글을 API 키 대신 이 컴퓨터의 Claude 구독으로 쓴다
+export LOCAL_GPT=1      # 굿즈 시안 그림을 API 키 대신 이 컴퓨터에 로그인된 ChatGPT 계정(Codex)으로 그린다
 # 이 컴퓨터에는 파이썬이 여러 개 있을 수 있다. 사이트에 필요한 부품(dotenv, psycopg)이 있는 파이썬을 고른다.
 PY=""
 for candidate in /Library/Frameworks/Python.framework/Versions/Current/bin/python3 /usr/local/bin/python3 $(which -a python3 2>/dev/null); do

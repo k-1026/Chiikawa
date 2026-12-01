@@ -31,12 +31,19 @@ def parse(value):
 
 def for_route(ids, path):
     """이 요청에 쓸 유료 모델. 기존 API 를 쓰면 None."""
-    return AREA.get(path) if AREA.get(path) in ids else None
+    model_id = AREA.get(path) if AREA.get(path) in ids else None
+    if model_id == 'gpt' and path != '/api/goods/design' and subscription('gpt'):
+        return None   # 내 ChatGPT 계정은 굿즈 시안 그림에만 쓴다(캐러셀 문구는 무료 API)
+    return model_id
+
+
+LOCAL_SWITCH = {'claude': 'LOCAL_CLAUDE', 'gpt': 'LOCAL_GPT'}
 
 
 def subscription(model_id):
-    """Claude 를 API 키 없이 내 컴퓨터의 Claude 구독으로 쓰는가(시뮬레이션 전용, LOCAL_CLAUDE=1)."""
-    return model_id == 'claude' and not os.getenv('ANTHROPIC_API_KEY', '').strip() and os.getenv('LOCAL_CLAUDE') == '1'
+    """API 키 없이 내 컴퓨터에 로그인된 계정으로 쓰는가(시뮬레이션 전용).
+    Claude 는 Claude 구독(LOCAL_CLAUDE=1), GPT 는 ChatGPT 계정의 Codex(LOCAL_GPT=1, 굿즈 시안 그림만)."""
+    return not os.getenv(PAID[model_id][1], '').strip() and os.getenv(LOCAL_SWITCH[model_id]) == '1'
 
 
 def connected(model_id):

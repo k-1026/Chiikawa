@@ -528,6 +528,41 @@ def openai_image(api_key, prompt, model, base_url='https://api.openai.com/v1', t
     return image
 
 
+def codex_image(prompt, runner=None, timeout=300):
+    """내 ChatGPT 계정(Codex 로그인)으로 그림 한 장을 만든다. base64(JPEG) 를 돌려준다. API 키가 필요 없다(시뮬레이션 전용).
+    Codex 는 읽기 전용으로 실행해 파일을 쓰거나 명령을 바꾸지 못하게 하고, 그림은 이 실행의 이미지 폴더에서 가져온다."""
+    env = {k: os.environ[k] for k in CLAUDE_CODE_ENV if k in os.environ}   # OPENAI_API_KEY 는 넘기지 않는다(구독으로 실행)
+    text = ('$imagegen ' + prompt + '\n\n그림 1장만 만든다. 파일을 저장하거나 다른 명령을 실행하지 않는다.')
+    with tempfile.TemporaryDirectory() as folder:
+        cmd = ['codex', 'exec', '--skip-git-repo-check', '-s', 'read-only', '--json', '-C', folder, '-']
+        try:
+            done = (runner or subprocess.run)(cmd, input=text, cwd=folder, env=env, capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            raise ModelError('ChatGPT(Codex) 그림 응답 시간이 지났습니다') from None
+        except OSError:
+            raise ModelError('Codex 를 실행하지 못했습니다. 이 컴퓨터에 Codex 가 설치·로그인되어 있어야 합니다') from None
+    thread = None
+    for line in (done.stdout or '').splitlines():
+        event = _json(line)
+        if isinstance(event, dict) and event.get('type') == 'thread.started':
+            thread = str(event.get('thread_id') or '')
+            break
+    if done.returncode != 0 or not thread or not all(c.isalnum() or c == '-' for c in thread):
+        raise ModelError('ChatGPT(Codex)로 그림을 받지 못했습니다(로그인·사용 한도를 확인해 주세요)')
+    folder = os.path.join(os.path.expanduser('~'), '.codex', 'generated_images', thread)
+    try:
+        files = [os.path.join(folder, f) for f in os.listdir(folder) if f.lower().endswith(('.png', '.jpg', '.jpeg', '.webp'))]
+    except OSError:
+        files = []
+    if not files:
+        raise ModelError('ChatGPT(Codex)가 그림을 만들지 않았습니다')
+    from PIL import Image
+    import io
+    out = io.BytesIO()
+    Image.open(max(files, key=os.path.getmtime)).convert('RGB').save(out, 'JPEG', quality=85)
+    return base64.b64encode(out.getvalue()).decode()
+
+
 def embed(texts, task_type, api_key=None, model=None, dim=None, transport=post):
     """글 목록을 숫자 벡터(길이 1로 맞춤)로 바꾼다. 지침 문서 검색에 쓴다."""
     key = api_key or os.getenv('GEMINI_API_KEY')
