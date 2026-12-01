@@ -1,0 +1,17 @@
+record_id,domain,subject,metric,value_numeric,value_text,unit,currency,vat_basis,quantity_basis,base_year,period_start,period_end,value_status,source_id,chunk_id,claim_id,note,approval_status
+FIG-M04-001,statistic,2024 대구치맥페스티벌,대구로 할인 쿠폰 사용액,,1천5백만 원 정도,KRW,KRW,not_stated,,2024,,,reported,SRC-M04-DGP-266595,CHK-M04-D24-002,CLM-M04-1-01,어림값 — 숫자 칸 비움,approved
+FIG-M04-002,statistic,2024 대구치맥페스티벌,비즈니스 라운지 이용,,"1,200여 명",persons,,not_stated,,2024,,,reported,SRC-M04-DGP-266595,CHK-M04-D24-008,CLM-M04-4-01,어림값 — 숫자 칸 비움,approved
+FIG-M04-003,statistic,대구로페이(2025년 8월 발행분),할인율,7,7%,percent,,not_stated,,2025,,,reported,SRC-M04-DGP-272701,CHK-M04-DP7-001,CLM-M04-1-03,1인당 월 구매한도 50만 원,approved
+FIG-M04-004,statistic,대구로페이(2025년 8월 발행분),총 발행규모,280000000000,"2,800억 원",KRW,KRW,not_stated,,2025,,,reported,SRC-M04-DGP-272701,CHK-M04-DP7-001,CLM-M04-1-03,,approved
+FIG-M04-005,statistic,대구로페이 코리아 그랜드 페스티벌 특별할인,할인율,18,18%,percent,,not_stated,,2025,,,reported,SRC-M04-DGP-274212,CHK-M04-DPK-001,CLM-M04-1-04,기존 13% + 추가 5%,approved
+FIG-M04-006,statistic,대구로페이 코리아 그랜드 페스티벌 특별할인,판매 규모,42900000000,429억 원,KRW,KRW,not_stated,,2025,,,reported,SRC-M04-DGP-274212,CHK-M04-DPK-002,CLM-M04-1-04,,approved
+FIG-M04-007,statistic,서문·칠성 야시장,연간 방문객(2025),,140만 명 돌파,persons,,not_stated,,2025,,,reported,SRC-M04-DGP-276517,CHK-M04-DNM-002,CLM-M04-3-01,하한 표현 — 숫자 칸 비움,approved
+FIG-M04-008,statistic,화천산천어축제 체험료(일반),얼음낚시 체험료(2026-12 화면),25000,"25,000원",KRW,KRW,not_stated,,2027,,,reported,SRC-M04-HWACHEON-FEE,CHK-M04-NR-001,CLM-M04-1-06,"15,000원 상당 제공. MD 의 2026 값(15,000원)과 다름. 부가세 기준 없음",approved
+FIG-M04-009,statistic,더굿나잇,등록 숙박업소 수,737,737개 업소,count,,not_stated,,2026,,,reported,SRC-M04-GOODNIGHT,CHK-M04-GN-001,CLM-M04-2-03,2026-12-01 조회,approved
+FIG-M04-010,statistic,두류공원,면적,1589339,"1,589,339㎡",square_meters,,not_stated,,,,,reported,SRC-M04-DAEGU-PARK,CHK-M04-PK-001,CLM-M04-2-05,"두류공원 1,185,289㎡ + 이월드 404,050㎡",approved
+FIG-M04-011,statistic,대선주조 부산 축제 후원,후원금(2022),500000000,5억 원,KRW,KRW,not_stated,,2022,,,reported,SRC-M04-BUSAN-PRESS-1539922,CHK-M04-BS2-001,CLM-M04-4-02,,approved
+FIG-M04-012,statistic,2026 대구치맥 웰컴페이,1인 지급액,20000,2만원,KRW,KRW,not_stated,,2026,,,reported,SRC-M04-NEWS-IM-20260629,CHK-M04-IM-003,CLM-M04-2-06,기사 기준. 공식 보도자료 미확인,reference_only
+FIG-M04-013,statistic,2026 대구치맥 웰컴패키지,대상 인원,,5천여 명,persons,,not_stated,,2026,,,reported,SRC-M04-NEWS-IM-20260629,CHK-M04-IM-002,CLM-M04-2-06,어림값 — 숫자 칸 비움. 집행 실적 없음,reference_only
+FIG-M04-014,statistic,춘천시 숙박 할인,숙박 거래액 증가율,65,약 65%,percent,,not_stated,,2026,,,reported,SRC-M04-NEWS-MTN-20261022,CHK-M04-MT22-002,CLM-M04-2-07,기사·시 추산,reference_only
+FIG-M04-015,statistic,2025 대구치맥페스티벌,참여 업체·부스 수,,,count,,not_stated,,2025,,,unconfirmed,,,CLM-M04-1-02,"MD 의 '86개 업체, 254여 개 부스'는 링크한 보도자료에 없어 확인하지 못함",pending
+FIG-M04-016,statistic,2026 대구치맥 연계 사업,집행 실적,,,KRW,KRW,not_stated,,2026,,,not_available,,,CLM-M04-5-01,스탬프 페이백·웰컴페이·SNS 챌린지의 집행 실적은 공개 자료에 없음,pending

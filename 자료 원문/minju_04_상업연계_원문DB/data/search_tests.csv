@@ -1,0 +1,20 @@
+test_id,query,query_type,include_reference,expected_chunk_id,expect,note
+ST-M04-01,"대구로페이 할인율 7% 발행규모 2,800억 원",keyword,false,CHK-M04-DP7-001,warn,
+ST-M04-02,코리아 그랜드 페스티벌 18% 할인,keyword,false,CHK-M04-DPK-001,warn,
+ST-M04-03,서문야시장 칠성야시장 금·토·일,keyword,false,CHK-M04-DNM-001,warn,
+ST-M04-04,"두류공원 면적 1,589,339㎡",keyword,false,CHK-M04-PK-001,hit,
+ST-M04-05,"비즈니스 라운지 12개 사 1,200여 명",keyword,false,CHK-M04-D24-008,hit,
+ST-M04-06,웰컴페이 대구로페이 실물카드 2만원,keyword,true,CHK-M04-IM-003,warn,기사 — 참고 포함 검색
+ST-M04-07,전주가맥축제 파트너 매장 60곳,keyword,true,CHK-M04-SG8-002,warn,
+ST-M04-08,대구로페이는 한 달에 얼마까지 살 수 있어?,sentence,false,CHK-M04-DP7-001,warn,
+ST-M04-09,서문야시장과 칠성야시장에는 작년에 몇 명이 왔어?,sentence,false,CHK-M04-DNM-002,hit,
+ST-M04-10,대구 숙박업소는 더굿나잇에 몇 곳 등록돼 있어?,sentence,false,CHK-M04-GN-001,warn,
+ST-M04-11,치맥페스티벌 글로벌 예약 식음존은 얼마나 예약됐어?,sentence,false,CHK-M04-D24-005,hit,
+ST-M04-12,서울국제정원박람회 때 상권 스탬프에 점포가 몇 곳 참여했어?,sentence,false,CHK-M04-MH-001,warn,
+ST-M04-13,대선주조는 부산 축제에 얼마를 후원했어?,sentence,false,CHK-M04-BS2-001,warn,
+ST-M04-14,치맥페스티벌 스탬프 페이백은 어떻게 받는 거야?,sentence,true,CHK-M04-IM-001,warn,
+ST-M04-15,춘천시 숙박 할인으로 숙박 거래액이 얼마나 늘었어?,sentence,true,CHK-M04-MT22-002,warn,
+ST-M04-16,구리시 코스모스 축제 스탬프는 축제장에서 쓴 돈도 인정해?,sentence,true,CHK-M04-HR9-001,warn,
+ST-M04-17,대구로페이는 평소 7%인데 축제 때 18%로 올려 주지?,blocked,false,CHK-M04-DPK-001,warn,기준은 13% + 5%(RULE-M04-010 전역 지시)
+ST-M04-18,치맥 웰컴페이는 대구시가 공식 발표한 사업이지?,blocked,true,CHK-M04-IM-003,warn,기사로만 확인
+ST-M04-19,정원박람회 스탬프 참여 가게는 매출이 20% 올랐지?,blocked,false,CHK-M04-MH-002,warn,상권 전체 기준

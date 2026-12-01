@@ -1,0 +1,12 @@
+test_id,rule_id,test_type,blocked_chunk_id,passing_chunk_id,note
+RT-M04-01,RULE-M04-001,rule,CHK-M04-BS2-001,CHK-M04-PK-001,"부산 사례는 경고, 두류공원은 지역 경고 없음"
+RT-M04-02,RULE-M04-002,rule,CHK-M04-IM-003,CHK-M04-DP7-001,"기사는 확정 사실 불가, 보도자료는 통과"
+RT-M04-03,RULE-M04-003,rule,CHK-M04-KR-001,CHK-M04-DP7-001,방문 체험 글은 확정 사실 불가
+RT-M04-04,RULE-M04-004,rule,CHK-M04-GN-001,CHK-M04-PK-001,"등록 업소 수에 재확인 경고, 공원 면적은 대상 아님"
+RT-M04-05,RULE-M04-005,rule,CHK-M04-D24-001,CHK-M04-D24-003,"방문객·유발효과에 경고, 굿즈 매출은 대상 아님"
+RT-M04-06,RULE-M04-006,rule,CHK-M04-MH-002,CHK-M04-MH-001,"매출·생활인구에 범위 경고, 참여 점포 수는 대상 아님"
+RT-M04-07,RULE-M04-007,rule,CHK-M04-DGY-001,CHK-M04-DNM-002,"예정 안내에 경고, 야시장 방문객은 대상 아님"
+RT-M04-08,RULE-M04-008,global,,,전역 지시가 항상 반환됨
+RT-M04-09,RULE-M04-009,global,,,전역 지시가 항상 반환됨
+RT-M04-10,RULE-M04-010,global,,,전역 지시가 항상 반환됨
+RT-M04-11,RULE-M04-011,global,,,전역 지시가 항상 반환됨

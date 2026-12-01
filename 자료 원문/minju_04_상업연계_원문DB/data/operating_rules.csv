@@ -1,0 +1,12 @@
+rule_id,rule_scope,rule_text,enforcement,apply_mode,applies_scope,scope_md_id,condition_text,match_column,match_operator,match_value,warning_text,rule_source_id,rule_chunk_id,approval_status
+RULE-M04-001,region,대구가 아닌 지역·전국 단위 사례는 대구의 사실로 쓰지 않는다. 참고 사례로만 쓴다.,warn,condition,package,MD-M04,region <> '대구',region,<>,대구,대구 사례가 아님 — 다른 지역·전국 단위의 참고 사례,,,approved
+RULE-M04-002,source_grade,언론 기사(B)는 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-M04,source_grade = 'B',source_grade,=,B,언론 보도 기준 — 확정 사실로 답하지 말 것,,,approved
+RULE-M04-003,source_grade,기관 보도자료가 아닌 방문 체험 글(D)은 확정 사실로 답하지 않는다.,block_as_fact,condition,package,MD-M04,source_grade = 'D',source_grade,=,D,정책브리핑에 실린 방문 체험 글 — 기관 보도자료가 아님,,,approved
+RULE-M04-004,recheck,"조회 시점에 따라 바뀌는 값(화천 체험료, 더굿나잇 등록 업소 수, 야시장 운영 요일, 대구로페이 할인율)은 확인 시점을 밝히고, 쓰기 전에 현재 값을 다시 확인하라고 알린다.",warn,targets,package,MD-M04,대상 청크 지정,,,,조회·발표 시점의 값 — 바뀔 수 있으니 현재 값을 다시 확인,SRC-M04-HWACHEON-FEE,CHK-M04-NR-001,approved
+RULE-M04-005,figure_accuracy,2024 대구치맥페스티벌의 방문객·경제 유발효과는 폐막 직후 발표한 어림값·모형 추정치다. 추정치라고 밝히고 답한다.,warn,targets,package,MD-M04,대상 청크 지정,,,,폐막 직후 발표한 어림값·모형 추정치 — 산출 기관·방법 없음,SRC-M04-DGP-266595,CHK-M04-D24-001,approved
+RULE-M04-006,figure_scope,서울국제정원박람회의 매출 20%·생활인구 40% 증가는 인근 상권 전체의 변화다. 스탬프 참여 점포의 효과로 답하지 않는다.,warn,targets,package,MD-M04,대상 청크 지정,,,,상권 전체 기준 — 스탬프 참여 점포만의 효과가 아님,SRC-M04-SEOUL-MEDIAHUB-2014683,CHK-M04-MH-002,approved
+RULE-M04-007,time,행사 전 보도자료의 계획(칠성야시장 라이브·생중계)은 실제 운영 결과가 아니다. '예정'이었다고 밝히고 답한다.,warn,targets,package,MD-M04,대상 청크 지정,,,,행사 전 보도자료의 계획 — 실제 운영 결과는 확인되지 않음,SRC-M04-DGP-278227,CHK-M04-DGY-001,approved
+RULE-M04-008,claim_ban,"다른 축제·지역의 쿠폰 사용액, 숙박 할인 효과, 협찬 금액, 방문객 수를 사투리 축제의 예산이나 예상 성과로 답하지 않는다. 협찬 금액은 대부분 비공개이므로 확정값처럼 쓰지 않는다.",directive,global,package,MD-M04,항상,,,,,SRC-M04-MD,CHK-M04-MD-002,approved
+RULE-M04-009,claim_ban,2026 대구치맥의 웰컴페이·스탬프 페이백·SNS 챌린지를 대구시 공식 발표로 확인된 사업이라고 답하지 않는다. 기사로만 확인됐고 집행 실적은 공개되지 않았다.,directive,global,package,MD-M04,항상,,,,,SRC-M04-MD,CHK-M04-MD-001,approved
+RULE-M04-010,claim_ban,"대구로페이 할인율을 '평시 7%에서 18%로 올렸다'고 답하지 않는다. 특별할인 보도자료의 기준은 '기존 13%에 추가 5%'이고, 7%는 2025년 8월 발행분의 값이다.",directive,global,package,MD-M04,항상,,,,,SRC-M04-DGP-274212,CHK-M04-DPK-001,approved
+RULE-M04-011,claim_ban,"2025 치맥 '86개 업체·254여 개 부스', 화성시 QR 스탬프, 부산 도시브랜드 파트너 25개 기업처럼 링크한 자료에서 확인되지 않은 내용은 답하지 않는다.",directive,global,package,MD-M04,항상,,,,,SRC-M04-MD,CHK-M04-MD-005,approved

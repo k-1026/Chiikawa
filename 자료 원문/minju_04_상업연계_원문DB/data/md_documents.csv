@@ -1,0 +1,2 @@
+md_id,repo_path,git_branch,last_commit_sha,branch_head_sha,git_blob_sha,file_sha256,title,written_date,md_version,source_id,notes
+MD-M04,local 리서치/minju_04_상업연계.md,main,5f61dc486f15fe7db07c025d9e9d065fcc32dda0,e3a40af6d46674ca8b5a699ea3b4e75d210e029e,0c7fdc1bdc755f5adcfd80cea560cfd1909b0990,6ddcbcc8f0c05a291c3468d3d0088ce4b04301f23e9d61c77bceaa9bb6011325,04. 상업연계,2026-10-29,local자료조사03,SRC-M04-MD,"written_date 는 문서의 '자료 기준일'. 기준 main e3a40af, blob 0c7fdc1. 원본은 originals/SRC-M04-MD.md"

@@ -1,0 +1,850 @@
+
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+
+	<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100;300;400;500;700;900&display=swap" rel="stylesheet">
+
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+	<meta name="language" content="ko">
+	<meta name="viewport" content="initial-scale=1.0, width=device-width" >
+	<meta name="format-detection" content="telephone=no">
+
+	<title>더굿나잇</title>
+
+	<link rel = "canonical" href = "thegoodnight.daegu.go.kr" /> 
+	<meta name="keywords" content="대구광역시에서 지정한 우수숙박시설. 모텔, 비즈니스 호텔, 부띠끄 호텔. 예약문의">
+	<meta name="description" content="대구광역시에서 지정한 우수숙박시설. 모텔, 비즈니스 호텔, 부띠끄 호텔. 예약문의">
+	<meta name="subject" content="더굿나잇" />
+	<meta name="robots" content="index,follow" />
+
+	<meta property="og:type" content="website">
+	<meta property="og:title" content="더굿나잇">
+	<meta property="og:description" content="대구광역시에서 지정한 우수숙박시설. 모텔, 비즈니스 호텔, 부띠끄 호텔. 예약문의">
+	<meta property="og:image" content="thegoodnight.daegu.go.kr/kr/images/main/logo.png">
+	<meta property="og:url" content="thegoodnight.daegu.go.kr">
+	<link rel="shortcut icon" type="image/x-icon" href="https://thegoodnight.daegu.go.kr/favicon.ico" />
+
+	<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+	<meta http-equiv="Pragma" content="no-cache" />
+	<!-- <meta http-equiv="Expires" content="3600" /> -->
+	<meta http-equiv="Expires" content="0" />
+
+	<link rel="stylesheet" type="text/css" media="all" href="/common/css/default.css?v=1796092365">
+	<link rel="stylesheet" type="text/css" media="all" href="/kr/css/common.css?v=1796092365">
+	<link rel="stylesheet" type="text/css" media="all" href="/kr/css/layout.css?v=1796092365">
+	<link rel="stylesheet" type="text/css" media="all" href="/kr/css/main.css?v=1796092365">
+	<link rel="stylesheet" type="text/css" media="all" href="/kr/css/sub.css?v=1796092365">
+	<link rel="stylesheet" type="text/css" media="all" href="/kr/css/pad.css?v=1796092365">
+	<link rel="stylesheet" type="text/css" media="all" href="/kr/css/jquery.bxslider.css?v=1796092365">
+	<link rel="stylesheet" type="text/css" media="all" href="/kr/css/content.css?v=1796092365">
+	<link rel="stylesheet" type="text/css" media="all" href="/kr/css/jquery.modal.min.css?v=1796092365" >	
+	<link rel="stylesheet" type="text/css" media="all" href="/common/css/map.css?v=1796092365">
+
+
+	<script src="/kr/js/jquery-1.12.4.min.js"></script>
+	
+	<script type="text/javascript">
+	/* CSRF: form/AJAX token (multipart uses query string — DEXTUpload owns Request.Form) */
+	window.CSRF_TOKEN = "202612014156531sk4qzvBmdzJeX3GoFh9oZsLH";
+	(function () {
+		function csrfToken() {
+			var token = window.CSRF_TOKEN || "";
+			if (!token && window.jQuery) {
+				token = window.jQuery("input[name='CSRFToken']").first().val() || "";
+			}
+			return token || "";
+		}
+		function ensureFormCsrf(form) {
+			var token = csrfToken();
+			if (!token || !form) return;
+			var field = form.querySelector("input[name='CSRFToken']");
+			if (!field) {
+				field = document.createElement("input");
+				field.type = "hidden";
+				field.name = "CSRFToken";
+				form.appendChild(field);
+			}
+			field.value = token;
+			var enc = String(form.getAttribute("enctype") || form.enctype || "").toLowerCase();
+			if (enc.indexOf("multipart/form-data") !== -1) {
+				var act = form.getAttribute("action");
+				if (!act) act = window.location.href;
+				if (act.indexOf("CSRFToken=") === -1) {
+					form.setAttribute("action", act + (act.indexOf("?") >= 0 ? "&" : "?") + "CSRFToken=" + encodeURIComponent(token));
+				}
+			}
+		}
+		document.addEventListener("submit", function (e) {
+			if (e.target && e.target.tagName === "FORM") ensureFormCsrf(e.target);
+		}, true);
+		if (typeof HTMLFormElement !== "undefined" && HTMLFormElement.prototype) {
+			var nativeSubmit = HTMLFormElement.prototype.submit;
+			HTMLFormElement.prototype.submit = function () {
+				ensureFormCsrf(this);
+				return nativeSubmit.apply(this, arguments);
+			};
+		}
+		var $ = window.jQuery;
+		if (!$ || !$.ajaxPrefilter) return;
+		$.ajaxPrefilter(function (options) {
+			var method = String(options.type || options.method || "GET").toUpperCase();
+			if (method === "GET" || method === "HEAD" || method === "OPTIONS") return;
+			var token = csrfToken();
+			if (!token) return;
+			options.headers = options.headers || {};
+			if (!options.headers["X-CSRF-TOKEN"]) options.headers["X-CSRF-TOKEN"] = token;
+			if (typeof FormData !== "undefined" && options.data instanceof FormData) {
+				if (!options.data.has("CSRFToken")) options.data.append("CSRFToken", token);
+				return;
+			}
+			if (typeof options.data === "string") {
+				if (options.data.indexOf("CSRFToken=") === -1) {
+					options.data += (options.data.length ? "&" : "") + "CSRFToken=" + encodeURIComponent(token);
+				}
+			} else if (options.data && typeof options.data === "object") {
+				if (options.data.CSRFToken == null) options.data.CSRFToken = token;
+			} else if (!options.data) {
+				options.data = "CSRFToken=" + encodeURIComponent(token);
+			}
+		});
+	})();
+	</script>
+<script src="/kr/js/main.js?v=1796092365"></script>
+	<script src="/kr/js/common.js?v=1796092365"></script>
+	<script src="/kr/js/menu_link.js"></script>
+
+	<script src="/common/js/ComUtil.js?v=1796092365"></script>
+	<script src="/common/js/jquery.bxslider.js"></script>
+	<SCRIPT src="/common/js/menu.js?v=1796092365"></SCRIPT>
+	<script src="/common/js/geolocation.js?v=1796092365"></script>
+	<script src="/common/js/jquery.modal.0.9.1.min.js"></script>
+
+	<script src="/kr/js/aos.js"></script>
+	<link media="all" href="/kr/css/aos.css" type="text/css" rel="stylesheet"/>
+
+
+	<!-- jQuery Modal -->
+	<script src="/kr/js/map.js?v=1796092365"></script>
+	<script src="/kr/js/map_all.js?v=1796092365"></script>
+
+	<link rel="stylesheet" type="text/css" href="/kr/css/modal.css?v=1796092365"/> 
+	<link rel="stylesheet" type="text/css" href="/kr/css/map.css?v=1796092365"/> 
+	<script src="/kr/js/jquery.rwdImageMaps.js"></script>
+
+	<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=4ae354e4b167b60abc0ea004b94707dc&libraries=services"></script>
+	<script>
+		function OnfoodSearch() {
+			document.searchfoodForm.action = '/kr/sub/sub01.html';
+			document.searchfoodForm.submit();
+		}
+		function TotOnSearch() {
+			document.totSrchForm.action = "/kr/sub/sub01.html";
+			document.totSrchForm.submit();
+		}
+	</script>
+
+
+
+
+
+
+</head>
+
+
+<body>
+<div id="skipnavigation">
+	<h3>메뉴 건너뛰기</h3>
+	<a href="#header">주메뉴로 바로가기</a>
+	<a href="#main_content">본문으로 바로가기</a>
+	<a href="#Mnav">전체메뉴 바로가기</a>
+</div>
+
+<!-- header 상단부분 -->
+
+<div id="header">
+	<div class="logo_w">
+		<a href="/kr/" title="더굿나잇메인링크"><img src="/kr/images/main/logo.png" alt="더굿나잇로고"></a>
+	</div>
+
+	<nav>
+		<div class="right_menu">
+			<ul>
+				<li>
+					
+	<form method="post" name="searchShopForm" action="/kr/sub/sub01.html">
+	<input type="hidden" name="CSRFToken" value="202612014156531sk4qzvBmdzJeX3GoFh9oZsLH">
+
+		<label for="lbl_current_Lat" class="hidden">경도</label>
+		<input type="hidden" name="current_Lat" id="lbl_current_Lat" value="" title="경도" />
+		<label for="lbl_current_Lng" class="hidden">위도</label>
+		<input type="hidden" name="current_Lng" id="lbl_current_Lng" value="" title="위도" />
+		<label for="lbl_srch_near" class="hidden">주변검색</label>
+		<input type="hidden" name="srch_near" id="lbl_srch_near" value="" title="주변검색" />
+		<label for="lbl_arr_type" class="hidden">음식점종류</label>
+		<input type="hidden" name="arr_type" id="lbl_arr_type" value="shop" title="업체종류" />
+		
+	</form>
+
+	<div id="topic_result" class="modal" >
+		<div>
+			<h3>내 위치 설정</h3>
+			<p>※ 현재 위치 검색 또는 지도로 위치설정이 가능합니다.<br />
+				※ 위치 부정확시 지도ㆍ주소로 위치 설정을 하시면 됩니다.
+			</p>
+			<dl>
+				
+				<!-- <dd><a href="#modal_map" rel="modal:open">지도ㆍ주소로 위치 설정</a></dd> -->
+				<dd><a href="javascript:;" class="open_modal" >지도ㆍ주소로 위치 설정</a></dd>
+			</dl>
+		</div>
+	</div>
+
+	<div id="modal_map" class="modal" style="display:none; width:1024px; height:500px; ">
+		<div id="map" style="width:100%; height:100%;" >
+<!-- form name="srchMapFrm" method="post" > -->
+			<div class="modal_srch_box" >
+				<ul class="srchInput2">
+					<li>
+						<label for="lbl_srch_addr"></label>
+						<input type="text" name="srch_addr" id="lbl_srch_addr" class="srch_addr" title="주소 검색" placeholder="주소 입력 ex) 대구 중구 공평로 88" />
+					</li>
+					<li>
+						<label for="map_submit"  class="hidden">지도검색</label>
+						<input type="button" id="map_submit" name="map_submit" value="검색" title="검색버튼" />
+					</li>
+				</ul>
+				<ul class="srchInput3">
+					<li>조회 하고자 하는 위치에 마우스 왼쪽 버튼을 클릭하시면 위치가 재조정 됩니다.</li>
+				</ul>
+			</div>
+<!-- /form -->
+		</div>							
+	</div>
+
+
+
+	<!--지도로 보는 숙박업소-->
+	<div id="map_accom_all" class="modal" style="display:none; width:1024px; height:500px; margin-top:0px;">
+		<div id="map2" style="width:100%; height:100%; "  >
+
+
+			
+				<div class="modal_srch_box_B" >
+					<ul>
+						<li id="AllMenu" onclick="map_Open_All('','','','')">전체</li>
+						<li id="DongguMenu" onclick="map_Open_All('','','','동구')">동구</li>
+						<li id="SeoguMenu" onclick="map_Open_All('','','','서구')">서구</li>
+						<li id="BukguMenu" onclick="map_Open_All('','','','북구')">북구</li>
+						<li id="JungguMenu" onclick="map_Open_All('','','','중구')">중구</li>
+						<li id="SuseongguMenu" onclick="map_Open_All('','','','수성구')">수성구</li>
+						<li id="NamguMenu" onclick="map_Open_All('','','','남구')">남구</li>
+						<li id="DalseoguMenu" onclick="map_Open_All('','','','달서구')">달서구</li>
+						<li id="DalseonggunMenu" onclick="map_Open_All('','','','달성군')">달성군</li>
+						<li id="GunwigunMenu" onclick="map_Open_All('','','','군위군')">군위군</li>
+					</ul>
+				</div>
+				
+					<!-- <ul style="display:none;">
+						<li id="DongguMenu" style="display:none;"></li>
+						<li id="SeoguMenu" style="display:none;"></li>
+						<li id="BukguMenu" style="display:none;"></li>
+						<li id="JungguMenu" style="display:none;"></li>
+						<li id="SuseongguMenu" style="display:none;"></li>
+						<li id="NamguMenu" style="display:none;"></li>
+						<li id="DalseoguMenu" style="display:none;"></li>
+						<li id="DalseonggunMenu" style="display:none;"></li>
+					</ul> -->
+				
+		</div>							
+	</div>
+
+					<!--전체검색-->
+					<form name="totSrchForm" method="post" action="/kr/sub/sub01.html">
+	<input type="hidden" name="CSRFToken" value="202612014156531sk4qzvBmdzJeX3GoFh9oZsLH">
+
+
+						<label for="current_Lat" style="display:none;">경도</label>
+						<input type="hidden" name="current_Lat" id="current_Lat" title="경도" value="" />
+						<label for="current_Lng" style="display:none;">위도</label>
+						<input type="hidden" name="current_Lng" id="current_Lng" title="위도" value="" />
+
+						<fieldset>
+							<legend>검색폼</legend>
+							<dl>
+								<dt class="wd20per1"><label for="left_srch_Word">추천업소 검색</label></dt>
+								<dd class="wd60per1 newwdin">
+									<input name="srch_Word" id="left_srch_Word" type="text" title="검색어입력" class="inputst" value="" onkeypress="javascript:if(event.keyCode == 13) TotOnSearch();" />
+								</dd>
+								<!-- <dd><a href="" title="검색하기"><img src="/kr/images/main/search.jpg" alt="검색버튼" onclick="return TotOnSearch();" /></a></dd> -->
+								<dd><input type="image" src="/kr/images/main/search.jpg" alt="검색버튼" onclick="return TotOnSearch();" /></dd>
+							</dl>
+						 </fieldset>
+					</form>
+					<!--전체검색-->
+
+				</li>
+				<li>
+					<a href="#topic_result" rel="modal:open" title="내주변설정하기"><img src="/kr/images/main/loca.png" alt="내주변아이콘" class="mb10"><BR>내주변</a>
+				</li>
+				<li class="mobile_icon">
+
+<script src="/kr/js/modalpopup.js"></script>
+					<a  href="javacript:;" onclick="ShowModalPopup('dialog_all'); return false;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-house-add" viewBox="0 0 16 16">
+  <path d="M8.707 1.5a1 1 0 0 0-1.414 0L.646 8.146a.5.5 0 0 0 .708.708L2 8.207V13.5A1.5 1.5 0 0 0 3.5 15h4a.5.5 0 1 0 0-1h-4a.5.5 0 0 1-.5-.5V7.207l5-5 6.646 6.647a.5.5 0 0 0 .708-.708L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.707 1.5Z"/>
+  <path d="M16 12.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Zm-3.5-2a.5.5 0 0 0-.5.5v1h-1a.5.5 0 0 0 0 1h1v1a.5.5 0 1 0 1 0v-1h1a.5.5 0 1 0 0-1h-1v-1a.5.5 0 0 0-.5-.5Z"/>
+</svg><BR>홈화면 추가</a>
+
+
+
+
+				</li>
+			</ul>
+		
+		</div>
+		
+		<div class="right_menu1">
+			<ul>
+				<li><a href="javascript:GoPage('about01')" ><img src="/kr/images/main/topicon01.jpg" alt="더굿나잇이란?"><span class="pt20">더굿나잇이란?</span></a></li>
+				<li><a href="javascript:GoPage('search01')">
+				<img src="/kr/images/main/topicon02.jpg" alt="대구시 추천숙박시설 로 변경">대구시 추천숙박시설</a></li>
+				<li>
+					<a href="javascript:;" id="map_all_btn" title="지도로 보는 숙박업소"><img src="/kr/images/main/topicon03.jpg" alt="지도로 보는 숙박업소">지도로 보는 숙박업소</a>
+				</li>
+				<li>
+					<a href="javascript:GoPage('search02')" title="대구지역숙박업소"><img src="/kr/images/main/topicon04.jpg" alt="대구지역숙박업소">대구지역숙박업소</a>
+				</li>
+			</ul>
+		</div>
+		<div class="eng">
+			<a href="/en/"  class="enga" target="_blank" title="영문사이트바로가기">ENG</a>
+			<!-- <a href="javascript:;" id="menuToggle"  class="allmenu"><p><span></span></p>menu</a>			 -->
+			<button type="button" id="menuToggle" class="allmenu" aria-label="전체메뉴 열기" aria-expanded="false"><p><span></span></p>메뉴</button>
+		</div>
+	</nav>
+
+	<div id="Mnav">
+		<div class="n_logo"><img src="/kr/images/main/r_logo.png" alt="더굿나잇로고"></div>
+		<ul>
+			<li><a href="javascript:GoPage('about01')">더 굿나잇이란?</a>
+				<ul>
+					<li><a href="javascript:GoPage('about01')">취지/목적</a></li>
+					<li><a href="javascript:GoPage('about02')">혜택</a></li>
+					<li><a href="javascript:GoPage('about03')">참여방법</a></li>
+					<li><a href="javascript:GoPage('about04')">일반호텔</a></li>
+					<li><a href="javascript:GoPage('about05')">여성안심 숙박업소</a></li>
+				</ul>
+			</li>
+			
+			<li><a href="javascript:GoPage('search01')">숙박업소검색</a>
+					<ul>
+						<li><a href="javascript:GoPage('search01')">더굿나잇 지정업소</a></li>
+						<li><a href="javascript:GoPage('search04')">일반호텔 지정업소</a></li>
+						<li><a href="javascript:GoPage('search03')">여성안심 숙박업소</a></li>
+						<li><a href="javascript:GoPage('search02')">대구지역 숙박업소</a></li>
+					</ul>
+			
+			
+			</li>
+			
+			
+			<li><a href="javascript:GoPage('citizen01')">시민참여</a>
+				<ul>
+					<li><a href="javascript:GoPage('citizen01')">틀린정보신고</a></li>
+					<li><a href="javascript:GoPage('citizen02')">담당자연락처</a></li>
+				</ul>
+			</li>
+			<li><a href="javascript:GoPage('commu01')">커뮤니티</a>
+				<ul>
+					<li><a href="javascript:GoPage('commu01')">공지사항</a></li>
+					<li><a href="javascript:GoPage('commu02')">문의게시판</a></li>
+					<li><a href="javascript:GoPage('commu03')">자료실</a></li>
+					<li><a href="javascript:GoPage('commu04')">대구의 음식골목</a></li>
+				</ul>
+			</li>
+		</ul>
+	</div>
+
+
+</div>
+<!-- //header 끝-->
+
+
+
+
+<!-- dialog_all -->
+<div id="dialog_all" class="window2">
+	<a href="javascriprt:;"  class="close" onclick="HideModalPopup('dialog_all'); return false;" >X</a>
+	<div class="scrollarea">
+	<h3>홈화면 추가안내</h3>
+	<p class="naverimg"><img src="/kr/images/sub/naver.gif" alt="네이버"></p>
+앱 바로 가기 설치시 앱 선택이 보일경우<br>네이버로 선택 부탁 드립니다.<br>
+네이버가 설치 되어 있지 않으면, <br>설치 후 진행 부탁 드립니다.
+<p class="btna">
+<a href="javascript:bookmark_shorcut();">설치하러 바로가기</a>
+</p>
+
+
+	</div>
+	</div>
+<!-- //dialog_all -->
+
+
+
+<div id="main_content">
+		<!--서브이미지영역시작-->
+	<div id="s_visu" class="s_visu">
+		<div class="s_visu2 animate-bg animate">
+		<span class="blind">더굿나잇서브이미지영역</span>
+		</div>
+	</div>
+	<!--서브이미지영역끝-->
+
+
+	
+	<!--서브2차메뉴시작-->
+	<div class="sub_navi" >
+		<ul>
+		</ul>
+	</div>
+	<!--서브2차메뉴끝-->
+
+
+	<!--서브컨텐츠시작-->
+	<div class="subContent">
+		<!--타이틀영역-->
+		<div class="stit">대구지역숙박업소</div>
+		
+		<!--타이틀영역-->
+
+
+		<!--서브내용시작-->
+		<div class="sContent">
+			
+			<div class="">
+				<!-- <p class="aboutt"><span>본 페이지는 준비중입니다.</span></p> -->
+
+
+				<div class="mb30">
+					
+			
+						<form name="searchForm" method="post" >
+	<input type="hidden" name="CSRFToken" value="202612014156531sk4qzvBmdzJeX3GoFh9oZsLH">
+
+						<div class="gubunleft">
+							<ul>
+								<li class="search1"><img src="/kr/images/sub/searchicon.jpg" style="margin-top:12px;margin-right:5px;"
+								alt="검색아이콘">검색하기</li>
+								<li class="gubun">구분</li>
+								<li class="rnone">
+									<label for="tgood" class="hidden">더굿나잇</label>
+									<label for="tgen" class="hidden">일반호텔</label>
+									<label for="twomen" class="hidden">여성안심숙박업소</label>
+
+									<input type="hidden" id="tgood" name="tgood" class="box_input" value="" />
+									<input type="hidden" id="tgen" name="tgen" class="box_input" value="" />
+									<input type="hidden" id="twomen" name="twomen" class="box_input" value="" />
+
+									<!-- <a href="" id="srch_total" class="selecton">전체</a> -->
+
+									<a href="javascript:void(0);" id="srch_total" class="selecton" onclick="resetFilters()">전체</a>
+
+									<script>
+									function resetFilters() {
+										// 필터 초기화
+										document.getElementById('tgood').value = "";
+										document.getElementById('tgen').value = "";
+										document.getElementById('twomen').value = "";
+
+										// URL에서 srch_Flag, srch_Word, tgood, tgen, twomen 파라미터를 삭제
+										var url = new URL(window.location.href);
+										url.searchParams.delete("srch_Flag");
+										url.searchParams.delete("srch_Word");
+										url.searchParams.delete("tgood");
+										url.searchParams.delete("tgen");
+										url.searchParams.delete("twomen");
+										
+										// page나 gotoPage 파라미터를 설정하지 않으면 1페이지로 가도록 할 수 있음 (선택 사항)
+										url.searchParams.set("gotoPage", "1");  // 페이지 번호를 1로 설정
+
+										// 페이지 새로고침 (URL로 이동)
+										window.location.href = url.toString();
+									}
+									</script>
+
+
+									<span id="tgoodBox" class="cursor selectoff">더굿나잇</span>
+									<span id="tgenBox" class="cursor selectoff">일반호텔</span>
+									<span id="twomenBox" class="cursor selectoff">여성안심숙박업소</span>
+								</li>
+							</ul>
+						</div>
+						<!-- </formx>
+						
+						<formx name="searchForm2" method="post" > -->
+						<div class="gubunleft1">
+							<ul>
+								<li class="gubun"><label for="search_opt" class="vo-hidden"></label>검색분류 </li>
+								<li class="rnone">
+									<select name="srch_Flag" id="search_opt" style="height:38px; border-radius:4px;border:1px solid #cccccc;">
+										<option value="" selected>::전체::</option>
+										<option value="title" >업체명</option>
+										<option value="tel" >연락처</option>
+										<option value="address" >주소</option>
+									</select>
+									<label for="search_word" class="vo-hidden"></label>
+									<input name="srch_Word" id="search_word" class="inpust01" type="text" value=""  placeholder="검색어를 입력해주세요" />
+									
+									<!-- <a href="javascript:SearchTotal2();" class="btn_ok1" onkeyup="if(event.keyCode==13){ SearchTotal2(); }" style="padding:6px 20px !important">검색</a> -->
+									<a href="javascript:SearchTotal();" class="btn_ok1" onkeyup="if(event.keyCode==13){ SearchTotal2(); }" style="padding:6px 20px !important">검색</a>
+								</li>
+							</ul>
+						</div>
+						</form>
+				</div>
+				<div class="clear mt35"></div>
+				<BR>
+				<p class="totalinner">총 737개 업소</p>
+
+				<div class="starin01">
+					<dl class="star1">
+						<dt><img src="/kr/images/sub/icon_new01.png" alt="더굿나잇"></dt>
+						<dd>더굿나잇</dd>
+					</dl>
+					<dl class="star2">
+						<dt><img src="/kr/images/sub/icon_new03.png" alt="일반호텔"></dt>
+						<dd>일반호텔</dd>
+					</dl>
+					<dl class="star3">
+						<dt><img src="/kr/images/sub/icon_new02.png" alt="여성안심숙박업소"></dt>
+						<dd>여성안심숙박업소</dd>
+					</dl>
+				</div>
+
+				<table class="tb_base" summary="대구지역숙박업소,업소명,주소,전화번호메뉴명이 가 포함되어있습니다.">
+					<caption>대구지역숙박업소</caption>
+					<col class="wd25per"/><col class=""/><col class="wd12per"/><col class="wd10per"/><col class="wd10per"/>
+					<thead>
+						<tr>
+							<th class="black5Clr bold">업소명</th>
+							<th class="black5Clr bold">소재지</th>
+							<th class="black5Clr bold">연락처</th>
+							<th class="black5Clr bold">한실수</th>
+							<th class="black5Clr bold">양실수</th>
+						</tr>
+					</thead>
+					<tbody>
+					
+						<tr >
+							<td class="center innew_icon">
+								<strong>10번가</strong>&nbsp; &nbsp;&nbsp;
+							</td>
+							<td> 대구광역시 남구 봉덕로 20, (봉덕동)</td>
+							<td class="center">053-471-3393</td>
+							<td class="center">1</td>
+							<td class="center" style="border-right:0px solid;">32</td>
+						</tr>
+					
+						<tr >
+							<td class="center innew_icon">
+								<strong>10번가모텔</strong>&nbsp; &nbsp;&nbsp;
+							</td>
+							<td> 대구광역시 동구 동부로28길 50, (신천동)</td>
+							<td class="center">053-746-5244</td>
+							<td class="center">0</td>
+							<td class="center" style="border-right:0px solid;">36</td>
+						</tr>
+					
+						<tr >
+							<td class="center innew_icon">
+								<strong>1번가</strong>&nbsp; &nbsp;&nbsp;
+							</td>
+							<td> 대구광역시 남구 두류공원로 39, (대명동)</td>
+							<td class="center">053-624-6244</td>
+							<td class="center">1</td>
+							<td class="center" style="border-right:0px solid;">17</td>
+						</tr>
+					
+						<tr onclick="location.href='/kr/sub/sub01.html?idx=148';" style="cursor:pointer;" >
+							<td class="center innew_icon">
+								<strong>2월호텔 대구앞산점</strong>&nbsp; <img src='/kr/images/sub/icon_new01.png' alt='더굿나잇'>&nbsp;<img src='/kr/images/sub/icon_new03.png' alt='일반호텔'>&nbsp;
+							</td>
+							<td> 대구광역시 남구 대명로 235, (대명동)</td>
+							<td class="center">053-626-7001</td>
+							<td class="center">0</td>
+							<td class="center" style="border-right:0px solid;">35</td>
+						</tr>
+					
+						<tr onclick="location.href='/kr/sub/sub01.html?idx=154';" style="cursor:pointer;" >
+							<td class="center innew_icon">
+								<strong>2월호텔 더시그니처 동성로점</strong>&nbsp; <img src='/kr/images/sub/icon_new01.png' alt='더굿나잇'>&nbsp;<img src='/kr/images/sub/icon_new03.png' alt='일반호텔'>&nbsp;<img src='/kr/images/sub/icon_new02.png' alt='여성안심숙박업소'>
+							</td>
+							<td> 대구광역시 중구 중앙대로81길 13, (동일동, 3~10층)</td>
+							<td class="center">053-257-9898</td>
+							<td class="center">0</td>
+							<td class="center" style="border-right:0px solid;">76</td>
+						</tr>
+					
+						<tr onclick="location.href='/kr/sub/sub01.html?idx=220';" style="cursor:pointer;" >
+							<td class="center innew_icon">
+								<strong>2월호텔 동대구역점</strong>&nbsp; <img src='/kr/images/sub/icon_new01.png' alt='더굿나잇'>&nbsp;&nbsp;
+							</td>
+							<td> 대구광역시 동구 장등로 78, (신천동)</td>
+							<td class="center">053-741-0041</td>
+							<td class="center">1</td>
+							<td class="center" style="border-right:0px solid;">27</td>
+						</tr>
+					
+						<tr onclick="location.href='/kr/sub/sub01.html?idx=187';" style="cursor:pointer;" >
+							<td class="center innew_icon">
+								<strong>2월호텔 라이온즈파크점</strong>&nbsp; <img src='/kr/images/sub/icon_new01.png' alt='더굿나잇'>&nbsp;<img src='/kr/images/sub/icon_new03.png' alt='일반호텔'>&nbsp;
+							</td>
+							<td> 대구광역시 수성구 알파시티1로 4길 19-7(대흥동)</td>
+							<td class="center">053-792-2022</td>
+							<td class="center"></td>
+							<td class="center" style="border-right:0px solid;">42</td>
+						</tr>
+					
+						<tr onclick="location.href='/kr/sub/sub01.html?idx=29';" style="cursor:pointer;" >
+							<td class="center innew_icon">
+								<strong>2월호텔 성서점</strong>&nbsp; <img src='/kr/images/sub/icon_new01.png' alt='더굿나잇'>&nbsp;<img src='/kr/images/sub/icon_new03.png' alt='일반호텔'>&nbsp;<img src='/kr/images/sub/icon_new02.png' alt='여성안심숙박업소'>
+							</td>
+							<td> 대구광역시 달서구 달서대로95길 3, 지하1~지상8층 (호산동)</td>
+							<td class="center">053-584-7833</td>
+							<td class="center">7</td>
+							<td class="center" style="border-right:0px solid;">33</td>
+						</tr>
+					
+						<tr >
+							<td class="center innew_icon">
+								<strong>2월호텔 수성점</strong>&nbsp; &nbsp;&nbsp;
+							</td>
+							<td> 대구광역시 수성구 청수로 67, (중동)</td>
+							<td class="center">053-765-0600</td>
+							<td class="center">3</td>
+							<td class="center" style="border-right:0px solid;">27</td>
+						</tr>
+					
+						<tr onclick="location.href='/kr/sub/sub01.html?idx=22';" style="cursor:pointer;" >
+							<td class="center innew_icon">
+								<strong>2월호텔대구황금점</strong>&nbsp; <img src='/kr/images/sub/icon_new01.png' alt='더굿나잇'>&nbsp;<img src='/kr/images/sub/icon_new03.png' alt='일반호텔'>&nbsp;
+							</td>
+							<td> 대구광역시 수성구 동대구로 165, (황금동)</td>
+							<td class="center">053-764-2200</td>
+							<td class="center">0</td>
+							<td class="center" style="border-right:0px solid;">36</td>
+						</tr>
+					
+						<tr >
+							<td class="center innew_icon">
+								<strong>3f10 (쓰리에프텐)</strong>&nbsp; &nbsp;&nbsp;
+							</td>
+							<td> 대구광역시 달서구 성서공단로15길 18, 지하1,지상9층 (호림동)</td>
+							<td class="center">053-591-9500</td>
+							<td class="center">1</td>
+							<td class="center" style="border-right:0px solid;">31</td>
+						</tr>
+					
+						<tr >
+							<td class="center innew_icon">
+								<strong>8월모텔</strong>&nbsp; &nbsp;&nbsp;
+							</td>
+							<td> 대구광역시 서구 국채보상로46길 52, (평리동)</td>
+							<td class="center">053-565-6060</td>
+							<td class="center">0</td>
+							<td class="center" style="border-right:0px solid;">16</td>
+						</tr>
+					
+						<tr >
+							<td class="center innew_icon">
+								<strong>가나다모텔</strong>&nbsp; &nbsp;&nbsp;
+							</td>
+							<td> 대구광역시 서구 팔달로 96, (비산동)</td>
+							<td class="center">053-359-2020</td>
+							<td class="center">0</td>
+							<td class="center" style="border-right:0px solid;">40</td>
+						</tr>
+					
+						<tr >
+							<td class="center innew_icon">
+								<strong>가야장여관</strong>&nbsp; &nbsp;&nbsp;
+							</td>
+							<td> 대구광역시 남구 현충로 75, (대명동)</td>
+							<td class="center">053-628-5152</td>
+							<td class="center">4</td>
+							<td class="center" style="border-right:0px solid;">21</td>
+						</tr>
+					
+						<tr onclick="location.href='/kr/sub/sub01.html?idx=53';" style="cursor:pointer;" >
+							<td class="center innew_icon">
+								<strong>가우진호텔</strong>&nbsp; <img src='/kr/images/sub/icon_new01.png' alt='더굿나잇'>&nbsp;&nbsp;
+							</td>
+							<td> 대구광역시 수성구 수성로 276, (중동)</td>
+							<td class="center">053-763-1116</td>
+							<td class="center">4</td>
+							<td class="center" style="border-right:0px solid;">21</td>
+						</tr>
+					
+						<tr >
+							<td class="center innew_icon">
+								<strong>가을모텔</strong>&nbsp; &nbsp;&nbsp;
+							</td>
+							<td> 대구광역시 달서구 야외음악당로 217, 1~3층 (두류동)</td>
+							<td class="center">053-651-8125</td>
+							<td class="center">5</td>
+							<td class="center" style="border-right:0px solid;">9</td>
+						</tr>
+					
+						<tr >
+							<td class="center innew_icon">
+								<strong>갑을장여관</strong>&nbsp; &nbsp;&nbsp;
+							</td>
+							<td> 대구광역시 서구 서대구로 362-2, (비산동)</td>
+							<td class="center">053-355-5686</td>
+							<td class="center">0</td>
+							<td class="center" style="border-right:0px solid;">11</td>
+						</tr>
+					
+						<tr >
+							<td class="center innew_icon">
+								<strong>갓바위펜션Motel</strong>&nbsp; &nbsp;&nbsp;
+							</td>
+							<td> 대구광역시 동구 갓바위로 246-3, (능성동)</td>
+							<td class="center">053-986-8201</td>
+							<td class="center">7</td>
+							<td class="center" style="border-right:0px solid;">20</td>
+						</tr>
+					
+						<tr >
+							<td class="center innew_icon">
+								<strong>강남</strong>&nbsp; &nbsp;&nbsp;
+							</td>
+							<td> 대구광역시 북구 칠성남로38길 12, (칠성동2가)</td>
+							<td class="center">053-423-4541</td>
+							<td class="center">2</td>
+							<td class="center" style="border-right:0px solid;">31</td>
+						</tr>
+					
+						<tr >
+							<td class="center innew_icon">
+								<strong>강변장여관</strong>&nbsp; &nbsp;&nbsp;
+							</td>
+							<td> 대구광역시 달성군 논공읍 비슬로 969</td>
+							<td class="center">053-615-8114</td>
+							<td class="center">6</td>
+							<td class="center" style="border-right:0px solid;">23</td>
+						</tr>
+					
+
+
+					</tbody>
+				</table>
+
+
+				<div class="paging-wrap mt30">
+					
+	<style type="text/css">
+		.paging-wrap a, .paging-wrap strong { margin-right:10px; }
+		.paging-wrap strong { background-color:#4a5b7d; color:#fff; padding:2px 10px; }
+		.paging-wrap a img { vertical-align:middle; }
+	</style>
+    <strong>1</strong>  <span class='t_08'></span> <a href='/kr/sub/_toal_accomm.html?gotoPage=2&srch_Flag=&amp;srch_Word=&amp;tgood=&amp;tgen=&amp;twomen=' title='2페이지'> 2</a>  <span class='t_08'></span> <a href='/kr/sub/_toal_accomm.html?gotoPage=3&srch_Flag=&amp;srch_Word=&amp;tgood=&amp;tgen=&amp;twomen=' title='3페이지'> 3</a>  <span class='t_08'></span> <a href='/kr/sub/_toal_accomm.html?gotoPage=4&srch_Flag=&amp;srch_Word=&amp;tgood=&amp;tgen=&amp;twomen=' title='4페이지'> 4</a>  <span class='t_08'></span> <a href='/kr/sub/_toal_accomm.html?gotoPage=5&srch_Flag=&amp;srch_Word=&amp;tgood=&amp;tgen=&amp;twomen=' title='5페이지'> 5</a>  <span class='t_08'></span> <a href='/kr/sub/_toal_accomm.html?gotoPage=6&srch_Flag=&amp;srch_Word=&amp;tgood=&amp;tgen=&amp;twomen=' title='6페이지'> 6</a>  <span class='t_08'></span> <a href='/kr/sub/_toal_accomm.html?gotoPage=7&srch_Flag=&amp;srch_Word=&amp;tgood=&amp;tgen=&amp;twomen=' title='7페이지'> 7</a>  <span class='t_08'></span> <a href='/kr/sub/_toal_accomm.html?gotoPage=8&srch_Flag=&amp;srch_Word=&amp;tgood=&amp;tgen=&amp;twomen=' title='8페이지'> 8</a>  <span class='t_08'></span> <a href='/kr/sub/_toal_accomm.html?gotoPage=9&srch_Flag=&amp;srch_Word=&amp;tgood=&amp;tgen=&amp;twomen=' title='9페이지'> 9</a>  <span class='t_08'></span> <a href='/kr/sub/_toal_accomm.html?gotoPage=10&srch_Flag=&amp;srch_Word=&amp;tgood=&amp;tgen=&amp;twomen=' title='10페이지'> 10</a> &nbsp;<a href='/kr/sub/_toal_accomm.html?gotoPage=11&srch_Flag=&amp;srch_Word=&amp;tgood=&amp;tgen=&amp;twomen=' ><img src='/Develop/image/content/page_btnnext.gif' border='0' class='pageBtn' alt='다음페이지'></a> <a href='/kr/sub/_toal_accomm.html?gotoPage=37&srch_Flag=&amp;srch_Word=&amp;tgood=&amp;tgen=&amp;twomen=' ><img src='/Develop/image/content/page_btnend.gif' border='0' class='pageBtn' alt='마지막페이지'></a>
+				</div>
+
+					
+			</div>
+
+		</div>
+		<!--서브내용끝-->
+
+	</div>
+	
+
+
+
+
+
+</div>
+
+<!-- //footer시작 -->   
+<div id="footer">
+	
+		<div class="footer_menu">
+
+			<div class="f_wrap">
+				<div class="f_menu">
+					<ul>
+						<!-- <li><a href="javascript:GoPage('about01')">더굿나잇이란?</a></li> -->
+						<li><a href="/kr/about/about_01.asp">더굿나잇이란?</a></li>
+						<li><a href="/kr/pri/pri_01.asp">개인정보처리방침</a></li>
+						<li><a href="/kr/pri/pri_02.asp">이메일무단수집거부</a></li>
+
+
+						
+					</ul>
+				</div>
+				<!--관련사이트-->
+				<div class="f_site">
+					
+					<ul id="mainNavi">
+						<li id="relation-footer-site">
+							<a href="#">관련사이트</a>
+							<ul>
+								<li><a href="https://tour.daegu.go.kr" target="_blank" title="대구관광안내 새창링크">대구관광안내</a></li>
+								<li><a href="https://www.beautyindaegu.com/kor/beautytour.asp" target="_blank" title="BEAUTY IN DAEGU 새창링크">BEAUTY IN DAEGU</a></li>
+
+
+
+								<li><a href="https://www.daegufood.go.kr/kor/" target="_blank" title="대구푸드 새창링크">대구푸드</a></li>
+								<li><a href="https://www.medicitydaegu.com/main/main.do" target="_blank" title="메디시티대구 새창링크">메디시티대구</a></li>
+							</ul>
+						</li>
+					</ul>
+				</div>
+
+			</div>	
+		</div>
+
+
+
+		<!--사이트정보정보-->
+		<div class="f_info mobileshow">
+		<ul>
+				<li><a href="/kr/" title="더굿나잇메인으로 돌아가기"><img src="/kr/images/main/b_logo.png" alt="더굿나잇로고"></a></li>
+				<li>· 더굿나잇 관련문의 : <a href="tel:053-803-4113">053-803-4113</a><BR>대구광역시 중구 공평로 88 대구광역시 위생정책과<br>
+				· 시스템 관련문의 :  <a href="tel:053-803-4113">053-256-0104</a>
+				</li>
+			</ul>
+
+		</div>
+
+
+
+		<div class="f_info mobilenone">
+			<ul>
+				<li><a href="/kr/" title="더굿나잇메인으로 돌아가기"><img src="/kr/images/main/b_logo.png" alt="더굿나잇로고"></a></li>
+				<li class="mobilenone">· 더굿나잇 관련문의 : 053-803-4111<span class="pl25"></span><br class="mobileshow">대구광역시 중구 공평로 88 대구광역시 위생정책과<br>
+				· 시스템 관련문의 : 053-256-0104<span class="pl25"></span>
+				</li>
+			</ul>
+		</div>
+	</div>
+	<!-- //footer끝 -->    
+	<script>	
+	AOS.init({
+		duration: 600,
+		offset: 0,
+		delay: 100,
+		easing: 'ease-out-quad'
+	});
+</script>
+<script>
+$(document).ready(function(e) {
+$('img[usemap]').rwdImageMaps();
+});
+</script>
+
+</body>
+</html>
