@@ -636,6 +636,39 @@ for day, shape in ARRIVE.items():
         for (gname, _, gnote), c in zip(GATES, per_gate):
             entry_rows.append((day, DATES[day], f"{h:02d}:00", gname, c, gnote))
 
+# ============================ 19. 2026 쿠폰북 사용 (가상) ============================
+# H10 2-5 ①: 스탬프 완성자 모두 쿠폰북 → 쿠폰북 소지자 = dummy_stamp_survey 응답자(702명, 외지인 여부·교환일 연결).
+# I01 상권 핵심 KPI = 쿠폰북 쿠폰 사용 수(가게·관광지·놀이공원), 사용률 = 사용 수 ÷ (지급 수 × 1권당 쿠폰 수).
+# 사용률 [가상]: 양주 천일홍축제 상품권의 지정 상권 사용률 17.7%(2026, 언론)를 상한으로, 할인 쿠폰이라 그보다 낮게.
+#   외지인은 대구에 다시 오기 어려워 매장 쿠폰 사용이 낮고, 관광지는 체류 중에 써서 조금 높게.
+# 협업처는 유형 + 가명(H10: 담당자가 받은 리스트만 넣음 → 실제 업체를 협업처처럼 쓰지 않음). 유효기간: 축제 후 3개월.
+COUPON_VALID_UNTIL = "2026-11-23"
+COUPONS = [  # (id, 사용처(가명), 유형, 혜택(원), 대구 거주 사용률, 외지인 사용률, 결제 금액 범위, 근거)
+    ("c1", "원조 매장A(가명)", "가게(10미 원조 매장)", 5000, 0.15, 0.05, (15000, 45000), "G03 A 원조 매장 쿠폰 기본 5,000원"),
+    ("c2", "원조 매장B(가명)", "가게(10미 원조 매장)", 5000, 0.15, 0.05, (15000, 45000), "G03 A 원조 매장 쿠폰 기본 5,000원"),
+    ("c3", "7구 맛집A(가명)", "가게(7구 맛집)", 5000, 0.12, 0.04, (15000, 40000), "G03 A와 같은 금액 [가정]"),
+    ("c4", "7구 맛집B(가명)", "가게(7구 맛집)", 5000, 0.12, 0.04, (15000, 40000), "G03 A와 같은 금액 [가정]"),
+    ("c5", "관광지A(가명)", "관광지", 2000, 0.06, 0.08, (3000, 12000), "입장료 할인 [가정]"),
+    ("c6", "놀이공원A(가명)", "놀이공원", 10000, 0.10, 0.03, (35000, 60000), "자유이용권 할인 [가정]")]
+coupon_rows = [(c[0], c[1], c[2], c[3], COUPON_VALID_UNTIL, c[7]) for c in COUPONS]
+use_rows, un = [], 0
+import datetime as _dt
+end = _dt.date.fromisoformat(COUPON_VALID_UNTIL)
+for r in stamp_rows:                                         # 쿠폰북 1권 = 스탬프 교환 1건
+    book, got = r[0], _dt.date.fromisoformat(r[2])
+    outsider = r[6] != "대구"; stays = r[14] != "당일"
+    for cid, name, ctype, benefit, p_loc, p_out, (lo, hi), _ in COUPONS:
+        p = p_out * (1.5 if stays else 1.0) if outsider else p_loc  # 1박 이상 외지인은 체류 중에 쓸 기회가 더 있음
+        if random.random() >= p: continue
+        if outsider:                                         # 외지인: 대부분 체류 중(다음 날까지), 일부만 재방문
+            days = random.choice([0, 1, 1]) if (stays and random.random() < 0.7) else int(random.expovariate(1 / 30))
+        else:                                                # 대구 거주: 축제 뒤 몇 주 안에 많이 씀
+            days = 1 + int(random.expovariate(1 / 20))
+        used = min(end, got + _dt.timedelta(days=days))
+        un += 1
+        use_rows.append((f"U{un:04d}", cid, book, used.isoformat(), "외지인" if outsider else "대구",
+                         int(round(random.uniform(lo, hi), -3))))
+
 # ============================ SQL 출력 ============================
 # 표 정의: 이름 → create 문
 DDL = {
@@ -687,6 +720,10 @@ DDL = {
   stay_today text, contact_agree boolean, contact_channel text)""",
     "dummy_entry_counts": """(day text, date date, hour text, gate text, entries int, gate_note text,
   primary key (day, hour, gate))""",
+    "dummy_coupon_partners": """(coupon_id text primary key, partner_name text, partner_type text, benefit_won int,
+  valid_until date, basis text)""",
+    "dummy_coupon_uses": """(use_id text primary key, coupon_id text references public.dummy_coupon_partners, book_no int,
+  used_on date, holder text, payment_won int)""",
 }
 DATA = {
     "dummy_booths": (["booth_id", "zone", "grp", "name", "menu", "price_won", "service_min", "service_note", "popularity", "source"],
@@ -727,15 +764,18 @@ DATA = {
                             "sat_7gu", "sat_flea", "sat_debate", "sat_program", "best_content", "sat_total", "stay_today",
                             "contact_agree", "contact_channel"], stamp_rows),
     "dummy_entry_counts": (["day", "date", "hour", "gate", "entries", "gate_note"], entry_rows),
+    "dummy_coupon_partners": (["coupon_id", "partner_name", "partner_type", "benefit_won", "valid_until", "basis"], coupon_rows),
+    "dummy_coupon_uses": (["use_id", "coupon_id", "book_no", "used_on", "holder", "payment_won"], use_rows),
 }
 FILES = {
     "dummy_visitor_seed.sql": ("축제 방문객용 웹페이지 (부스·메뉴, 음식 부스 대기, 토론 투표, 사전 설문)",
                                ["dummy_booths", "dummy_queue_snapshots", "dummy_votes", "dummy_survey"]),
-    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수)",
+    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북)",
                                 ["dummy_booth_sales", "dummy_crowd", "dummy_safety_staff", "dummy_budget_lines", "dummy_incidents",
                                  "dummy_live_events", "dummy_plan_scenarios", "dummy_plan_alternatives", "dummy_actuals",
                                  "dummy_goods_items", "dummy_goods_price_tiers", "dummy_spend_actuals", "dummy_goods_actuals",
-                                 "dummy_post_survey", "dummy_vendor_survey", "dummy_stamp_survey", "dummy_entry_counts"]),
+                                 "dummy_post_survey", "dummy_vendor_survey", "dummy_stamp_survey", "dummy_entry_counts",
+                                 "dummy_coupon_partners", "dummy_coupon_uses"]),
 }
 here = os.path.dirname(os.path.abspath(__file__))
 for fname, (title, tables) in FILES.items():
