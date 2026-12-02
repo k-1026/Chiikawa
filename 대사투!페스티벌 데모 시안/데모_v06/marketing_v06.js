@@ -117,8 +117,8 @@ function videoStudio(where){const m=mktState();const connected=!!S.status?.featu
  mktRefresh=refresh;
  const form=el('section',{class:'card'},connected?null:el('div',{class:'info-box warning'},'힉스필드 자동 생성은 연결 전이라 꺼져 있어요. 운영자가 Higgsfield 키를 서버에 넣으면 켜져요. 드리미나에서 직접 만들기는 지금 쓸 수 있어요.'),
   el('div',{class:'field'},el('label',{for:'f-mkt-link'},'1. 트렌드 영상 링크 붙여넣기'),input),el('div',{class:'field'},el('label',{},'2. 캐릭터'),chips),el('div',{class:'row'},free,make),status,
-  p('‘드리미나에서 직접 만들기’는 영상 주소를 AI(Google Gemini)에 보내 동작을 분석하고, 지시문과 마스코트 이미지를 준비해요. 영상은 드리미나에서 직접 만들고, 이 사이트에서는 결제되지 않아요.','hint'),
-  p('‘힉스필드로 자동 만들기’는 영상 주소를 AI(Google Gemini)에 보내 동작을 분석하고, 고른 캐릭터 자료를 영상 서비스(Higgsfield)에 올려 예상 비용을 확인해요. 영상 생성은 비용을 확인한 뒤에 시작해요. 앞 15초의 흐름과 동작만 참고하고, 원본 영상·음원은 가져오지 않아요.','hint'));
+  el('div',{class:'info-box mkt-guide'},el('strong',{},'만들기 전에 알아 두세요'),p('‘드리미나에서 직접 만들기’는 영상 주소를 AI(Google Gemini)에 보내 동작을 분석하고, 지시문과 마스코트 이미지를 준비해요. 영상은 드리미나에서 직접 만들고, 이 사이트에서는 결제되지 않아요.','hint'),
+  p('‘힉스필드로 자동 만들기’는 영상 주소를 AI(Google Gemini)에 보내 동작을 분석하고, 고른 캐릭터 자료를 영상 서비스(Higgsfield)에 올려 예상 비용을 확인해요. 영상 생성은 비용을 확인한 뒤에 시작해요. 앞 15초의 흐름과 동작만 참고하고, 원본 영상·음원은 가져오지 않아요.','hint')));
  refresh();mktPoll();
  return el('div',{},where==='reels'?heading('인스타 릴스 만들기','트렌드 영상의 흐름과 동작을 대키미·외지몽 릴스로 만들어요. 유튜브 쇼츠와 같은 세로 영상이에요.'):heading('유튜브 쇼츠 만들기','트렌드 영상의 흐름과 동작을 대키미·외지몽 쇼츠로 만들어요.'),form,current,referenceSearch(v=>{m.link=v.url;input.value=v.url;m.error='';paintStatus();form.scrollIntoView({block:'start'});feedback('링크를 넣었어요.')}))}
 
@@ -136,7 +136,7 @@ function mktHeader(page){const top=areaTabs('SNS 마케팅 AI',[['새로 만들�
  const bar=el('ol',{class:'plan-steps mkt-steps'},...steps.map((s,i)=>el('li',{},button(el('span',{},el('i',{'aria-hidden':'true'},String(i+1)),el('b',{},s.label),el('small',{},s.hint)),()=>route(s.pages[0][0]),'plan-step',{'aria-current':i+1===now?'step':false}))));
  const sub=now===2?el('div',{class:'row plan-sub mkt-sub'},...steps[1].pages.map(([id,label])=>button(label,()=>route(id),'button small'+(id===page?'':' secondary'),{'aria-current':id===page?'page':false}))):null;
  return [top,bar,...(sub?[sub]:[])]}
-function mktStart(){const card=(pill,title,desc,cta,go,cls='card')=>el('section',{class:cls},pill,el('h2',{},title),p(desc),button(cta,go,'button'));
+function mktStart(){const card=(pill,title,desc,cta,go,cls='card')=>el('section',{class:cls},pill,el('h2',{},title),p(desc),button(cta,go,cls.includes('recommended')?'button':'button secondary'));
  return el('div',{},heading('만들 것 고르기','어떤 SNS 콘텐츠를 만들지 골라요. 대키미·외지몽 마스코트로 만들어요.'),el('div',{class:'template-cards mkt-start'},
   card(el('span',{class:'pill success'},'추천'),'쇼츠·릴스 영상','트렌드 영상 링크를 붙여 넣으면 AI(Gemini)가 흐름과 동작을 분석하고, 마스코트로 새 세로 영상을 만들어요. 원본 영상과 음원은 쓰지 않아요.','영상 만들기 →',()=>route('refs'),'card recommended'),
   card(el('span',{class:'pill'},'이미지'),'인스타그램 캐러셀','넘겨 보는 이미지와 게시 글을 만들어요.','캐러셀 만들기 →',()=>{mktState().insta='carousel';route('insta')}),
