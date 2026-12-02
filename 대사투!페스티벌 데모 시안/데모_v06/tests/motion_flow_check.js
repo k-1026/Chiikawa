@@ -20,7 +20,7 @@ const click = b => b.attrs.onclick()
 const JOB = {id: 'j1', state: 'ready', at: 1, seconds: 6, balance: 1200, resolution: null, scene: null, estimate: {kling: {'720p': 12, '1080p': 18}, genjutsu: {'480p': 20, '720p': 42}}, request_id: null, video_url: null}
 
 function world({role = 'owner', on = true, jobs = [], answer = {}, ok = true} = {}) {
-  const log = {api: [], confirms: [], timers: 0}
+  const log = {api: [], confirms: [], timers: 0}; let photos = 0
   const ctx = {
     console, btoa, Uint8Array,
     S: {user: {id: 1, role}, status: {features: {local_motion: on}}},
@@ -33,7 +33,7 @@ function world({role = 'owner', on = true, jobs = [], answer = {}, ok = true} = 
       log.api.push({path, body, ms})
       if (answer[path] instanceof Error) throw answer[path]
       if (path === '/api/motion/list') return {jobs}
-      if (path === '/api/motion/file') return {file_id: body.kind + '-id'}
+      if (path === '/api/motion/file') return {file_id: body.kind + '-id' + (body.kind === 'image' ? photos++ || '' : '')}
       return answer[path] || {job: {...JOB}}
     },
   }
@@ -97,18 +97,18 @@ const tests = {
   async long_video_sends_nothing() {
     const w = world(); w.view(); await settle(); w.log.api.length = 0
     w.ctx.img = file('m.png'); w.ctx.vid = file('d.mp4')
-    w.run('Object.assign(moState(), {consent: true, image: img, video: vid, seconds: 15.5, width: 1080, height: 1920})')
+    w.run('Object.assign(moState(), {consent: true, images: [img], video: vid, seconds: 15.5, width: 1080, height: 1920})')
     await w.run('moPrepare()')
     assert.deepStrictEqual(w.log.api, []); assert.ok(w.run('MO.error').includes('15초'))
   },
   async prepare_uploads_then_prepares() {
     const w = world(); w.view(); await settle(); w.log.api.length = 0
     w.ctx.img = file('m.png'); w.ctx.vid = file('d.mp4')
-    w.run('Object.assign(moState(), {consent: true, image: img, video: vid, seconds: 6, width: 1080, height: 1920})')
+    w.run('Object.assign(moState(), {consent: true, images: [img], video: vid, seconds: 6, width: 1080, height: 1920})')
     await w.run('moPrepare()')
     assert.deepStrictEqual(paths(w), ['/api/motion/file', '/api/motion/file', '/api/motion/prepare'])
     same(w.log.api[0].body, {kind: 'image', data: 'AQID'})
-    same(w.log.api[2].body, {image_id: 'image-id', video_id: 'video-id', seconds: 6, width: 1080, height: 1920, consent: true})
+    same(w.log.api[2].body, {image_ids: ['image-id'], video_id: 'video-id', seconds: 6, width: 1080, height: 1920, consent: true})
     assert.ok(w.log.api.every(x => x.ms === 300000))
     assert.strictEqual(w.run('MO.jobs[0].id'), 'j1')
   },
@@ -116,7 +116,7 @@ const tests = {
     for (const [w0, h0] of [[1280, 720], [1920, 1080], [1080, 1350]]) {
       const w = world(); w.view(); await settle(); w.log.api.length = 0
       w.ctx.img = file('m.png'); w.ctx.vid = file('d.mp4'); w.ctx.dims = {width: w0, height: h0}
-      w.run('Object.assign(moState(), {consent: true, image: img, video: vid, seconds: 6}, dims)')
+      w.run('Object.assign(moState(), {consent: true, images: [img], video: vid, seconds: 6}, dims)')
       await w.run('moPrepare()')
       assert.ok(paths(w).includes('/api/motion/prepare'), String([w0, h0]))   // 가운데를 잘라 9:16 으로 보낸다
       assert.strictEqual(w.log.api[w.log.api.length - 1].body.width, w0, String([w0, h0]))
@@ -125,7 +125,7 @@ const tests = {
   async unreadable_size_is_refused() {
     const w = world(); w.view(); await settle(); w.log.api.length = 0
     w.ctx.img = file('m.png'); w.ctx.vid = file('d.mp4')
-    w.run('Object.assign(moState(), {consent: true, image: img, video: vid, seconds: 6, width: null, height: null})')
+    w.run('Object.assign(moState(), {consent: true, images: [img], video: vid, seconds: 6, width: null, height: null})')
     await w.run('moPrepare()')
     assert.deepStrictEqual(w.log.api, []); assert.ok(w.run('MO.error').includes('화면 크기'))
   },
@@ -133,7 +133,7 @@ const tests = {
     for (const [w0, h0, ok] of [[1280, 720, false], [null, null, false], [720, 1280, true]]) {
       const w = world(); w.view(); await settle(); w.log.api.length = 0
       w.ctx.img = file('m.png'); w.ctx.dims = {width: w0, height: h0}
-      w.run('Object.assign(moState(), {consent: true, image: img, link: "https://cdn.example.com/a.mp4"}, dims)')
+      w.run('Object.assign(moState(), {consent: true, images: [img], link: "https://cdn.example.com/a.mp4"}, dims)')
       await w.run('moPrepare()')
       assert.strictEqual(paths(w).includes('/api/motion/prepare'), ok, String([w0, h0]))
       if (!ok) assert.ok(w.run('MO.error').includes('링크'), String([w0, h0]))
@@ -142,10 +142,37 @@ const tests = {
   async link_is_sent_instead_of_a_video_file() {
     const w = world(); w.view(); await settle(); w.log.api.length = 0
     w.ctx.img = file('m.png')
-    w.run('Object.assign(moState(), {consent: true, image: img, link: " https://cdn.example.com/a.mp4 ", width: 720, height: 1280})')
+    w.run('Object.assign(moState(), {consent: true, images: [img], link: " https://cdn.example.com/a.mp4 ", width: 720, height: 1280})')
     await w.run('moPrepare()')
     assert.deepStrictEqual(paths(w), ['/api/motion/file', '/api/motion/prepare'])
-    same(w.log.api[1].body, {image_id: 'image-id', link: 'https://cdn.example.com/a.mp4', width: 720, height: 1280, consent: true})
+    same(w.log.api[1].body, {image_ids: ['image-id'], link: 'https://cdn.example.com/a.mp4', width: 720, height: 1280, consent: true})
+  },
+  async two_photos_are_sent_together() {
+    const w = world(); w.view(); await settle(); w.log.api.length = 0
+    w.ctx.a = file('a.png'); w.ctx.b = file('b.png'); w.ctx.vid = file('d.mp4')
+    w.run('Object.assign(moState(), {consent: true, images: [a, b], video: vid, seconds: 5, width: 1080, height: 1920})')
+    await w.run('moPrepare()')
+    assert.deepStrictEqual(paths(w), ['/api/motion/file', '/api/motion/file', '/api/motion/file', '/api/motion/prepare'])
+    same(w.log.api[3].body.image_ids, ['image-id', 'image-id1'])
+  },
+  async photos_over_10mb_in_total_send_nothing() {
+    const w = world(); w.view(); await settle(); w.log.api.length = 0
+    w.ctx.a = file('a.png', 6 * 1048576); w.ctx.b = file('b.png', 6 * 1048576); w.ctx.vid = file('d.mp4')
+    w.run('Object.assign(moState(), {consent: true, images: [a, b], video: vid, seconds: 5, width: 1080, height: 1920})')
+    await w.run('moPrepare()')
+    assert.deepStrictEqual(w.log.api, []); assert.ok(w.run('MO.error').includes('합쳐 10MB'), w.run('MO.error'))
+  },
+  async photo_picker_takes_several_files() {
+    const w = world(); const v = w.view(); await settle()
+    const [input] = all(v, x => x.attrs && x.attrs.id === 'f-mo-image'); assert.strictEqual(input.attrs.multiple, true)
+    await input.attrs.onchange({target: {files: [file('a.png', 1048576), file('b.png', 2 * 1048576)]}}); await settle()
+    assert.strictEqual(w.run('MO.images.length'), 2)
+    assert.ok(text(w.view()).includes('사진 2장 (합계 3.0MB): a.png, b.png'), text(w.view()))
+  },
+  async several_photos_offer_only_two_character_mode() {
+    const w = world({jobs: [{...JOB, images: 2}]}); const v = w.view(); await settle()
+    const [sel] = all(v, x => x.tag === 'select')
+    assert.deepStrictEqual(all(sel, x => x.tag === 'option').map(o => o.attrs.value), ['genjutsu|480p', 'genjutsu|720p'])
   },
   async ready_card_shows_balance_and_estimate() {
     const w = world({jobs: [JOB]}); const v = w.view(); await settle()

@@ -276,6 +276,48 @@ class PrepareTests(Base):
         self.assertEqual(M.listing(self.root, 1), [])
 
 
+class ManyPhotoTests(Base):
+    def many(self, count=2):
+        ids = [self.image] + [M.save_file(self.root, 1, 'image', PNG) for _ in range(count - 1)]
+        body = dict(self.body, image_ids=ids)
+        del body['image_id']
+        return M.prepare(self.root, 1, body, self.call, self.put)
+
+    def test_several_photos_are_uploaded_together(self):
+        job = self.many(2)
+        self.assertEqual(self.call.tools.count('media_upload'), 3)
+        self.assertEqual((job['images'], len(self.stored()[0]['image_medias'])), (2, 2))
+        self.assertNotIn('image_medias', job)
+
+    def test_photos_over_10mb_in_total_are_refused_before_upload(self):
+        big = [M.save_file(self.root, 1, 'image', PNG + b'0' * (6 * 1024 * 1024)) for _ in range(2)]
+        body = dict(self.body, image_ids=big)
+        del body['image_id']
+        self.refused(413, M.prepare, self.root, 1, body, self.call, self.put)
+        self.assertEqual(self.call.tools, [])
+
+    def test_bad_photo_lists_are_refused(self):
+        for ids in ([], [self.image] * 2, [self.image] * 11, self.image, [None]):
+            body = dict(self.body, image_ids=ids)
+            del body['image_id']
+            with self.assertRaises(Error, msg=ids):
+                M.prepare(self.root, 1, body, self.call, self.put)
+        self.assertEqual(self.call.tools, [])
+
+    def test_genjutsu_sends_every_photo(self):
+        job = self.many(3)
+        call = Fake(generate_video={'jobs': [{'job_id': JOB}]})
+        self.confirm(job, call, model='genjutsu', resolution='480p')
+        medias = call.params('generate_video')[0]['params']['medias']
+        self.assertEqual([m['role'] for m in medias], ['image_references'] * 3 + ['video_references'])
+
+    def test_one_character_mode_needs_one_photo(self):
+        job = self.many(2)
+        self.refused(400, self.confirm, job)
+        self.assertNotIn('motion_control', self.call.tools)
+        self.assertEqual(self.stored()[0]['state'], 'ready')
+
+
 class ConfirmTests(Base):
     def test_confirm_saves_submitting_before_calling(self):
         job = self.ready()
