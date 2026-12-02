@@ -1,0 +1,386 @@
+"""도구 정의와 실행. LLM 은 도구를 '요청'만 하고, 실제 실행은 이 파일의 코드가 한다.
+
+- TOOLS: 도구 이름 -> (설명, 인자 설명, 실행 함수)
+- SKILL_TOOLS: 에이전트(스킬)별로 쓸 수 있는 도구 목록. 여기 없는 도구는 요청해도 거절한다.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.request
+from html.parser import HTMLParser
+from pathlib import Path
+
+from . import config, render, research
+from . import design as dsn
+
+SK = config.SKILLS_DIR
+SCRIPT = {
+    "humanize": SK / "ig-human" / "humanize.py",
+    "detect": SK / "ig-human" / "detect.py",
+    "caption": SK / "ig-caption" / "caption.py",
+    "hookscore": SK / "ig-reel" / "hookscore.py",
+    "beats": SK / "ig-reel" / "beats.py",
+    "swipe": SK / "ig-viral" / "swipe.py",
+}
+MAX_RESULT_CHARS = 12000
+
+
+class ToolError(Exception):
+    pass
+
+
+class Context:
+    """도구가 알아야 하는 실행 정보 (어느 스킬, 결과 폴더)."""
+
+    def __init__(self, skill: str, run_dir: Path):
+        self.skill = skill
+        self.run_dir = run_dir
+        self.files_written: list[str] = []
+        self.brand = None           # 브랜드 팩 (studio 가 정함)
+        self.allowed = None         # 이번 실행에서만 쓸 도구 목록 (None 이면 스킬 기본)
+        self.ai_images = 0          # 이번 실행에서 만든 AI 배경 장수 (요금 제한용)
+
+
+# ---------------------------------------------------------------- 경로 처리
+DATA_PREFIXES = ("~/.claude/instagram/", "~\\.claude\\instagram\\", "data/")
+
+
+def _inside(p: Path, root: Path) -> bool:
+    p, root = p.resolve(), root.resolve()
+    return p == root or root in p.parents
+
+
+def _resolve_read(ctx: Context, path: str) -> Path:
+    path = path.strip()
+    for pre in DATA_PREFIXES:
+        if path.startswith(pre):
+            t = config.DATA_DIR / path[len(pre):]
+            if not t.exists():
+                raise ToolError(f"아직 없는 파일입니다: {path} (없는 대로 진행하세요)")
+            return t
+    p = Path(path)
+    if p.is_absolute():
+        cands = [p]
+    else:
+        cands = [
+            SK / ctx.skill / p,          # 스킬 폴더 기준 (hooks.json, rubric.json 등)
+            config.INPUTS_DIR / p.relative_to("inputs") if p.parts[:1] == ("inputs",) else p,
+            SK / p,                      # ig-reel/hooks.json 같은 형태
+            config.UPSTREAM / p,         # templates/voice.md
+            ctx.run_dir / p,             # 이번 실행에서 만든 파일
+            config.INPUTS_DIR / p,       # 사용자가 넣은 자료
+            config.DATA_DIR / p,
+        ]
+    allowed = [config.UPSTREAM, config.DATA_DIR, config.INPUTS_DIR, config.LOCAL_SKILLS_DIR, ctx.run_dir]
+    for c in cands:
+        if c.exists() and any(_inside(c, r) for r in allowed):
+            return c
+    raise ToolError(f"읽을 수 없는 경로(없거나 허용 범위 밖): {path}")
+
+
+def _resolve_write(ctx: Context, path: str) -> Path:
+    path = path.strip()
+    target = None
+    for pre in DATA_PREFIXES:
+        if path.startswith(pre):
+            target = config.DATA_DIR / path[len(pre):]
+    if target is None:
+        target = ctx.run_dir / path
+    if not (_inside(target, ctx.run_dir) or _inside(target, config.DATA_DIR)):
+        raise ToolError("쓰기는 이번 실행 폴더나 data/(=~/.claude/instagram/) 안에서만 됩니다.")
+    return target
+
+
+# ---------------------------------------------------------------- 스크립트 실행
+def _run(script: Path, args: list[str], stdin: str = "") -> str:
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+    proc = subprocess.run(
+        [sys.executable, "-I", str(script), *args],
+        input=stdin, capture_output=True, text=True, encoding="utf-8",
+        timeout=120, env=env,
+    )
+    out = proc.stdout
+    if proc.stderr.strip():
+        out += "\n[stderr]\n" + proc.stderr
+    if proc.returncode not in (0, 1):  # 일부 스크립트는 경고 시 1 을 돌려준다
+        out = f"[exit {proc.returncode}]\n" + out
+    return out.strip()
+
+
+def _tmp(ctx: Context, name: str, text: str) -> Path:
+    d = ctx.run_dir / "tmp"
+    d.mkdir(parents=True, exist_ok=True)
+    p = d / name
+    p.write_text(text, encoding="utf-8")
+    return p
+
+
+# ---------------------------------------------------------------- 도구 구현
+def t_read_file(ctx, path: str):
+    p = _resolve_read(ctx, path)
+    if p.is_dir():
+        raise ToolError("폴더입니다. list_files 를 쓰세요.")
+    return p.read_text(encoding="utf-8", errors="replace")
+
+
+def t_list_files(ctx, path: str = "."):
+    try:
+        p = _resolve_read(ctx, path)
+    except ToolError:
+        if path in (".", "", "run"):
+            p = ctx.run_dir
+        else:
+            raise
+    if not p.is_dir():
+        raise ToolError("폴더가 아닙니다.")
+    return "\n".join(sorted(x.name + ("/" if x.is_dir() else "") for x in p.iterdir()))
+
+
+def t_write_file(ctx, path: str, content: str, append: bool = False):
+    p = _resolve_write(ctx, path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with open(p, "a" if append else "w", encoding="utf-8") as f:
+        f.write(content)
+    ctx.files_written.append(str(p))
+    return f"저장함: {p}"
+
+
+def t_humanize(ctx, text: str):
+    return _run(SCRIPT["humanize"], ["-", "--json"], text)
+
+
+def t_detect(ctx, text: str, compare_text: str = ""):
+    if compare_text:
+        a = _tmp(ctx, "detect_before.txt", text)
+        b = _tmp(ctx, "detect_after.txt", compare_text)
+        return _run(SCRIPT["detect"], [str(a), str(b)])
+    return _run(SCRIPT["detect"], ["-"], text)
+
+
+def t_caption_lint(ctx, caption: str, keywords: str = ""):
+    args = ["-"] + (["--keywords", keywords] if keywords else [])
+    return _run(SCRIPT["caption"], args, caption)
+
+
+def t_hookscore(ctx, hooks: list):
+    if isinstance(hooks, str):
+        hooks = [hooks]
+    return _run(SCRIPT["hookscore"], ["-"], "\n".join(h.strip() for h in hooks if h.strip()))
+
+
+def t_beats(ctx, script: str, target: float = 0, wpm: float = 0):
+    args = ["-"]
+    if target:
+        args += ["--target", str(target)]
+    if wpm:
+        args += ["--wpm", str(wpm)]
+    return _run(SCRIPT["beats"], args, script)
+
+
+def t_swipe(ctx, tsv: str, save_to_data: bool = True):
+    args = ["-"]
+    if save_to_data:
+        config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+        args += ["--out", str(config.DATA_DIR / "swipe.md")]
+    return _run(SCRIPT["swipe"], args, tsv)
+
+
+class _Text(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.buf, self.skip = [], 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style", "noscript"):
+            self.skip += 1
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "noscript") and self.skip:
+            self.skip -= 1
+
+    def handle_data(self, data):
+        if not self.skip and data.strip():
+            self.buf.append(data.strip())
+
+
+def t_fetch_url(ctx, url: str):
+    if not re.match(r"^https?://", url):
+        raise ToolError("http(s) 주소만 됩니다.")
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (image-agent)"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        raw = r.read(2_000_000).decode(r.headers.get_content_charset() or "utf-8", "replace")
+    if "html" in (r.headers.get_content_type() or ""):
+        p = _Text()
+        p.feed(raw)
+        raw = "\n".join(p.buf)
+    return raw
+
+
+def t_render_slides(ctx, slides: list, css: str = ""):
+    if not isinstance(slides, list) or not slides:
+        raise ToolError("slides 는 1개 이상의 목록이어야 합니다.")
+    if len(slides) > 20:
+        raise ToolError("인스타그램 캐러셀은 최대 20장입니다.")
+    norm = [s if isinstance(s, dict) else {"html": str(s)} for s in slides]
+    missing = [s["background"] for s in norm
+               if s.get("background") and not render.resolve_background(ctx.run_dir, s["background"])]
+    if missing:
+        raise ToolError(f"배경 이미지를 찾지 못함: {missing}. 쓸 수 있는 그림: {render.list_input_images() or '없음'}")
+    res = render.render_slides(ctx.run_dir, css, norm)
+    ctx.files_written += [str(ctx.run_dir / p) for p, _ in res]
+    lines, bad = [], 0
+    for p, issues in res:
+        bad += bool(issues)
+        lines.append(f"{p}: " + ("문제 없음" if not issues else "; ".join(issues)))
+    head = "렌더링 완료. 레이아웃 자동 점검 결과(브라우저 측정):\n"
+    tail = "\n문제가 있는 장은 고쳐서 render_slides 를 다시 부르세요." if bad else ""
+    return head + "\n".join(lines) + tail
+
+
+def t_web_search(ctx, query: str, max_results: int = 8):
+    res = research.web_search(query, int(max_results))
+    if not res:
+        return "검색 결과 없음. 검색어를 바꿔 보세요."
+    return json.dumps(res, ensure_ascii=False, indent=1)
+
+
+def t_page_meta(ctx, url: str):
+    if not re.match(r"^https?://", url):
+        raise ToolError("http(s) 주소만 됩니다.")
+    return json.dumps(research.page_meta(url), ensure_ascii=False, indent=1)
+
+
+def t_render_design(ctx, format: str, layout: str, theme: dict, content: dict, name: str = "draft"):
+    try:
+        png, issues = dsn.render_design(ctx.run_dir, format, layout, theme, content, name, brand=ctx.brand)
+    except dsn.DesignError as e:
+        raise ToolError(str(e))
+    ctx.files_written.append(str(ctx.run_dir / png))
+    head = f"렌더링 완료: {png}\n레이아웃 자동 점검 결과(브라우저 측정): "
+    dia = [d for d in dsn.dialect_report(content or {}) if d["status"] != "ok"]
+    tail = ("\n사투리 점검: " + "; ".join(f"'{d['text']}' {', '.join(d['notes'])}" for d in dia)) if dia else ""
+    if not issues:
+        return head + "문제 없음" + tail
+    return head + "\n- " + "\n- ".join(issues) + tail + "\n문제를 고쳐서 render_design 을 다시 부르세요."
+
+
+def t_render_poster(ctx, html: str, css: str = "", size: str = "A3", background: str = "",
+                    name: str = "poster"):
+    png, issues = render.render_poster(ctx.run_dir, html, css, size, background, name)
+    ctx.files_written.append(str(ctx.run_dir / png))
+    head = f"렌더링 완료: {png}\n레이아웃 자동 점검 결과(브라우저 측정): "
+    if not issues:
+        return head + "문제 없음"
+    return head + "\n- " + "\n- ".join(issues) + "\n문제를 고쳐서 render_poster 를 다시 부르세요."
+
+
+def t_make_background(ctx, prompt: str, filename: str = "bg.png", format: str = "poster"):
+    if not config.resolve_image_provider():
+        raise ToolError("AI 배경은 꺼져 있습니다. inputs/ 의 그림을 쓰거나 CSS 로 배경을 만드세요.")
+    if ctx.ai_images >= config.MAX_AI_IMAGES:
+        raise ToolError(f"AI 배경은 실행당 {config.MAX_AI_IMAGES}장까지만 만들 수 있습니다. "
+                        "이미 만든 배경을 여러 장에 다시 쓰거나 CSS 배경을 쓰세요.")
+    ctx.ai_images += 1
+    rel = render.make_background(ctx.run_dir, prompt, filename, format)
+    ctx.files_written.append(str(ctx.run_dir / rel))
+    return f"배경 이미지 저장: {rel}  (render_slides 의 slides[i].background 에 이 경로를 넣으세요)"
+
+
+# ---------------------------------------------------------------- 도구 목록
+TOOLS = {
+    "web_search": ("인터넷 검색(무료). 결과: 제목·주소·요약 목록", {"query": "str", "max_results": "int (선택, 기본 8)"}, t_web_search),
+    "page_meta": ("웹페이지의 제목·설명·대표 이미지(og:image) 읽기", {"url": "str"}, t_page_meta),
+    "render_design": (
+        "기본 양식으로 한 장을 렌더링. format(poster/card/story/square) + layout + theme + content (designer SKILL 참고). "
+        "결과에 레이아웃 자동 점검(잘림·겹침·줄바꿈·대비)이 붙음",
+        {"format": "str", "layout": "str", "theme": "object", "content": "object", "name": "str (파일 이름)"},
+        t_render_design),
+    "render_poster": (
+        "포스터 한 장을 PNG 로 렌더링(Chrome). size 기본 A3 = CSS 1240x1754 → 결과 2480x3508. "
+        "html 은 <body> 안쪽 조각(.slide>.content 안에 들어감), css 는 스타일. "
+        "그림은 <img src=\"inputs/파일.png\"> 처럼 inputs/ 경로를 그대로 쓰면 자동으로 들어감. "
+        "background 는 전체 배경 그림 경로(선택). 결과에 레이아웃 자동 점검이 붙음",
+        {"html": "str", "css": "str", "size": "str (선택, 기본 A3)", "background": "str (선택)",
+         "name": "str (선택, 파일 이름)"}, t_render_poster),
+    "read_file": ("파일 읽기. 스킬 폴더의 hooks.json/rubric.json, ~/.claude/instagram/voice.md 등",
+                  {"path": "str"}, t_read_file),
+    "list_files": ("폴더 목록 보기", {"path": "str (선택, 기본 이번 실행 폴더)"}, t_list_files),
+    "write_file": ("파일 저장. 상대경로는 이번 실행 폴더, ~/.claude/instagram/ 는 data/ 로 저장",
+                   {"path": "str", "content": "str", "append": "bool (선택)"}, t_write_file),
+    "humanize": ("humanize.py 실행: 보이지 않는 문자·em dash·상투어 제거. 결과 JSON {text, report}",
+                 {"text": "str"}, t_humanize),
+    "detect": ("detect.py 실행: 5개 항목으로 사람다움 점수. compare_text 를 주면 전후 비교",
+               {"text": "str", "compare_text": "str (선택)"}, t_detect),
+    "caption_lint": ("caption.py 실행: 피드 125자 미리보기 + 캡션 검사",
+                     {"caption": "str", "keywords": "str, 쉼표 구분 (선택)"}, t_caption_lint),
+    "hookscore": ("hookscore.py 실행: 훅 후보들을 점수로 순위", {"hooks": "list[str]"}, t_hookscore),
+    "beats": ("beats.py 실행: 대본 타이밍 비트시트",
+              {"script": "str (한 줄에 한 비트)", "target": "초 (선택)", "wpm": "말 속도 (선택)"}, t_beats),
+    "swipe": ("swipe.py 실행: 수집한 릴스 TSV 를 계정 중앙값 대비 배수로 순위, data/swipe.md 저장",
+              {"tsv": "str (헤더: account followers median views hook)", "save_to_data": "bool (선택)"}, t_swipe),
+    "fetch_url": ("공개 웹페이지 텍스트 가져오기(로그인 필요한 곳은 안 됨)", {"url": "str"}, t_fetch_url),
+    "render_slides": (
+        "슬라이드 HTML 을 1080x1350 PNG 로 렌더링(Chrome). 각 slide 의 html 은 <body> 안쪽 조각이며 "
+        ".slide>.content 안에 들어감. css 는 전 슬라이드 공통. background 는 사용자가 inputs/ 에 넣은 그림 "
+        "또는 make_background 결과 경로(선택). 배경 위 글자가 잘 읽히도록 어두운/밝은 반투명 막을 깔 것",
+        {"slides": "list[{html: str, background: str(선택, inputs/그림.png 또는 make_background 결과)}]", "css": "str"}, t_render_slides),
+    "make_background": ("배경 장면 그림 생성(기본: 캔바, 실패 시 무료 그림). 캐릭터·사람·글자 없는 배경만 — 마스코트는 자세 라이브러리로 얹는다. 한 실행에 1~3장, 장면 묘사는 영어로 구체적으로(화풍·색·장소·구도)",
+                        {"prompt": "str (영어 권장)", "filename": "str", "format": "str (poster/card/story/square, 선택)"}, t_make_background),
+}
+
+COMMON = ["read_file", "list_files", "write_file", "humanize", "detect"]
+SKILL_TOOLS = {
+    "ig-reel": COMMON + ["hookscore", "beats"],
+    "ig-viral": COMMON + ["fetch_url", "swipe", "hookscore"],
+    "ig-caption": COMMON + ["caption_lint"],
+    "ig-carousel": COMMON + ["caption_lint", "render_slides", "make_background"],
+    "ig-story": COMMON,
+    "ig-profile": COMMON,
+    "ig-plan": COMMON,
+    "ig-human": COMMON,
+    "ig-comment": COMMON,
+    "ig-reply": COMMON,
+    "ig-dm": COMMON,
+    "ig-repurpose": COMMON + ["hookscore", "beats", "caption_lint"],
+    "ig-audit": COMMON + ["hookscore"],
+    "poster": ["read_file", "list_files", "write_file", "render_poster", "make_background"],
+    "research": ["web_search", "page_meta", "write_file"],
+    "designer": ["read_file", "list_files", "write_file", "render_design", "make_background"],
+}
+
+
+def describe(skill: str, only: list[str] | None = None) -> str:
+    lines = []
+    for name in (only or SKILL_TOOLS[skill]):
+        desc, params, _ = TOOLS[name]
+        ps = ", ".join(f"{k}: {v}" for k, v in params.items())
+        lines.append(f"- {name}({ps}) — {desc}")
+    return "\n".join(lines)
+
+
+def execute(ctx: Context, name: str, args: dict) -> tuple[bool, str]:
+    """도구 요청을 해석해 실행한다. (성공여부, 결과문자열)"""
+    allowed = ctx.allowed or SKILL_TOOLS.get(ctx.skill, [])
+    if name not in allowed:
+        return False, f"'{name}' 은(는) {ctx.skill} 에이전트가 쓸 수 없는 도구입니다. 허용: {allowed}"
+    _, params, fn = TOOLS[name]
+    if not isinstance(args, dict):
+        return False, "args 는 JSON 객체여야 합니다."
+    unknown = set(args) - set(params)
+    if unknown:
+        return False, f"모르는 인자: {sorted(unknown)}. 가능한 인자: {list(params)}"
+    try:
+        result = fn(ctx, **args)
+    except TypeError as e:
+        return False, f"인자 오류: {e}"
+    except ToolError as e:
+        return False, str(e)
+    except Exception as e:  # 도구 실패도 에이전트가 보고 대처하도록 돌려준다
+        return False, f"{type(e).__name__}: {e}"
+    if not isinstance(result, str):
+        result = json.dumps(result, ensure_ascii=False)
+    if len(result) > MAX_RESULT_CHARS:
+        result = result[:MAX_RESULT_CHARS] + f"\n...(잘림, 전체 {len(result)}자)"
+    return True, result

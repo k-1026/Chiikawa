@@ -46,4 +46,10 @@ const wrap = (text, width) => run('carWrap(s => Array.from(s).length * 10, text,
 assert.deepStrictEqual(wrap('가나 다라 마바', 50), ['가나 다라', '마바'])
 assert.deepStrictEqual(wrap('가나다라마바사', 30), ['가나다', '라마바', '사'])
 assert.deepStrictEqual(wrap('가\n나', 50), ['가', '나'])
+// 게시 글: 이미지 에이전트 결과면 그 캡션을, 아니면 문구 초안을 쓴다
+assert.strictEqual(run('carPostText(c)', {c: {agentCaption: '에이전트 캡션 #대사투', draft: null}}), '에이전트 캡션 #대사투')
+assert.strictEqual(run('carPostText(c)', {c: {agentCaption: null, draft: {caption: {text: '초안', hashtags: ['#대구']}}}}), '초안\n\n#대구')
+// 화면에 이미지 에이전트 단추가 있고, 그 요청은 서버의 카드뉴스 에이전트로 간다
+const src = fs.readFileSync(__dirname + '/../carousel_v06.js', 'utf8')
+assert.ok(src.includes("'이미지 에이전트로 디자인까지 자동 만들기'")); assert.ok(src.includes("api('/api/marketing/cardnews-agent'"))
 console.log('ok')

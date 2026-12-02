@@ -1,0 +1,654 @@
+[
+ {
+  "id": "oejimong_01",
+  "character": "외지몽",
+  "name": "기본 미소",
+  "tags": [
+   "기본",
+   "미소",
+   "차분",
+   "안내"
+  ],
+  "file": "design/assets/mascots/oejimong/oejimong_01.png",
+  "status": "확정본 v01",
+  "size": [
+   422,
+   518
+  ],
+  "source": "외지몽_성체_표정자세_확정레퍼런스_v01.png",
+  "face": [
+   0.043,
+   0.14,
+   0.964,
+   0.741
+  ]
+ },
+ {
+  "id": "oejimong_02",
+  "character": "외지몽",
+  "name": "활짝 웃음",
+  "tags": [
+   "기쁨",
+   "신남",
+   "축하"
+  ],
+  "file": "design/assets/mascots/oejimong/oejimong_02.png",
+  "status": "확정본 v01",
+  "size": [
+   468,
+   512
+  ],
+  "source": "외지몽_성체_표정자세_확정레퍼런스_v01.png",
+  "face": [
+   0.102,
+   0.111,
+   0.902,
+   0.696
+  ]
+ },
+ {
+  "id": "oejimong_03",
+  "character": "외지몽",
+  "name": "깜짝 놀람",
+  "tags": [
+   "놀람",
+   "알림",
+   "강조"
+  ],
+  "file": "design/assets/mascots/oejimong/oejimong_03.png",
+  "status": "확정본 v01",
+  "size": [
+   494,
+   500
+  ],
+  "source": "외지몽_성체_표정자세_확정레퍼런스_v01.png",
+  "face": [
+   0.145,
+   0.122,
+   0.864,
+   0.703
+  ]
+ },
+ {
+  "id": "oejimong_04",
+  "character": "외지몽",
+  "name": "시무룩·서운",
+  "tags": [
+   "슬픔",
+   "아쉬움",
+   "마감"
+  ],
+  "file": "design/assets/mascots/oejimong/oejimong_04.png",
+  "status": "확정본 v01",
+  "size": [
+   434,
+   476
+  ],
+  "source": "외지몽_성체_표정자세_확정레퍼런스_v01.png",
+  "face": [
+   0.025,
+   0.165,
+   0.913,
+   0.813
+  ]
+ },
+ {
+  "id": "oejimong_05",
+  "character": "외지몽",
+  "name": "반가워 꼬리붕붕",
+  "tags": [
+   "환영",
+   "인사",
+   "반가움"
+  ],
+  "file": "design/assets/mascots/oejimong/oejimong_05.png",
+  "status": "확정본 v01",
+  "size": [
+   482,
+   516
+  ],
+  "source": "외지몽_성체_표정자세_확정레퍼런스_v01.png",
+  "face": [
+   0.102,
+   0.03,
+   0.906,
+   0.823
+  ]
+ },
+ {
+  "id": "oejimong_06",
+  "character": "외지몽",
+  "name": "궁금해 갸우뚱",
+  "tags": [
+   "궁금",
+   "질문",
+   "퀴즈"
+  ],
+  "file": "design/assets/mascots/oejimong/oejimong_06.png",
+  "status": "확정본 v01",
+  "size": [
+   418,
+   516
+  ],
+  "source": "외지몽_성체_표정자세_확정레퍼런스_v01.png",
+  "face": [
+   0.041,
+   0,
+   0.933,
+   0.907
+  ]
+ },
+ {
+  "id": "oejimong_07",
+  "character": "외지몽",
+  "name": "쿵쿵 발견",
+  "tags": [
+   "발견",
+   "탐색",
+   "호기심",
+   "엎드림"
+  ],
+  "file": "design/assets/mascots/oejimong/oejimong_07.png",
+  "status": "확정본 v01",
+  "size": [
+   532,
+   364
+  ],
+  "source": "외지몽_성체_표정자세_확정레퍼런스_v01.png",
+  "face": [
+   0.001,
+   0.337,
+   0.576,
+   1
+  ]
+ },
+ {
+  "id": "oejimong_08",
+  "character": "외지몽",
+  "name": "손! 칭찬해",
+  "tags": [
+   "칭찬",
+   "인사",
+   "앉음"
+  ],
+  "file": "design/assets/mascots/oejimong/oejimong_08.png",
+  "status": "확정본 v01",
+  "size": [
+   446,
+   510
+  ],
+  "source": "외지몽_성체_표정자세_확정레퍼런스_v01.png",
+  "face": [
+   0.04,
+   0.102,
+   0.901,
+   0.736
+  ]
+ },
+ {
+  "id": "oejimong_09",
+  "character": "외지몽",
+  "name": "놀아줘 앞발쭉",
+  "tags": [
+   "장난",
+   "초대",
+   "신남",
+   "엎드림"
+  ],
+  "file": "design/assets/mascots/oejimong/oejimong_09.png",
+  "status": "확정본 v01",
+  "size": [
+   468,
+   410
+  ],
+  "source": "외지몽_성체_표정자세_확정레퍼런스_v01.png",
+  "face": [
+   0.028,
+   0.259,
+   0.814,
+   0.977
+  ]
+ },
+ {
+  "id": "oejimong_10",
+  "character": "외지몽",
+  "name": "신나서 발라당",
+  "tags": [
+   "신남",
+   "기쁨",
+   "축하",
+   "누움"
+  ],
+  "file": "design/assets/mascots/oejimong/oejimong_10.png",
+  "status": "확정본 v01",
+  "size": [
+   546,
+   456
+  ],
+  "source": "외지몽_성체_표정자세_확정레퍼런스_v01.png",
+  "face": [
+   0.1,
+   0.235,
+   0.563,
+   0.727
+  ]
+ },
+ {
+  "id": "oejimong_11",
+  "character": "외지몽",
+  "name": "으르렁 경계",
+  "tags": [
+   "경고",
+   "주의",
+   "화남"
+  ],
+  "file": "design/assets/mascots/oejimong/oejimong_11.png",
+  "status": "확정본 v01",
+  "size": [
+   518,
+   504
+  ],
+  "source": "외지몽_성체_표정자세_확정레퍼런스_v01.png",
+  "face": [
+   0.197,
+   0.143,
+   0.876,
+   0.701
+  ]
+ },
+ {
+  "id": "oejimong_12",
+  "character": "외지몽",
+  "name": "졸려 꾸벅",
+  "tags": [
+   "졸림",
+   "밤",
+   "휴식",
+   "앉음"
+  ],
+  "file": "design/assets/mascots/oejimong/oejimong_12.png",
+  "status": "확정본 v01",
+  "size": [
+   448,
+   490
+  ],
+  "source": "외지몽_성체_표정자세_확정레퍼런스_v01.png",
+  "face": [
+   0.054,
+   0.177,
+   0.79,
+   0.81
+  ]
+ },
+ {
+  "id": "daekimi_01",
+  "character": "대키미",
+  "name": "별빛 냥인사",
+  "tags": [
+   "인사",
+   "환영",
+   "윙크"
+  ],
+  "file": "design/assets/mascots/daekimi/daekimi_01.png",
+  "status": "v01 (미확정 표기 — D파트 확정본 나오면 교체)",
+  "size": [
+   516,
+   562
+  ],
+  "source": "대키미_성체_표정자세_레퍼런스_v01.png",
+  "face": [
+   0.088,
+   0.17,
+   0.881,
+   0.769
+  ]
+ },
+ {
+  "id": "daekimi_02",
+  "character": "대키미",
+  "name": "골골 행복",
+  "tags": [
+   "행복",
+   "만족",
+   "앉음"
+  ],
+  "file": "design/assets/mascots/daekimi/daekimi_02.png",
+  "status": "v01 (미확정 표기 — D파트 확정본 나오면 교체)",
+  "size": [
+   404,
+   560
+  ],
+  "source": "대키미_성체_표정자세_레퍼런스_v01.png",
+  "face": [
+   0,
+   0.183,
+   0.973,
+   0.793
+  ]
+ },
+ {
+  "id": "daekimi_03",
+  "character": "대키미",
+  "name": "꾹꾹 좋아",
+  "tags": [
+   "좋음",
+   "기쁨",
+   "엎드림"
+  ],
+  "file": "design/assets/mascots/daekimi/daekimi_03.png",
+  "status": "v01 (미확정 표기 — D파트 확정본 나오면 교체)",
+  "size": [
+   508,
+   474
+  ],
+  "source": "대키미_성체_표정자세_레퍼런스_v01.png",
+  "face": [
+   0,
+   0.26,
+   0.806,
+   0.957
+  ]
+ },
+ {
+  "id": "daekimi_04",
+  "character": "대키미",
+  "name": "냥당당",
+  "tags": [
+   "자신감",
+   "당당",
+   "자랑"
+  ],
+  "file": "design/assets/mascots/daekimi/daekimi_04.png",
+  "status": "v01 (미확정 표기 — D파트 확정본 나오면 교체)",
+  "size": [
+   432,
+   546
+  ],
+  "source": "대키미_성체_표정자세_레퍼런스_v01.png",
+  "face": [
+   0,
+   0.077,
+   0.888,
+   0.7
+  ]
+ },
+ {
+  "id": "daekimi_05",
+  "character": "대키미",
+  "name": "사냥 집중",
+  "tags": [
+   "집중",
+   "도전",
+   "탐색",
+   "엎드림"
+  ],
+  "file": "design/assets/mascots/daekimi/daekimi_05.png",
+  "status": "v01 (미확정 표기 — D파트 확정본 나오면 교체)",
+  "size": [
+   562,
+   424
+  ],
+  "source": "대키미_성체_표정자세_레퍼런스_v01.png",
+  "face": [
+   0.04,
+   0.313,
+   0.729,
+   1
+  ]
+ },
+ {
+  "id": "daekimi_06",
+  "character": "대키미",
+  "name": "깜짝 꼬리펑",
+  "tags": [
+   "놀람",
+   "알림",
+   "강조",
+   "앉음"
+  ],
+  "file": "design/assets/mascots/daekimi/daekimi_06.png",
+  "status": "v01 (미확정 표기 — D파트 확정본 나오면 교체)",
+  "size": [
+   492,
+   492
+  ],
+  "source": "대키미_성체_표정자세_레퍼런스_v01.png",
+  "face": [
+   0.077,
+   0.054,
+   0.793,
+   0.698
+  ]
+ },
+ {
+  "id": "daekimi_07",
+  "character": "대키미",
+  "name": "하악! 저리가",
+  "tags": [
+   "화남",
+   "경고",
+   "주의"
+  ],
+  "file": "design/assets/mascots/daekimi/daekimi_07.png",
+  "status": "v01 (미확정 표기 — D파트 확정본 나오면 교체)",
+  "size": [
+   536,
+   494
+  ],
+  "source": "대키미_성체_표정자세_레퍼런스_v01.png",
+  "face": [
+   0.113,
+   0.069,
+   0.782,
+   0.649
+  ]
+ },
+ {
+  "id": "daekimi_08",
+  "character": "대키미",
+  "name": "삐짐 꼬리탁",
+  "tags": [
+   "삐짐",
+   "불만",
+   "티격태격"
+  ],
+  "file": "design/assets/mascots/daekimi/daekimi_08.png",
+  "status": "v01 (미확정 표기 — D파트 확정본 나오면 교체)",
+  "size": [
+   504,
+   504
+  ],
+  "source": "대키미_성체_표정자세_레퍼런스_v01.png",
+  "face": [
+   0,
+   0.142,
+   0.762,
+   0.838
+  ]
+ },
+ {
+  "id": "daekimi_09",
+  "character": "대키미",
+  "name": "눈치 슬쩍",
+  "tags": [
+   "눈치",
+   "의심",
+   "몰래"
+  ],
+  "file": "design/assets/mascots/daekimi/daekimi_09.png",
+  "status": "v01 (미확정 표기 — D파트 확정본 나오면 교체)",
+  "size": [
+   468,
+   568
+  ],
+  "source": "대키미_성체_표정자세_레퍼런스_v01.png",
+  "face": [
+   0.054,
+   0.143,
+   0.929,
+   0.782
+  ]
+ },
+ {
+  "id": "daekimi_10",
+  "character": "대키미",
+  "name": "애교 부비부비",
+  "tags": [
+   "애교",
+   "사랑",
+   "부끄러움"
+  ],
+  "file": "design/assets/mascots/daekimi/daekimi_10.png",
+  "status": "v01 (미확정 표기 — D파트 확정본 나오면 교체)",
+  "size": [
+   466,
+   560
+  ],
+  "source": "대키미_성체_표정자세_레퍼런스_v01.png",
+  "face": [
+   0.083,
+   0.131,
+   0.9,
+   0.767
+  ]
+ },
+ {
+  "id": "daekimi_11",
+  "character": "대키미",
+  "name": "메롱 장난",
+  "tags": [
+   "장난",
+   "놀림",
+   "티격태격"
+  ],
+  "file": "design/assets/mascots/daekimi/daekimi_11.png",
+  "status": "v01 (미확정 표기 — D파트 확정본 나오면 교체)",
+  "size": [
+   500,
+   562
+  ],
+  "source": "대키미_성체_표정자세_레퍼런스_v01.png",
+  "face": [
+   0.054,
+   0.049,
+   0.874,
+   0.777
+  ]
+ },
+ {
+  "id": "daekimi_12",
+  "character": "대키미",
+  "name": "졸려 식빵",
+  "tags": [
+   "졸림",
+   "밤",
+   "휴식",
+   "누움"
+  ],
+  "file": "design/assets/mascots/daekimi/daekimi_12.png",
+  "status": "v01 (미확정 표기 — D파트 확정본 나오면 교체)",
+  "size": [
+   534,
+   452
+  ],
+  "source": "대키미_성체_표정자세_레퍼런스_v01.png",
+  "face": [
+   0,
+   0.323,
+   0.719,
+   1
+  ]
+ },
+ {
+  "id": "daekimi_x_서기",
+  "character": "대키미",
+  "name": "서기",
+  "tags": [
+   "기본",
+   "서기",
+   "안내"
+  ],
+  "file": "inputs/mascot/대키미_서기.png",
+  "status": "사용자 제공",
+  "size": [
+   660,
+   902
+  ],
+  "source": "사용자 첨부",
+  "face": [
+   0,
+   0.124,
+   1,
+   0.772
+  ]
+ },
+ {
+  "id": "daekimi_x_앉아인사",
+  "character": "대키미",
+  "name": "앉아 인사",
+  "tags": [
+   "인사",
+   "환영",
+   "앉음"
+  ],
+  "file": "inputs/mascot/대키미_앉아인사.png",
+  "status": "사용자 제공",
+  "size": [
+   676,
+   924
+  ],
+  "source": "사용자 첨부",
+  "face": [
+   0,
+   0.116,
+   0.988,
+   0.743
+  ]
+ },
+ {
+  "id": "oejimong_x_서기",
+  "character": "외지몽",
+  "name": "서기",
+  "tags": [
+   "기본",
+   "서기",
+   "안내"
+  ],
+  "file": "inputs/mascot/외지몽_서기.png",
+  "status": "사용자 제공",
+  "size": [
+   748,
+   922
+  ],
+  "source": "사용자 첨부",
+  "face": [
+   0.021,
+   0.125,
+   0.979,
+   0.746
+  ]
+ },
+ {
+  "id": "oejimong_x_앉아인사",
+  "character": "외지몽",
+  "name": "앉아 인사",
+  "tags": [
+   "인사",
+   "환영",
+   "앉음"
+  ],
+  "file": "inputs/mascot/외지몽_앉아인사.png",
+  "status": "사용자 제공",
+  "size": [
+   748,
+   928
+  ],
+  "source": "사용자 첨부",
+  "face": [
+   0.022,
+   0.112,
+   0.973,
+   0.725
+  ]
+ }
+]

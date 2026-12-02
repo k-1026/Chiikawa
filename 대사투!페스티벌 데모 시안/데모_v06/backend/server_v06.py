@@ -385,6 +385,15 @@ class Handler(BaseHTTPRequestHandler):
             if p in ['/api/marketing/confirm','/api/marketing/status','/api/marketing/delete']:
                 if p.endswith('status'):STORE.limit('vstat:'+str(u['id']),600,3600)
                 return self.output(getattr(M,p.rsplit('/',1)[1])(STORE,u,b,user_lock(u['id'])))
+            if p=='/api/marketing/cardnews-agent':
+                # 이미지 에이전트(카드뉴스 디자인 스튜디오). 몇 분 걸려서 늘 뒤에서 돌린다
+                if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다.',503)
+                import cardnews_agent_v06 as CA
+                if not getattr(self,'in_job',False):
+                    CA.clean_input(b);CA.agent_env()   # 입력·연결이 잘못됐으면 바로 알린다
+                    STORE.limit('cardnews:'+str(u['id']),10,3600)
+                    return self.output({'job':JOBS.start(u['id'],self.job_work(p,b,u))},202)
+                return self.output(CA.create(b,report=jobs_v06.report))
             if p=='/api/marketing/carousel':
                 if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다.',503)
                 STORE.limit('ai:'+str(u['id']),30,3600)

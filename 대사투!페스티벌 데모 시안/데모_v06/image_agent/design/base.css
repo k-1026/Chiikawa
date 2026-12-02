@@ -1,0 +1,499 @@
+/* =====================================================================
+   이미지 에이전트 기본 양식 (디자인 시스템)
+   - 모든 크기는 --u (페이지 폭의 1%) 단위라서 A3·카드뉴스·스토리·정사각에 똑같이 맞는다.
+   - 색·제목 스타일·질감·장식은 테마(:root 변수 + body 클래스)가 정한다. → design.py theme_css()
+   ===================================================================== */
+
+:root {
+  --u: 10.8px;                     /* design.py 가 페이지 폭/100 으로 덮어씀 */
+  --bg: #bfe8ff; --bg2: #fff4c4;
+  --primary: #0b5cad; --primary-deep: #073d74;
+  --secondary: #39b54a; --accent: #ffd23f; --pop: #ff5a5f;
+  --ink: #16233a; --paper: #ffffff; --muted: #5d6b82;
+  --radius: calc(var(--u) * 2.2);
+  --font: 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  --shadow-soft: 0 calc(var(--u)*0.6) calc(var(--u)*2.2) rgba(16, 35, 58, .16);
+  --shadow-pop: 0 calc(var(--u)*0.5) 0 var(--primary-deep);
+}
+
+body { font-family: var(--font); color: var(--ink); }
+.slide { background: var(--bg); }
+.content { display: flex; flex-direction: column; isolation: isolate; }
+
+/* ---------- 배경 스타일 ---------------------------------------------- */
+.bg-gradient .slide { background: linear-gradient(170deg, var(--bg) 0%, var(--bg) 35%, var(--bg2) 100%); }
+.bg-rays .slide {
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--bg2) 90%, white) 0 12%, transparent 48%),
+    repeating-conic-gradient(from 0deg at 50% 42%, var(--bg) 0deg 9deg, color-mix(in srgb, var(--bg) 82%, white) 9deg 18deg);
+}
+.bg-split .slide { background: linear-gradient(180deg, var(--bg) 0 58%, var(--bg2) 58% 100%); }
+.bg-grid .slide {
+  background:
+    linear-gradient(color-mix(in srgb, var(--primary) 9%, transparent) 1px, transparent 1px) 0 0 / calc(var(--u)*5) calc(var(--u)*5),
+    linear-gradient(90deg, color-mix(in srgb, var(--primary) 9%, transparent) 1px, transparent 1px) 0 0 / calc(var(--u)*5) calc(var(--u)*5),
+    linear-gradient(175deg, var(--bg), var(--bg2));
+}
+.bg-blob .slide {
+  background:
+    radial-gradient(60% 40% at 15% 12%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 70%),
+    radial-gradient(55% 38% at 92% 30%, color-mix(in srgb, var(--secondary) 35%, transparent), transparent 70%),
+    radial-gradient(70% 45% at 50% 100%, color-mix(in srgb, var(--bg2) 90%, transparent), transparent 70%),
+    var(--bg);
+}
+.bg-night .slide {
+  background: radial-gradient(120% 70% at 50% 10%, color-mix(in srgb, var(--bg) 70%, white) 0%, var(--bg) 45%, var(--bg2) 100%);
+}
+
+/* ---------- 질감 (맨 위에 얇게 덮음, 글자 가독성 해치지 않는 강도) --------- */
+.texture { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.deco, .texture, .peek, .stamp, .hand { pointer-events: none; }
+.tex-grain .texture {
+  opacity: .22; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .42  0 0 0 0 .38  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.tex-halftone .texture {
+  opacity: .16; mix-blend-mode: multiply;
+  background: radial-gradient(circle, var(--primary-deep) 22%, transparent 24%) 0 0 / calc(var(--u)*1.4) calc(var(--u)*1.4);
+  mask-image: linear-gradient(180deg, black, transparent 30%, transparent 70%, black);
+}
+.tex-dots .texture {
+  opacity: .5;
+  background: radial-gradient(circle, color-mix(in srgb, var(--paper) 80%, transparent) 14%, transparent 16%) 0 0 / calc(var(--u)*3) calc(var(--u)*3);
+  mask-image: radial-gradient(70% 55% at 50% 45%, transparent 55%, black);
+}
+
+/* ---------- 장식 레이어 (글자 뒤, z-index 0) ----------------------------- */
+.deco { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.deco > * { position: absolute; }
+.deco .cloud { filter: drop-shadow(0 calc(var(--u)*.4) calc(var(--u)*.8) rgba(16,35,58,.08)); }
+.deco .sun {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--accent) 60%, white), var(--accent) 62%);
+  box-shadow: 0 0 0 calc(var(--u)*1.6) color-mix(in srgb, var(--accent) 30%, transparent),
+              0 0 0 calc(var(--u)*3.4) color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.deco .confetti { border-radius: calc(var(--u)*.3); }
+.deco .wave { left: 0; right: 0; bottom: 0; }
+.deco .ring { border-radius: 50%; border: calc(var(--u)*.7) dashed color-mix(in srgb, var(--paper) 70%, transparent); }
+
+/* ---------- 위쪽 작은 이름표 (연도·풀네임) ------------------------------- */
+.kicker {
+  align-self: center; display: inline-flex; align-items: center; gap: calc(var(--u)*1.2);
+  padding: calc(var(--u)*1.0) calc(var(--u)*3.2);
+  border-radius: 999px; background: var(--paper); color: var(--primary-on-paper);
+  font-weight: 800; font-size: calc(var(--u)*3.3); letter-spacing: -.01em; white-space: nowrap;
+  border: calc(var(--u)*.35) solid var(--primary); box-shadow: var(--shadow-pop);
+}
+.kicker .dot { width: calc(var(--u)*1.1); height: calc(var(--u)*1.1); border-radius: 50%; background: var(--pop); }
+
+/* ---------- 제목(로고타입) 스타일 4종 ------------------------------------- */
+.title {
+  align-self: center; text-align: center; font-weight: 900; line-height: .95; letter-spacing: -.045em;
+  font-size: calc(var(--u) * var(--title-size, 20)); color: var(--title-color, var(--primary)); white-space: nowrap;
+  position: relative; z-index: 2;
+}
+.ts-extrude .title {
+  color: var(--paper);
+  -webkit-text-stroke: calc(var(--u)*.55) var(--primary-deep); paint-order: stroke fill;
+  text-shadow:
+    calc(var(--u)*.25) calc(var(--u)*.25) 0 var(--primary-deep), calc(var(--u)*.5) calc(var(--u)*.5) 0 var(--primary-deep),
+    calc(var(--u)*.75) calc(var(--u)*.75) 0 var(--primary-deep), calc(var(--u)*1.0) calc(var(--u)*1.0) 0 var(--primary-deep),
+    calc(var(--u)*1.25) calc(var(--u)*1.25) 0 var(--primary-deep), calc(var(--u)*1.5) calc(var(--u)*1.5) 0 var(--accent),
+    calc(var(--u)*1.75) calc(var(--u)*1.75) 0 var(--accent), calc(var(--u)*2.0) calc(var(--u)*2.0) 0 var(--accent),
+    calc(var(--u)*2.0) calc(var(--u)*2.6) calc(var(--u)*1.4) rgba(16,35,58,.25);
+}
+.ts-sticker .title {
+  color: var(--title-color, var(--primary));
+  -webkit-text-stroke: calc(var(--u)*2.2) var(--paper); paint-order: stroke fill;
+  filter: drop-shadow(0 calc(var(--u)*.7) 0 color-mix(in srgb, var(--primary-deep) 55%, transparent))
+          drop-shadow(0 calc(var(--u)*1.6) calc(var(--u)*1.6) rgba(16,35,58,.18));
+}
+.ts-outline .title {
+  color: var(--accent);
+  -webkit-text-stroke: calc(var(--u)*.7) var(--ink); paint-order: stroke fill;
+  text-shadow: calc(var(--u)*1.1) calc(var(--u)*1.1) 0 var(--ink);
+}
+.ts-clean .title { color: var(--title-color, var(--primary)); text-shadow: 0 calc(var(--u)*.8) calc(var(--u)*2) rgba(16,35,58,.15); }
+
+/* ---------- 핵심 메시지 띠 ------------------------------------------------ */
+.message {
+  align-self: center; position: relative; z-index: 2; white-space: nowrap;
+  padding: calc(var(--u)*1.3) calc(var(--u)*3.8); border-radius: 999px;
+  background: var(--pop); color: var(--on-pop); font-weight: 900; font-size: calc(var(--u)*4);
+  letter-spacing: -.02em; box-shadow: 0 calc(var(--u)*.6) 0 color-mix(in srgb, var(--pop) 60%, black), var(--shadow-soft);
+}
+.message.tilt { transform: rotate(-2deg); }
+.message.ribbon { border-radius: calc(var(--u)*.6); }
+.message.ribbon::before, .message.ribbon::after {
+  content: ""; position: absolute; top: 50%; width: calc(var(--u)*3); height: 70%; transform: translateY(-35%);
+  background: color-mix(in srgb, var(--pop) 70%, black); z-index: -1;
+}
+.message.ribbon::before { left: calc(var(--u)*-2.2); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 35% 50%); }
+.message.ribbon::after { right: calc(var(--u)*-2.2); clip-path: polygon(0 0, 100% 0, 65% 50%, 100% 100%, 0 100%); }
+
+/* ---------- 마스코트 무대 + 말풍선 --------------------------------------- */
+.stage { position: relative; flex: 1 1 0; min-height: calc(var(--u) * var(--stage-min, 30)); display: flex; align-items: stretch; justify-content: center; gap: calc(var(--u)*3); z-index: 1; }
+.stage::after {
+  content: ""; position: absolute; left: 18%; right: 18%; bottom: calc(var(--u)*-0.6); height: calc(var(--u)*3.2);
+  background: radial-gradient(closest-side, rgba(16,35,58,.22), transparent); z-index: -1;
+}
+.actor { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; flex: 0 1 47%; min-width: 0; }
+.actor .fig { flex: 1 1 0; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; padding-top: calc(var(--u)*5.5); }
+.actor img {
+  display: block; width: 100%; height: var(--mascot-h, 100%); object-fit: contain; object-position: center bottom;
+  filter: drop-shadow(0 calc(var(--u)*.9) calc(var(--u)*1.2) rgba(16,35,58,.20));
+}
+/* 말풍선은 머리 옆에 띄워서 마스코트 높이를 빼앗지 않는다 */
+.bubble {
+  position: absolute; top: 2%; z-index: 4; white-space: nowrap;
+  padding: calc(var(--u)*1.3) calc(var(--u)*2.6); border-radius: calc(var(--u)*2.6);
+  background: var(--paper); color: var(--ink); font-weight: 900; font-size: calc(var(--u)*3.4);
+  border: calc(var(--u)*.45) solid var(--ink); box-shadow: calc(var(--u)*.6) calc(var(--u)*.6) 0 var(--ink);
+}
+.bubble::after {
+  content: ""; position: absolute; bottom: calc(var(--u)*-1.7); width: calc(var(--u)*2.2); height: calc(var(--u)*2.2);
+  background: var(--paper); border-right: calc(var(--u)*.45) solid var(--ink); border-bottom: calc(var(--u)*.45) solid var(--ink);
+  transform: rotate(45deg);
+}
+.actor:nth-child(odd) .bubble { left: -6%; }
+.actor:nth-child(odd) .bubble::after { right: 22%; }
+.actor:nth-child(even) .bubble { right: -6%; }
+.actor:nth-child(even) .bubble::after { left: 22%; }
+.actor:only-child .bubble { left: auto; right: -30%; }
+.bubble.alt { background: var(--accent); }
+.bubble.alt::after { background: var(--accent); }
+
+/* ---------- 정보 카드 (날짜·장소) ---------------------------------------- */
+.info {
+  position: relative; z-index: 2; display: grid; grid-template-columns: repeat(var(--info-cols, 2), 1fr); gap: calc(var(--u)*1.6);
+  padding: calc(var(--u)*1.7) calc(var(--u)*2); border-radius: var(--radius);
+  background: color-mix(in srgb, var(--paper) 92%, transparent); box-shadow: var(--shadow-soft);
+  border: calc(var(--u)*.35) solid color-mix(in srgb, var(--primary) 25%, transparent);
+}
+.info .cell { display: flex; flex-direction: column; gap: calc(var(--u)*.5); padding: calc(var(--u)*.6) calc(var(--u)*1.2); }
+.info .cell + .cell { border-left: calc(var(--u)*.25) dashed color-mix(in srgb, var(--primary) 30%, transparent); }
+.info .label {
+  align-self: flex-start; font-size: calc(var(--u)*2.3); font-weight: 800; color: var(--on-primary);
+  background: var(--primary); padding: calc(var(--u)*.3) calc(var(--u)*1.3); border-radius: 999px;
+}
+.info .value { font-size: calc(var(--u)*3.6); font-weight: 900; color: var(--ink); letter-spacing: -.03em; line-height: 1.15; }
+.info .value .nb { white-space: nowrap; }
+.info .sub { font-size: calc(var(--u)*2.4); font-weight: 700; color: var(--muted); }
+
+/* ---------- 프로그램 칩 ---------------------------------------------------- */
+.chips-wrap { position: relative; z-index: 2; display: flex; flex-direction: column; gap: calc(var(--u)*1.4); }
+.chips-title { align-self: center; font-size: calc(var(--u)*2.8); font-weight: 900; color: var(--primary-on-paper); letter-spacing: .06em; }
+.chips { display: grid; grid-template-columns: repeat(var(--chip-cols, 2), 1fr); gap: calc(var(--u)*1.1); }
+.chip {
+  display: flex; align-items: center; gap: calc(var(--u)*1.1); padding: calc(var(--u)*1.1) calc(var(--u)*1.7);
+  background: var(--paper); border-radius: calc(var(--u)*1.6); font-weight: 800; font-size: calc(var(--u)*2.8);
+  color: var(--ink); white-space: nowrap; border: calc(var(--u)*.3) solid color-mix(in srgb, var(--ink) 85%, transparent);
+  box-shadow: calc(var(--u)*.45) calc(var(--u)*.45) 0 color-mix(in srgb, var(--ink) 85%, transparent);
+}
+.chip .n {
+  flex: none; width: calc(var(--u)*3.6); height: calc(var(--u)*3.6); border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); color: var(--on-accent); font-size: calc(var(--u)*2.3); font-weight: 900;
+  border: calc(var(--u)*.25) solid color-mix(in srgb, var(--ink) 35%, transparent);
+}
+.chip:nth-child(4n+2) .n { background: var(--secondary); color: var(--on-secondary); }
+.chip:nth-child(4n+3) .n { background: var(--pop); color: var(--on-pop); }
+.chip:nth-child(4n+4) .n { background: var(--primary); color: var(--on-primary); }
+
+/* ---------- 바닥글 ---------------------------------------------------------- */
+.footer {
+  position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: calc(var(--u)*2);
+  padding: calc(var(--u)*1.2) calc(var(--u)*2.4); border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 88%, transparent); box-shadow: 0 calc(var(--u)*.3) calc(var(--u)*1.2) rgba(16,35,58,.08);
+  font-size: calc(var(--u)*2.3); font-weight: 700; color: var(--ink);
+}
+.footer b { font-weight: 900; color: var(--primary-on-paper); }
+.footer .tags { color: var(--primary-on-paper); font-weight: 800; white-space: nowrap; }
+
+/* ---------- 레이아웃 공통 -------------------------------------------------- */
+.page { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; min-height: 0;
+        padding: calc(var(--u)*5.5) calc(var(--u)*6.5) calc(var(--u)*5.5); gap: calc(var(--u)*1.9); }
+
+/* hero: 제목 위 → 마스코트 무대 → 정보 → 칩 → 바닥글 */
+.lay-hero .head { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*2.2); }
+.lay-hero .stage { margin-bottom: calc(var(--u)*-4.5); z-index: 3; }
+.lay-hero .stage::after { display: none; }
+.lay-hero .info { padding-top: calc(var(--u)*3); }
+
+/* ticket: 가운데 입장권 카드 안에 정보, 마스코트가 카드 위로 고개를 내밂 */
+.lay-ticket .ticket {
+  position: relative; z-index: 2; background: var(--paper); border-radius: var(--radius); padding: calc(var(--u)*3.2) calc(var(--u)*4.4);
+  display: flex; flex-direction: column; gap: calc(var(--u)*2); box-shadow: var(--shadow-soft), 0 calc(var(--u)*.8) 0 var(--primary-deep);
+  border: calc(var(--u)*.4) solid var(--primary-deep);
+  -webkit-mask: radial-gradient(circle calc(var(--u)*2.2) at 0 58%, transparent 98%, black) left / 51% 100% no-repeat,
+                radial-gradient(circle calc(var(--u)*2.2) at 100% 58%, transparent 98%, black) right / 51% 100% no-repeat;
+}
+.lay-ticket .perf { border-top: calc(var(--u)*.4) dashed color-mix(in srgb, var(--primary) 40%, transparent); margin: 0 calc(var(--u)*1); }
+.lay-ticket .ticket .info { box-shadow: none; border: 0; background: transparent; padding: 0; }
+.lay-ticket .stage { flex: 1 1 0; min-height: calc(var(--u)*34); margin-bottom: calc(var(--u)*-3.2); z-index: 3; }
+.lay-ticket .title { font-size: calc(var(--u) * var(--title-size, 20) * .72); }
+.lay-ticket .chips-title { display: none; }
+.lay-ticket .chip { padding: calc(var(--u)*1.1) calc(var(--u)*1.6); font-size: calc(var(--u)*2.8); }
+
+/* split: 위쪽 색 블록(제목+마스코트) / 아래 종이 블록(정보) */
+.lay-split .top { flex: 1 1 auto; display: flex; flex-direction: column; gap: calc(var(--u)*2); min-height: 0; }
+.lay-split .bottom {
+  position: relative; z-index: 2; margin: 0 calc(var(--u)*-6.5) calc(var(--u)*-5); padding: calc(var(--u)*4) calc(var(--u)*6.5) calc(var(--u)*5);
+  background: var(--paper); border-radius: calc(var(--u)*5) calc(var(--u)*5) 0 0; display: flex; flex-direction: column; gap: calc(var(--u)*2.2);
+  box-shadow: 0 calc(var(--u)*-1) calc(var(--u)*3) rgba(16,35,58,.10);
+}
+.lay-split .bottom .info { box-shadow: none; background: color-mix(in srgb, var(--bg) 22%, var(--paper)); }
+
+/* type: 아주 큰 글자 중심, 마스코트는 아래 모서리에서 등장 */
+.lay-type .title { font-size: calc(var(--u) * var(--title-size, 26)); line-height: .9; }
+.lay-type .stage { justify-content: space-between; }
+.lay-type .actor img { height: var(--mascot-h, 100%); }
+
+/* ---------- 카드뉴스 속지 ---------------------------------------------------- */
+.lay-point .num { font-size: calc(var(--u)*14); font-weight: 900; color: var(--accent); -webkit-text-stroke: calc(var(--u)*.5) var(--ink); paint-order: stroke fill; line-height: 1; }
+.lay-point .headline { font-size: calc(var(--u)*7.4); font-weight: 900; line-height: 1.15; letter-spacing: -.03em; color: var(--primary); }
+.lay-point .body { font-size: calc(var(--u)*4); font-weight: 600; line-height: 1.5; color: var(--ink); }
+.lay-point .panel { position: relative; z-index: 2; background: color-mix(in srgb, var(--paper) 94%, transparent); border-radius: var(--radius); padding: calc(var(--u)*5); box-shadow: var(--shadow-soft); display: flex; flex-direction: column; gap: calc(var(--u)*2.5); }
+.lay-recap .list { position: relative; z-index: 2; display: flex; flex-direction: column; gap: calc(var(--u)*1.6); }
+.lay-recap .list .chip { font-size: calc(var(--u)*3.6); }
+.pageno { position: absolute; right: calc(var(--u)*6); top: calc(var(--u)*5); z-index: 3; font-weight: 900; font-size: calc(var(--u)*3); color: var(--primary); background: var(--paper); padding: calc(var(--u)*.4) calc(var(--u)*1.6); border-radius: 999px; }
+.handle { font-weight: 800; color: var(--muted); font-size: calc(var(--u)*3); }
+
+/* =====================================================================
+   2차 업그레이드: 글꼴 · 손맛 그래픽 · 캐릭터 연출
+   ===================================================================== */
+.title { font-family: var(--font-title, var(--font)); font-weight: var(--title-weight, 900); }
+.bubble { font-family: var(--font-hand, var(--font)); font-size: calc(var(--u)*4.2); font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
+.message { font-family: var(--font-title, var(--font)); font-weight: var(--title-weight, 900); }
+.kicker { transform: rotate(-1.5deg); }
+
+/* 손글씨 메모 (사투리 한마디, 화살표와 함께) */
+.hand {
+  position: absolute; z-index: 4; font-family: var(--font-hand, var(--font)); color: var(--ink);
+  font-size: calc(var(--u)*4.6); line-height: 1.05; white-space: nowrap; transform: rotate(var(--rot, -6deg));
+}
+.hand .hl { background: linear-gradient(transparent 58%, color-mix(in srgb, var(--accent) 80%, transparent) 58% 92%, transparent 92%); padding: 0 .15em; }
+.hand svg { position: absolute; width: calc(var(--u)*9); height: calc(var(--u)*6); }
+
+/* 마스킹 테이프: 정보 카드·티켓 모서리 */
+.has-tape { position: relative; }
+.tape {
+  position: absolute; z-index: 5; width: calc(var(--u)*14); height: calc(var(--u)*4.2);
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--tape, var(--accent)) 80%, white) 0 calc(var(--u)*1.4), color-mix(in srgb, var(--tape, var(--accent)) 62%, white) calc(var(--u)*1.4) calc(var(--u)*2.8));
+  opacity: .88; box-shadow: 0 calc(var(--u)*.2) calc(var(--u)*.5) rgba(0,0,0,.10);
+  clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 50%);
+}
+.tape.tl { top: calc(var(--u)*-2); left: calc(var(--u)*-3); transform: rotate(-12deg); }
+.tape.tr { top: calc(var(--u)*-2); right: calc(var(--u)*-3); transform: rotate(10deg); --tape: var(--pop); }
+
+/* 도장 (원형, 살짝 번진 잉크) */
+.stamp {
+  position: absolute; z-index: 5; width: calc(var(--u)*17); aspect-ratio: 1; border-radius: 50%;
+  display: grid; place-items: center; text-align: center; color: var(--pop); transform: rotate(-14deg);
+  border: calc(var(--u)*.7) solid var(--pop); box-shadow: inset 0 0 0 calc(var(--u)*.6) color-mix(in srgb, var(--paper) 80%, transparent), inset 0 0 0 calc(var(--u)*.95) var(--pop);
+  font-family: var(--font-title, var(--font)); font-size: calc(var(--u)*2.8); line-height: 1.05; padding: calc(var(--u)*1.6);
+  background: color-mix(in srgb, var(--paper) 55%, transparent); opacity: .92;
+  mask-image: radial-gradient(circle at 30% 30%, black 60%, rgba(0,0,0,.75) 61%, black 63%);
+}
+.stamp b { display: block; font-size: 1.5em; }
+
+/* 찢은 종이 가장자리 (split 레이아웃 아래 블록 위쪽) */
+.torn .lay-split .bottom { border-radius: 0; }
+.torn .lay-split .bottom::before {
+  content: ""; position: absolute; left: 0; right: 0; top: calc(var(--u)*-2.4); height: calc(var(--u)*2.6); background: var(--paper);
+  clip-path: polygon(0 60%, 4% 20%, 9% 55%, 14% 10%, 19% 50%, 25% 25%, 31% 65%, 37% 15%, 43% 55%, 49% 20%, 55% 60%, 61% 10%, 67% 50%, 73% 25%, 79% 62%, 85% 15%, 91% 55%, 96% 22%, 100% 50%, 100% 100%, 0 100%);
+}
+
+/* 스티커처럼 붙인 칩: 살짝씩 다른 기울기 */
+.sticker-chips .chip:nth-child(odd) { transform: rotate(-1.2deg); }
+.sticker-chips .chip:nth-child(even) { transform: rotate(1deg); }
+
+/* ---------- 캐릭터 연출 -------------------------------------------------- */
+.actor img { transform: scaleX(var(--flip, 1)) rotate(var(--tilt, 0deg)); transform-origin: 50% 90%; }
+.actor { flex-basis: calc(47% * var(--scale, 1)); }
+.actor.hero { z-index: 4; }
+.actor.reaction { flex-basis: calc(32% * var(--scale, 1)); align-self: flex-end; }
+.actor.reaction .fig { flex: 0 0 auto; height: 72%; }
+/* 빼꼼: 화면 가장자리에서 등장. 몸 아래쪽만 프레임 밖, 머리·더듬이는 항상 안쪽 */
+.peek { position: absolute; z-index: 3; width: calc(var(--u) * var(--peek-w, 30)); pointer-events: none; }
+.peek img { width: 100%; display: block; transform: scaleX(var(--flip, 1)) rotate(var(--tilt, 0deg));
+            filter: drop-shadow(0 calc(var(--u)*.8) calc(var(--u)*1.2) rgba(16,35,58,.22)); }
+.peek.bottom-left { left: calc(var(--u)*-2); bottom: calc(var(--u) * var(--peek-out, -6)); }
+.peek.bottom-right { right: calc(var(--u)*-2); bottom: calc(var(--u) * var(--peek-out, -6)); }
+.peek .bubble { position: absolute; top: calc(var(--u)*-4); white-space: nowrap; }
+.peek.bottom-left .bubble { left: 55%; } .peek.bottom-right .bubble { right: 55%; }
+
+/* 프로그램 표시 방식: grid(기본 칸) / badges(둥근 스티커 뱃지) / scatter(흩뿌린 쪽지) */
+.chips.badges { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*1.6); }
+.chips.badges .chip {
+  flex-direction: column; justify-content: center; text-align: center; white-space: normal; gap: calc(var(--u)*.6);
+  width: calc(var(--u)*20); aspect-ratio: 1; border-radius: 50%; padding: calc(var(--u)*1.6);
+  font-size: calc(var(--u)*2.7); line-height: 1.15; border-width: calc(var(--u)*.45);
+}
+.chips.badges .chip:nth-child(4n+1) { background: color-mix(in srgb, var(--accent) 35%, var(--paper)); transform: rotate(-6deg); }
+.chips.badges .chip:nth-child(4n+2) { background: color-mix(in srgb, var(--secondary) 28%, var(--paper)); transform: rotate(4deg) translateY(calc(var(--u)*1.2)); }
+.chips.badges .chip:nth-child(4n+3) { background: color-mix(in srgb, var(--pop) 22%, var(--paper)); transform: rotate(-3deg); }
+.chips.badges .chip:nth-child(4n+4) { background: color-mix(in srgb, var(--primary) 18%, var(--paper)); transform: rotate(7deg) translateY(calc(var(--u)*.8)); }
+.chips.scatter { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*1.2) calc(var(--u)*1.8); }
+.chips.scatter .chip { background: var(--paper); border-radius: calc(var(--u)*.6); box-shadow: calc(var(--u)*.4) calc(var(--u)*.5) 0 color-mix(in srgb, var(--ink) 18%, transparent); }
+.chips.scatter .chip:nth-child(3n+1) { transform: rotate(-3deg); }
+.chips.scatter .chip:nth-child(3n+2) { transform: rotate(2.5deg) translateY(calc(var(--u)*.8)); }
+.chips.scatter .chip:nth-child(3n) { transform: rotate(-1deg); }
+
+
+/* 손글씨 글꼴은 자간이 넓어 보여서 조인다 */
+.bubble, .hand, .peek .bubble { letter-spacing: -0.06em; word-spacing: 0.08em; }
+/* 뱃지는 개수에 맞춰 한 줄에 들어가게 */
+.chips.badges { flex-wrap: nowrap; }
+.chips.badges .chip { width: auto; flex: 1 1 0; max-width: calc(var(--u)*21); min-width: 0; }
+
+
+/* 빼꼼 (수정): 바닥에 붙인 클립 상자 안에서 그림 위쪽부터 보이고 아래쪽만 잘림 → 머리·더듬이는 항상 보임 */
+.peek.bottom-left, .peek.bottom-right { bottom: 0; }
+.peek .clip { width: 100%; height: calc(var(--u) * var(--peek-vis, 20)); overflow: hidden; }
+.peek .clip img { width: 100%; height: auto; }
+/* 리액션 캐릭터: 무대 높이를 다 쓰고, 말풍선이 위 패널 밑으로 들어가지 않게 */
+.actor.reaction { align-self: stretch; }
+.actor.reaction .fig { flex: 1 1 0; height: auto; }
+.actor.reaction img { height: 92%; }
+.lay-point .stage { flex: 1 1 0 !important; min-height: calc(var(--u)*34); }
+.lay-point .panel, .lay-recap .list { z-index: 2; }
+.stage, .peek { z-index: 3; }
+
+/* 줄바꿈 균형: 마지막 줄에 한 단어만 남는 것을 막음 */
+.title, .message, .headline, .info .value, .kicker, .chips-title { text-wrap-style: balance; }
+.body, .info .sub, .chip, .bubble { text-wrap-style: pretty; }
+
+.bubble { z-index: 5; }
+
+/* =====================================================================
+   3차: 고정 레퍼런스에서 배운 패턴 (장면형 · 군중형 · 두루마리 · 무지개 제목 · 요일 뱃지 · 리본 · 표지판)
+   ===================================================================== */
+/* 요일 동그라미 뱃지 */
+.dow { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; border-radius: 50%; margin: 0 .08em;
+       background: var(--accent); color: var(--on-accent); font-size: .78em; vertical-align: .08em;
+       border: calc(var(--u)*.3) solid var(--ink); font-family: var(--font-title, var(--font)); }
+
+/* 무지개 제목: 글자마다 다른 색 + 두꺼운 외곽선 + 입체 그림자, 선택적으로 아치 */
+.ts-rainbow .title { color: var(--paper); }
+.title .ch { display: inline-block; transform: translateY(var(--dy, 0)) rotate(var(--rot, 0deg)); }
+.ts-rainbow .title .ch {
+  color: var(--c); -webkit-text-stroke: calc(var(--u)*.7) var(--ink); paint-order: stroke fill;
+  text-shadow: calc(var(--u)*.5) calc(var(--u)*.6) 0 var(--ink), calc(var(--u)*1) calc(var(--u)*1.2) 0 var(--ink);
+}
+
+/* 표지판 (도로 표지판 모양 보조 문구) */
+.sign {
+  display: inline-flex; align-items: center; gap: calc(var(--u)*1.2); align-self: center; transform: rotate(-3deg);
+  background: var(--secondary); color: var(--on-secondary); border-radius: calc(var(--u)*1.2);
+  padding: calc(var(--u)*1) calc(var(--u)*2.4); font-family: var(--font-title, var(--font)); font-size: calc(var(--u)*3.6);
+  border: calc(var(--u)*.5) solid var(--paper); box-shadow: 0 0 0 calc(var(--u)*.35) var(--ink), calc(var(--u)*.6) calc(var(--u)*.8) 0 var(--ink);
+  white-space: nowrap; position: relative; z-index: 3;
+}
+.sign .arr { font-size: 1.2em; }
+
+/* 장소 리본 (끝이 접힌 띠) */
+.ribbon-place {
+  align-self: center; position: relative; z-index: 3; white-space: nowrap;
+  background: var(--paper); color: var(--ink); font-weight: 800; font-size: calc(var(--u)*3.4);
+  padding: calc(var(--u)*1.2) calc(var(--u)*4); border: calc(var(--u)*.45) solid var(--ink); border-radius: calc(var(--u)*.8);
+  box-shadow: calc(var(--u)*.6) calc(var(--u)*.7) 0 var(--accent);
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+}
+.date-big { align-self: center; position: relative; z-index: 3; font-family: var(--font-title, var(--font)); white-space: nowrap;
+            font-size: calc(var(--u)*7.4); color: var(--paper); letter-spacing: -.01em;
+            -webkit-text-stroke: calc(var(--u)*.55) var(--ink); paint-order: stroke fill;
+            text-shadow: calc(var(--u)*.5) calc(var(--u)*.6) 0 var(--ink); }
+.date-big .dow { width: 1.1em; height: 1.1em; font-size: .62em; -webkit-text-stroke: 0; text-shadow: none; }
+.date-sub { align-self: center; position: relative; z-index: 3; font-weight: 800; font-size: calc(var(--u)*3); color: var(--ink);
+            background: color-mix(in srgb, var(--paper) 85%, transparent); padding: calc(var(--u)*.4) calc(var(--u)*2); border-radius: 999px; }
+
+/* 두루마리 (정보를 올리는 종이) */
+.scroll {
+  position: relative; z-index: 3; align-self: center; width: 84%; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*1.6);
+  background: linear-gradient(180deg, #f3ead8, #fbf6ea 12%, #fffaf0 50%, #fbf6ea 88%, #f3ead8);
+  padding: calc(var(--u)*5) calc(var(--u)*5) calc(var(--u)*4.4);
+  box-shadow: 0 calc(var(--u)*1.2) calc(var(--u)*3) rgba(0,0,0,.25);
+}
+.scroll::before, .scroll::after {
+  content: ""; position: absolute; left: -3%; right: -3%; height: calc(var(--u)*3.4); border-radius: 999px;
+  background: linear-gradient(180deg, #e9dcc2, #fffaf0 45%, #d9c9a8); box-shadow: 0 calc(var(--u)*.5) calc(var(--u)*.9) rgba(0,0,0,.25);
+}
+.scroll::before { top: calc(var(--u)*-1.6); } .scroll::after { bottom: calc(var(--u)*-1.6); }
+.scroll .title { font-size: calc(var(--u) * var(--title-size, 20) * .8); }
+.scroll .date-big { color: var(--pop); font-size: calc(var(--u)*6); -webkit-text-stroke: 0; text-shadow: none; }
+.scroll .date-sub { background: transparent; }
+
+/* 군중형: 배경 전체를 마스코트 자세들로 빼곡히 채움 */
+.crowd { position: absolute; inset: -4%; z-index: 0; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center;
+         gap: 0; transform: rotate(-4deg); }
+.crowd img { width: var(--cw, 17%); margin: -1.2% -1%; filter: drop-shadow(0 calc(var(--u)*.5) calc(var(--u)*.6) rgba(0,0,0,.18)); }
+.crowd.dim::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 16%, transparent); }
+.lay-crowd { justify-content: center; align-items: stretch; }
+.lay-crowd .stage { flex: 0 0 auto; height: calc(var(--u)*46); margin-bottom: calc(var(--u)*-8); z-index: 2; }
+
+/* 장면형: 하늘(제목) + 언덕/섬(캐릭터가 흩어져 놂) + 앞쪽 큰 주인공 */
+.hill { position: absolute; left: -10%; right: -10%; bottom: -6%; height: 52%; z-index: 0; border-radius: 50% 50% 0 0 / 30% 30% 0 0;
+        background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--secondary) 70%, white) 0 40%, var(--secondary) 75%); }
+.hill.back { bottom: 18%; height: 30%; left: -30%; right: 30%; background: color-mix(in srgb, var(--secondary) 45%, var(--bg)); border-radius: 60% 60% 0 0 / 50% 50% 0 0; }
+.cast { position: absolute; z-index: 1; width: var(--w); transform: translate(-50%, -100%) scaleX(var(--flip, 1)) rotate(var(--tilt, 0deg)); }
+.cast img { width: 100%; display: block; filter: drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*.8) rgba(0,0,0,.2)); }
+.cast .bubble { position: absolute; top: calc(var(--u)*-6); left: 50%; transform: translateX(-50%) scaleX(var(--flip, 1)); font-size: calc(var(--u)*3.4); }
+.lay-scene .head { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*1.8); position: relative; z-index: 3; }
+.lay-scene .foot { margin-top: auto; display: flex; flex-direction: column; gap: calc(var(--u)*1.4); position: relative; z-index: 4; }
+
+.cast .bubble { white-space: nowrap; }
+/* 장면형: 위 55% 는 하늘(정보), 아래는 언덕 위 등장인물 — 칩은 쓰지 않음 */
+.lay-scene .head { gap: calc(var(--u)*1.5); }
+.lay-scene .foot { margin-top: auto; }
+
+/* 군중형 (수정): 크기 섞어 흩어 놓기 */
+.crowd.scatter { inset: 0; display: block; transform: none; }
+.crowd.scatter img { position: absolute; margin: 0; width: auto; filter: drop-shadow(0 calc(var(--u)*.8) calc(var(--u)*1.2) rgba(0,0,0,.22)); }
+.crowd.scatter::after { display: none; }
+
+.lay-crowd .scroll { width: 68%; }
+
+/* 말풍선 꼬리가 머리 쪽을 가리키게 (말풍선 위치는 BUBBLE_JS 가 머리 위로 맞춤) */
+.actor:nth-child(odd) .bubble::after { right: 20%; left: auto; }
+.actor:nth-child(even) .bubble::after { left: 20%; right: auto; }
+
+/* 군중형: 주인공 무대를 키워 위쪽을 채움 */
+.lay-crowd .stage { height: calc(var(--u)*56); margin-bottom: calc(var(--u)*-9); }
+
+.lay-crowd > .kicker { margin-top: calc(var(--u)*-1); z-index: 4; }
+.lay-crowd .stage { margin-top: calc(var(--u)*-2); }
+
+/* 군중형: 주인공·말풍선을 위 이름표 바로 아래로 당김 */
+.lay-crowd .stage { height: calc(var(--u)*45); margin-top: calc(var(--u)*-1); margin-bottom: calc(var(--u)*-8); }
+.lay-crowd .actor .fig { padding-top: calc(var(--u)*2); }
+
+/* 군중형 두루마리 안 프로그램: 작은 칩 한 줄 */
+.scroll .chips-wrap { width: 100%; gap: calc(var(--u)*.8); }
+.scroll .chips-title { font-size: calc(var(--u)*2.3); }
+.scroll .chips { gap: calc(var(--u)*.8); }
+.scroll .chip { font-size: calc(var(--u)*2.4); padding: calc(var(--u)*.7) calc(var(--u)*1.2); gap: calc(var(--u)*.7); white-space: nowrap; line-height: 1.15; justify-content: center; text-align: left; }
+.scroll .chip .n { width: calc(var(--u)*2.8); height: calc(var(--u)*2.8); font-size: calc(var(--u)*1.7); }
+.scroll .chips.badges .chip { width: auto; max-width: none; aspect-ratio: auto; border-radius: calc(var(--u)*1.4); flex-direction: row; }
+
+/* 카드·정사각(세로가 짧은 형식)의 군중형 표지: 포스터와 같은 구성을 낮게 압축 */
+.fmt-card .lay-crowd > .kicker, .fmt-square .lay-crowd > .kicker { margin-top: 0; }
+.fmt-card .lay-crowd .stage, .fmt-square .lay-crowd .stage { height: calc(var(--u)*30); margin-top: calc(var(--u)*-1); margin-bottom: calc(var(--u)*-4); }
+.fmt-card .lay-crowd .scroll, .fmt-square .lay-crowd .scroll { width: 64%; padding-top: calc(var(--u)*2.4); padding-bottom: calc(var(--u)*2.4); gap: calc(var(--u)*1.1); }
+.fmt-card .lay-crowd .scroll .title, .fmt-square .lay-crowd .scroll .title { font-size: calc(var(--u)*13); }
+.fmt-card .lay-crowd .scroll .date-big, .fmt-square .lay-crowd .scroll .date-big { font-size: calc(var(--u)*4.6); }
+.fmt-card .lay-crowd .scroll .chips .chip, .fmt-square .lay-crowd .scroll .chips .chip { font-size: calc(var(--u)*2.5); }
+.fmt-card .chip .n, .fmt-square .chip .n { min-width: 24px; min-height: 24px; font-size: 24px; }
+.fmt-card .lay-crowd .footer, .fmt-square .lay-crowd .footer { position: relative; z-index: 4; }
+
+/* 속지를 포스터처럼: 두루마리(panel: scroll) 안의 번호·제목·본문·목록 */
+.scroll.pt, .scroll.rc { width: 74%; align-self: center; text-align: center; position: relative; z-index: 3; }
+.scroll.pt .num { font-family: var(--font-title); font-size: calc(var(--u)*9); line-height: 1; color: var(--accent);
+                  -webkit-text-stroke: calc(var(--u)*.35) var(--primary); paint-order: stroke fill; }
+.scroll .headline { font-family: var(--font-title); font-size: calc(var(--u)*6.6); line-height: 1.15; color: var(--primary);
+                    text-wrap-style: balance; word-break: keep-all; }
+.scroll.pt .body { font-size: calc(var(--u)*3.3); line-height: 1.55; color: var(--ink); font-weight: 700; text-wrap-style: balance; word-break: keep-all; }
+.scroll.rc .list { display: flex; flex-direction: column; gap: calc(var(--u)*1.1); width: 100%; }
+.scroll.rc .chip { justify-content: flex-start; text-align: left; font-size: calc(var(--u)*3); }
+.lay-point, .lay-recap, .lay-cta { justify-content: flex-start; }
