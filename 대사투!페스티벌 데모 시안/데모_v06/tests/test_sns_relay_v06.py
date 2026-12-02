@@ -61,8 +61,8 @@ class RelayTests(unittest.TestCase):
         self.relay.put(self.file, 'video/mp4', 3600)
         first, make, again, _sign = self.http.calls
         self.assertEqual((make.method, make.url), ('POST', BASE + '/storage/v1/bucket'))
-        self.assertEqual(json.loads(make.data), {'id': 'sns-temp', 'name': 'sns-temp', 'public': False,
-                                                 'file_size_limit': 104857600})
+        # 크기 제한은 정하지 않는다: Supabase 무료 요금제(파일당 50MB)보다 큰 값을 주면 저장소 만들기 자체가 거절된다(413)
+        self.assertEqual(json.loads(make.data), {'id': 'sns-temp', 'name': 'sns-temp', 'public': False})
         self.assertEqual(first.url, again.url)
 
     def test_upload_failure_stops_before_signing(self):

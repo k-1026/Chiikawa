@@ -11,7 +11,6 @@ from auth_v06 import Error
 import sns_http_v06
 
 BUCKET = 'sns-temp'
-SIZE_LIMIT = 100 * 1024 * 1024
 EXT = {'video/mp4': '.mp4', 'image/jpeg': '.jpg'}
 FAILED = '인스타그램이 가져갈 임시 주소를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.'
 
@@ -42,7 +41,8 @@ class Relay:
                           self._headers(kind, **{'x-upsert': 'false', 'Cache-Control': 'no-store'}), data, timeout=300)
 
     def _make_bucket(self):
-        body = {'id': self.bucket, 'name': self.bucket, 'public': False, 'file_size_limit': SIZE_LIMIT}
+        # 크기 제한은 프로젝트 요금제 기본값을 따른다. 요금제보다 큰 값(예: 100MB)을 주면 Supabase 가 저장소 만들기를 거절한다(413)
+        body = {'id': self.bucket, 'name': self.bucket, 'public': False}
         self._call('POST', '/bucket', self._headers(), json.dumps(body).encode())
 
     def put(self, path, kind, seconds):
