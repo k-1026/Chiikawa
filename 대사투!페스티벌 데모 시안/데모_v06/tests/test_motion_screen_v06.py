@@ -29,6 +29,11 @@ class MotionScreenTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
     @unittest.skipUnless(shutil.which('node'), 'node 가 없으면 화면 동작 시험은 건너뛴다')
+    def test_my_plans_years_and_search(self):
+        done = subprocess.run(['node', str(ROOT / 'tests' / 'myplans_flow_check.js')], capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    @unittest.skipUnless(shutil.which('node'), 'node 가 없으면 화면 동작 시험은 건너뛴다')
     def test_goods_photo_flow(self):
         done = subprocess.run(['node', str(ROOT / 'tests' / 'goods_flow_check.js')], capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
