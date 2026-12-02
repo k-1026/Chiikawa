@@ -1,9 +1,9 @@
 'use strict';
-/* 메뉴: 위쪽(#navigation)은 영역(홈 · 축제 기획 AI · SNS 마케팅 AI), 왼쪽(#lnb)은 고른 영역의 단계, 본문 위에는 지금 위치(경로).
+/* 메뉴: 위쪽(#navigation)은 영역(홈 · 축제 기획 AI · SNS 마케팅 AI · 내 작업), 왼쪽(#lnb)은 고른 영역의 단계, 본문 위에는 지금 위치(경로).
    왼쪽 메뉴와 경로는 넓은 화면에서만 보이고, 좁은 화면은 본문 위 단계 표시(app_v06.js areaHeader, marketing_v06.js mktHeader)를 쓴다.
    단계·잠금·이동 규칙은 본문 위 단계 표시와 같다. */
-const NAV_AREAS=[['home','홈'],['plan','축제 기획 AI'],['mkt','SNS 마케팅 AI']];
-function navAreas(){const area=areaOf(S.page);return NAV_AREAS.map(([id,label])=>button(label,()=>route(id==='plan'?entryPage():id==='mkt'?'mktstart':'home'),'nav-button',{'aria-current':area===id?'page':false}))}
+const NAV_AREAS=[['home','홈'],['plan','축제 기획 AI'],['mkt','SNS 마케팅 AI'],['mywork','내 작업']];
+function navAreas(){const area=areaOf(S.page);return NAV_AREAS.map(([id,label])=>button(label,()=>route(id==='plan'?entryPage():id==='mkt'?'mktstart':id==='mywork'?'mywork':'home'),'nav-button',{'aria-current':area===id?'page':false}))}
 function navStep(label,hint,n,target,{current=false,done=false,locked=false}={}){
  return button(el('span',{class:'nav-step-text'},el('i',{'aria-hidden':'true'},done&&!current?'✓':String(n)),el('b',{},label),el('small',{},locked?'🔒 앞 단계를 마치면 열려요':hint)),()=>route(target),'nav-step',{'aria-current':current?'step':false,disabled:locked})}
 function navLink(label,target,on){return button(label,()=>route(target),'nav-step nav-sub',{'aria-current':on?'page':false})}

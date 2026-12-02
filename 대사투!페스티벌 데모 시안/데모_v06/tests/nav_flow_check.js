@@ -27,7 +27,7 @@ function world(page, {max = 2, done = false} = {}) {
   const ctx = {console, S: {page}, el: node, route: p => routes.push(p),
     button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
     PLAN_STEPS, stepOf, flowStep: () => max, flowDone: () => done, entryPage: () => 'chat', mktSteps: () => MKT,
-    areaOf: p => p === 'admin' ? 'admin' : p === 'home' ? 'home' : ['refs', 'upload', 'insta', 'mktmine', 'mktstart', 'motion'].includes(p) ? 'mkt' : 'plan'}
+    areaOf: p => p === 'admin' ? 'admin' : p === 'home' ? 'home' : p === 'mywork' ? 'mywork' : ['refs', 'upload', 'insta', 'mktmine', 'mktstart', 'motion'].includes(p) ? 'mkt' : 'plan'}
   vm.createContext(ctx); vm.runInContext(code, ctx)
   const run = c => vm.runInContext(c, ctx)
   return {routes, areas: () => run('navAreas()'), local: () => run('navLocal()'), crumb: () => run('navCrumb()')}
@@ -38,10 +38,13 @@ const find = (list, label) => buttons(list).find(b => text(b).includes(label))
 const tests = {
   top_menu_has_only_the_areas() {
     const w = world('chat'); const areas = buttons(w.areas())
-    assert.deepStrictEqual(areas.map(text), ['홈', '축제 기획 AI', 'SNS 마케팅 AI'])
+    assert.deepStrictEqual(areas.map(text), ['홈', '축제 기획 AI', 'SNS 마케팅 AI', '내 작업'])
     assert.ok(areas.every(b => cls(b, 'nav-button')))
-    assert.deepStrictEqual(areas.map(b => b.attrs['aria-current']), [false, 'page', false])
-    areas.forEach(click); assert.deepStrictEqual(w.routes, ['home', 'chat', 'mktstart'])
+    assert.deepStrictEqual(areas.map(b => b.attrs['aria-current']), [false, 'page', false, false])
+    areas.forEach(click); assert.deepStrictEqual(w.routes, ['home', 'chat', 'mktstart', 'mywork'])
+    assert.deepStrictEqual(buttons(world('mywork').areas()).map(b => b.attrs['aria-current']), [false, false, false, 'page'])
+    assert.strictEqual(world('mywork').local(), null, '내 작업에는 왼쪽 단계 메뉴가 없다')
+    assert.strictEqual(world('mywork').crumb(), null)
   },
   no_left_menu_on_home_or_admin() {
     assert.strictEqual(world('home').local(), null)

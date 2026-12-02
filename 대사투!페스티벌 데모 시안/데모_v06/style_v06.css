@@ -129,5 +129,8 @@ dialog.goods-dialog{width:min(860px,calc(100% - 24px))}.goods-pdf{width:100%;hei
 @media(min-width:1001px){.home-hero{display:grid;grid-template-columns:220px minmax(0,1fr);column-gap:36px;align-items:center;text-align:left;padding:28px 36px}.home-hero>*{grid-column:2}.home-hero>.hero-logo{grid-column:1;grid-row:1/span 6;width:100%;margin:0}.home-hero p{margin:10px 0 18px;max-width:640px}.home-hero .row{justify-content:flex-start}.home-hero>.text-link{justify-self:start}.home-hero h1{margin:0}}
 /* 쇼츠·릴스 만들기: 만들기 방식 안내 글을 안내 상자로 묶는다(문구는 그대로). */
 .mkt-guide{margin:16px 0 0}.mkt-guide strong{display:block;color:var(--ink)}.mkt-guide p{margin:6px 0 0}
+/* 내 작업(mywork_v06.js): 만든 것 목록. 한 줄 = 아이콘 · 이름과 상태 · 날짜 · 버튼. */
+.work-filter{margin:0 0 16px}.work-list{list-style:none;margin:0;padding:0}.work-row{display:grid;grid-template-columns:32px minmax(0,1fr) 96px auto;gap:16px;align-items:center;padding:16px 24px;border-top:1px solid var(--line)}.work-row:first-child{border-top:0}.work-icon{font-size:20px;text-align:center}.work-text strong{display:block}.work-text small{display:block;color:var(--muted);font-size:13px}.work-day{font-size:13px;color:var(--muted)}.work-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:760px){.work-row{grid-template-columns:28px minmax(0,1fr);padding:16px}.work-day,.work-actions{grid-column:2}.work-actions{justify-content:flex-start}}
 /* KRDS 규칙(oh-my-design KRDS DESIGN.md): 본문 17px, 카드는 그림자 없이 테두리로 나눈다. 색은 그대로 둔다. */
 body{font-size:17px}.card{box-shadow:none}.cond-dates input{font-size:15px;padding-inline:8px}

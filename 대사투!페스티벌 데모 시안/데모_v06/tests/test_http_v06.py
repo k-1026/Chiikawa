@@ -129,6 +129,7 @@ class HttpTests(unittest.TestCase):
             self.assertEqual(json.loads(raw)['slides'][0]['role'],'cover')
         self.assertEqual(self.call('/carousel_v06.js')[0],200)
         self.assertEqual(self.call('/nav_v06.js')[0],200)
+        self.assertEqual(self.call('/mywork_v06.js')[0],200)
 
     def test_anonymous_private_paths_denied(self):
         self.session()
