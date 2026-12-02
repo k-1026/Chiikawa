@@ -109,3 +109,6 @@ dialog.goods-dialog{width:min(860px,calc(100% - 24px))}.goods-pdf{width:100%;hei
 .wait-ring::before{content:'';grid-area:1/1;width:52px;height:52px;border-radius:50%;background:#fff}
 .wait-ring-num{grid-area:1/1;position:relative;font-weight:800;font-size:.86rem;color:var(--purple)}
 
+/* 외지몽 우주선(공식 디자인): 뒤처졌던 외지몽이 타고 앞질러 갔다가 내린다 */
+.run-ship{position:absolute;left:0;bottom:0;width:118px;display:none;pointer-events:none}.run-ship.is-flying{display:block}
+.run-ship img{display:block;width:100%;height:auto}.run-ship .empty,.run-ship.is-empty .ride{display:none}.run-ship.is-empty .empty{display:block}

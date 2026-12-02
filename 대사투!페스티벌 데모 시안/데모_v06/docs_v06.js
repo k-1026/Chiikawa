@@ -63,7 +63,8 @@ function waitPercent(elapsed,expect,progress){
  if(!(elapsed>0))return 0;
  return Math.min(95,Math.round(95*(1-Math.exp(-1.2*elapsed/Math.max(1,expect||60)))))}
 function runnerStage(){return el('div',{class:'run-stage','aria-hidden':'true'},el('div',{class:'run-sky'}),el('div',{class:'run-ground'}),
- el('div',{class:'run-pack'},el('span',{class:'run-frames run-daekimi'},el('img',{src:'assets_v06/run/daekimi_run_sprite.png',alt:''})),el('span',{class:'run-frames run-oejimong'},el('img',{src:'assets_v06/run/oejimong_run_sprite.png',alt:''}))),
+ el('div',{class:'run-pack'},el('span',{class:'run-frames run-daekimi'},el('img',{src:'assets_v06/run/daekimi_run_sprite.png',alt:''})),el('span',{class:'run-frames run-oejimong'},el('img',{src:'assets_v06/run/oejimong_run_sprite.png',alt:''})),
+  el('span',{class:'run-ship'},el('img',{class:'ride',src:'assets_v06/run/oejimong_ship_ride.png',alt:''}),el('img',{class:'empty',src:'assets_v06/run/oejimong_ship_empty.png',alt:''}))),
  el('span',{class:'run-dust d1'}),el('span',{class:'run-dust d2'}))}
 const RUN_EVENTS=['lag','trip'];
 const RUN_SLOTS={back:30,front:56};   // 자리(%): 오른쪽으로 달리므로 오른쪽이 앞
@@ -79,10 +80,13 @@ function runnerMishap(stage,rand=Math.random){if(runnerCalm()||stage._busy)retur
  const other=who==='daekimi'?'oejimong':'daekimi',order=stage._order||['daekimi','oejimong'];
  const me=runnerNode(stage,who),them=runnerNode(stage,other);if(!me||!them)return null;
  const wasFront=order[1]===who,from=wasFront?RUN_SLOTS.front:RUN_SLOTS.back;
- stage._busy=true;runnerPlace(stage,[who,other]);me.classList.add('is-'+event);
- runnerMove(stage,me,them,event,from,wasFront);
- return {who,event,leader:other}}
-function runnerRecover(stage){stage._busy=false;for(const n of stage.querySelectorAll('.run-frames'))for(const c of ['is-lag','is-trip','is-down','is-tired','is-sprint'])n.classList.remove(c)}
+ // 외지몽은 뒤처지면 우주선을 타고 앞질러 가서 내린다 → 끝나면 외지몽이 앞
+ const ship=who==='oejimong'&&event==='lag',next=ship?[other,who]:[who,other];
+ stage._busy=true;runnerPlace(stage,next);me.classList.add('is-'+event);
+ if(ship)runnerShip(stage,me,them,from,wasFront?RUN_SLOTS.back:RUN_SLOTS.front);else runnerMove(stage,me,them,event,from,wasFront);
+ return {who,event,leader:next[1],...(ship?{ship:true}:{})}}
+function runnerRecover(stage){stage._busy=false;for(const n of stage.querySelectorAll('.run-frames'))for(const c of ['is-lag','is-trip','is-down','is-tired','is-sprint'])n.classList.remove(c);
+ for(const n of stage.querySelectorAll('.run-ship'))for(const c of ['is-flying','is-empty'])n.classList.remove(c)}
 /* 실제 움직임(Web Animations). 자리는 이미 새 순서로 바꿨고, 옛 자리에서 출발하는 것처럼 보이게 transform 으로 옮긴다. */
 function runnerMove(stage,me,them,event,from,wasFront){
  if(typeof me.animate!=='function')return;
@@ -109,6 +113,36 @@ function runnerMove(stage,me,them,event,from,wasFront){
   them.animate([{transform:`translateX(${back}px)`,offset:0},{transform:`translateX(${back}px)`,offset:.12,easing:'ease-in-out'},{transform:'translateX(0)',offset:.55}],{duration:RUN_MS,fill:'none'});
   at(()=>cls(them,'is-sprint',true),RUN_MS*.12);at(()=>cls(them,'is-sprint',false),RUN_MS*.55)}
  at(()=>runnerRecover(stage),RUN_MS)}
+/* 외지몽 우주선 복귀: 서서히 처져 화면 밖 → 우주선을 타고 쌩 날아와 대키미를 지나쳐 앞에서 멈춤 → 폴짝 내림(우주선은 위로 떠남)
+   → 앞에서 서서히 처지며 대키미와 같은 속도가 되어 앞자리에 선다. 대키미는 그동안 앞으로 나갔다가 다시 뒷자리로. */
+const SHIP_MS=5600,SHIP_LAND=82,SHIP_W=118;   // 착지 지점(가운데, %)·우주선 너비(px, CSS 와 같게)
+function runnerShip(stage,me,them,fromMe,fromThem){
+ const ship=stage.querySelectorAll('.run-ship')[0];
+ if(typeof me.animate!=='function'||!ship||typeof ship.animate!=='function')return setTimeout(()=>runnerRecover(stage),SHIP_MS);
+ const W=stage.clientWidth||600,px=pct=>pct*W/100,at=(f,ms)=>setTimeout(f,ms),cls=(n,c,on)=>n.classList[on?'add':'remove'](c);
+ const half=(me.offsetWidth||60)/2;   // 외지몽 가운데가 착지 지점, 우주선 가운데도 같은 곳에서 멈춘다
+ const F=RUN_SLOTS.front,B=RUN_SLOTS.back,d0=px(fromMe-F),off=-px(F)-180,land=px(SHIP_LAND-F)-half,hover=px(SHIP_LAND)-SHIP_W/2;
+ me.animate([
+  {transform:`translateX(${d0}px)`,offset:0,easing:'ease-in'},
+  {transform:`translateX(${d0-30}px)`,offset:.09,easing:'ease-in'},               // 다리가 느려지며 처짐
+  {transform:`translateX(${d0-120}px)`,offset:.2,easing:'ease-in'},
+  {transform:`translateX(${off}px)`,offset:.36},                                 // 화면 밖
+  {transform:`translateX(${off}px)`,offset:.545},
+  {transform:`translateX(${land-24}px) translateY(-44px)`,offset:.55},           // 우주선에서 나옴
+  {transform:`translateX(${land-12}px) translateY(-70px)`,offset:.575,easing:'ease-in'},   // 폴짝
+  {transform:`translateX(${land}px) translateY(0)`,offset:.6,easing:'cubic-bezier(.25,.6,.35,1)'},   // 앞에서 착지
+  {transform:'translateX(0)',offset:1}],{duration:SHIP_MS});                       // 서서히 처져 대키미와 속도를 맞춘다
+ ship.animate([
+  {transform:'translate(-240px,12px)',offset:0},{transform:'translate(-240px,12px)',offset:.36,easing:'cubic-bezier(.12,.85,.3,1)'},
+  {transform:`translate(${hover}px,8px) rotate(-6deg)`,offset:.52},             // 쌩 지나쳐 앞에서 멈춤
+  {transform:`translate(${hover}px,2px)`,offset:.56},{transform:`translate(${hover}px,8px)`,offset:.6,easing:'ease-in'},
+  {transform:`translate(${hover+W*.5}px,-210px) rotate(-14deg)`,offset:.74},{transform:`translate(${hover+W*.5}px,-210px)`,offset:1}],{duration:SHIP_MS});
+ const t0=px(fromThem-B),ahead=px(F-B);   // 대키미: 앞이 비면 앞으로 나갔다가, 외지몽이 앞에 내리면 다시 뒷자리로
+ them.animate([{transform:`translateX(${t0}px)`,offset:0},{transform:`translateX(${t0}px)`,offset:.1,easing:'ease-in-out'},
+  {transform:`translateX(${ahead}px)`,offset:.4},{transform:`translateX(${ahead}px)`,offset:.6,easing:'ease-in-out'},{transform:'translateX(0)',offset:1}],{duration:SHIP_MS});
+ cls(me,'is-tired',true);at(()=>cls(me,'is-tired',false),SHIP_MS*.36);
+ at(()=>cls(ship,'is-flying',true),SHIP_MS*.36);at(()=>cls(ship,'is-empty',true),SHIP_MS*.55);at(()=>{cls(ship,'is-flying',false);cls(ship,'is-empty',false)},SHIP_MS*.74);
+ at(()=>runnerRecover(stage),SHIP_MS)}
 function runnerLoop(stage,alive){runnerPlace(stage,['daekimi','oejimong']);const next=()=>setTimeout(()=>{if(!alive())return;runnerMishap(stage);next()},6000+Math.random()*6000);next()}
 function waitBox(text,since=Date.now(),opts={}){
  const stage=runnerStage(),num=el('span',{class:'wait-ring-num'},'0%');

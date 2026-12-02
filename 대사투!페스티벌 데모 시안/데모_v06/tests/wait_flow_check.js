@@ -33,7 +33,8 @@ const tests = {
     const box = w.run("waitBox('기획안을 쓰고 있어요', since, {expect: 60})")
     const stage = byClass(box, 'run-stage')
     assert.strictEqual(stage.length, 1); assert.strictEqual(stage[0].attrs['aria-hidden'], 'true')
-    assert.deepStrictEqual(all(stage[0], x => x.tag === 'img').map(x => x.attrs.src), ['assets_v06/run/daekimi_run_sprite.png', 'assets_v06/run/oejimong_run_sprite.png'])
+    assert.deepStrictEqual(byClass(stage[0], 'run-frames').map(f => all(f, x => x.tag === 'img')[0].attrs.src), ['assets_v06/run/daekimi_run_sprite.png', 'assets_v06/run/oejimong_run_sprite.png'])
+    assert.deepStrictEqual(all(byClass(stage[0], 'run-ship')[0], x => x.tag === 'img').map(x => x.attrs.src), ['assets_v06/run/oejimong_ship_ride.png', 'assets_v06/run/oejimong_ship_empty.png'])   // 외지몽 우주선(공식 디자인)
     const ring = all(box, x => x.attrs.role === 'progressbar')
     assert.strictEqual(ring.length, 1)
     const now = Number(ring[0].attrs['aria-valuenow'])
@@ -68,23 +69,32 @@ const tests = {
     assert.strictEqual(w.run('runnerMishap(stage, Math.random)'), null)                // 한 번에 한 사건만
     w.run('runnerRecover(stage)')
     assert.ok(!byClass(stage, 'run-daekimi')[0].classList.contains('is-trip'))
-    // 앞사람(외지몽)이 뒤처지면 뒤에 있던 대키미가 추월해 앞으로, 외지몽은 다시 따라와 뒤에 붙는다
-    const other = w.run('runnerMishap(stage, (() => { const v = [0.9, 0.1]; return () => v.shift() })())')
-    assert.deepStrictEqual(JSON.parse(JSON.stringify(other)), {who: 'oejimong', event: 'lag', leader: 'daekimi'})
-    assert.ok(byClass(stage, 'run-oejimong')[0].classList.contains('is-lag'))
-    assert.deepStrictEqual([left('daekimi'), left('oejimong')], ['56%', '30%'])
-    w.run('runnerRecover(stage)')
-    // 이번엔 앞사람이 된 대키미가 넘어지면 외지몽이 다시 앞선다
-    const again = w.run('runnerMishap(stage, (() => { const v = [0.1, 0.9]; return () => v.shift() })())')
-    assert.strictEqual(again.leader, 'oejimong')
+    // 대키미가 넘어지면(대키미가 앞이었던 경우) 외지몽이 추월해 앞서고, 대키미는 질주해 뒤에 붙는다
+    w.run("runnerPlace(stage, ['oejimong', 'daekimi'])")
+    const swapped = w.run('runnerMishap(stage, (() => { const v = [0.1, 0.9]; return () => v.shift() })())')
+    assert.strictEqual(swapped.leader, 'oejimong')
     assert.deepStrictEqual([left('daekimi'), left('oejimong')], ['30%', '56%'])
+    w.run('runnerRecover(stage)')
+    // 외지몽이 뒤처지면 우주선을 타고 앞질러 가서 내린 뒤, 앞에서 서서히 처져 대키미와 속도를 맞춘다 → 외지몽이 앞
+    for (const start of [['daekimi', 'oejimong'], ['oejimong', 'daekimi']]) {
+      w.ctx.start = start
+      w.run('runnerPlace(stage, start)')
+      const ship = w.run('runnerMishap(stage, (() => { const v = [0.9, 0.1]; return () => v.shift() })())')
+      assert.deepStrictEqual(JSON.parse(JSON.stringify(ship)), {who: 'oejimong', event: 'lag', leader: 'oejimong', ship: true}, String(start))
+      assert.deepStrictEqual([left('daekimi'), left('oejimong')], ['30%', '56%'], String(start))
+      w.run('runnerRecover(stage)')
+    }
+    // 대키미가 뒤처질 때는 우주선이 없다(외지몽 전용)
+    w.run("runnerPlace(stage, ['oejimong', 'daekimi'])")
+    const plain = w.run('runnerMishap(stage, (() => { const v = [0.1, 0.1]; return () => v.shift() })())')
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(plain)), {who: 'daekimi', event: 'lag', leader: 'oejimong'})
   },
   runners_never_fade_out() {
     // 뒤처지거나 넘어져도 흐려지지 않고 진한 채로 밀려났다가 돌아온다(화면 밖으로 나가서 안 보이는 것뿐)
     const w = world()
     const stage = byClass(w.run("waitBox('x', Date.now(), {expect: 60})"), 'run-stage')[0]
     const moves = []
-    for (const n of byClass(stage, 'run-frames')) n.animate = frames => { moves.push(frames); return {} }
+    for (const n of [...byClass(stage, 'run-frames'), ...byClass(stage, 'run-ship')]) n.animate = frames => { moves.push(frames); return {} }
     stage.clientWidth = 800
     w.ctx.stage = stage
     for (const v of [[0.9, 0.1], [0.1, 0.9]]) {
