@@ -382,6 +382,52 @@ class ConnectTests(unittest.TestCase):
                 self.assertEqual(query(self.http.calls[0].url),{'token':'RT-old'})
 
 
+UNIFIED={**ENV,'IG_APP_ID':'meta-app-id','IG_APP_SECRET':'IGSECRET-value','IG_CONFIG_ID':'cfg-123'}
+IG_REDIRECT='https://site.example/sns/callback/instagram'
+
+
+class UnifiedLoginTests(ConnectTests):
+    """새 Meta 앱은 '통합 로그인'(비즈니스용 Facebook 로그인 + 구성 ID)만 쓸 수 있다. IG_CONFIG_ID 가 있으면 그 방식으로 연결한다."""
+    def test_authorize_url_uses_facebook_dialog_with_config(self):
+        url=self.make(env=UNIFIED).authorize_url('instagram','STATE-1',IG_REDIRECT)
+        self.assertEqual(bare(url),'https://www.facebook.com/dialog/oauth')
+        self.assertEqual(query(url),{'client_id':'meta-app-id','config_id':'cfg-123','redirect_uri':IG_REDIRECT,
+                                     'response_type':'code','state':'STATE-1','override_default_response_type':'true'})
+    def test_finish_exchanges_on_graph_facebook_and_reads_assigned_account(self):
+        c=self.make(reply(200,{'access_token':'IGT-suat','token_type':'bearer'}),
+                    reply(200,{'data':[{'id':'17841499999','username':'daesatu_festival'}]}),env=UNIFIED)
+        c.finish('instagram','CODE-secret#_',IG_REDIRECT,7)
+        a=self.sns.account('instagram')
+        self.assertEqual((a['account_id'],a['name'],a['connected_by'],a['tokens']),('17841499999','daesatu_festival',7,{'access_token':'IGT-suat'}))
+        self.assertGreater(a['expires_at'],self.time+365*DAY)   # 시스템 사용자 토큰은 만료되지 않는다
+        token,assigned=self.http.calls
+        self.assertEqual((token.method,bare(token.url),query(token.url)),('GET','https://graph.facebook.com/v27.0/oauth/access_token',
+            {'client_id':'meta-app-id','client_secret':'IGSECRET-value','redirect_uri':IG_REDIRECT,'code':'CODE-secret'}))
+        self.assertEqual((assigned.method,bare(assigned.url),query(assigned.url)),('GET','https://graph.facebook.com/v27.0/me/assigned_instagram_accounts',
+            {'fields':'id,username','access_token':'IGT-suat'}))
+    def test_finish_uses_expiry_when_given(self):
+        c=self.make(reply(200,{'access_token':'IGT-suat','expires_in':60*DAY}),reply(200,{'data':[{'id':'1','username':'u'}]}),env=UNIFIED)
+        c.finish('instagram','CODE-secret',IG_REDIRECT,7)
+        self.assertEqual(self.sns.account('instagram')['expires_at'],self.time+60*DAY)
+    def test_finish_without_instagram_account_keeps_old_connection(self):
+        self.ig_account(access='IGT-old')
+        for second in ([reply(200,{'data':[]})],[reply(403,{'error':{'code':10}})]):
+            with self.subTest(second=second):
+                c=self.make(reply(200,{'access_token':'IGT-suat'}),*second,env=UNIFIED)
+                self.error(400,c.finish,'instagram','CODE-secret',IG_REDIRECT,7)
+                self.assertEqual(self.sns.account('instagram')['tokens'],{'access_token':'IGT-old'})
+        c=self.make(reply(400,{'error':{'message':'bad code'}}),env=UNIFIED)
+        self.error(400,c.finish,'instagram','CODE-secret',IG_REDIRECT,7)
+    def test_never_refreshes_unexpired_token(self):
+        self.ig_account(left=20*DAY,age=2*DAY)
+        c=self.make(env=UNIFIED)
+        self.assertEqual(c.access_token('instagram'),'IGT-old')
+        self.assertEqual(self.http.calls,[])
+    def test_graph_host_follows_login_kind(self):
+        self.assertEqual(self.make(env=UNIFIED).instagram_graph(),'https://graph.facebook.com/v27.0')
+        self.assertEqual(self.make().instagram_graph(),'https://graph.instagram.com/v27.0')
+
+
 class HttpTests(unittest.TestCase):
     def setUp(self):
         seen=self.seen=[]

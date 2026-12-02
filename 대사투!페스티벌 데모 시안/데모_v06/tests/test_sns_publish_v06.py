@@ -625,6 +625,16 @@ class InstagramTests(InstagramBase):
         who=self.manager['id']
         self.assertEqual(self.audit(),[(who,'sns_publish_request',None,'instagram/reel'),(who,'sns_publish_done',None,'instagram/reel')])
 
+    def test_unified_login_posts_on_graph_facebook(self):
+        """통합 로그인으로 연결했으면 게시도 graph.facebook.com 으로 한다(경로·본문은 같다)."""
+        self.connect.env={**self.connect.env,'IG_CONFIG_ID':'cfg-123'}
+        self.http.replies=[made('C1'),status('FINISHED'),made('MEDIA1'),permalink()]
+        self.ended(self.reel(),'done')
+        create,check,publish,link=self.http.calls
+        FB='https://graph.facebook.com/v27.0'
+        self.assertEqual(create.url,FB+'/17840001/media');self.assertEqual(publish.url,FB+'/17840001/media_publish')
+        self.assertTrue(check.url.startswith(FB+'/C1?'));self.assertTrue(link.url.startswith(FB+'/MEDIA1?'))
+
     def test_states_and_container_id_while_running(self):
         seen=[]
         def look(value):

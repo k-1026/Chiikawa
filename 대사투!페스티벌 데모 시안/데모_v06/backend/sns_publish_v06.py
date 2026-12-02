@@ -481,10 +481,15 @@ class Publisher:
         if not self.sns.move(task.job['id'], (current,), 'processing', **columns):
             raise _Stop('interrupted', SETTLED)
 
+    def _ig_host(self):
+        """연결 방식(인스타그램 로그인 / 통합 로그인)에 맞는 Graph API 주소."""
+        graph = getattr(self.connect, 'instagram_graph', None)
+        return graph() if callable(graph) else IG_HOST
+
     def _instagram_post(self, task, token, edge, body, timeout):
         """응답을 못 받으면 None."""
         try:
-            return self.http('POST', '%s/%s/%s' % (IG_HOST, task.job['account_id'], edge), headers={
+            return self.http('POST', '%s/%s/%s' % (self._ig_host(), task.job['account_id'], edge), headers={
                 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'},
                 data=json.dumps(body).encode(), timeout=timeout)
         except sns_http_v06.NetError:
@@ -493,7 +498,7 @@ class Publisher:
     def _instagram_get(self, node, field, token):
         """응답을 못 받으면 None. 주소에 토큰이 실린다."""
         try:
-            return self.http('GET', '%s/%s?%s' % (IG_HOST, node, urlencode({'fields': field, 'access_token': token})),
+            return self.http('GET', '%s/%s?%s' % (self._ig_host(), node, urlencode({'fields': field, 'access_token': token})),
                              timeout=IG_QUERY_TIMEOUT)
         except sns_http_v06.NetError:
             return None
