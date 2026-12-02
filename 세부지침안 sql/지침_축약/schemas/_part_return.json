@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/_part_return.json",
+  "title": "파트 서브에이전트 반환 (작업 에이전트)",
+  "description": "원본: 순환형축제에이전트/지침/반환형식.md '작업 에이전트 (기획 단계 · part-agent)'. 출력 형식 장이 없는 지침은 우선 이 반환 형식만 검사한다 — 지침별 산출물 스키마는 [확인 필요].",
+  "x-status": "원문 기반",
+  "type": "object",
+  "required": ["상태", "결과 파일", "요약", "질문", "영향 파트", "가정값"],
+  "properties": {
+    "상태": { "enum": ["완료", "질문 필요", "막힘"] },
+    "결과 파일": { "type": "array", "items": { "type": "string" }, "description": "경로 (여러 개면 줄마다)" },
+    "요약": { "type": "string", "description": "3줄 이내" },
+    "질문": { "type": "string", "description": "담당자에게 물어야 할 것. 없으면 \"없음\". 담당자에게 직접 묻지 않고 질문만 적어 돌려줌" },
+    "영향 파트": { "type": "string", "description": "이 결과로 다시 봐야 할 파트·파일 (예: H-1 예산, 03_기획안 12장)" },
+    "가정값": { "type": "string", "description": "팀 [가정] 파일에서 가져온 값과 파일 경로 / \"미입력\"으로 남긴 값. 없으면 \"없음\"" }
+  },
+  "allOf": [
+    { "if": { "properties": { "상태": { "const": "막힘" } } },
+      "then": { "properties": { "요약": { "description": "무엇이 없는지 적음 (읽어야 할 파일이 없거나 앞 단계 산출물이 없을 때)" } } } }
+  ]
+}
