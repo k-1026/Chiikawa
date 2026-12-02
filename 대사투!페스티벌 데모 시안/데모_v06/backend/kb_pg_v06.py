@@ -5,16 +5,31 @@ kb 는 팀이 채운 임베딩(kb.embedding_units)으로 뜻 검색(kb.search_un
 (kb.search_chunks)을 한다. 둘 다 approved 만 읽는다. 질문 임베딩은 지침 검색에 만든 것을 그대로 쓴다(추가 호출 없음).
 kb 를 못 읽으면 지침 결과만 돌려준다.
 같은 자료가 여러 패키지에 사본으로 들어 있어 KB_K 칸을 한 자료가 다 차지할 수 있으므로, 넉넉히(KB_FETCH) 받아
-같은 자료(제목에서 괄호 부분을 뺀 것이 같으면)는 점수가 가장 높은 하나만 남기고 KB_K 개를 쓴다."""
+같은 자료(제목 비교 규칙은 _source_keys)는 점수가 가장 높은 하나만 남기고 KB_K 개를 쓴다."""
 import re
 
 KB_K = 3
 KB_FETCH = KB_K * 8
+_PUNCT = re.compile(r'[\s\'"`‘’“”·…,.!?<>《》〈〉「」『』\[\]\-]')
 
 
-def _same_source(title, fallback):
-    """'논문 제목(KCI 상세, …)' 과 '논문 제목(KCI 논문 상세)' 을 같은 자료로 본다. 제목이 비면 따로 센다."""
-    return re.sub(r'\s*\(.*$', '', title or '').strip() or fallback
+def _source_keys(title, fallback):
+    """같은 자료인지 비교할 열쇠들. 하나라도 겹치면 같은 자료로 본다.
+    - 괄호부터 끝까지 뗀다: '논문(KCI 상세, …)' = '논문(KCI 논문 상세)'
+      (단, 뗀 앞부분이 아주 짧고 괄호가 제목 끝이 아니면 떼지 않는다: '대구10미(味)데이, …' ≠ '대구 10미')
+    - 띄어쓰기·따옴표 모양·문장부호는 무시한다: "의리 지킨데이" = '의리 지킨데이'
+    - 'A — B' 꼴이면 B 도 열쇠로 쓴다: '우리의 삶을 담은 진짜 말 — 국립한글박물관, …' = '국립한글박물관, …'
+    제목이 비면 fallback(행 id)으로 따로 센다."""
+    title = title or ''
+    base = re.sub(r'\s*\(.*$', '', title).strip()
+    if len(_PUNCT.sub('', base)) < 8 and not re.search(r'\([^()]*\)\s*$', title):
+        base = title
+    keys = {_PUNCT.sub('', base)}
+    if ' — ' in base:
+        tail = _PUNCT.sub('', base.split(' — ')[-1])
+        if len(tail) >= 6:
+            keys.add(tail)
+    return {k for k in keys if k} or {fallback}
 
 
 def _dedup(rows, id_col):
@@ -22,10 +37,10 @@ def _dedup(rows, id_col):
     후보 안에 다른 자료가 모자라면 KB_K 개보다 적게 돌려준다(같은 자료 사본으로 칸을 채우지 않는다)."""
     seen, out = set(), []
     for r in rows:
-        key = _same_source(r['source_title'], r[id_col])
-        if key in seen:
+        keys = _source_keys(r['source_title'], r[id_col])
+        if keys & seen:
             continue
-        seen.add(key)
+        seen |= keys
         out.append(r)
         if len(out) == KB_K:
             break

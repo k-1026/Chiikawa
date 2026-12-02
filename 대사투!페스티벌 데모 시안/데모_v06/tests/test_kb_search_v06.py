@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'backend'))
-from kb_pg_v06 import install  # noqa: E402
+from kb_pg_v06 import _source_keys, install  # noqa: E402
 
 OLD = {'id': 'o1', 'source': 'D파트v1', 'file': 'D-01_IP규칙검수.md', 'heading': '검수', 'seq': 0,
        'text': '지침 본문', 'score': 0.8}
@@ -127,6 +127,28 @@ class KbSearchTest(unittest.TestCase):
                  dict(UNIT, unit_id='U3', source_title='다른 축제'))
         hits = self.run_search(FakeStore(units=units))
         self.assertEqual([c['id'] for c, _ in hits], ['o1', 'kb:U1', 'kb:U3'])
+
+    def test_title_variants_of_the_same_source_are_one(self):
+        same = [
+            ("국립한글박물관, 개관 10주년 기념 기획특별전 <사투리는 못 참지!> 개최(보도자료)",
+             "우리의 삶을 담은 진짜 말, '방언' — 국립한글박물관, 개관 10주년 기념 기획특별전 <사투리는 못 참지!> 개최(보도자료)"),
+            ('[데이터로 보는 세상] "의리 지킨데이" 경북 청년 사투리 자부심',
+             "[데이터로 보는 세상] '의리 지킨데이' 경북 청년 사투리 자부심"),
+            ("창원시의회, '사투리' 보전 제도화 나선다… 개정안 가결", '창원시의회, ‘사투리’ 보전 제도화 나선다… 개정안 가결'),
+            ('AI허브 — 한국어 방언 발화(경상도) 데이터 소개 페이지', '한국어 방언 발화(경상도)'),
+            ('동남 방언', '동남 방언(새국어생활 제8권 제4호, 1998 겨울)'),
+        ]
+        for a, b in same:
+            self.assertTrue(_source_keys(a, 'x') & _source_keys(b, 'y'), (a, b))
+        different = [
+            ('대구 10미', '대구10미(味)데이, 함께할 맛집을 찾습니다!'),
+            ('local자료조사03 — 개요 (minju_00_개요.md)', '사투리_v02_V4 — 개요 (kimseunghee_00_개요.md)'),
+            ('국립한글박물관 소식지 한박웃음 제136호(2024.12.) — 2024년 성과',
+             '국립한글박물관 소식지 한박웃음 제146호(2025.10.) — 박물관은 지금'),
+            ('', ''),
+        ]
+        for a, b in different:
+            self.assertFalse(_source_keys(a, 'x') & _source_keys(b, 'y'), (a, b))
 
     def test_text_search_also_drops_copies(self):
         found = (dict(FOUND, chunk_id='A1'), dict(FOUND, chunk_id='A2'), dict(FOUND, chunk_id='B1', source_title='다른 자료'))
