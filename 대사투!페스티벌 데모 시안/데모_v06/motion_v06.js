@@ -6,7 +6,7 @@ const MO_LIMITS={image:10*1024*1024,video:50*1024*1024};
 const MO_UNKNOWN='접수됐는지 알 수 없어요. 힉스필드의 생성 내역을 먼저 확인하세요. 다시 만들면 크레딧이 두 번 나갈 수 있어요.';
 let MO=null,moTimer=null,moView=null,moPaint=null;
 
-function moState(){if(!MO||MO.user!==S.user.id)MO={user:S.user.id,image:null,video:null,seconds:null,width:null,height:null,link:'',consent:false,resolution:'720p',jobs:null,busy:'',error:''};return MO}
+function moState(){if(!MO||MO.user!==S.user.id)MO={user:S.user.id,image:null,video:null,seconds:null,width:null,height:null,link:'',consent:false,model:'genjutsu',resolution:'480p',jobs:null,busy:'',error:''};return MO}
 function moPut(job){const m=moState();m.jobs=[job,...(m.jobs||[]).filter(j=>j.id!==job.id)]}
 function moFail(text){moState().error=text;moPaint?.()}
 
@@ -48,14 +48,18 @@ async function moPrepare(){const m=moState();if(m.busy)return;m.error='';const l
  finally{m.busy=''}
  if(MO===m)moPaint?.()}
 
-function moCost(job){const m=moState();const est=job.estimate?.[m.resolution];
- return '지금 크레딧 '+(job.balance??'확인 못 함')+' · 예상 약 '+(est??'(영상 길이를 몰라 계산 못 함)')+' (5초당 720p 7 · 1080p 12 기준, 실제와 다를 수 있어요)'}
+// 방식(두 캐릭터 함께 = Genjutsu, 한 캐릭터 = Kling)과 화질. 크레딧은 5초당 힉스필드 견적(2026-12-02)
+const MO_PICKS=[['genjutsu','480p','두 캐릭터 함께 · 480p (기본, 크레딧 적게)'],['genjutsu','720p','두 캐릭터 함께 · 720p'],['kling','720p','한 캐릭터 · 720p'],['kling','1080p','한 캐릭터 · 1080p']];
+const MO_MODEL={genjutsu:'두 캐릭터 함께',kling:'한 캐릭터'};
+function moEst(job){const m=moState();return job.estimate?.[m.model]?.[m.resolution]}
+function moCost(job){const est=moEst(job);
+ return '지금 크레딧 '+(job.balance??'확인 못 함')+' · 예상 약 '+(est??'(영상 길이를 몰라 계산 못 함)')+' (5초당 두 캐릭터 480p 약 16 · 720p 35, 한 캐릭터 720p 10 · 1080p 15 기준, 실제와 다를 수 있어요)'}
 
 async function moConfirm(job){const m=moState();if(m.busy)return;
- const est=job.estimate?.[m.resolution];
- if(!confirm('영상을 만들면 힉스필드 크레딧이 나가요. '+m.resolution+' · 예상 약 '+(est??'?')+'크레딧(실제와 다를 수 있어요).\n한 번 보내면 취소하거나 다시 보낼 수 없어요. 만들까요?'))return;
+ const est=moEst(job);
+ if(!confirm('영상을 만들면 힉스필드 크레딧이 나가요. '+MO_MODEL[m.model]+' · '+m.resolution+' · 예상 약 '+(est??'?')+'크레딧(실제와 다를 수 있어요).\n한 번 보내면 취소하거나 다시 보낼 수 없어요. 만들까요?'))return;
  m.busy='confirm';m.error='';moPaint?.();
- try{const r=await api('/api/motion/confirm',{id:job.id,resolution:m.resolution,scene:'video'},MO_TIMEOUT);if(MO===m)moPut(r.job)}
+ try{const r=await api('/api/motion/confirm',{id:job.id,model:m.model,resolution:m.resolution,scene:'video'},MO_TIMEOUT);if(MO===m)moPut(r.job)}
  catch(e){m.error=e.message;m.busy='';await moLoad()}
  finally{m.busy=''}
  if(MO===m){moPaint?.();moPoll()}}
@@ -82,11 +86,12 @@ function moJob(job){const m=moState();const busy=!!m.busy;const remove=()=>butto
  const card=el('section',{class:'card mkt-job'},el('span',{class:'pill'+(job.state==='completed'?' success':job.state==='unknown'||job.state==='failed'?' warn':'')},MO_STATE[job.state]||job.state),
   el('h2',{},'마스코트 챌린지 영상'),p((job.seconds?Math.round(job.seconds*10)/10+'초 영상 · ':'링크 영상 · ')+new Date(job.at*1000).toLocaleString('ko-KR'),'hint'));
  if(job.state==='ready'){
-  const res=el('select',{id:'f-mo-res-'+job.id,onchange:e=>{m.resolution=e.target.value;moPaint?.()}},...[['720p','720p (기본)'],['1080p','1080p']].map(([v,t])=>el('option',{value:v,selected:m.resolution===v},t)));
-  const est=job.estimate?.[m.resolution];
+  const res=el('select',{id:'f-mo-res-'+job.id,onchange:e=>{[m.model,m.resolution]=e.target.value.split('|');moPaint?.()}},
+   ...MO_PICKS.map(([mo,r,t])=>el('option',{value:mo+'|'+r,selected:m.model===mo&&m.resolution===r},t)));
+  const est=moEst(job);
   card.append(...[el('p',{class:'mkt-cost'},moCost(job)),
    job.balance!=null&&est!=null&&job.balance<est?el('div',{class:'info-box warning'},'크레딧이 모자랄 수 있어요. 힉스필드에서 잔액을 확인해 주세요.'):null,
-   el('div',{class:'mo-options'},el('div',{class:'field'},el('label',{for:'f-mo-res-'+job.id},'화질'),res),el('div',{class:'field'},el('label',{},'화면'),p('세로 9:16 · 배경은 참고 영상','mo-fixed'))),
+   el('div',{class:'mo-options'},el('div',{class:'field'},el('label',{for:'f-mo-res-'+job.id},'방식·화질'),res),el('div',{class:'field'},el('label',{},'화면'),p('세로 9:16 · 배경은 참고 영상','mo-fixed'))),
    p('참고 영상의 배경과 화면 비율을 따라가서 분위기를 맞추기 쉬워요. 동작과 분위기가 똑같이 나온다고 보장하지는 않아요.','hint'),
    el('div',{class:'row'},button(m.busy==='confirm'?'보내는 중…':'영상 만들기',()=>moConfirm(job),'button',{disabled:busy}),remove())].filter(Boolean))}   // DOM append 는 null 을 글자로 넣는다
  else if(job.state==='submitting')card.append(el('p',{role:'status'},'힉스필드에 보내고 있어요. 이 화면을 닫지 말고 기다려 주세요.'))

@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 PREFIX = 'mcp__claude_ai_Higgsfield__'
-TOOLS = ('balance', 'media_upload', 'media_confirm', 'media_import_url', 'motion_control', 'jobs_wait')
+TOOLS = ('balance', 'media_upload', 'media_confirm', 'media_import_url', 'motion_control', 'generate_video', 'jobs_wait')
 # .env 의 키와 ANTHROPIC_* 는 넘기지 않는다. 그래서 Claude 구독 로그인으로 실행된다.
 PASS_ENV = ('HOME', 'PATH', 'USER', 'LOGNAME', 'LANG', 'TMPDIR')
 GUARD = Path(__file__).resolve().parent / 'higgs_guard_v06.py'

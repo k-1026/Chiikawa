@@ -175,8 +175,11 @@ class BridgeTests(unittest.TestCase):
 
     def test_unknown_tool_is_refused_without_running(self):
         with self.assertRaises(M.BridgeError) as ctx:
-            M.call('generate_video', {}, runner=must_not_run)
+            M.call('generate_image', {}, runner=must_not_run)
         self.assertFalse(ctx.exception.sent)
+
+    def test_generate_video_is_allowed_for_genjutsu(self):
+        self.assertIn('generate_video', M.TOOLS)
 
 
 if __name__ == '__main__':
