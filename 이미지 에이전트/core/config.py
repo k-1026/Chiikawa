@@ -75,6 +75,10 @@ CLAUDE_MODEL = get("CLAUDE_MODEL", "opus")
 
 # 루프 통제
 MAX_STEPS = int(get("MAX_STEPS", "30"))
+# 시안(이름)별 render_design 최대 횟수 — 넘으면 다음 안으로 (토큰 절약)
+MAX_RENDERS_PER_DESIGN = int(get("MAX_RENDERS_PER_DESIGN", "6"))
+# AI 에게 다시 보낼 때 이보다 오래된 긴 기록은 줄여서 보냄 (최근 메시지 수)
+KEEP_FULL_MESSAGES = int(get("KEEP_FULL_MESSAGES", "4"))
 MAX_PARSE_FAILS = int(get("MAX_PARSE_FAILS", "3"))
 LLM_TIMEOUT = int(get("LLM_TIMEOUT", "600"))
 

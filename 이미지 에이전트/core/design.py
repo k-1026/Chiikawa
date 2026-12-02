@@ -225,9 +225,10 @@ def _mascot_src(m: dict) -> str:
     """pose(라이브러리 id) 또는 src(inputs/·design/assets/ 경로)를 그림 경로로."""
     from . import library
     if m.get("pose"):
-        hit = next((x for x in library.load() if x["id"] == m["pose"]), None)
+        hit = library.resolve(m["pose"])
         if not hit:
-            raise DesignError(f"자세 라이브러리에 없는 pose: {m['pose']}")
+            ids = ", ".join(x["id"] for x in library.load())
+            raise DesignError(f"자세 라이브러리에 없는 pose: {m['pose']}. 쓸 수 있는 id: {ids}")
         return hit["file"]
     src = str(m.get("src") or "")
     if not src.startswith(("inputs/", "backgrounds/", "design/assets/")):

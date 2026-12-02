@@ -125,28 +125,44 @@ def start(request: str, fmt: str, auto: bool = False, brand: str | None = None, 
 
     # 2) 추천안 3개
     ref_text = "\n".join(f"[{r['id']}] {r.get('title', '')} ({r.get('site', '')}) — {r.get('why', '')}" for r in refs)
-    designer = Agent("designer", root / "2_proposals")
-    designer.ctx.brand = brand
-    designer.ctx.image_stage = "draft"   # 시안 그림은 나노 바나나 2 Lite 저해상도 (고화질은 최종본에만)
-    designer.ctx.max_images = 13         # 안마다 아트 판 + 제목 레터링 + 아이콘 + 글자 받침 (3×4) + 여유 1
     copy_block = f"\n\n[장별 문구 — 카드뉴스 표지는 1번 장 문구를 쓴다]\n{copy}" if copy else ""
-    r2 = designer.run(
-        f"[모드] proposals (추천안 3개)\n[형식] format = {fmt}\n[요청]\n{request}{copy_block}\n\n"
-        f"[레퍼런스 경향]\n" + "\n".join(f"- {x}" for x in research.get("insights") or []) +
-        f"\n\n[레퍼런스 목록 (ref_ids 에 번호를 쓴다)]\n{ref_text or '(없음)'}"
-        + ("\n\n[이번 시안 규칙] 3안 모두 layout \"art\" 로 만든다. 안마다 make_art 를 한 번씩 불러 "
-           "composition·style·object(빈 간판 종류)·scene 이 서로 겹치지 않게 한다(같은 구도·같은 그림체 금지). "
-           "title 에 행사 이름을 넘겨 AI 제목 레터링도 받고, chips(프로그램)가 있으면 icons 에 프로그램마다 구체적인 그림 설명(영어)을 "
-           "넘겨 그림체에 맞는 AI 아이콘을 받아 content.art.icons 에 넣는다. 글자 받침(holders)도 받아 content.art.holders 에 넣는다. content.art.style 에 make_art 의 style 값을 적는다. "
-           "캐릭터는 art.cast 로 원본 자세 라이브러리를 구도 자리에 얹는다. "
-           "마스코트 연출도 고를 거리다: 세 안의 cast_mode 를 solo / duo / troupe 로 모두 다르게 하고(make_art 에 cast_mode 를 넘김), "
-           "주인공 캐릭터·자세도 안마다 바꾼다(한 안은 외지몽이 주인공, 한 안은 대키미가 주인공 등). "
-           "troupe 는 두 캐릭터를 서로 다른 자세로 4~5명(같은 캐릭터 다른 자세 허용), 큰 자리에 주인공·작은 자리에 반응하는 자세. "
-           "세 안 사이에 같은 자세 id 를 되풀이하지 않는다. 말풍선은 한 안에 2개까지."
-           if config.GEMINI_API_KEY else "")
-        + f"\n\n{context_block(brand)}")
-    data = extract_json(r2["final"]) or {}
-    proposals = [p for p in (data.get("proposals") or []) if isinstance(p, dict)][:3]
+    base = (f"[형식] format = {fmt}\n[요청]\n{request}{copy_block}\n\n"
+            f"[레퍼런스 경향]\n" + "\n".join(f"- {x}" for x in research.get("insights") or []) +
+            f"\n\n[레퍼런스 목록 (ref_ids 에 번호를 쓴다)]\n{ref_text or '(없음)'}"
+            + ("\n\n[이번 시안 규칙] layout \"art\" 로 만든다. make_art 를 한 번 불러 "
+               "composition·style·object(빈 간판 종류)·scene 을 정한다(앞 안과 같은 구도·같은 그림체 금지, make_art 에 cast_mode 를 넘김). "
+               "title 에 행사 이름을 넘겨 AI 제목 레터링도 받고, chips(프로그램)가 있으면 icons 에 프로그램마다 구체적인 그림 설명(영어)을 "
+               "넘겨 그림체에 맞는 AI 아이콘을 받아 content.art.icons 에 넣는다. 글자 받침(holders)도 받아 content.art.holders 에 넣는다. content.art.style 에 make_art 의 style 값을 적는다. "
+               "캐릭터는 art.cast 로 원본 자세 라이브러리를 구도 자리에 얹는다(pose 에는 자세 라이브러리의 id 를 그대로 쓴다). "
+               "troupe 는 두 캐릭터를 서로 다른 자세로 4~5명(같은 캐릭터 다른 자세 허용), 큰 자리에 주인공·작은 자리에 반응하는 자세. "
+               "말풍선은 2개까지."
+               if config.GEMINI_API_KEY else "")
+            + f"\n\n{context_block(brand)}")
+    # 시안 3개를 따로 만든다 — 각자 자기 기록만 다시 읽어서 토큰이 적고, 앞 안 요약을 받아 겹치지 않게 한다
+    modes = [("solo", "외지몽"), ("duo", "대키미"), ("troupe", "두 캐릭터")]
+    designers: dict = {}
+    proposals = []
+    for i in (1, 2, 3):
+        d = Agent("designer", root / "2_proposals")
+        d.ctx.brand = brand
+        d.ctx.image_stage = "draft"   # 시안 그림은 나노 바나나 2 Lite 저해상도 (고화질은 최종본에만)
+        d.ctx.max_images = 5          # 아트 판 + 제목 레터링 + 아이콘 + 글자 받침 + 여유 1
+        designers[i] = d
+        done = "\n".join(
+            f"- {q.get('id')}안 '{q.get('name', '')}': layout={q.get('layout')}, "
+            f"art={json.dumps({k: ((q.get('content') or {}).get('art') or {}).get(k) for k in ('composition', 'style', 'cast_mode')}, ensure_ascii=False)}, "
+            f"자세={[c.get('pose') for c in (((q.get('content') or {}).get('art') or {}).get('cast') or []) if isinstance(c, dict)]}"
+            for q in proposals) or "(아직 없음)"
+        mode, hero = modes[i - 1]
+        r = d.run(f"[모드] proposals — 이번에는 {i}안 하나만 만든다 (render_design name = proposal_{i}).\n"
+                  f"final 은 {{\"proposals\": [ {{\"id\": {i}, ...}} ]}} 처럼 이 안 하나만 담는다.\n"
+                  + (f"[이 안의 연출] cast_mode = {mode}, 주인공 = {hero}.\n" if config.GEMINI_API_KEY else "")
+                  + f"[이미 만든 안 — 구도·그림체·연출·자세 id 를 겹치지 않게]\n{done}\n\n" + base)
+        got = [x for x in ((extract_json(r["final"]) or {}).get("proposals") or []) if isinstance(x, dict)][:1]
+        for x in got:
+            x["id"] = i
+            proposals.append(x)
+        log("studio", f"{i}안 " + ("완료" if got else "실패"))
     if not proposals:
         log("studio", "추천안을 받지 못했어요. 2_proposals/transcript.jsonl 을 확인하세요.")
         return root
@@ -182,13 +198,20 @@ def start(request: str, fmt: str, auto: bool = False, brand: str | None = None, 
             f"- {p['id']}안: " + ("; ".join(p.get("issues") or []) or "코드 점검 통과")
             + ((" | 사투리 사용 불가: " + " / ".join(blocked(p))) if blocked(p) else "")
             + (" | 눈 검수: " + review_summary(p)) for p in bad)
-        rr = designer.run(
-            "[검수 결과] 아래 지적을 반영해서 proposals JSON 전체(3안 모두)를 다시 final 로 내라. "
-            "통과한 안은 그대로 두고, 미달인 안만 고친다. 캐릭터 연출 점수가 낮으면 pose·role·flip·tilt 를 바꾸고, "
-            "템플릿 티가 나면 chips_style·hand·notes 로 리듬을 준다.\n" + fb)
-        fixed = [x for x in ((extract_json(rr["final"]) or {}).get("proposals") or []) if isinstance(x, dict)][:3]
-        if len(fixed) == len(proposals):
-            proposals = fixed
+        for p in bad:   # 미달인 안만, 그 안을 만든 디자이너에게 되돌린다 (자기 기록만 다시 읽음)
+            d = designers.get(p.get("id"))
+            if not d:
+                continue
+            d.ctx.renders.clear()
+            mine = "\n".join(x for x in fb.splitlines() if x.startswith(f"- {p['id']}안"))
+            rr = d.run(
+                f"[검수 결과] 아래 지적을 반영해서 {p['id']}안을 고쳐 proposals JSON(이 안 하나)을 다시 final 로 내라. "
+                "캐릭터 연출 점수가 낮으면 pose·role·flip·tilt 를 바꾸고, "
+                "템플릿 티가 나면 chips_style·hand·notes 로 리듬을 준다.\n" + mine)
+            fixed = [x for x in ((extract_json(rr["final"]) or {}).get("proposals") or []) if isinstance(x, dict)][:1]
+            if fixed:
+                fixed[0]["id"] = p["id"]
+                proposals = [fixed[0] if q.get("id") == p["id"] else q for q in proposals]
     state = {"request": request, "format": fmt, "brand": brand, "copy": copy,
              "proposals": proposals, "research": research}
     (root / "state.json").write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")

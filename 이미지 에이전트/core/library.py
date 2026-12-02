@@ -157,5 +157,20 @@ def load() -> list[dict]:
 
 def catalog_text() -> str:
     """에이전트에게 줄 자세 목록 (한 줄에 하나)."""
-    rows = [f"- {x['file']} | {x['character']} '{x['name']}' | 태그: {', '.join(x['tags'])}" for x in load()]
+    rows = [f"- {x['id']} | {x['character']} '{x['name']}' | 태그: {', '.join(x['tags'])}" for x in load()]
     return "\n".join(rows) if rows else "(자세 라이브러리 없음 — python agent.py build-poses)"
+
+
+def resolve(pose: str) -> dict | None:
+    """pose 값을 라이브러리 항목으로. id 가 아니어도 파일 경로·파일 이름·한글 이름(대키미_서기 등)을 받아 준다."""
+    items = load()
+    key = str(pose or "").strip()
+    stem = key.replace("\\", "/").rsplit("/", 1)[-1].rsplit(".", 1)[0]
+    ko = {"대키미": "daekimi", "외지몽": "oejimong"}
+    for k, v in ko.items():
+        if stem.startswith(k + "_"):
+            stem = f"{v}_x_{stem[len(k) + 1:]}"
+    for x in items:
+        if key in (x["id"], x["file"]) or stem == x["id"] or stem == x["file"].rsplit("/", 1)[-1].rsplit(".", 1)[0]:
+            return x
+    return None

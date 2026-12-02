@@ -97,6 +97,19 @@ def parse_reply(text: str) -> dict:
     return obj
 
 
+def compact(messages: list[dict], keep: int | None = None, limit: int = 1200) -> list[dict]:
+    """AI 에게 보낼 기록 줄이기: 첫 요청과 최근 keep 개는 그대로, 그 사이의 긴 메시지(예전 렌더 설정·도구 결과)는 앞부분만.
+    원본 기록(self.messages, transcript.jsonl)은 그대로 둔다."""
+    keep = config.KEEP_FULL_MESSAGES if keep is None else keep
+    out = []
+    for i, m in enumerate(messages):
+        c = m["content"]
+        if 0 < i < len(messages) - keep and len(c) > limit:
+            c = c[:limit] + f"\n…(예전 기록 {len(c) - limit}자 생략 — 최신 설정은 아래 최근 메시지 기준)"
+        out.append({"role": m["role"], "content": c})
+    return out
+
+
 class Agent:
     def __init__(self, skill: str, run_dir: Path, backend=None, only_tools: list[str] | None = None):
         if skill not in tools.SKILL_TOOLS:
@@ -136,7 +149,7 @@ class Agent:
                     "단계 한도에 도달했다. 도구를 더 부르지 말고 지금까지의 결과로 final 을 내라."})
             t0 = time.time()
             try:
-                reply = self.backend.complete(self.system, self.messages)
+                reply = self.backend.complete(self.system, compact(self.messages))
             except llm.LLMError as e:
                 log(self.skill, f"LLM 오류: {e}")
                 self._record("llm_error", str(e))

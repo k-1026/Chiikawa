@@ -43,6 +43,7 @@ class Context:
         self.ai_images = 0          # 이번 실행에서 만든 AI 배경 장수 (요금 제한용)
         self.image_stage = "final"  # "draft" = 추천 시안(무료 배경만) / "final" = 최종본(나노 바나나 2 우선)
         self.max_images = None      # 이번 실행 AI 배경 장수 상한 (None 이면 config.MAX_AI_IMAGES)
+        self.renders: dict = {}     # 시안(name)별 render_design 횟수 (헛도는 반복 렌더 막기)
 
 
 # ---------------------------------------------------------------- 경로 처리
@@ -255,6 +256,11 @@ def t_page_meta(ctx, url: str):
 
 
 def t_render_design(ctx, format: str, layout: str, theme: dict, content: dict, name: str = "draft"):
+    n = ctx.renders.get(name, 0)
+    if n >= config.MAX_RENDERS_PER_DESIGN:
+        raise ToolError(f"'{name}' 은 이미 {n}번 렌더했습니다(한도). 더 렌더하지 말고 지금 결과로 다음 안이나 final 로 넘어가세요. "
+                        "남은 작은 문제는 검수 단계에서 다시 고칠 기회가 있습니다.")
+    ctx.renders[name] = n + 1
     try:
         png, issues = dsn.render_design(ctx.run_dir, format, layout, theme, content, name, brand=ctx.brand)
     except dsn.DesignError as e:
