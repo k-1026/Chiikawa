@@ -62,6 +62,7 @@ def poses():
 SCHEMA = {'type': 'object', 'required': ['theme', 'slides', 'caption'], 'properties': {
     'theme': {'type': 'string', 'enum': list(THEMES)},
     'caption': {'type': 'string'},
+    'decor': {'type': 'array', 'minItems': 6, 'maxItems': 6, 'items': {'type': 'string'}},
     'slides': {'type': 'array', 'minItems': 6, 'maxItems': 8, 'items': {'type': 'object', 'required': ['layout', 'title', 'chars'], 'properties': {
         'layout': {'type': 'string', 'enum': list(LAYOUTS)},
         'kicker': {'type': 'string'}, 'title': {'type': 'string'}, 'accent': {'type': 'string'}, 'body': {'type': 'string'},
@@ -85,7 +86,8 @@ SYSTEM = """너는 인스타그램 카드뉴스 기획자다. 요즘 유행하�
   대키미는 대구 사투리를 써도 되고(예: '억수로 좋다!', '와 대단하데이'), 외지몽은 반드시 표준어만 쓴다(사투리 말끝·단어 금지).
 - '대사투' 세 글자는 그대로 쓴다. 할매 말투·지역 비하 표현은 쓰지 않는다.
 - caption: 게시 글(첫 줄에 날짜·장소 같은 핵심, 3~5문단, 마지막에 해시태그 3~5개). 외지몽의 말을 넣는다면 표준어.
-- theme: lemon(노랑)/mint(연두)/sky(하늘) 중 내용 분위기에 맞게 하나."""
+- theme: lemon(노랑)/mint(연두)/sky(하늘) 중 내용 분위기에 맞게 하나.
+- decor: 카드 가장자리에 흩뿌릴 작은 소품 그림 6개(주제·계절에 맞는 사물, 예: '단풍잎', '은행잎', '도토리', '마이크', '음표', '반짝이 별'). 글자·숫자·사람·로고는 안 된다."""
 
 
 def plan(fields, model):
@@ -98,6 +100,14 @@ def plan(fields, model):
     except ValueError:
         raise Error(FAILED, 502) from None
     return clean_plan(data)
+
+
+DIALECT = ('온나', '오이소', '하이소', '데이', '억수로', '마카', '단디', '머꼬', '아이가', '카이', '맞나', '있나', '쫌', '와카노', '했나', '한다이', '그라', '머라카', '가가')
+
+
+def _dialect(text):
+    t = text.replace(' ', '')
+    return any(m in t for m in DIALECT) or t.rstrip('!?~.').endswith('노')
 
 
 def clean_plan(data):
@@ -123,11 +133,17 @@ def clean_plan(data):
         s['stickers'] = [{'shape': st.get('shape') if st.get('shape') in STICKERS else 'pill', 'text': str(st.get('text') or '').strip()[:7],
                           'who': st.get('who') if st.get('who') in ('대키미', '외지몽') else '대키미'}
                          for st in (raw.get('stickers') or []) if isinstance(st, dict) and str(st.get('text') or '').strip()][:2]
+        for st in s['stickers']:   # 외지몽은 표준어만: 사투리 말풍선은 대키미의 말로 돌린다
+            if st['who'] == '외지몽' and _dialect(st['text']):
+                st['who'] = '대키미'
         slides.append(s)
     if len(slides) < 3:
         raise Error(FAILED, 502)
     slides[0]['layout'], slides[-1]['layout'] = 'cover', 'closing'
-    return {'theme': theme, 'slides': slides, 'caption': str(data.get('caption') or '').strip()[:2200]}
+    decor = [str(x).strip()[:12] for x in (data.get('decor') or []) if str(x).strip()][:6]
+    while len(decor) < 6:
+        decor.append(['단풍잎', '반짝이 별', '은행잎', '작은 하트', '구름', '꽃'][len(decor)])
+    return {'theme': theme, 'slides': slides, 'caption': str(data.get('caption') or '').strip()[:2200], 'decor': decor}
 
 
 # ------------------------------------------------------------------ 2. 그림 (GPT, 안 되면 공식 자세)
@@ -162,6 +178,23 @@ STICKER_PROMPT = ('귀엽고 트렌디한 카드뉴스용 "빈 말풍선 스티�
                   '배경은 완전한 흰색(#FFFFFF) 단색, 그림자 없음. 가로로 긴 3:2 비율.')
 # 글자를 올릴 자리(스티커 상자 안의 비율): 가운데 x, 가운데 y, 글자 칸 너비
 TEXT_SPOT = {'heart': (.5, .42, .56), 'stack': (.62, .48, .40), 'badge': (.5, .62, .66), 'pill': (.62, .70, .44), 'burst': (.5, .52, .50), 'box': (.5, .64, .68)}
+
+
+def gpt_decor(names, painter):
+    """GPT 가 그린 작은 소품 6개(3x2) → [투명 PNG]."""
+    from PIL import Image
+    prompt = ('카드뉴스 가장자리에 흩뿌릴 귀여운 소품 그림 6개를 한 장에 3열×2행으로 그린다. 각 그림은 서로 떨어져 칸 가운데에 둔다.\n'
+              '그릴 것(왼쪽 위부터): %s.\n스타일: 굵은 검은 외곽선, 파스텔 색, 단순하고 귀여운 손그림 스티커 느낌. 글자·숫자·사람·로고 없음.\n'
+              '배경은 완전한 흰색(#FFFFFF) 단색, 그림자 없음. 가로로 긴 3:2 비율.' % ', '.join(names))
+    sheet = Image.open(io.BytesIO(base64.b64decode(painter(prompt))))
+    w, h = sheet.size
+    out = []
+    for i in range(6):
+        cell = sheet.crop((w * (i % 3) // 3, h * (i // 3) // 2, w * (i % 3 + 1) // 3, h * (i // 3 + 1) // 2))
+        buf = io.BytesIO()
+        cell.convert('RGB').save(buf, 'JPEG', quality=95)
+        out.append(_cutout(base64.b64encode(buf.getvalue()).decode()))
+    return out
 
 
 def gpt_stickers(painter, cache=None):
@@ -205,14 +238,21 @@ def art_for(plan_data, painter=None, report=None):
             except Exception as e:
                 print('trendy gpt stickers failed: ' + type(e).__name__, flush=True)
                 return {}
+        def decor():
+            try:
+                return gpt_decor(plan_data.get('decor') or [], painter)
+            except Exception as e:
+                print('trendy gpt decor failed: ' + type(e).__name__, flush=True)
+                return []
         with ThreadPoolExecutor(3) as ex:
-            sticker_job = ex.submit(sheet)
+            sticker_job, decor_job = ex.submit(sheet), ex.submit(decor)
             for i, png in ex.map(one, scene_slots(plan_data['slides'], gpt_scene_count())):
                 if png:
                     out[i], used = [png], 'gpt'
                 if report:
                     report({'done': 2, 'total': 4})
             stickers = sticker_job.result()
+            plan_data['decor_art'] = decor_job.result()
     for i, s in enumerate(plan_data['slides']):
         if out[i] is None:
             out[i] = [library[p]['path'].read_bytes() for p in s['chars']]
@@ -252,6 +292,25 @@ def _title(text, accent):
 
 def _img(png):
     return 'data:image/png;base64,' + base64.b64encode(png).decode()
+
+
+BUBBLE_COLORS = {'heart': '#ffd1e0', 'stack': '#fff1a8', 'badge': '#d6ecff', 'pill': '#ffffff', 'burst': '#ffe14d', 'box': '#e7dcff'}
+
+
+def bubble(shape, text, rot=0, tail='left'):
+    """요즘 카드뉴스식 말풍선: 글자에 딱 맞는 크기, 파스텔 단색 + 검은 테두리 + 흰 다이컷 외곽선 + 살짝 그림자.
+    모양(shape)마다 색·꾸밈만 바뀐다(burst 는 별 터짐, heart 는 작은 하트 장식)."""
+    t = _e(text)
+    size = 52 if len(text) <= 4 else 46 if len(text) <= 6 else 40
+    color = BUBBLE_COLORS.get(shape, '#ffffff')
+    if shape == 'burst':
+        return ('<div class="bub burst" style="transform:rotate(%ddeg)"><svg viewBox="0 0 100 100" preserveAspectRatio="none">'
+                '<polygon points="50,2 60,22 82,10 76,34 98,40 78,56 92,78 66,74 60,98 48,78 30,96 28,72 4,76 20,56 2,38 26,32 18,8 40,22" '
+                'fill="%s" stroke="#1d1d1d" stroke-width="2.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>'
+                '<span style="font-size:%dpx">%s</span></div>' % (rot, color, size, t))
+    deco = '<i class="heartdot">♥</i>' if shape == 'heart' else '<i class="spark">✦</i>' if shape in ('badge', 'box') else ''
+    return ('<div class="bub %s tail-%s" style="transform:rotate(%ddeg);background:%s"><span style="font-size:%dpx">%s</span>%s</div>'
+            % (shape, tail, rot, color, size, t, deco))
 
 
 def sticker_img(png, shape, text, rot=0, width=300):
@@ -337,39 +396,110 @@ body{font-family:'Jua','Apple SD Gothic Neo','Noto Sans CJK KR',sans-serif;color
 .stk.pill span{margin-top:-10px}
 .handle{position:absolute;left:300px;right:300px;bottom:70px;background:#fff;border:4px solid #1d1d1d;border-radius:40px;padding:14px;text-align:center;font-size:32px}
 .foot{position:absolute;left:0;right:0;bottom:30px;text-align:center;font-family:'Gaegu';font-size:30px;opacity:.75}
+.decor{position:absolute;object-fit:contain;filter:drop-shadow(0 4px 0 rgba(0,0,0,.08))}
+.title.side{font-size:150px;line-height:1.05;text-align:center;width:170px}
+.ground{position:absolute;left:-80px;right:-80px;bottom:-260px;height:520px;border-radius:50%;background:var(--bg2);border-top:5px solid rgba(0,0,0,.08)}
+.arc text{paint-order:stroke}
+.bub{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:18px 34px;border:5px solid #1d1d1d;border-radius:44px;
+  box-shadow:0 0 0 9px #fff,0 0 0 13px rgba(29,29,29,.08),0 14px 0 9px rgba(0,0,0,.10);white-space:nowrap}
+.bub span{font-family:'Jua';color:#1d1d1d;line-height:1;letter-spacing:-1px}
+.bub:after{content:'';position:absolute;bottom:-17px;width:26px;height:26px;background:inherit;border-right:5px solid #1d1d1d;border-bottom:5px solid #1d1d1d}
+.bub.tail-left:after{left:30px;transform:rotate(45deg) skew(8deg,8deg)}
+.bub.tail-right:after{right:30px;transform:rotate(45deg) skew(8deg,8deg)}
+.bub.burst{padding:56px 60px;border:0;background:none;box-shadow:none}
+.bub.burst:after{display:none}
+.bub.burst svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 0 #fff) drop-shadow(0 10px 0 rgba(0,0,0,.10))}
+.bub.burst span{position:relative}
+.bub i{position:absolute;font-style:normal;line-height:1}
+.heartdot{top:-26px;right:-14px;font-size:46px;color:#ff5c8a;-webkit-text-stroke:3px #1d1d1d}
+.spark{top:-24px;left:-14px;font-size:40px;color:#ffd84d;-webkit-text-stroke:2px #1d1d1d}
 """
 
 STAR = ('<svg class="star" style="left:%dpx;top:%dpx;transform:rotate(%ddeg)" viewBox="0 0 40 40"><path d="M20 2 L25 15 L38 16 L28 25 L31 38 L20 31 L9 38 L12 25 L2 16 L15 15Z" '
         'fill="#ffd84d" stroke="#1d1d1d" stroke-width="3" stroke-linejoin="round"/></svg>')
 
 
-def slide_html(s, index, total, theme, art, handle='', stickers=None):
+PATTERNS = ('stripe', 'grid', 'dots')
+# 장식(소품) 자리: 가장자리 위주. (x, y, 크기, 기울기)
+DECOR_SPOTS = [(40, 40, 110, -12), (930, 230, 100, 14), (30, 1120, 120, 8), (920, 1150, 110, -10), (930, 40, 90, 10), (40, 600, 90, -6)]
+
+
+def _imgs(art, height, max_w):
+    return ''.join('<img src="%s" style="height:%dpx;max-width:%dpx">' % (_img(p), height, max_w) for p in art)
+
+
+def _split_title(text, accent):
+    """2x2 장 제목: 캐릭터 양옆으로 나눠 세로로 쌓는다(예: 주요 | 활동)."""
+    lines = _lines(text)
+    if len(lines) < 2:
+        flat = (lines or [''])[0].replace(' ', '')
+        half = (len(flat) + 1) // 2
+        lines = [flat[:half], flat[half:]]
+    def stack(word):
+        return '<br>'.join('<span class="ac">%s</span>' % _e(ch) if accent and ch in accent else _e(ch) for ch in word)
+    return stack(lines[0]), stack(lines[1])
+
+
+def _split_title_words(text):
+    lines = _lines(text)
+    if len(lines) >= 2:
+        return lines[:2]
+    flat = (lines or [''])[0].replace(' ', '')
+    return [flat[:(len(flat) + 1) // 2], flat[(len(flat) + 1) // 2:]]
+
+
+def _arc_title(text, accent):
+    """마무리 장: 첫 줄은 둥글게 휜 글자, 둘째 줄은 곧게."""
+    lines = _lines(text)
+    first, second = (lines + [''])[:2] if len(lines) > 1 else ('', lines[0] if lines else '')
+    size = min(130, int(1500 / max(1, len(first) * 1.05))) if first else 0
+    arc = ('<svg class="arc" viewBox="0 0 1080 420" style="position:absolute;left:0;top:90px;width:1080px;height:420px">'
+           '<path id="arc" d="M 120 380 Q 540 -60 960 380" fill="none"/>'
+           '<text text-anchor="middle" style="font-family:Jua;font-size:%dpx;fill:var(--ink);stroke:var(--ink);stroke-width:2px">'
+           '<textPath href="#arc" startOffset="50%%">%s</textPath></text></svg>' % (size, _e(first))) if first else ''
+    return arc, second
+
+
+def slide_html(s, index, total, theme, art, handle='', stickers=None, decor=None):
     t = THEMES[theme]
-    deco = ''.join([
-        '<div class="cloud" style="left:40px;top:250px;width:150px;height:56px"></div>',
-        '<div class="cloud" style="right:30px;top:560px;width:120px;height:46px"></div>',
-        STAR % (70, 70, -12), STAR % (960, 300, 14), STAR % (110, 1150, 8)])
-    imgs = ''.join('<img src="%s" style="height:%dpx;max-width:%dpx">' % (_img(p), h, 980 // max(1, len(art)))
-                   for p, h in zip(art, [_char_h(s['layout'], len(art))] * len(art)))
     L = s['layout']
-    body = ''
+    pattern = t['pattern'] if L in ('cover', 'closing') else PATTERNS[index % 3]
+    if decor:
+        pieces = [decor[(index + k) % len(decor)] for k in range(4)]
+        deco = ''.join('<img class="decor" src="%s" style="left:%dpx;top:%dpx;width:%dpx;transform:rotate(%ddeg)">' % (_img(pc), x, y, size, r)
+                       for pc, (x, y, size, r) in zip(pieces, DECOR_SPOTS[index % 2::1][:4]))
+    else:
+        deco = ''.join(['<div class="cloud" style="left:40px;top:250px;width:150px;height:56px"></div>',
+                        '<div class="cloud" style="right:30px;top:560px;width:120px;height:46px"></div>',
+                        STAR % (70, 70, -12), STAR % (960, 300, 14), STAR % (110, 1150, 8)])
+    gpt_scene = len(art) == 1 and len(s['chars']) > 1   # GPT 장면 한 장에 캐릭터가 둘
+    h = _char_h(L, len(art)) + (60 if gpt_scene else 0)
+    imgs = _imgs(art, h, 980 // max(1, len(art)))
+    ground = '<div class="ground"></div>'
     if L == 'cover':
-        body = ('<div class="kicker"><span>%s</span></div><div class="title" style="top:190px;font-size:132px">%s</div>'
-                '<div class="char" style="bottom:90px">%s</div>' % (_e(s['kicker']) or '대사투 페스티벌', _title(s['title'], s['accent']), imgs))
-        body = body.replace('font-size:132px', 'font-size:%dpx' % _fit(s['title'], 132))
+        body = ('<div class="kicker"><span>%s</span></div><div class="title" style="top:190px;font-size:%dpx">%s</div>%s'
+                '<div class="char" style="bottom:90px">%s</div>' % (_e(s['kicker']) or '대사투 페스티벌', _fit(s['title'], 132), _title(s['title'], s['accent']), ground, imgs))
     elif L == 'explain':
         body = ('<div class="title" style="top:110px;font-size:%dpx">%s</div><div class="char" style="top:330px">%s</div>'
                 '<div class="box" style="bottom:130px;font-size:42px">%s</div>' % (_fit(s['title'], 110), _title(s['title'], s['accent']), imgs, _e(s['body']).replace('\n', '<br>')))
     elif L == 'list':
         rows = ''.join('<div>%s</div>' % _e(x) for x in s['items'])
-        body = ('<div class="title" style="top:130px;left:70px;right:360px;text-align:left;font-size:%dpx">%s</div>'
-                '<div class="char" style="top:90px;left:auto;right:40px;width:360px">%s</div>'
-                '<div class="pills" style="top:%dpx">%s</div>' % (_fit(s['title'], 100, 640), _title(s['title'], s['accent']), imgs, 520 if len(s['items']) > 3 else 580, rows))
-    elif L == 'grid':
+        body = ('<div class="title" style="top:130px;left:70px;right:440px;text-align:left;font-size:%dpx">%s</div>'
+                '<div class="char" style="top:70px;left:auto;right:30px;width:440px">%s</div>'
+                '<div class="pills" style="top:%dpx">%s</div>' % (_fit(s['title'], 100, 560), _title(s['title'], s['accent']), _imgs(art, 380, 440 // max(1, len(art))),
+                                                                 520 if len(s['items']) > 3 else 580, rows))
+    elif L == 'grid' and max(len(x) for x in _split_title_words(s['title'])) > 2:   # 양옆 세로 제목은 2자씩일 때만
         cells = ''.join('<div>%s</div>' % _e(x) for x in s['items'][:4])
         banner = '<div class="banner" style="bottom:100px">%s</div>' % _e(s['banner']) if s['banner'] else ''
-        body = ('<div class="title" style="top:90px;font-size:%dpx">%s</div><div class="char" style="top:260px">%s</div>'
-                '<div class="gridbox" style="top:660px">%s</div>%s' % (_fit(s['title'], 104), _title(s['title'], s['accent']), imgs, cells, banner))
+        body = ('<div class="title" style="top:90px;font-size:%dpx">%s</div><div class="char" style="top:270px">%s</div>'
+                '<div class="gridbox" style="top:680px">%s</div>%s' % (_fit(s['title'], 104), _title(s['title'], s['accent']), imgs, cells, banner))
+    elif L == 'grid':
+        left, right = _split_title(s['title'], s['accent'])
+        cells = ''.join('<div>%s</div>' % _e(x) for x in s['items'][:4])
+        banner = '<div class="banner" style="bottom:100px">%s</div>' % _e(s['banner']) if s['banner'] else ''
+        body = ('<div class="title side" style="top:110px;left:50px;right:auto">%s</div><div class="title side" style="top:110px;left:auto;right:50px">%s</div>'
+                '<div class="char" style="top:120px">%s</div><div class="gridbox" style="top:680px">%s</div>%s'
+                % (left, right, _imgs(art, 440 if gpt_scene else 380, 640 // max(1, len(art))), cells, banner))
     elif L == 'highlight':
         button = '<div class="button" style="bottom:110px">%s</div>' % _e(s['button']) if s['button'] else ''
         body = ('<div class="title" style="top:110px;font-size:%dpx">%s</div><div class="char" style="top:330px">%s</div>'
@@ -377,21 +507,21 @@ def slide_html(s, index, total, theme, art, handle='', stickers=None):
                 % (_fit(s['title'], 110), _title(s['title'], s['accent']), imgs, min(150, int(700 / (max(1, len(s['value'])) * 0.62))),
                    _e(s['value']), _e(s['value_sub']), button))
     else:  # closing
-        body = ('<div class="title" style="top:150px;font-size:%dpx;transform:rotate(-6deg)">%s</div><div class="char" style="bottom:200px">%s</div>'
-                '<div class="handle">%s</div>' % (_fit(s['title'], 128), _title(s['title'], s['accent']), imgs, _e(handle or '대사투 페스티벌')))
+        arc, second = _arc_title(s['title'], s['accent'])
+        body = ('%s<div class="title" style="top:%dpx;font-size:%dpx">%s</div>%s<div class="char" style="bottom:200px">%s</div><div class="handle">%s</div>'
+                % (arc, 360 if arc else 170, _fit(second, 128), _title(second, s['accent']), ground, imgs, _e(handle or '대사투 페스티벌')))
     sticker_html = ''
-    spots = {'cover': [(30, 700, -10), (790, 660, 10)], 'closing': [(30, 720, -10), (790, 700, 10)],
-             'explain': [(40, 430, -10), (760, 400, 9)], 'list': [(470, 300, 8), (40, 1130, -6)],
-             'grid': [(20, 400, -10), (790, 390, 9)], 'highlight': [(30, 420, -10), (780, 400, 9)]}[L]
-    for st, (x, y, r) in zip(s['stickers'], spots):
-        drawn = (stickers or {}).get(st['shape'])
-        size = 230 if L == 'list' else 300
-        piece = sticker_img(drawn, st['shape'], st['text'], r, size) if drawn else sticker_svg(st['shape'], st['text'], r)
-        sticker_html += '<div style="position:absolute;left:%dpx;top:%dpx">%s</div>' % (x, y, piece)
+    # (왼쪽 기준 x 또는 오른쪽 기준 -x, y, 기울기, 꼬리 방향) — 캐릭터 머리 위·옆 빈 곳
+    spots = {'cover': [(60, 620, -6, 'right'), (-60, 600, 6, 'left')], 'closing': [(60, 640, -6, 'right'), (-60, 620, 6, 'left')],
+             'explain': [(60, 360, -6, 'right'), (-60, 340, 6, 'left')], 'list': [(-60, 470, 5, 'right'), (60, 1150, -4, 'right')],
+             'grid': [(60, 560, -5, 'right'), (-60, 560, 5, 'left')], 'highlight': [(60, 360, -6, 'right'), (-60, 340, 6, 'left')]}[L]
+    for st, (x, y, r, tail) in zip(s['stickers'], spots):
+        side = 'left:%dpx' % x if x >= 0 else 'right:%dpx' % -x
+        sticker_html += '<div style="position:absolute;%s;top:%dpx">%s</div>' % (side, y, bubble(st['shape'], st['text'], r, tail))
     page = '' if L == 'cover' else '<div class="page">%d/%d</div>' % (index + 1, total)
     style = ':root{--bg:%s;--bg2:%s;--line:%s;--ink:%s;--accent:%s;--box:%s}' % (t['bg'], t['bg2'], t['line'], t['ink'], t['accent'], t['box'])
     return ('<!doctype html><html><head><meta charset="utf-8"><style>%s%s%s</style></head><body><div class="bgp %s"></div>%s%s%s%s'
-            '<div class="foot">주최 대구얼라들 · #대사투</div></body></html>' % (_font_css(), style, CSS, t['pattern'], deco, body, sticker_html, page))
+            '<div class="foot">주최 대구얼라들 · #대사투</div></body></html>' % (_font_css(), style, CSS, pattern, deco, body, sticker_html, page))
 
 
 def _char_h(layout, n):
@@ -444,7 +574,8 @@ def create(fields, model, painter=None, report=None, handle=''):
         folder = Path(tempfile.mkdtemp(prefix='trendy_'))
         try:
             n = len(data['slides'])
-            pngs = [shoot(slide_html(s, i, n, data['theme'], art[i], handle, stickers), folder, 's%02d' % i) for i, s in enumerate(data['slides'])]
+            pngs = [shoot(slide_html(s, i, n, data['theme'], art[i], handle, stickers, data.get('decor_art')), folder, 's%02d' % i)
+                    for i, s in enumerate(data['slides'])]
         finally:
             shutil.rmtree(folder, ignore_errors=True)
         return {'slides': [{'name': 'daesatu-cardnews-%02d.png' % (i + 1), 'data': base64.b64encode(p).decode()} for i, p in enumerate(pngs)],

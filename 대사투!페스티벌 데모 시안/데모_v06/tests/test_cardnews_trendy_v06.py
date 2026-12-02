@@ -104,6 +104,21 @@ class TrendyTests(unittest.TestCase):
         self.assertEqual(len(out['slides']), 5); self.assertEqual(out['art'], 'library'); self.assertEqual(out['caption'], '10월에 만나요 #대사투')
         self.assertEqual(base64.b64decode(out['slides'][0]['data']), b'PNG')
 
+    def test_oejimong_never_speaks_dialect(self):
+        plan = {**PLAN, 'slides': [{**PLAN['slides'][0], 'stickers': [{'shape': 'pill', 'text': '어서 온나', 'who': '외지몽'},
+                                                                      {'shape': 'pill', 'text': '반가워요!', 'who': '외지몽'}]}] + PLAN['slides'][1:]}
+        st = T.clean_plan(plan)['slides'][0]['stickers']
+        self.assertEqual([x['who'] for x in st], ['대키미', '외지몽'])
+
+    def test_decor_list_is_always_six(self):
+        self.assertEqual(len(T.clean_plan(PLAN)['decor']), 6)
+        self.assertEqual(T.clean_plan({**PLAN, 'decor': ['단풍잎'] * 9})['decor'], ['단풍잎'] * 6)
+
+    def test_bubbles_fit_text_and_escape(self):
+        html = T.bubble('heart', '<네!>', 5, 'right')
+        self.assertIn('&lt;네!&gt;', html); self.assertIn('tail-right', html); self.assertIn('font-size:52px', html)
+        self.assertIn('<svg', T.bubble('burst', '최고!'))
+
     def test_bad_plan(self):
         with self.assertRaises(Error):
             T.clean_plan({'slides': [{'layout': 'cover', 'title': 'x', 'chars': []}]})
