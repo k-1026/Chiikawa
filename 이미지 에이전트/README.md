@@ -13,7 +13,7 @@
 | 동시 실행 | 같은 단계의 에이전트를 스레드로 명시적으로 병렬 실행 | `agent.py` `run_parallel` |
 | 실행 흐름 통제 | 단계 한도·형식 오류 한도·종료 조건(`final`)을 코드가 결정 | `.env` `MAX_STEPS` 등 |
 | 내부 동작 가시성 | 모든 LLM 응답·도구 호출·결과를 기록 | `outputs/.../transcript.jsonl` |
-| 의존성 | LLM 호출만 있으면 됨. 모델은 `core/llm.py`에서 교체 | `core/llm.py` |
+| 의존성 | LLM 호출만 있으면 됨. 모델은 `core/llm.py`에서 교체(openai / gemini / claude_cli) | `core/llm.py` |
 
 ## 처음 준비
 
@@ -22,10 +22,16 @@ pip install -r requirements.txt
 ```
 
 - **지금(키 없음)**: 이 PC의 Claude Code 로그인으로 돌아가요. `claude -p`를 도구·MCP·설정을 모두 끈 채 텍스트 생성기로만 쓰고, 루프와 도구는 이 폴더 코드가 처리해요.
-- **나중(Gemini)**: `.env.example`을 `.env`로 복사한 뒤 `GEMINI_API_KEY`를 넣으면 자동으로 Gemini로 바뀌어요(`LLM_BACKEND=auto`). 같은 키로 AI 배경 이미지(`make_background`)도 켜져요.
+- **Gemini 키(무료)**: [Google AI Studio](https://aistudio.google.com/apikey)에서 키를 받은 뒤 **`API키_등록.bat`을 더블클릭**하세요(`python agent.py setup`과 같아요). 키를 확인하고 `.env`에 저장해요. 글은 무료 모델 `gemini-3.8-flash`로 쓰고, 그 모델을 못 쓰면 다른 무료 모델로 알아서 바꿔요.
+- **OpenAI 키(선택, 유료)**: `OPENAI_API_KEY`를 넣어도 돼요. 두 키가 다 있으면 OpenAI가 우선이에요.
 - 이미지는 이 PC의 Chrome(없으면 Edge)으로 HTML을 PNG로 바꿔서 만들어요. 따로 설치할 건 없어요.
+- AI 배경 그림은 무료 [Pollinations](https://pollinations.ai)로 만들어요(기본값). 키 없이 45초에 1장이 만들어지고 워터마크가 들어가요. enter.pollinations.ai에서 무료로 가입한 뒤 `POLLINATIONS_API_KEY`를 넣으면 이 제한이 풀려요. 유료 나노 바나나 2는 `AI_IMAGE_PROVIDER=gemini`로 바꾸면 써요. `inputs/`에 직접 넣은 그림도 배경으로 써요.
 
 ## 실행
+
+```powershell
+python agent.py setup
+```
 
 ```powershell
 python agent.py list
@@ -50,16 +56,50 @@ python agent.py parallel ig-reel,ig-caption "텀블러 펀딩 오픈 알림"
 
 결과는 `outputs/<날짜시각>_<이름>/`에 저장돼요. 이미지는 `slides_png/`에 있고, 실행 기록은 `transcript.jsonl`, 실제로 넣은 지침은 `system_prompt.md`에서 볼 수 있어요.
 
+## 디자인 스튜디오 (레퍼런스 → 추천안 3개 → 고르기)
+
+```powershell
+python agent.py design poster --file inputs\요청.txt
+```
+
+```powershell
+python agent.py pick latest 2 "색은 1안처럼"
+```
+
+1. 레퍼런스 조사: LLM이 검색어를 만들면, 코드가 무료 검색(DuckDuckGo)으로 후보를 모으고 페이지의 대표 이미지를 읽어요. LLM은 그중 6~9개를 골라요.
+2. 추천안 3개: designer 에이전트가 **기본 양식**(`design/base.css`, `core/design.py`) 위에서 layout·theme·content만 정해요. 코드가 렌더링하고 자동 점검을 돌려서, 문제가 있으면 디자이너에게 되돌려 보내요(최대 2번).
+3. `board.html` 추천 보드가 열리고 여기서 멈춰요. `--auto`를 주면 1안으로 끝까지 진행해요.
+4. `pick 번호 "추가 요청"`을 실행하면 최종본이 `3_final_N안/design/final.png`에 저장돼요.
+
+형식: `poster`(A3 2480×3508) · `card`(1080×1350) · `story`(1080×1920) · `square`(1080×1080)
+
+### 2차 업그레이드 (2026-12-01)
+
+- **자세 라이브러리**(`design/assets/mascots/`, `core/library.py`): D파트 자세 시트에서 24자세를 잘라 감정 태그를 붙였어요. `python agent.py build-poses`로 다시 만들 수 있어요.
+- **캐릭터 연출**: `role`(hero·reaction·peek), `flip`, `tilt`(±10도), `scale`을 쓸 수 있어요. 빼꼼(peek)은 아래쪽만 최대 30% 잘리고 머리와 더듬이는 항상 보여요(D01).
+- **손맛 그래픽**: 손글씨 메모·말풍선, 테이프, 도장, 찢은 종이, 스티커 칩, 뱃지·흩뿌림형 프로그램이 있어요.
+- **글꼴**: Google Fonts OFL 6종을 `design/fonts/`에 넣었어요(라이선스 파일 포함).
+- **브랜드 팩**(`design/brands/daesatu.json`): 요청에 "대사투"가 있으면 자동으로 적용돼요.
+- **AI 눈 검수**(`core/review.py`): Gemini가 렌더링한 PNG를 직접 보고 5개 항목을 채점해요. 미달이면 디자이너에게 되돌려 보내요.
+- **사투리 점검**(`core/dialect.py`): J파트 자료집으로 ID를 대조해요. "-노" 말끝과 ⚠️ 단어는 보드에 사람 확인 표시가 붙어요.
+- **cardnews**: ig-carousel은 문구만 쓰고, 디자인은 추천 보드를 거쳐요. 캡션과 스토리는 동시에 만들어요.
+
 ## 폴더
 
 ```
 이미지 에이전트/
   agent.py          실행 진입점 (단계·병렬 통제)
   core/config.py    .env 읽기, 경로·한도 설정
-  core/llm.py       LLM 백엔드 (claude_cli / gemini)
+  core/llm.py       LLM 백엔드 (openai / gemini / claude_cli)
   core/loop.py      에이전트 루프
   core/tools.py     도구 정의·실행, 스킬별 도구 목록
-  core/render.py    HTML→PNG, AI 배경
+  core/render.py    HTML→PNG, 레이아웃 자동 점검, AI 배경
+  core/design.py    기본 양식 조립기 (레이아웃 + 테마 + 내용)
+  core/studio.py    레퍼런스 조사 → 추천안 → 보드 → 최종 제작 흐름
+  core/research.py  무료 웹 검색·페이지 정보
+  core/cutout.py    흰 배경 캐릭터 누끼
+  design/base.css   기본 양식 (부품·레이아웃·질감·장식)
+  skills_local/     우리가 만든 에이전트 지침 (poster, designer, research)
   upstream/         원본 스킬 (수정하지 않음, MIT, 커밋 d03c56b)
   data/             원본의 ~/.claude/instagram/ 자리 (voice.md 등)
   inputs/           요청서·참고 자료를 넣는 곳

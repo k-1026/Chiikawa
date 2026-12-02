@@ -12,7 +12,8 @@ import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
-from . import config, render
+from . import config, render, research
+from . import design as dsn
 
 SK = config.SKILLS_DIR
 SCRIPT = {
@@ -37,6 +38,9 @@ class Context:
         self.skill = skill
         self.run_dir = run_dir
         self.files_written: list[str] = []
+        self.brand = None           # 브랜드 팩 (studio 가 정함)
+        self.allowed = None         # 이번 실행에서만 쓸 도구 목록 (None 이면 스킬 기본)
+        self.ai_images = 0          # 이번 실행에서 만든 AI 배경 장수 (요금 제한용)
 
 
 # ---------------------------------------------------------------- 경로 처리
@@ -62,13 +66,14 @@ def _resolve_read(ctx: Context, path: str) -> Path:
     else:
         cands = [
             SK / ctx.skill / p,          # 스킬 폴더 기준 (hooks.json, rubric.json 등)
+            config.INPUTS_DIR / p.relative_to("inputs") if p.parts[:1] == ("inputs",) else p,
             SK / p,                      # ig-reel/hooks.json 같은 형태
             config.UPSTREAM / p,         # templates/voice.md
             ctx.run_dir / p,             # 이번 실행에서 만든 파일
             config.INPUTS_DIR / p,       # 사용자가 넣은 자료
             config.DATA_DIR / p,
         ]
-    allowed = [config.UPSTREAM, config.DATA_DIR, config.INPUTS_DIR, ctx.run_dir]
+    allowed = [config.UPSTREAM, config.DATA_DIR, config.INPUTS_DIR, config.LOCAL_SKILLS_DIR, ctx.run_dir]
     for c in cands:
         if c.exists() and any(_inside(c, r) for r in allowed):
             return c
@@ -219,6 +224,10 @@ def t_render_slides(ctx, slides: list, css: str = ""):
     if len(slides) > 20:
         raise ToolError("인스타그램 캐러셀은 최대 20장입니다.")
     norm = [s if isinstance(s, dict) else {"html": str(s)} for s in slides]
+    missing = [s["background"] for s in norm
+               if s.get("background") and not render.resolve_background(ctx.run_dir, s["background"])]
+    if missing:
+        raise ToolError(f"배경 이미지를 찾지 못함: {missing}. 쓸 수 있는 그림: {render.list_input_images() or '없음'}")
     res = render.render_slides(ctx.run_dir, css, norm)
     ctx.files_written += [str(ctx.run_dir / p) for p, _ in res]
     lines, bad = [], 0
@@ -230,14 +239,71 @@ def t_render_slides(ctx, slides: list, css: str = ""):
     return head + "\n".join(lines) + tail
 
 
-def t_make_background(ctx, prompt: str, filename: str = "bg.png"):
-    rel = render.make_background(ctx.run_dir, prompt, filename)
+def t_web_search(ctx, query: str, max_results: int = 8):
+    res = research.web_search(query, int(max_results))
+    if not res:
+        return "검색 결과 없음. 검색어를 바꿔 보세요."
+    return json.dumps(res, ensure_ascii=False, indent=1)
+
+
+def t_page_meta(ctx, url: str):
+    if not re.match(r"^https?://", url):
+        raise ToolError("http(s) 주소만 됩니다.")
+    return json.dumps(research.page_meta(url), ensure_ascii=False, indent=1)
+
+
+def t_render_design(ctx, format: str, layout: str, theme: dict, content: dict, name: str = "draft"):
+    try:
+        png, issues = dsn.render_design(ctx.run_dir, format, layout, theme, content, name, brand=ctx.brand)
+    except dsn.DesignError as e:
+        raise ToolError(str(e))
+    ctx.files_written.append(str(ctx.run_dir / png))
+    head = f"렌더링 완료: {png}\n레이아웃 자동 점검 결과(브라우저 측정): "
+    dia = [d for d in dsn.dialect_report(content or {}) if d["status"] != "ok"]
+    tail = ("\n사투리 점검: " + "; ".join(f"'{d['text']}' {', '.join(d['notes'])}" for d in dia)) if dia else ""
+    if not issues:
+        return head + "문제 없음" + tail
+    return head + "\n- " + "\n- ".join(issues) + tail + "\n문제를 고쳐서 render_design 을 다시 부르세요."
+
+
+def t_render_poster(ctx, html: str, css: str = "", size: str = "A3", background: str = "",
+                    name: str = "poster"):
+    png, issues = render.render_poster(ctx.run_dir, html, css, size, background, name)
+    ctx.files_written.append(str(ctx.run_dir / png))
+    head = f"렌더링 완료: {png}\n레이아웃 자동 점검 결과(브라우저 측정): "
+    if not issues:
+        return head + "문제 없음"
+    return head + "\n- " + "\n- ".join(issues) + "\n문제를 고쳐서 render_poster 를 다시 부르세요."
+
+
+def t_make_background(ctx, prompt: str, filename: str = "bg.png", format: str = "poster"):
+    if not config.resolve_image_provider():
+        raise ToolError("AI 배경은 꺼져 있습니다. inputs/ 의 그림을 쓰거나 CSS 로 배경을 만드세요.")
+    if ctx.ai_images >= config.MAX_AI_IMAGES:
+        raise ToolError(f"AI 배경은 실행당 {config.MAX_AI_IMAGES}장까지만 만들 수 있습니다. "
+                        "이미 만든 배경을 여러 장에 다시 쓰거나 CSS 배경을 쓰세요.")
+    ctx.ai_images += 1
+    rel = render.make_background(ctx.run_dir, prompt, filename, format)
     ctx.files_written.append(str(ctx.run_dir / rel))
     return f"배경 이미지 저장: {rel}  (render_slides 의 slides[i].background 에 이 경로를 넣으세요)"
 
 
 # ---------------------------------------------------------------- 도구 목록
 TOOLS = {
+    "web_search": ("인터넷 검색(무료). 결과: 제목·주소·요약 목록", {"query": "str", "max_results": "int (선택, 기본 8)"}, t_web_search),
+    "page_meta": ("웹페이지의 제목·설명·대표 이미지(og:image) 읽기", {"url": "str"}, t_page_meta),
+    "render_design": (
+        "기본 양식으로 한 장을 렌더링. format(poster/card/story/square) + layout + theme + content (designer SKILL 참고). "
+        "결과에 레이아웃 자동 점검(잘림·겹침·줄바꿈·대비)이 붙음",
+        {"format": "str", "layout": "str", "theme": "object", "content": "object", "name": "str (파일 이름)"},
+        t_render_design),
+    "render_poster": (
+        "포스터 한 장을 PNG 로 렌더링(Chrome). size 기본 A3 = CSS 1240x1754 → 결과 2480x3508. "
+        "html 은 <body> 안쪽 조각(.slide>.content 안에 들어감), css 는 스타일. "
+        "그림은 <img src=\"inputs/파일.png\"> 처럼 inputs/ 경로를 그대로 쓰면 자동으로 들어감. "
+        "background 는 전체 배경 그림 경로(선택). 결과에 레이아웃 자동 점검이 붙음",
+        {"html": "str", "css": "str", "size": "str (선택, 기본 A3)", "background": "str (선택)",
+         "name": "str (선택, 파일 이름)"}, t_render_poster),
     "read_file": ("파일 읽기. 스킬 폴더의 hooks.json/rubric.json, ~/.claude/instagram/voice.md 등",
                   {"path": "str"}, t_read_file),
     "list_files": ("폴더 목록 보기", {"path": "str (선택, 기본 이번 실행 폴더)"}, t_list_files),
@@ -257,10 +323,11 @@ TOOLS = {
     "fetch_url": ("공개 웹페이지 텍스트 가져오기(로그인 필요한 곳은 안 됨)", {"url": "str"}, t_fetch_url),
     "render_slides": (
         "슬라이드 HTML 을 1080x1350 PNG 로 렌더링(Chrome). 각 slide 의 html 은 <body> 안쪽 조각이며 "
-        ".slide>.content 안에 들어감. css 는 전 슬라이드 공통. background 는 make_background 결과 경로(선택)",
-        {"slides": "list[{html: str, background: str(선택)}]", "css": "str"}, t_render_slides),
-    "make_background": ("AI(Gemini 이미지)로 글자 없는 배경 이미지 생성. 키 없으면 실패하니 CSS 배경으로 대체",
-                        {"prompt": "str (영어 권장)", "filename": "str"}, t_make_background),
+        ".slide>.content 안에 들어감. css 는 전 슬라이드 공통. background 는 사용자가 inputs/ 에 넣은 그림 "
+        "또는 make_background 결과 경로(선택). 배경 위 글자가 잘 읽히도록 어두운/밝은 반투명 막을 깔 것",
+        {"slides": "list[{html: str, background: str(선택, inputs/그림.png 또는 make_background 결과)}]", "css": "str"}, t_render_slides),
+    "make_background": ("배경 장면 그림 생성(기본: 캔바, 실패 시 무료 그림). 캐릭터·사람·글자 없는 배경만 — 마스코트는 자세 라이브러리로 얹는다. 한 실행에 1~3장, 장면 묘사는 영어로 구체적으로(화풍·색·장소·구도)",
+                        {"prompt": "str (영어 권장)", "filename": "str", "format": "str (poster/card/story/square, 선택)"}, t_make_background),
 }
 
 COMMON = ["read_file", "list_files", "write_file", "humanize", "detect"]
@@ -278,12 +345,15 @@ SKILL_TOOLS = {
     "ig-dm": COMMON,
     "ig-repurpose": COMMON + ["hookscore", "beats", "caption_lint"],
     "ig-audit": COMMON + ["hookscore"],
+    "poster": ["read_file", "list_files", "write_file", "render_poster", "make_background"],
+    "research": ["web_search", "page_meta", "write_file"],
+    "designer": ["read_file", "list_files", "write_file", "render_design", "make_background"],
 }
 
 
-def describe(skill: str) -> str:
+def describe(skill: str, only: list[str] | None = None) -> str:
     lines = []
-    for name in SKILL_TOOLS[skill]:
+    for name in (only or SKILL_TOOLS[skill]):
         desc, params, _ = TOOLS[name]
         ps = ", ".join(f"{k}: {v}" for k, v in params.items())
         lines.append(f"- {name}({ps}) — {desc}")
@@ -292,8 +362,9 @@ def describe(skill: str) -> str:
 
 def execute(ctx: Context, name: str, args: dict) -> tuple[bool, str]:
     """도구 요청을 해석해 실행한다. (성공여부, 결과문자열)"""
-    if name not in SKILL_TOOLS.get(ctx.skill, []):
-        return False, f"'{name}' 은(는) {ctx.skill} 에이전트가 쓸 수 없는 도구입니다. 허용: {SKILL_TOOLS[ctx.skill]}"
+    allowed = ctx.allowed or SKILL_TOOLS.get(ctx.skill, [])
+    if name not in allowed:
+        return False, f"'{name}' 은(는) {ctx.skill} 에이전트가 쓸 수 없는 도구입니다. 허용: {allowed}"
     _, params, fn = TOOLS[name]
     if not isinstance(args, dict):
         return False, "args 는 JSON 객체여야 합니다."

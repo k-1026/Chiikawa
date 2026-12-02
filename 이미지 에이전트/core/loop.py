@@ -36,8 +36,12 @@ RULES = """\
    점수는 참고로만 쓰고, 한국어 상투 표현은 네가 직접 고친다.
 4. `~/.claude/instagram/` 경로(voice.md, log.md, swipe.md, plan.md)는 그대로 써도 된다. 없으면 없는 대로 진행.
 5. 아무것도 게시하지 않는다. 파일을 만들 뿐이다.
-6. 이미지(카드뉴스) 파일은 render_slides 로 만든다. 1080x1350, 본문 글자 32px 이상, 가장자리 120px 안쪽에 핵심 글자.
-   한국어 글꼴은 기본 지정돼 있다. AI 배경이 필요하면 make_background 를 먼저 시도하고, 실패하면 CSS 로 대신한다.
+6. 포스터는 render_poster 로 만든다(규격은 그 도구 설명). 카드뉴스 파일은 render_slides 로 만든다. 1080x1350, 본문 글자 32px 이상, 가장자리 120px 안쪽에 핵심 글자.
+   한국어 글꼴은 기본 지정돼 있다. 배경은 이 순서로 고른다:
+   (1) 사용자가 inputs/ 에 넣은 그림이 있고 주제에 맞으면 그것을 background 로 쓴다(무료).
+   (2) 사진·그림 느낌이 어울리면 make_background (실행당 장수 제한, 1~3장을 여러 장에 재사용). 꺼져 있다는 결과가 오면 다시 부르지 않는다.
+   AI 배경 위 글자는 반투명 어두운(또는 밝은) 막을 깔아 읽히게 한다.
+   (3) 그 밖에는 CSS 그라데이션·도형·패턴으로 만든다.
 7. 최종 결과물 본문은 write_file 로 result.md 에도 저장한다.
 
 # 응답 형식 (반드시 지킬 것)
@@ -51,12 +55,15 @@ RULES = """\
 """
 
 
-def build_system(skill: str) -> str:
-    skill_md = (config.SKILLS_DIR / skill / "SKILL.md").read_text(encoding="utf-8")
+def build_system(skill: str, only_tools: list[str] | None = None) -> str:
+    path = config.SKILLS_DIR / skill / "SKILL.md"
+    if not path.exists():
+        path = config.LOCAL_SKILLS_DIR / skill / "SKILL.md"
+    skill_md = path.read_text(encoding="utf-8")
     return (
         f"너는 '{skill}' 에이전트다. 아래 SKILL 지침을 따른다.\n\n"
         f"===== SKILL.md ({skill}) =====\n{skill_md}\n===== SKILL.md 끝 =====\n\n"
-        f"{RULES}\n# 쓸 수 있는 도구\n{tools.describe(skill)}\n"
+        f"{RULES}\n# 쓸 수 있는 도구\n{tools.describe(skill, only_tools)}\n"
     )
 
 
@@ -80,22 +87,28 @@ def parse_reply(text: str) -> dict:
             err = f"JSON 해석 실패: {e}"
     if obj is None:
         raise ValueError(err)
-    if not isinstance(obj, dict) or ("final" not in obj and "tool_calls" not in obj):
+    if not isinstance(obj, dict):
+        raise ValueError("JSON 객체가 아님")
+    if "final" not in obj and "tool_calls" not in obj:
+        # 가벼운 모델이 결과 JSON 을 감싸지 않고 바로 내는 경우(예: {"proposals": [...]}) → 그대로 최종 결과로 받는다
+        if any(k in obj for k in ("proposals", "pages", "slides", "references", "insights")):
+            return {"thought": "(형식 보정: 결과 JSON 을 final 로 받음)", "final": json.dumps(obj, ensure_ascii=False)}
         raise ValueError("'final' 또는 'tool_calls' 키가 없음")
     return obj
 
 
 class Agent:
-    def __init__(self, skill: str, run_dir: Path, backend=None):
+    def __init__(self, skill: str, run_dir: Path, backend=None, only_tools: list[str] | None = None):
         if skill not in tools.SKILL_TOOLS:
             raise ValueError(f"없는 스킬: {skill}")
         self.skill = skill
         self.run_dir = run_dir
         self.run_dir.mkdir(parents=True, exist_ok=True)
         self.backend = backend or llm.make_backend()
-        self.system = build_system(skill)
+        self.system = build_system(skill, only_tools)
         self.messages: list[dict] = []            # 이 에이전트만의 대화 기록
         self.ctx = tools.Context(skill, run_dir)
+        self.ctx.allowed = only_tools
         self._log_path = run_dir / "transcript.jsonl"
 
     def _record(self, kind: str, data) -> None:
@@ -104,6 +117,14 @@ class Agent:
 
     def run(self, request: str) -> dict:
         log(self.skill, f"시작 (백엔드: {self.backend.name}, 폴더: {self.run_dir.name})")
+        from . import render
+        imgs = render.list_input_images()
+        if {"render_slides", "render_poster", "render_design"} & set(tools.SKILL_TOOLS[self.skill]):
+            note = ("\n\n[환경 정보] inputs/ 에 있는 그림: " + (", ".join(imgs) if imgs else "없음")
+                    + "\n[환경 정보] AI 배경(make_background): "
+                    + (f"켜짐({config.resolve_image_provider()}), 이번 실행 최대 {config.MAX_AI_IMAGES}장"
+                       if config.resolve_image_provider() else "꺼짐"))
+            request = request + note
         (self.run_dir / "system_prompt.md").write_text(self.system, encoding="utf-8")
         self.messages.append({"role": "user", "content": request})
         self._record("user", request)

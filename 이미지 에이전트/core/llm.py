@@ -63,10 +63,21 @@ class ClaudeCLIBackend:
             "--model", self.model,
         ]
         try:
-            proc = subprocess.run(
-                cmd, input=self._render(messages), capture_output=True,
-                text=True, encoding="utf-8", timeout=config.LLM_TIMEOUT, env=env,
-            )
+            for attempt in range(4):
+                try:
+                    proc = subprocess.run(
+                        cmd, input=self._render(messages), capture_output=True,
+                        text=True, encoding="utf-8", timeout=config.LLM_TIMEOUT, env=env,
+                    )
+                    break
+                except FileNotFoundError:
+                    # Claude Code 가 스스로 업데이트하는 순간 실행 파일이 잠깐 사라진다 → 잠시 뒤 다시 찾는다
+                    time.sleep(6 * (attempt + 1))
+                    exe = shutil.which(config.CLAUDE_CLI) or shutil.which(config.CLAUDE_CLI + ".cmd")
+                    if exe:
+                        self.exe = cmd[0] = exe
+            else:
+                raise LLMError("claude CLI 실행 파일을 찾지 못했습니다 (업데이트 중일 수 있어요).")
         except subprocess.TimeoutExpired as e:
             raise LLMError(f"claude CLI 응답 시간 초과({config.LLM_TIMEOUT}s)") from e
         finally:
@@ -97,6 +108,14 @@ class GeminiBackend:
         from google import genai
         self.client = genai.Client(api_key=config.GEMINI_API_KEY)
         self.model = model or config.GEMINI_MODEL
+        self._tried = {self.model}
+
+    def _next_model(self) -> str | None:
+        for m in config.GEMINI_FALLBACK_MODELS:
+            if m not in self._tried:
+                self._tried.add(m)
+                return m
+        return None
 
     def complete(self, system: str, messages: list[dict]) -> str:
         from google.genai import types
@@ -111,21 +130,97 @@ class GeminiBackend:
             system_instruction=system,
             response_mime_type="application/json",
         )
+        from google.genai import errors
         last_err = None
-        for attempt in range(3):
+        for attempt in range(6):
             try:
                 resp = self.client.models.generate_content(
                     model=self.model, contents=contents, config=cfg,
                 )
                 return resp.text or ""
-            except Exception as e:  # 네트워크·한도 오류는 잠깐 쉬고 재시도
+            except errors.ClientError as e:
+                msg = str(e)
+                if "API key not valid" in msg or "API_KEY_INVALID" in msg:
+                    raise LLMError("Gemini 키가 올바르지 않습니다. .env 의 GEMINI_API_KEY 를 확인하세요.") from e
+                if e.code == 403:
+                    raise LLMError(f"Gemini 키 권한 문제(403): {msg[:200]}") from e
+                if e.code == 404 or "not found" in msg.lower() or "no longer available" in msg.lower():
+                    nxt = self._next_model()
+                    if nxt:
+                        print(f"  (Gemini 모델 '{self.model}' 을 쓸 수 없어 '{nxt}' 로 바꿈)", flush=True)
+                        self.model = nxt
+                        continue
+                    raise LLMError(f"Gemini 모델 '{self.model}' 을(를) 쓸 수 없습니다. "
+                                   ".env 의 GEMINI_MODEL 을 바꾸세요.") from e
+                if e.code == 429:
+                    # 무료 등급은 분당 호출 수 제한이 있다. 잠깐 기다렸다가 다시 시도한다.
+                    last_err = e
+                    if "PerDay" in msg or "per day" in msg.lower():  # 하루 한도: 기다려도 소용없으니 다른 무료 모델로
+                        nxt = self._next_model()
+                        if nxt:
+                            print(f"  (Gemini '{self.model}' 오늘 무료 한도 소진, '{nxt}' 로 바꿈)", flush=True)
+                            self.model = nxt
+                            continue
+                    wait = 20 * (attempt + 1)
+                    print(f"  (Gemini 호출 한도에 걸림, {wait}초 기다렸다 다시 시도 {attempt + 1}/6)", flush=True)
+                    time.sleep(wait)
+                    continue
+                raise LLMError(f"Gemini 요청 오류({e.code}): {msg[:300]}") from e
+            except errors.ServerError as e:  # 5xx: 잠깐 쉬고 재시도
                 last_err = e
-                time.sleep(2 * (attempt + 1))
+                time.sleep(5 * (attempt + 1))
+            except Exception as e:  # 네트워크 오류 등
+                last_err = e
+                time.sleep(5 * (attempt + 1))
+        if isinstance(last_err, errors.ClientError) and last_err.code == 429 and (nxt := self._next_model()):
+            print(f"  (Gemini '{self.model}' 무료 한도 소진, '{nxt}' 로 바꿔 다시 시도)", flush=True)
+            self.model = nxt
+            return self.complete(system, messages)
+        if isinstance(last_err, errors.ClientError) and last_err.code == 429:
+            raise LLMError("Gemini 호출 한도를 넘었습니다(429). 무료 등급의 하루 한도를 다 썼을 수 있어요. "
+                           "내일 다시 하거나 .env 의 GEMINI_MODEL 을 더 가벼운 모델로 바꾸세요.") from last_err
         raise LLMError(f"Gemini 호출 실패: {last_err}")
+
+
+class OpenAIBackend:
+    """OpenAI API (openai SDK, Responses API). .env 의 OPENAI_API_KEY 사용 (Codex 와 같은 키)."""
+
+    name = "openai"
+
+    def __init__(self, model: str | None = None):
+        if not config.OPENAI_API_KEY:
+            raise LLMError("OPENAI_API_KEY 가 없습니다. .env 에 넣어 주세요.")
+        try:
+            from openai import OpenAI
+        except ImportError as e:
+            raise LLMError("pip install openai 가 필요합니다.") from e
+        self.client = OpenAI(api_key=config.OPENAI_API_KEY, timeout=config.LLM_TIMEOUT)
+        self.model = model or config.OPENAI_MODEL
+
+    def complete(self, system: str, messages: list[dict]) -> str:
+        import openai
+        try:
+            resp = self.client.responses.create(
+                model=self.model,
+                instructions=system,
+                input=[{"role": m["role"], "content": m["content"]} for m in messages],
+                text={"format": {"type": "json_object"}},
+            )
+        except openai.AuthenticationError as e:
+            raise LLMError("OpenAI 키가 올바르지 않습니다(401). .env 의 OPENAI_API_KEY 를 확인하세요.") from e
+        except openai.NotFoundError as e:
+            raise LLMError(f"OpenAI 모델 '{self.model}' 을(를) 쓸 수 없습니다. .env 의 OPENAI_MODEL 을 바꾸세요.") from e
+        except openai.RateLimitError as e:
+            raise LLMError(f"OpenAI 사용 한도 초과 또는 결제 필요(429): {e}") from e
+        except openai.APIError as e:
+            raise LLMError(f"OpenAI 호출 실패: {e}") from e
+        return resp.output_text or ""
 
 
 def make_backend(name: str | None = None):
     name = name or config.resolve_backend()
+    if name == "openai":
+        return OpenAIBackend()
     if name == "gemini":
         return GeminiBackend()
     if name == "claude_cli":

@@ -1,0 +1,79 @@
+"""AI 눈 검수: 완성 이미지를 Gemini(이미지 이해, 무료 등급)가 직접 보고 체크리스트로 채점한다.
+
+코드 점검(잘림·겹침·대비)이 못 잡는 것 — "캐릭터가 멀뚱하다", "템플릿 같다", "빽빽하다" — 을 잡는다.
+Gemini 키가 없으면 건너뛰고 그렇게 표시한다.
+"""
+import json
+import time
+from pathlib import Path
+
+from . import config
+
+RUBRIC = [
+    ("character", "캐릭터 연출", "캐릭터가 장면 속에서 연기하는가(자세·방향·크기에 변화와 의도가 있는가). 정면으로 나란히 서 있기만 하면 2점 이하"),
+    ("not_template", "템플릿 티 없음", "손맛·의외성·리듬이 있는가. 반듯한 상자만 쌓여 있으면 2점 이하"),
+    ("flow", "시선 흐름", "제목 → 캐릭터 → 핵심 정보 순으로 3초 안에 읽히는가"),
+    ("density", "여백·밀도", "빽빽하지도 휑하지도 않은가. 빈 구멍이나 답답한 곳이 있으면 감점"),
+    ("polish", "완성도", "겹침·어색한 줄바꿈·삐져나온 요소·흐릿한 그림이 없는가"),
+]
+PASS_MIN, PASS_AVG = 3, 3.6
+
+PROMPT = """너는 까다로운 아트디렉터다. 이 시안을 실무 홍보물로 내보낼 수 있는지 냉정하게 채점한다.
+점수는 1~5. 5는 '전문 디자이너가 만든 홍보물 수준', 3은 '쓸 수는 있지만 평범', 1은 '문제 있음'. 너그럽게 주지 마라.
+항목:
+{items}
+{brief}
+반드시 JSON 하나만:
+{{"scores": {{"character": 0, "not_template": 0, "flow": 0, "density": 0, "polish": 0}},
+ "best": "가장 좋은 점 한 줄",
+ "fixes": ["고칠 점 (무엇을 어떻게, 구체적으로) 최대 4개"]}}"""
+
+
+def available() -> bool:
+    return bool(config.GEMINI_API_KEY)
+
+
+def review(png: Path, brief: str = "") -> dict:
+    """반환: {scores, avg, passed, best, fixes} 또는 {skipped: 이유}"""
+    if not available():
+        return {"skipped": "Gemini 키가 없어 AI 눈 검수를 건너뜀"}
+    from google import genai
+    from google.genai import types
+    from PIL import Image
+    import io
+
+    im = Image.open(png).convert("RGB")
+    im.thumbnail((1100, 1600))
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=88)
+    items = "\n".join(f"- {k} ({name}): {desc}" for k, name, desc in RUBRIC)
+    prompt = PROMPT.format(items=items, brief=f"[의도]\n{brief}" if brief else "")
+    client = genai.Client(api_key=config.GEMINI_API_KEY)
+    models = [config.GEMINI_MODEL, *config.GEMINI_FALLBACK_MODELS]
+    last = ""
+    for attempt in range(4):
+        model = models[min(attempt, len(models) - 1)]
+        try:
+            r = client.models.generate_content(
+                model=model,
+                contents=[types.Part.from_bytes(data=buf.getvalue(), mime_type="image/jpeg"), prompt],
+                config=types.GenerateContentConfig(response_mime_type="application/json"))
+            data = json.loads(r.text or "{}", strict=False)
+            sc = {k: max(1, min(5, int((data.get("scores") or {}).get(k, 1)))) for k, _, _ in RUBRIC}
+            avg = sum(sc.values()) / len(sc)
+            return {"scores": sc, "avg": round(avg, 2), "passed": min(sc.values()) >= PASS_MIN and avg >= PASS_AVG,
+                    "best": str(data.get("best", "")), "fixes": [str(x) for x in (data.get("fixes") or [])][:4],
+                    "model": model}
+        except Exception as e:  # 503 혼잡·형식 오류 → 잠깐 쉬고 다른 모델로
+            last = f"{type(e).__name__}: {str(e)[:120]}"
+            time.sleep(4 * (attempt + 1))
+    return {"skipped": f"AI 눈 검수 실패 ({last})"}
+
+
+def summary(r: dict) -> str:
+    if r.get("skipped"):
+        return r["skipped"]
+    names = {k: n for k, n, _ in RUBRIC}
+    return (f"평균 {r['avg']} ({'통과' if r['passed'] else '미달'}) — "
+            + ", ".join(f"{names[k]} {v}" for k, v in r["scores"].items())
+            + (" / 고칠 점: " + "; ".join(r["fixes"]) if r.get("fixes") else ""))
