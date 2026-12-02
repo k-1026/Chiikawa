@@ -119,6 +119,20 @@ class TrendyTests(unittest.TestCase):
         self.assertIn('&lt;네!&gt;', html); self.assertIn('tail-right', html); self.assertIn('font-size:52px', html)
         self.assertIn('<svg', T.bubble('burst', '최고!'))
 
+    def test_gpt_template_is_fixed_and_only_background_color_changes(self):
+        self.assertTrue(T.templates_ready())
+        d = T.clean_plan({**PLAN, 'color': 'orange'})
+        self.assertEqual(d['color'], 'orange')
+        self.assertEqual(T.clean_plan({**PLAN, 'color': 'rainbow'})['color'], 'blue')
+        from PIL import Image
+        blue = Image.open(io.BytesIO(T.template_png('content', 'blue'))).convert('RGB')
+        orange = Image.open(io.BytesIO(T.template_png('content', 'orange'))).convert('RGB')
+        self.assertEqual(orange.getpixel((4, 700)), (255, 138, 31))            # 바깥 배경만 바뀌고
+        self.assertEqual(orange.getpixel((540, 700)), blue.getpixel((540, 700)))   # 카드 안은 그대로
+        used, art, _ = T.art_for(d, None)
+        page = T.slide_tpl(d['slides'][1], 1, 5, 'orange', art[1])
+        self.assertIn('--c:#ff8a1f', page); self.assertIn('2 / 5', page)
+
     def test_bad_plan(self):
         with self.assertRaises(Error):
             T.clean_plan({'slides': [{'layout': 'cover', 'title': 'x', 'chars': []}]})

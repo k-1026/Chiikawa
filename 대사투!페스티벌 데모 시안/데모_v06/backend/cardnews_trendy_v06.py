@@ -28,6 +28,9 @@ THEMES = {
     'sky': {'bg': '#e2f0ff', 'bg2': '#c9e2ff', 'line': 'rgba(60,130,220,.16)', 'ink': '#14233b', 'accent': '#ff6b8b', 'accent2': '#1f6fd1', 'box': '#ffffff', 'pattern': 'dots'},
 }
 STICKERS = ('heart', 'stack', 'badge', 'pill', 'burst', 'box')
+# GPT 가 한 번 그려 둔 고정 양식(표지·내용·마무리). 매번 바뀌는 것은 바깥 배경색·내용·캐릭터뿐이다.
+TEMPLATES = ROOT / 'assets_v06' / 'cardnews_templates'
+COLORS = {'blue': '#2d5be3', 'coral': '#ff6b5e', 'green': '#1fa36b', 'purple': '#7357e6', 'orange': '#ff8a1f', 'pink': '#f25c9a'}
 FAILED = '트렌디 카드뉴스를 만들지 못했어요. 잠시 후 다시 눌러 주세요.'
 STICKER_CACHE = ROOT / '.runtime' / 'trendy_stickers'   # GPT 가 한 번 그린 말풍선 세트를 계속 다시 쓴다(이미지 한도를 아낀다)
 
@@ -61,6 +64,7 @@ def poses():
 # ------------------------------------------------------------------ 1. Claude 기획
 SCHEMA = {'type': 'object', 'required': ['theme', 'slides', 'caption'], 'properties': {
     'theme': {'type': 'string', 'enum': list(THEMES)},
+    'color': {'type': 'string', 'enum': ['blue', 'coral', 'green', 'purple', 'orange', 'pink']},
     'caption': {'type': 'string'},
     'decor': {'type': 'array', 'minItems': 6, 'maxItems': 6, 'items': {'type': 'string'}},
     'slides': {'type': 'array', 'minItems': 6, 'maxItems': 8, 'items': {'type': 'object', 'required': ['layout', 'title', 'chars'], 'properties': {
@@ -87,6 +91,7 @@ SYSTEM = """너는 인스타그램 카드뉴스 기획자다. 요즘 유행하�
 - '대사투' 세 글자는 그대로 쓴다. 할매 말투·지역 비하 표현은 쓰지 않는다.
 - caption: 게시 글(첫 줄에 날짜·장소 같은 핵심, 3~5문단, 마지막에 해시태그 3~5개). 외지몽의 말을 넣는다면 표준어.
 - theme: lemon(노랑)/mint(연두)/sky(하늘) 중 내용 분위기에 맞게 하나.
+- color: 카드 바깥 배경색. blue/coral/green/purple/orange/pink 중 내용 분위기에 맞게 하나(가을 축제면 orange·coral 도 좋다).
 - decor: 카드 가장자리에 흩뿌릴 작은 소품 그림 6개(주제·계절에 맞는 사물, 예: '단풍잎', '은행잎', '도토리', '마이크', '음표', '반짝이 별'). 글자·숫자·사람·로고는 안 된다."""
 
 
@@ -143,7 +148,8 @@ def clean_plan(data):
     decor = [str(x).strip()[:12] for x in (data.get('decor') or []) if str(x).strip()][:6]
     while len(decor) < 6:
         decor.append(['단풍잎', '반짝이 별', '은행잎', '작은 하트', '구름', '꽃'][len(decor)])
-    return {'theme': theme, 'slides': slides, 'caption': str(data.get('caption') or '').strip()[:2200], 'decor': decor}
+    color = data.get('color') if data.get('color') in COLORS else 'blue'
+    return {'theme': theme, 'color': color, 'slides': slides, 'caption': str(data.get('caption') or '').strip()[:2200], 'decor': decor}
 
 
 # ------------------------------------------------------------------ 2. 그림 (GPT, 안 되면 공식 자세)
@@ -239,6 +245,8 @@ def art_for(plan_data, painter=None, report=None):
                 print('trendy gpt stickers failed: ' + type(e).__name__, flush=True)
                 return {}
         def decor():
+            if templates_ready():   # GPT 고정 양식을 쓰면 장식 소품은 필요 없다(이미지 한도를 아낀다)
+                return []
             try:
                 return gpt_decor(plan_data.get('decor') or [], painter)
             except Exception as e:
@@ -524,6 +532,120 @@ def slide_html(s, index, total, theme, art, handle='', stickers=None, decor=None
             '<div class="foot">주최 대구얼라들 · #대사투</div></body></html>' % (_font_css(), style, CSS, pattern, deco, body, sticker_html, page))
 
 
+_RECOLORED = {}
+
+
+def template_png(name, color):
+    """고정 양식의 바깥 배경만 고른 색으로 바꾼다(카드·장식은 그대로)."""
+    key = (name, color)
+    if key not in _RECOLORED:
+        from PIL import Image, ImageDraw
+        im = Image.open(TEMPLATES / (name + '.png')).convert('RGB')
+        rgb = tuple(int(COLORS[color][i:i + 2], 16) for i in (1, 3, 5))
+        for pt in ((2, 2), (1077, 2), (2, 1347), (1077, 1347), (2, 700), (1077, 700), (540, 2), (540, 1347)):
+            if sum(abs(a - b) for a, b in zip(im.getpixel(pt), rgb)) > 12:
+                ImageDraw.floodfill(im, pt, rgb, thresh=70)
+        buf = io.BytesIO()
+        im.save(buf, 'PNG')
+        _RECOLORED[key] = buf.getvalue()
+    return _RECOLORED[key]
+
+
+def templates_ready():
+    return all((TEMPLATES / (n + '.png')).exists() for n in ('cover', 'content', 'closing')) and (TEMPLATES / 'boxes.json').exists()
+
+
+TPL_CSS = """
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1350px;overflow:hidden}
+body{position:relative;font-family:'Apple SD Gothic Neo','Noto Sans CJK KR',sans-serif;color:#111}
+.tpl{position:absolute;inset:0;width:1080px;height:1350px}
+.pg{position:absolute}
+.logo{position:absolute;right:46px;top:34px;font-family:'Jua';font-size:30px;color:var(--c)}
+.kick{position:absolute;left:0;right:0;text-align:center}
+.kick span{display:inline-block;font-family:'Jua';font-size:36px;color:var(--c);border:4px solid var(--c);border-radius:40px;padding:8px 30px;background:#fff}
+.tt{position:absolute;left:40px;right:40px;text-align:center;font-family:'DoHyeon';line-height:1.18;letter-spacing:-1px;color:#141414}
+.tt .ac{color:var(--c);background:linear-gradient(transparent 62%,#ffe45c 62%);padding:0 4px}
+.ch{position:absolute;left:0;right:0;display:flex;gap:6px;justify-content:center;align-items:flex-end}
+.ch img{object-fit:contain}
+.bodyt{position:absolute;left:70px;right:70px;text-align:center;font-weight:700;font-size:38px;line-height:1.6;color:#2b2b2b}
+.bodyt mark{background:var(--c);color:#fff;padding:2px 10px;border-radius:6px}
+.rows{position:absolute;left:70px;right:70px;display:flex;flex-direction:column;gap:22px}
+.rows div{display:flex;align-items:center;gap:22px;background:var(--t);border-radius:22px;padding:24px 28px;font-weight:800;font-size:38px}
+.rows b{flex:none;width:52px;height:52px;border-radius:50%;background:var(--c);color:#fff;font-size:32px;display:flex;align-items:center;justify-content:center}
+.g4{position:absolute;left:60px;right:60px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.g4 div{background:var(--t);border-radius:24px;padding:34px 16px;text-align:center;font-family:'DoHyeon';font-size:46px;color:#1a1a1a}
+.g4 div:before{content:'';display:block;width:18px;height:18px;border-radius:50%;background:var(--c);margin:0 auto 12px}
+.pill{position:absolute;left:0;right:0;text-align:center}
+.pill span{display:inline-block;font-family:'Jua';font-size:38px;border-radius:50px;padding:18px 44px}
+.pill.soft span{background:var(--t);color:#1a1a1a}
+.pill.strong span{background:var(--c);color:#fff;box-shadow:0 8px 0 rgba(0,0,0,.15)}
+.big{position:absolute;left:0;right:0;text-align:center}
+.big b{display:block;font-family:'DoHyeon';font-weight:400;color:var(--c);line-height:1}
+.big i{display:block;font-style:normal;font-weight:800;font-size:36px;color:#333;margin-top:14px}
+.num{position:absolute;right:40px;bottom:34px;font-family:'Jua';font-size:28px;color:#aab}
+"""
+
+
+def _tint(color, alpha=0.12):
+    rgb = [int(COLORS[color][i:i + 2], 16) for i in (1, 3, 5)]
+    return '#%02x%02x%02x' % tuple(int(255 - (255 - c) * alpha) for c in rgb)
+
+
+def _mark(text, accent):
+    safe = _e(text).replace('\n', '<br>')
+    if accent and accent in text:
+        safe = safe.replace(_e(accent), '<mark>%s</mark>' % _e(accent), 1)
+    return safe
+
+
+def slide_tpl(s, index, total, color, art, handle=''):
+    """GPT 고정 양식 위에 내용·캐릭터를 올린다. 카드 안 좌표는 양식마다 찾아 둔 흰 카드 영역(boxes.json) 기준."""
+    L = s['layout']
+    name = 'cover' if L == 'cover' else 'closing' if L == 'closing' else 'content'
+    x0, y0, x1, y1 = json.loads((TEMPLATES / 'boxes.json').read_text())[name]
+    pw, ph = x1 - x0, y1 - y0
+    gpt_scene = len(art) == 1 and len(s['chars']) > 1
+    def chars(h, top=None, bottom=None):
+        hh = h + (50 if gpt_scene else 0)
+        pos = 'top:%dpx' % top if top is not None else 'bottom:%dpx' % bottom
+        return '<div class="ch" style="%s">%s</div>' % (pos, _imgs(art, hh, (pw - 80) // max(1, len(art))))
+    def title(top, base):
+        return '<div class="tt" style="top:%dpx;font-size:%dpx">%s</div>' % (top, _fit(s['title'], base, pw - 100), _title(s['title'], s['accent']))
+    kick = '<div class="kick" style="top:58px"><span>%s</span></div>' % _e(s['kicker']) if s['kicker'] else ''
+    t0 = 150 if s['kicker'] else 90
+    if L == 'cover':
+        inner = (kick or '<div class="kick" style="top:58px"><span>대사투 페스티벌</span></div>') + title(150, 110) + chars(500, bottom=60)
+    elif L == 'explain':
+        inner = kick + title(t0, 92) + chars(360, top=t0 + 250) + '<div class="bodyt" style="bottom:70px">%s</div>' % _mark(s['body'], s['accent'])
+    elif L == 'list':
+        rows = ''.join('<div><b>✓</b>%s</div>' % _e(x) for x in s['items'])
+        inner = kick + title(t0, 88) + chars(170 if len(s['items']) > 3 else 220, top=t0 + 205) + '<div class="rows" style="bottom:60px">%s</div>' % rows
+    elif L == 'grid':
+        cells = ''.join('<div>%s</div>' % _e(x) for x in s['items'][:4])
+        banner = '<div class="pill soft" style="bottom:50px"><span>%s</span></div>' % _e(s['banner']) if s['banner'] else ''
+        inner = kick + title(t0, 88) + chars(260, top=t0 + 220) + '<div class="g4" style="bottom:%dpx">%s</div>%s' % (150 if banner else 70, cells, banner)
+    elif L == 'highlight':
+        button = '<div class="pill strong" style="bottom:56px"><span>%s</span></div>' % _e(s['button']) if s['button'] else ''
+        size = min(170, int((pw - 120) / (max(1, len(s['value'])) * 0.62)))
+        inner = (kick + title(t0, 92) + chars(280, top=t0 + 220) +
+                 '<div class="big" style="bottom:%dpx"><b style="font-size:%dpx">%s</b><i>%s</i></div>%s' % (170 if button else 90, size, _e(s['value']), _e(s['value_sub']), button))
+    else:
+        button = '<div class="pill strong" style="bottom:60px"><span>%s</span></div>' % _e(s['button'] or ('인스타그램 ' + handle if handle else '저장하고 놀러 오세요'))
+        inner = kick + title(t0, 110) + chars(470, bottom=150) + button
+    bubbles = ''
+    spots = {'cover': [(40, ph - 600, -6, 'right'), (-40, ph - 620, 6, 'left')], 'closing': [(40, ph - 640, -6, 'right'), (-40, ph - 660, 6, 'left')]}.get(
+        L, [(30, t0 + 200, -6, 'right'), (-30, t0 + 190, 6, 'left')])
+    for st, (x, y, r, tail) in zip(s['stickers'], spots):
+        side = 'left:%dpx' % x if x >= 0 else 'right:%dpx' % -x
+        bubbles += '<div style="position:absolute;%s;top:%dpx;transform:scale(.82);transform-origin:%s top">%s</div>' % (side, y, 'left' if x >= 0 else 'right', bubble(st['shape'], st['text'], r, tail))
+    num = '' if L == 'cover' else '<div class="num">%d / %d</div>' % (index + 1, total)
+    style = ':root{--c:%s;--t:%s}' % (COLORS[color], _tint(color))
+    return ('<!doctype html><html><head><meta charset="utf-8"><style>%s%s%s%s</style></head><body>'
+            '<img class="tpl" src="%s"><div class="pg" style="left:%dpx;top:%dpx;width:%dpx;height:%dpx"><div class="logo">대사투</div>%s%s%s</div></body></html>'
+            % (_font_css(), style, TPL_CSS, CSS[CSS.index('.bub{'):], _img(template_png(name, color)), x0, y0, pw, ph, inner, bubbles, num))
+
+
 def _char_h(layout, n):
     return {'cover': 560, 'closing': 520, 'explain': 430, 'list': 340, 'grid': 360, 'highlight': 360}.get(layout, 380) - (40 if n > 1 else 0)
 
@@ -574,8 +696,11 @@ def create(fields, model, painter=None, report=None, handle=''):
         folder = Path(tempfile.mkdtemp(prefix='trendy_'))
         try:
             n = len(data['slides'])
-            pngs = [shoot(slide_html(s, i, n, data['theme'], art[i], handle, stickers, data.get('decor_art')), folder, 's%02d' % i)
-                    for i, s in enumerate(data['slides'])]
+            if templates_ready():
+                pngs = [shoot(slide_tpl(s, i, n, data['color'], art[i], handle), folder, 's%02d' % i) for i, s in enumerate(data['slides'])]
+            else:
+                pngs = [shoot(slide_html(s, i, n, data['theme'], art[i], handle, stickers, data.get('decor_art')), folder, 's%02d' % i)
+                        for i, s in enumerate(data['slides'])]
         finally:
             shutil.rmtree(folder, ignore_errors=True)
         return {'slides': [{'name': 'daesatu-cardnews-%02d.png' % (i + 1), 'data': base64.b64encode(p).decode()} for i, p in enumerate(pngs)],
