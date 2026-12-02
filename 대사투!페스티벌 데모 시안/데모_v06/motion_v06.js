@@ -2,11 +2,15 @@
    서버가 켜 둔 곳(LOCAL_MOTION=1, localhost)에서 최고관리자에게만 보인다. 도우미(el, api 등)는 app_v06.js 의 것을 쓴다. */
 const MO_STATE={ready:'만들 준비 완료',submitting:'보내는 중',running:'만드는 중',completed:'완성',failed:'실패',unknown:'접수 확인 필요'};
 const MO_TIMEOUT=300000,MO_POLL_MS=15000,MO_MAX_SECONDS=15;
-const MO_LIMITS={image:10*1024*1024,video:50*1024*1024};
+const MO_LIMITS={image:10*1024*1024,video:50*1024*1024},MO_MAX_IMAGES=10;   // 사진은 여러 장, 모두 합쳐 10MB
+function moMB(n){return (n/1048576).toFixed(1)+'MB'}
+function moPhotoError(files){if(!files.length)return '마스코트 사진을 첨부해 주세요.';
+ if(files.length>MO_MAX_IMAGES)return '사진은 '+MO_MAX_IMAGES+'장까지 넣을 수 있어요.';
+ if(files.reduce((n,f)=>n+f.size,0)>MO_LIMITS.image)return '사진은 모두 합쳐 10MB 까지 넣을 수 있어요.';return ''}
 const MO_UNKNOWN='접수됐는지 알 수 없어요. 힉스필드의 생성 내역을 먼저 확인하세요. 다시 만들면 크레딧이 두 번 나갈 수 있어요.';
 let MO=null,moTimer=null,moView=null,moPaint=null;
 
-function moState(){if(!MO||MO.user!==S.user.id)MO={user:S.user.id,image:null,video:null,seconds:null,width:null,height:null,link:'',consent:false,model:'genjutsu',resolution:'480p',jobs:null,busy:'',error:''};return MO}
+function moState(){if(!MO||MO.user!==S.user.id)MO={user:S.user.id,video:null,seconds:null,width:null,height:null,link:'',consent:false,images:[],model:'genjutsu',resolution:'480p',jobs:null,busy:'',error:''};return MO}
 function moPut(job){const m=moState();m.jobs=[job,...(m.jobs||[]).filter(j=>j.id!==job.id)]}
 function moFail(text){moState().error=text;moPaint?.()}
 
@@ -29,8 +33,7 @@ function moPoll(){clearTimeout(moTimer);const m=MO;if(!m?.jobs?.some(j=>j.state=
 
 async function moPrepare(){const m=moState();if(m.busy)return;m.error='';const link=m.link.trim();
  if(!m.consent)return moFail('확인란을 먼저 체크해 주세요.');
- if(!m.image)return moFail('마스코트 사진을 첨부해 주세요.');
- if(m.image.size>MO_LIMITS.image)return moFail('사진은 10MB 까지 넣을 수 있어요.');
+ const bad=moPhotoError(m.images);if(bad)return moFail(bad);
  if(m.video&&link)return moFail('따라 할 영상은 파일과 링크 중 하나만 넣어 주세요.');
  if(!m.video&&!link)return moFail('따라 할 영상을 파일이나 링크로 넣어 주세요.');
  if(m.video){if(m.video.size>MO_LIMITS.video)return moFail('영상은 50MB 까지 넣을 수 있어요.');
@@ -40,7 +43,8 @@ async function moPrepare(){const m=moState();if(m.busy)return;m.error='';const l
  else{if(!m.width||!m.height)return moFail('링크 영상의 화면 크기를 읽지 못했어요. 세로 9:16 영상 링크인지 확인해 주세요.');
   if(!moVertical(m.width,m.height))return moFail('링크 영상은 가운데를 자를 수 없어요. 세로 9:16 영상 링크만 넣거나, 영상 파일로 첨부해 주세요.')}
  m.busy='prepare';m.since=Date.now();moPaint?.();
- try{const body={image_id:(await api('/api/motion/file',{kind:'image',data:await moBase64(m.image)},MO_TIMEOUT)).file_id};
+ try{const body={image_ids:[]};
+  for(const f of m.images)body.image_ids.push((await api('/api/motion/file',{kind:'image',data:await moBase64(f)},MO_TIMEOUT)).file_id);
   if(m.video){body.video_id=(await api('/api/motion/file',{kind:'video',data:await moBase64(m.video)},MO_TIMEOUT)).file_id;body.seconds=m.seconds}else body.link=link;
   body.width=m.width;body.height=m.height;body.consent=true;
   const r=await api('/api/motion/prepare',body,MO_TIMEOUT);if(MO===m){moPut(r.job);feedback('준비됐어요. 예상 크레딧을 확인한 뒤 영상 만들기를 눌러 주세요.')}}
@@ -85,9 +89,9 @@ async function moDelete(job){const m=moState();if(m.busy)return;
 function moJob(job){const m=moState();const busy=!!m.busy;const remove=()=>button('지우기',()=>moDelete(job),'button subtle small',{disabled:busy});
  const card=el('section',{class:'card mkt-job'},el('span',{class:'pill'+(job.state==='completed'?' success':job.state==='unknown'||job.state==='failed'?' warn':'')},MO_STATE[job.state]||job.state),
   el('h2',{},'마스코트 챌린지 영상'),p((job.seconds?Math.round(job.seconds*10)/10+'초 영상 · ':'링크 영상 · ')+new Date(job.at*1000).toLocaleString('ko-KR'),'hint'));
- if(job.state==='ready'){
+ if(job.state==='ready'){if(job.images>1&&m.model==='kling')Object.assign(m,{model:'genjutsu',resolution:'480p'});   // 사진이 여러 장이면 두 캐릭터 함께만
   const res=el('select',{id:'f-mo-res-'+job.id,onchange:e=>{[m.model,m.resolution]=e.target.value.split('|');moPaint?.()}},
-   ...MO_PICKS.map(([mo,r,t])=>el('option',{value:mo+'|'+r,selected:m.model===mo&&m.resolution===r},t)));
+   ...MO_PICKS.filter(([mo])=>!(job.images>1&&mo==='kling')).map(([mo,r,t])=>el('option',{value:mo+'|'+r,selected:m.model===mo&&m.resolution===r},t)));
   const est=moEst(job);
   card.append(...[el('p',{class:'mkt-cost'},moCost(job)),
    job.balance!=null&&est!=null&&job.balance<est?el('div',{class:'info-box warning'},'크레딧이 모자랄 수 있어요. 힉스필드에서 잔액을 확인해 주세요.'):null,
@@ -104,15 +108,16 @@ function moJob(job){const m=moState();const busy=!!m.busy;const remove=()=>butto
  return card}
 
 function moForm(){const m=moState();const busy=!!m.busy;
- const pick=(kind,accept,label,id)=>{const input=el('input',{id,type:'file',accept,onchange:async e=>{const f=e.target.files?.[0]||null;m.error='';
-   if(kind==='image')m.image=f;else{m.video=f;Object.assign(m,{seconds:null,width:null,height:null});if(f){m.busy='read';moPaint?.();Object.assign(m,await moMeta(f));m.busy=''}}moPaint?.()}});
-  const chosen=kind==='image'?m.image:m.video;
-  return el('div',{class:'field'},el('label',{for:id},label),input,chosen?p('선택한 파일: '+chosen.name+(kind==='video'&&m.seconds?' · '+Math.round(m.seconds*10)/10+'초':'')+(kind==='video'&&m.width?' · '+m.width+'×'+m.height+(moVertical(m.width,m.height)?' (세로 9:16)':' · 가운데를 잘라 9:16으로 만들어요'):''),'hint'):null)};
+ const pick=(kind,accept,label,id)=>{const input=el('input',{id,type:'file',accept,multiple:kind==='image',onchange:async e=>{const f=e.target.files?.[0]||null;m.error='';
+   if(kind==='image'){const files=Array.from(e.target.files||[]);m.error=files.length?moPhotoError(files):'';m.images=m.error?[]:files}else{m.video=f;Object.assign(m,{seconds:null,width:null,height:null});if(f){m.busy='read';moPaint?.();Object.assign(m,await moMeta(f));m.busy=''}}moPaint?.()}});
+  const chosen=kind==='image'?null:m.video;
+  const photos=kind==='image'&&m.images.length?p('선택한 사진 '+m.images.length+'장 (합계 '+moMB(m.images.reduce((n,f)=>n+f.size,0))+'): '+m.images.map(f=>f.name).join(', '),'hint'):null;
+  return el('div',{class:'field'},el('label',{for:id},label),input,photos,chosen?p('선택한 파일: '+chosen.name+(kind==='video'&&m.seconds?' · '+Math.round(m.seconds*10)/10+'초':'')+(kind==='video'&&m.width?' · '+m.width+'×'+m.height+(moVertical(m.width,m.height)?' (세로 9:16)':' · 가운데를 잘라 9:16으로 만들어요'):''),'hint'):null)};
  const link=el('input',{id:'f-mo-link',type:'url',inputmode:'url',maxlength:2000,value:m.link,placeholder:'https://…/dance.mp4',autocomplete:'off',oninput:e=>{m.link=e.target.value;m.width=m.height=null},onchange:async e=>{const url=e.target.value.trim();if(!url||m.video)return;m.busy='read';moPaint?.();const meta=await moMeta(url);if(MO!==m||m.link.trim()!==url){m.busy='';return}Object.assign(m,{width:meta.width,height:meta.height});m.busy='';moPaint?.()}});
  const prep=button(m.busy==='prepare'?'준비하는 중…':'준비하기',moPrepare,'button');prep.disabled=!m.consent||busy;
  const box=el('input',{type:'checkbox',checked:m.consent,onchange:e=>{m.consent=e.target.checked;prep.disabled=!m.consent||!!m.busy}});
  return el('section',{class:'card'},
-  pick('image','image/png,image/jpeg','1. 마스코트 디자인 사진 (PNG·JPG, 10MB 까지)','f-mo-image'),
+  pick('image','image/png,image/jpeg','1. 마스코트 디자인 사진 (PNG·JPG, 여러 장 가능 · 모두 합쳐 10MB 까지)','f-mo-image'),
   pick('video','video/mp4,video/quicktime','2. 따라 할 영상 파일 (MP4·MOV, 50MB·15초 까지)','f-mo-video'),
   p('가로 영상(예: 16:9)은 가운데를 잘라 세로 9:16으로 만들어 올려요.','hint'),
   el('div',{class:'field'},el('label',{for:'f-mo-link'},'또는 영상 파일 링크 (https 로 시작하고 .mp4·.mov 로 끝나는 주소)'),link,p('YouTube·인스타·틱톡 게시물 주소는 넣을 수 없어요.','hint')),

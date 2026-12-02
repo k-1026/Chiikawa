@@ -20,6 +20,7 @@ LIMITS = {'image': 10 * 1024 * 1024, 'video': 50 * 1024 * 1024}
 TYPES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.mov': 'video/quicktime'}
 KINDS = {'image': ('.png', '.jpg'), 'video': ('.mp4', '.mov')}
 MAX_SECONDS = 15
+MAX_IMAGES = 10   # 사진은 여러 장(합계 10MB 까지). 두 캐릭터 함께(Genjutsu)는 사진 속 캐릭터를 모두 쓴다
 # 5초당 크레딧(2026-12-02 힉스필드 견적). kling = 한 캐릭터(motion_control), genjutsu = 사진 속 여러 캐릭터가 함께 춤춤
 MODES = {'kling': {'720p': 10, '1080p': 15}, 'genjutsu': {'480p': 16.25, '720p': 35}}
 GENJUTSU = 'hf_mult_motion_control'
@@ -29,7 +30,7 @@ POST_SITES = ('youtube.com', 'youtu.be', 'instagram.com', 'tiktok.com', 'cdninst
               'tiktokcdn.com', 'tiktokv.com', 'googlevideo.com', 'twimg.com', 'twitter.com', 'x.com')
 FAILED = ('failed', 'nsfw', 'ip_detected', 'canceled')
 INPUT_KEYS = ('params', 'input', 'inputs', 'medias')   # 결과를 찾을 때 보낸 값은 보지 않는다
-PRIVATE = ('raw', 'image_media', 'video_media')
+PRIVATE = ('raw', 'image_media', 'image_medias', 'video_media')
 BUSY = ('submitting', 'running')
 VIDEO_BRANDS = (b'isom', b'iso2', b'iso4', b'iso5', b'iso6', b'mp41', b'mp42', b'avc1', b'M4V ', b'MSNV', b'dash')
 STALE_SECONDS = 3600   # 보낸 지 한 시간이 넘도록 끝나지 않으면 unknown 으로 둔다(힉스필드에서 직접 확인)
@@ -258,7 +259,12 @@ def prepare(root, uid, body, call=H.call, put=http_put):
     """파일을 힉스필드에 올리고 잔액을 확인한다. 생성은 하지 않는다."""
     if body.get('consent') is not True:
         raise Error('직접 찍었거나 허락받은 영상이고, 파일이 힉스필드로 전송된다는 데 동의해 주세요.')
-    image = _file(root, uid, 'image', body.get('image_id'))
+    ids = body['image_ids'] if 'image_ids' in body else [body.get('image_id')]
+    if not isinstance(ids, list) or not 0 < len(ids) <= MAX_IMAGES or len(set(map(str, ids))) != len(ids):
+        raise Error('마스코트 사진을 1~%d장 넣어 주세요. 같은 사진은 한 번만 넣어요.' % MAX_IMAGES)
+    images = [_file(root, uid, 'image', i) for i in ids]
+    if sum(i.stat().st_size for i in images) > LIMITS['image']:
+        raise Error('사진은 모두 합쳐 10MB 까지 넣을 수 있어요.', 413)
     video_id, link = body.get('video_id'), body.get('link')
     if bool(video_id) == bool(link):
         raise Error('따라 할 영상을 파일이나 링크 중 하나로 넣어 주세요.')
@@ -283,12 +289,12 @@ def prepare(root, uid, body, call=H.call, put=http_put):
         # 가로 영상은 가운데를 잘라 9:16 으로 만든 뒤 올린다(원본 파일은 그대로 둔다)
         cropped = video.with_name(secrets.token_hex(16) + '.mp4')
         video = Path(crop_vertical(video, cropped, width, height))
-    image_media = _upload(image, 'image', call, put)
+    image_medias = [_upload(i, 'image', call, put) for i in images]
     video_media = _upload(video, 'video', call, put) if video else _import_link(link, call)
     balance = _ask(call, 'balance', {})
     credits = balance.get('credits') if isinstance(balance, dict) else None
     job = {'id': secrets.token_hex(8), 'state': 'ready', 'at': int(time.time()), 'seconds': seconds,
-           'image_media': image_media, 'video_media': video_media,
+           'image_media': image_medias[0], 'image_medias': image_medias, 'images': len(image_medias), 'video_media': video_media,
            'balance': credits if type(credits) in (int, float) else None, 'resolution': None, 'scene': None,
            'estimate': {m: {r: estimate(seconds, m, r) for r in rates} for m, rates in MODES.items()}, 'request_id': None, 'video_url': None, 'raw': None}
     with _lock:
@@ -316,6 +322,9 @@ def confirm(root, uid, body, call=H.call):
         job = _find(jobs, body)
         if job['state'] != 'ready':
             raise Error('이미 보낸 작업이에요. 다시 보내지 않아요. 힉스필드 생성 내역을 확인해 주세요.', 409)
+        medias = job.get('image_medias') or [job['image_media']]
+        if model == 'kling' and len(medias) != 1:
+            raise Error('한 캐릭터 방식은 사진 1장만 쓸 수 있어요. 두 캐릭터 함께를 골라 주세요.')
         # 크레딧은 힉스필드 계정 하나에서 나가므로 모든 사용자의 작업을 본다.
         users = [int(p.parent.name) for p in Path(root).glob('*/jobs.json') if p.parent.name.isdigit()]
         if any(other['state'] in BUSY for user in users for other in _jobs(root, user)):
@@ -330,7 +339,7 @@ def confirm(root, uid, body, call=H.call):
         try:
             if model == 'genjutsu':
                 answer = call('generate_video', {'params': {'model': GENJUTSU, 'resolution': resolution, 'medias': [
-                    {'role': 'image_references', 'value': job['image_media']},
+                    *({'role': 'image_references', 'value': m} for m in medias),
                     {'role': 'video_references', 'value': job['video_media']}]}})
             else:
                 answer = call('motion_control', {'params': {'image_id': job['image_media'], 'motion_video_id': job['video_media'],
