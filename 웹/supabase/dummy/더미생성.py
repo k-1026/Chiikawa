@@ -581,8 +581,9 @@ for vi, (key, bs) in enumerate(vendors.items(), 1):
 # ============================ 17. 2026 현장 스탬프 교환 설문 (가상) ============================
 # I04 2-6 ⑤ 필수 6문항. 스탬프 북을 완성해 운영 부스에서 교환한 사람 전원(교환할 때 반드시 받음).
 # 응답자 수 = 날마다 완성자 수(completers). 받은 상품은 H10 선착순 순서(1~50 손선풍기, 51~250 부채, 그 뒤 쿠폰북만).
-# 완성 = 8칸 중 5개 이상(H10). 도장은 10미·7구·플리마켓 각 1개 + 나머지는 부대 프로그램. 토론(A)은 도장이 없지만
-# I04 ⑤ 2번 보기에 있어 일요일(본선·결승)에 본 사람만 답함. 완성자만 답해서 만족도가 높게 나오기 쉬움(I04 [해석]).
+# 완성 = 8칸 중 5개 이상(H10). 도장은 10미·7구·플리마켓 각 1개 + 나머지는 부대 프로그램. 완성자만 답해서 만족도가 높게 나오기 쉬움(I04 [해석]).
+# 토론(A)은 스탬프를 주지 않으므로(H10 2-2, 담당자 확인 2026-12-02) "스탬프 받은 콘텐츠별 만족도"와 "가장 좋았던 것"에서 뺀다.
+#   (I04 ⑤ 2번 보기의 토론은 I파트에 삭제 요청.) 다른 표의 값이 바뀌지 않게 토론 몫의 난수는 그대로 뽑고 버린다.
 STAMP_CONTENTS = [("10미 포장마차", 0.92, 4.2), ("7구 맛집거리", 0.88, 4.1), ("플리마켓", 0.85, 4.0)]
 stamp_rows, sn = [], 0
 for day in ("금", "토", "일"):
@@ -597,9 +598,11 @@ for day in ("금", "토", "일"):
         for name, p, mu in STAMP_CONTENTS:
             sat[name] = clamp5(random.gauss(mu, 0.7)) if random.random() < p else None
         sat["부대 프로그램"] = clamp5(random.gauss(4.0, 0.7))                         # 5개를 채우려면 부대 프로그램은 거의 반드시 감
-        sat["토론 대회"] = clamp5(random.gauss(4.3, 0.6)) if day == "일" and random.random() < 0.6 else None
+        sat["토론 대회"] = clamp5(random.gauss(4.3, 0.6)) if day == "일" and random.random() < 0.6 else None   # 난수만 소비
         used = {k2: v for k2, v in sat.items() if v}
-        best = max(used, key=lambda k2: used[k2] + random.random())                   # 가장 좋았던 것: 점수 높은 것 중 하나
+        score = {k2: used[k2] + random.random() for k2 in used}                      # 난수를 이전과 같은 순서·횟수로 뽑음
+        best = max((k2 for k2 in score if k2 != "토론 대회"), key=lambda k2: score[k2])  # 가장 좋았던 것: 스탬프 콘텐츠 중에서
+        sat["토론 대회"] = None                                                       # 토론은 스탬프 없음 → 답하지 않음
         total = clamp5(random.gauss(4.2 - (0.4 if item == "없음(쿠폰북만)" else 0), 0.6))  # 상품을 못 받으면 조금 낮게
         stay = (random.choice(["1박", "1박", "2박 이상"]) if random.random() < ACTUAL_STAY else "당일") if outsider else "당일"
         agree = random.random() < 0.4                                                 # 가정값최종.md 사전 설문 10건 중 4건 동의
@@ -912,7 +915,7 @@ DDL = {
   stamp_done text, stamp_reaction text, sat_booth int, sat_power int, sat_guide int, sat_settlement int,
   store_visits_after text, next_year text, improvement text)""",
     "dummy_stamp_survey": """(resp_no int primary key, day text, date date, exchanged_at text, order_of_day int, item_received text,
-  region text, sat_10mi int, sat_7gu int, sat_flea int, sat_debate int, sat_program int, best_content text, sat_total int,
+  region text, sat_10mi int, sat_7gu int, sat_flea int, sat_program int, best_content text, sat_total int,
   stay_today text, contact_agree boolean, contact_channel text)""",
     "dummy_entry_counts": """(day text, date date, hour text, gate text, entries int, gate_note text,
   primary key (day, hour, gate))""",
@@ -971,8 +974,8 @@ DATA = {
                              "stamp_reaction", "sat_booth", "sat_power", "sat_guide", "sat_settlement", "store_visits_after",
                              "next_year", "improvement"], vendor_rows),
     "dummy_stamp_survey": (["resp_no", "day", "date", "exchanged_at", "order_of_day", "item_received", "region", "sat_10mi",
-                            "sat_7gu", "sat_flea", "sat_debate", "sat_program", "best_content", "sat_total", "stay_today",
-                            "contact_agree", "contact_channel"], stamp_rows),
+                            "sat_7gu", "sat_flea", "sat_program", "best_content", "sat_total", "stay_today",
+                            "contact_agree", "contact_channel"], [r[:10] + r[11:] for r in stamp_rows]),   # 토론 칸(10번째)은 넣지 않음
     "dummy_entry_counts": (["day", "date", "hour", "gate", "entries", "gate_note"], entry_rows),
     "dummy_coupon_partners": (["coupon_id", "partner_name", "partner_type", "benefit_won", "valid_until", "basis"], coupon_rows),
     "dummy_coupon_uses": (["use_id", "coupon_id", "book_no", "used_on", "holder", "payment_won"], use_rows),
