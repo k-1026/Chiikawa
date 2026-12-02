@@ -124,9 +124,9 @@ class GeminiModel:
     def __init__(self, api_key, model, transport=post):
         self.api_key, self.model, self._post = api_key, model, transport
 
-    def complete(self, system, messages, tools=None, timeout=90, **options):
+    def complete(self, system, messages, tools=None, timeout=90, tries=4, budget=150, **options):
         body = to_gemini(system, messages, tools, **options)
-        return from_gemini(self._post(BASE + self.model + ':generateContent', self.api_key, body, timeout=timeout))
+        return from_gemini(self._post(BASE + self.model + ':generateContent', self.api_key, body, timeout=timeout, tries=tries, budget=budget))
 
     def ask(self, prompt, system='', **options):
         """대화 없이 한 번 묻고 글만 받는다."""
@@ -134,7 +134,8 @@ class GeminiModel:
 
     def web_search(self, query):
         """구글 검색을 켠 한 번의 호출. 답 뒤에 출처 주소를 붙인다."""
-        out = self.complete('', [{'role': 'user', 'text': query}], google_search=True)
+        # 무료 한도(429)에 걸리면 오래 기다리지 않는다. 검색 하나가 기획봇 답 전체를 몇 분씩 붙잡지 않게.
+        out = self.complete('', [{'role': 'user', 'text': query}], google_search=True, tries=2, budget=25)
         sources = ['- %s %s' % (s.get('title', ''), s.get('uri', '')) for s in out['sources'] if s.get('uri')]
         return out['text'] + ('\n\n출처:\n' + '\n'.join(sources[:6]) if sources else '')
 
@@ -446,6 +447,10 @@ class ClaudeCodeModel:
     def ask(self, prompt, system='', **options):
         return self.complete(system, [{'role': 'user', 'text': prompt}], **options)['text']
 
+    def helper(self):
+        """조사를 돕는 보조 AI 용. 여러 번 새로 실행되므로 더 빠른 모델(기본 sonnet)을 쓴다."""
+        return ClaudeCodeModel(os.getenv('LOCAL_CLAUDE_HELPER_MODEL') or 'sonnet', self._run)
+
     def _call(self, system, prompt, schema, timeout):
         env = {k: os.environ[k] for k in CLAUDE_CODE_ENV if k in os.environ}
         env['ENABLE_CLAUDEAI_MCP_SERVERS'] = 'false'   # claude.ai 에 연결한 MCP(힉스필드 등)를 붙이지 않는다
@@ -528,13 +533,17 @@ def openai_image(api_key, prompt, model, base_url='https://api.openai.com/v1', t
     return image
 
 
-def codex_image(prompt, runner=None, timeout=300):
+def codex_image(prompt, refs=(), runner=None, timeout=300):
     """내 ChatGPT 계정(Codex 로그인)으로 그림 한 장을 만든다. base64(JPEG) 를 돌려준다. API 키가 필요 없다(시뮬레이션 전용).
     Codex 는 읽기 전용으로 실행해 파일을 쓰거나 명령을 바꾸지 못하게 하고, 그림은 이 실행의 이미지 폴더에서 가져온다."""
     env = {k: os.environ[k] for k in CLAUDE_CODE_ENV if k in os.environ}   # OPENAI_API_KEY 는 넘기지 않는다(구독으로 실행)
     text = ('$imagegen ' + prompt + '\n\n그림 1장만 만든다. 파일을 저장하거나 다른 명령을 실행하지 않는다.')
     with tempfile.TemporaryDirectory() as folder:
-        cmd = ['codex', 'exec', '--skip-git-repo-check', '-s', 'read-only', '--json', '-C', folder, '-']
+        # 그림 지시는 길게 생각할 필요가 없어 생각 단계를 낮춘다(준비 시간을 줄인다)
+        cmd = ['codex', 'exec', '--skip-git-repo-check', '-s', 'read-only', '--json', '-c', 'model_reasoning_effort="low"', '-C', folder]
+        for ref in refs:   # 참고 그림(공식 디자인 시트 등)
+            cmd += ['-i', str(ref)]
+        cmd.append('-')
         try:
             done = (runner or subprocess.run)(cmd, input=text, cwd=folder, env=env, capture_output=True, text=True, timeout=timeout)
         except subprocess.TimeoutExpired:

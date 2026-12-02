@@ -57,3 +57,8 @@ Forbidden changes (both characters)
 - Never add body features that are not in the original design.
 <!-- 근거: PART_07 7-1. 절대 금지 사항 12 -->
 - Movements and poses must never damage the base design.
+
+## Speech (text in goods, bubbles, captions)
+<!-- 근거: 2026-12-02 서비스 담당자 결정 (캐릭터 설정) -->
+- Daekimi is from Daegu and may speak Daegu dialect.
+- Oejimong comes from outside Daegu and speaks only standard Korean. Any line or bubble for Oejimong must be standard Korean, even when the concept uses dialect.

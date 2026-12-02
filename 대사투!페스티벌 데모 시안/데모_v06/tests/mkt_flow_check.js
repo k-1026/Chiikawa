@@ -52,6 +52,7 @@ const tests = {
       assert.strictEqual(text(w.run('mktStart()')).includes('마스코트 챌린지 영상'), shown, String([local, role]))
       assert.strictEqual(text(w.run('mktStart()')).includes('쇼츠·릴스 시연'), shown, String([local, role]))
       assert.ok(!text(w.run('mktStart()')).includes('동작 따라 하기'))
+      if (shown) assert.ok(text(w.run('mktStart()')).includes('기관'), '배포 사이트는 기관 비용으로 만든다는 설명')
       assert.strictEqual(buttons(w.run('mktHeader("refs")')[2]).map(text).includes('마스코트 챌린지 영상'), shown, String([local, role]))
     }
   },

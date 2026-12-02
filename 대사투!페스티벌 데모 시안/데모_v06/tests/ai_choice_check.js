@@ -130,8 +130,8 @@ const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
   assert.strictEqual(pressed('claude', 'paid'), 'false');
   assert.strictEqual(pressed('claude', 'free'), 'true');
   // Claude 는 본인 계정 연동이 필요하다고 안내한다(배포 사이트). 연결 안 됨 이라고만 하지 않는다.
-  assert.ok(text(host).includes('Claude 계정 연동 필요'), text(host));
-  assert.ok(text(host).includes('내 컴퓨터 시뮬레이션'), text(host));
+  assert.ok(text(host).includes('기관 비용'), text(host));            // 배포 사이트: 기관 API 키(기관 비용)로 쓸 수 있다
+  assert.ok(text(host).includes('시뮬레이션'), text(host));
 
   // 시뮬레이션: 내 Claude 구독으로 연결되면 고를 수 있고, 구독을 쓴다고 보인다
   claudeConnected = true; claudeVia = 'subscription';
@@ -140,7 +140,7 @@ const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
   assert.strictEqual(opt('claude', 'paid').attrs.disabled, false);
   assert.ok(text(opt('claude', 'paid')).includes('내 구독'), text(opt('claude', 'paid')));
   aiPick('claude', true);
-  assert.ok(text(host).includes('내 Claude 구독'), text(host));
+  assert.ok(text(host).includes('내 Claude 구독') && text(host).includes('무료 시연'), text(host));
   aiPick('claude', false);
   claudeConnected = false; claudeVia = null;
   aiDone();
@@ -151,7 +151,7 @@ const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
   aiDone();
   await settle();
   assert.strictEqual(opt('gpt', 'paid').attrs.disabled, true);
-  assert.ok(text(host).includes('GPT 계정 연동 필요'), text(host));
+  assert.ok(text(host).includes('GPT') && text(host).includes('기관 비용'), text(host));
   gptConnected = true; gptVia = 'subscription';
   aiDone();
   await settle();

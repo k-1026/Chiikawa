@@ -287,7 +287,7 @@ class HttpTest(unittest.TestCase):
         call = self.allow()
         made = []
 
-        def create(store, uid, item, concept, count, who, year, pose_mode, image=None):
+        def create(store, uid, item, concept, count, who, year, pose_mode, image=None, pose_request=''):
             made.append(image('배경 지시문') if image else None)
             return [{'id': 'x'}]
 
