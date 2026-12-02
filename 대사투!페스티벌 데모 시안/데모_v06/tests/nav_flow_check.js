@@ -80,6 +80,11 @@ const tests = {
     assert.strictEqual(text(world('mktmine').crumb()).replace(/\s+/g, ' ').trim(), 'SNS 마케팅 AI › 내 결과물')
     assert.strictEqual(text(world('myplans').crumb()).replace(/\s+/g, ' ').trim(), '축제 기획 AI › 내 기획안')
   },
+  crumb_does_not_repeat_the_step_name() {
+    // 단계 이름과 화면 이름이 같으면 한 번만: "4단계 최종 기획안 › 최종 기획안" 이 아니라 "4단계 최종 기획안"
+    assert.strictEqual(text(world('final').crumb()).replace(/\s+/g, ' ').trim(), '축제 기획 AI › 4단계 최종 기획안')
+    assert.strictEqual(text(world('plan').crumb()).replace(/\s+/g, ' ').trim(), '축제 기획 AI › 4단계 최종 기획안 › 내용 고치기')
+  },
 }
 
 let failed = 0
