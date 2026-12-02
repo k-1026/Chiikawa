@@ -176,6 +176,13 @@ const tests = {
       assert.strictEqual(w.published().length, 1, meta)
     }
   },
+  async each_carousel_image_has_an_x_to_remove_it() {
+    const w = await world(); await w.view('carousel'); w.pick('carousel', [image(1), image(2)]); w.ctx.render(); await flush()
+    const xs = w.nodes(n => n.tag === 'button' && n.attrs['aria-label'] === '1번 이미지 빼기')
+    assert.strictEqual(xs.length, 1); assert.strictEqual(textOf(xs[0]), '×')
+    await xs[0].attrs.onclick(); await flush(); w.ctx.render(); await flush()
+    assert.ok(!w.screen().includes('card1.png') && w.screen().includes('1. card2.png'), w.screen())
+  },
   async the_picked_video_is_read_and_the_shorts_reason_is_shown() {
     const w = await world(); assert.ok(w.screen().includes('YouTube Shorts') && w.screen().includes('쇼츠만 올려요. 세로나 정사각형, 3분 이하'))
     readyYoutube(w); w.log.probes.length = 0

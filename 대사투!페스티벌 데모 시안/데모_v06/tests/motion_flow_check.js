@@ -179,6 +179,14 @@ const tests = {
     await click(buttons(w.view(), '사진 모두 빼기')[0]); await settle()
     assert.strictEqual(w.run('MO.images.length'), 0)
   },
+  async each_photo_has_its_own_remove_button() {
+    const w = world(); w.view(); await settle()
+    w.ctx.a = file('a.png', 1048576); w.ctx.b = file('b.png', 1048576); w.run('moState().images = [a, b]')
+    const x = all(w.view(), n => n.tag === 'button' && n.attrs['aria-label'] === 'a.png 빼기')
+    assert.strictEqual(x.length, 1); assert.strictEqual(text(x[0]), '×')
+    await click(x[0]); await settle()
+    assert.strictEqual(w.run('MO.images.map(f => f.name).join()'), 'b.png')
+  },
   async several_photos_offer_only_two_character_mode() {
     const w = world({jobs: [{...JOB, images: 2}]}); const v = w.view(); await settle()
     const [sel] = all(v, x => x.tag === 'select')

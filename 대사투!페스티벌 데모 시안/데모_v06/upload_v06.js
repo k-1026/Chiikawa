@@ -575,10 +575,10 @@ function upMedia(key) {
       el('video', {class: 'up-preview', src: item.url, controls: true, playsinline: true, preload: 'metadata'})])]
   return [field, ...card.items.map((item, i) => el('div', {class: 'field'},
     el('div', {class: 'row'}, el('img', {src: item.url, alt: (i + 1) + '번 이미지 미리보기', width: 80, onload: e => { item.width = e.target.naturalWidth; item.height = e.target.naturalHeight }}),
-      el('span', {}, (i + 1) + '. ' + item.file.name + ' · ' + upSize(item.file))),
+      el('span', {}, (i + 1) + '. ' + item.file.name + ' · ' + upSize(item.file)),
+      button('×', () => upRemove(key, i), 'attachment-remove', {type: 'button', title: '이 이미지 빼기', disabled: !!UP.busy, 'aria-label': (i + 1) + '번 이미지 빼기'})),
     el('div', {class: 'row'}, button('위로', () => upMove(key, i, -1), 'button secondary small', {disabled: !!UP.busy || i === 0, 'aria-label': (i + 1) + '번 이미지 위로'}),
-      button('아래로', () => upMove(key, i, 1), 'button secondary small', {disabled: !!UP.busy || i === card.items.length - 1, 'aria-label': (i + 1) + '번 이미지 아래로'}),
-      button('빼기', () => upRemove(key, i), 'button secondary small', {disabled: !!UP.busy, 'aria-label': (i + 1) + '번 이미지 빼기'}))))]
+      button('아래로', () => upMove(key, i, 1), 'button secondary small', {disabled: !!UP.busy || i === card.items.length - 1, 'aria-label': (i + 1) + '번 이미지 아래로'}))))]
 }
 
 function upYoutubeFields(card) {

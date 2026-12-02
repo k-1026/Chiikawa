@@ -114,7 +114,10 @@ function moForm(){const m=moState();const busy=!!m.busy;
     const files=m.images.concat(Array.from(e.target.files||[]).filter(f=>!have.has(key(f))&&have.add(key(f))));
     m.error=files.length?moPhotoError(files):'';if(!m.error)m.images=files;try{e.target.value=''}catch{}}else{m.video=f;Object.assign(m,{seconds:null,width:null,height:null});if(f){m.busy='read';moPaint?.();Object.assign(m,await moMeta(f));m.busy=''}}moPaint?.()}});
   const chosen=kind==='image'?null:m.video;
-  const photos=kind==='image'&&m.images.length?el('div',{class:'row'},p('선택한 사진 '+m.images.length+'장 (합계 '+moMB(m.images.reduce((n,f)=>n+f.size,0))+'): '+m.images.map(f=>f.name).join(', '),'hint'),
+  // 사진마다 × 로 하나씩 뺄 수 있다(채팅 첨부와 같은 모양)
+  const photos=kind==='image'&&m.images.length?el('div',{},p('선택한 사진 '+m.images.length+'장 (합계 '+moMB(m.images.reduce((n,f)=>n+f.size,0))+'): '+m.images.map(f=>f.name).join(', '),'hint'),
+   el('div',{class:'attachment-list'},...m.images.map(f=>el('div',{class:'attachment-chip'},el('span',{},el('strong',{},f.name),el('small',{},moMB(f.size))),
+    button('×',()=>{m.images=m.images.filter(x=>x!==f);m.error='';moPaint?.()},'attachment-remove',{type:'button','aria-label':f.name+' 빼기',title:'이 사진 빼기',disabled:busy})))),
    button('사진 모두 빼기',()=>{m.images=[];m.error='';moPaint?.()},'button subtle small',{disabled:busy})):null;
   return el('div',{class:'field'},el('label',{for:id},label),input,photos,chosen?p('선택한 파일: '+chosen.name+(kind==='video'&&m.seconds?' · '+Math.round(m.seconds*10)/10+'초':'')+(kind==='video'&&m.width?' · '+m.width+'×'+m.height+(moVertical(m.width,m.height)?' (세로 9:16)':' · 가운데를 잘라 9:16으로 만들어요'):''),'hint'):null)};
  const link=el('input',{id:'f-mo-link',type:'url',inputmode:'url',maxlength:2000,value:m.link,placeholder:'https://…/dance.mp4',autocomplete:'off',oninput:e=>{m.link=e.target.value;m.width=m.height=null},onchange:async e=>{const url=e.target.value.trim();if(!url||m.video)return;m.busy='read';moPaint?.();const meta=await moMeta(url);if(MO!==m||m.link.trim()!==url){m.busy='';return}Object.assign(m,{width:meta.width,height:meta.height});m.busy='';moPaint?.()}});
