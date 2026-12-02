@@ -669,6 +669,81 @@ for r in stamp_rows:                                         # 쿠폰북 1권 = 
         use_rows.append((f"U{un:04d}", cid, book, used.isoformat(), "외지인" if outsider else "대구",
                          int(round(random.uniform(lo, hi), -3))))
 
+# ============================ 20. 2026 SNS 지표 (가상) ============================
+# F07 홍보 지표 6단계 + I01 사투리 정착 KPI(사투리 콘텐츠 조회·공유 수, 축제 전·중·후 구분). 채널: 인스타그램·유튜브 쇼츠.
+# 계정은 D-180(2026-02-22)에 새로 개설한 작은 계정이라고 봄. 반응 비율 근거:
+#   Socialinsider 2025: 릴스 참여율(좋아요+댓글÷팔로워) 0.52%, 팔로워 1만 이하 계정 릴스 평균 조회 약 300회
+#   Sprout Social(Statista 인용) 2025 릴스 평균: 좋아요 475·저장 39·공유 90 → 저장 = 좋아요의 약 8%, 공유 = 약 19%
+# 축제 때 추첨 응모(H10: 공식 인스타그램 팔로우가 조건)로 팔로워가 뛴다. 팝업(3단계)은 2026에 열지 않음 → 측정 안 됨.
+FEST_START = _dt.date(2026, 8, 21)
+SNS_START = FEST_START - _dt.timedelta(days=179)            # 2026-02-23 (월). 주를 월요일부터 세야 축제 금~일이 한 주에 들어감
+SNS_END = FEST_START + _dt.timedelta(days=30)               # 2026-09-20
+RAFFLE_APPLY = 0.7                                          # 스탬프 완성자 중 추첨 응모 비율 [가상]
+ALREADY_FOLLOW = 0.3                                        # 응모자 중 이미 팔로우하던 비율 [가상]
+raffle_new = round(len(stamp_rows) * RAFFLE_APPLY * (1 - ALREADY_FOLLOW))
+CHANNELS = {  # 채널: (주당 게시물 수 {단계: 수}, 사투리 콘텐츠 비중, 조회 하한, 팔로워 대비 조회 배수, 주당 자연 팔로워 증가 {단계: (최소, 최대)})
+    "instagram": ({"준비": 2, "관심": 3, "집중": 5, "축제": 7, "후": 1}, 0.6, 300, 0.35,
+                  {"준비": (10, 40), "관심": (40, 110), "집중": (120, 220), "축제": (150, 250), "후": (5, 30)}),
+    "youtube_shorts": ({"준비": 1, "관심": 1, "집중": 2, "축제": 3, "후": 1}, 0.8, 500, 1.2,
+                       {"준비": (5, 20), "관심": (15, 40), "집중": (30, 70), "축제": (40, 80), "후": (2, 15)})}
+VIRAL = {("instagram", FEST_START - _dt.timedelta(days=28)): 25000,       # 사투리 릴스 1개가 크게 퍼짐 [가상]
+         ("youtube_shorts", FEST_START - _dt.timedelta(days=21)): 80000}  # 사투리 쇼츠 1개 (달서구 사투리 웹드라마 17만~233만 회보다 작게)
+def stage_of(d):
+    dd = (FEST_START - d).days
+    if d > FEST_START + _dt.timedelta(days=2): return "후"
+    if dd <= 6: return "축제"
+    if dd <= 30: return "집중"
+    if dd <= 60: return "관심"
+    return "준비"
+sns_rows, followers = [], {c: 0 for c in CHANNELS}
+wk, d = 0, SNS_START
+while d <= SNS_END:
+    wk += 1; st_ = stage_of(d)
+    period = "축제 전" if d + _dt.timedelta(days=6) < FEST_START else "축제 후" if d > FEST_START + _dt.timedelta(days=2) else "축제 주간"
+    for ch, (posts_by, dial_share, v_min, v_mult, gain_by) in CHANNELS.items():
+        posts = posts_by[st_]
+        gain = random.randint(*gain_by[st_])
+        if ch == "instagram" and period == "축제 주간": gain += raffle_new        # 추첨 응모로 새로 팔로우
+        views = dviews = 0; dposts = 0
+        for p in range(posts):
+            dial = random.random() < dial_share
+            v = int(max(v_min, followers[ch] * v_mult) * random.uniform(0.6, 1.6))
+            for (vch, vd), vv in VIRAL.items():
+                if vch == ch and d <= vd < d + _dt.timedelta(days=7) and p == 0: v, dial = vv, True
+            views += v; dposts += dial; dviews += v if dial else 0
+        # 인스타그램: 게시물당 (좋아요+댓글) ÷ 팔로워가 약 0.52%(Socialinsider)가 되게 조회 대비 좋아요 1.4%. 쇼츠는 조회 대비 3% [가정]
+        likes = round(views * (0.014 if ch == "instagram" else 0.03))
+        comments = round(likes * 0.04); saves = round(likes * 0.08); shares = round(likes * 0.19)
+        dshares = round(shares * (dviews / views)) if views else 0
+        if any(vch == ch and d <= vd < d + _dt.timedelta(days=7) for (vch, vd) in VIRAL): gain += round(views * 0.004)  # 퍼진 영상에서 팔로우
+        followers[ch] += gain
+        sns_rows.append((wk, d.isoformat(), period, ch, posts, dposts, views, dviews, likes, comments, saves, shares, dshares,
+                         gain, followers[ch]))
+    d += _dt.timedelta(days=7)
+# F07 6단계 핵심 지표 (+ 보조) — 2026 값
+hashtag = {day: round(ACTUAL_DAY[day] * 0.0025 * random.uniform(0.9, 1.1)) for day in ("금", "토", "일")}  # 방문객의 약 0.25% [가상]
+EXAM_TAKERS = 4200                                          # 온라인 사투리 능력고사 응시 수 [가상]
+exam_shares = round(EXAM_TAKERS * random.uniform(0.07, 0.11))
+ig_gain_total = sum(r[13] for r in sns_rows if r[3] == "instagram")
+dial = {p: (sum(r[7] for r in sns_rows if r[2] == p), sum(r[12] for r in sns_rows if r[2] == p)) for p in ("축제 전", "축제 주간", "축제 후")}
+funnel_rows = [
+    (1, "알아보기", "팔로워 증가 수(인스타그램)", ig_gain_total, "명", "D-180~D+30", "핵심. 개설일 0명에서 시작"),
+    (2, "관심·참여", "고사 결과 공유율", round(exam_shares / EXAM_TAKERS, 3), "비율", "D-90~D-1", f"핵심. 공유 {exam_shares} ÷ 응시 {EXAM_TAKERS} [가상]"),
+    (3, "관심·참여", "토론 신청 수", 22, "명", "D-120~D-75(+1주 연장)", "보조. 대구 13·타지역 9 (S1 지원자 부족 → 홍보 강화·연장 뒤)"),
+    (4, "체험", "팝업 인증 수", None, "건", "-", "핵심. 2026에는 원정 팝업을 열지 않아 측정 안 됨"),
+    (5, "이동·방문", "채널별 코드 사용 수(인스타그램)", random.randint(180, 240), "건", "축제 3일", "핵심. 온라인 → 현장 전환 [가상]"),
+    (6, "이동·방문", "채널별 코드 사용 수(유튜브 쇼츠)", random.randint(70, 110), "건", "축제 3일", "핵심 [가상]")]
+for day in ("금", "토", "일"):
+    funnel_rows.append((len(funnel_rows) + 1, "구매·즐기기", f"공식 해시태그 인증 게시물 수({day})", hashtag[day], "건", DATES[day],
+                        "핵심. 방문객의 약 0.25% [가상] (치맥 2025 SNS 언급 1,616건은 전체 언급이라 더 큼)"))
+funnel_rows += [
+    (len(funnel_rows) + 1, "공유·재방문", "내년 알림 신청 수", random.randint(1000, 1200), "명", "D+7", "핵심 [가상]"),
+    (len(funnel_rows) + 2, "공유·재방문", "내년 알림 신청 수", random.randint(1350, 1550), "명", "D+30", "핵심 [가상]"),
+    (len(funnel_rows) + 3, "사투리 정착(I01)", "사투리 콘텐츠 조회 수", dial["축제 전"][0], "회", "축제 전", "I01 핵심 KPI, 두 채널 합"),
+    (len(funnel_rows) + 4, "사투리 정착(I01)", "사투리 콘텐츠 조회 수", dial["축제 주간"][0], "회", "축제 주간", "I01 핵심 KPI"),
+    (len(funnel_rows) + 5, "사투리 정착(I01)", "사투리 콘텐츠 조회 수", dial["축제 후"][0], "회", "축제 후", "I01 핵심 KPI"),
+    (len(funnel_rows) + 6, "사투리 정착(I01)", "사투리 콘텐츠 공유 수", sum(v[1] for v in dial.values()), "회", "전 기간", "I01 핵심 KPI, 두 채널 합")]
+
 # ============================ SQL 출력 ============================
 # 표 정의: 이름 → create 문
 DDL = {
@@ -724,6 +799,10 @@ DDL = {
   valid_until date, basis text)""",
     "dummy_coupon_uses": """(use_id text primary key, coupon_id text references public.dummy_coupon_partners, book_no int,
   used_on date, holder text, payment_won int)""",
+    "dummy_sns_weekly": """(week_no int, week_start date, period text, channel text, posts int, dialect_posts int,
+  views int, dialect_views int, likes int, comments int, saves int, shares int, dialect_shares int,
+  follower_gain int, followers_end int, primary key (week_no, channel))""",
+    "dummy_sns_funnel": """(row_no int primary key, stage text, metric text, value numeric, unit text, period text, note text)""",
 }
 DATA = {
     "dummy_booths": (["booth_id", "zone", "grp", "name", "menu", "price_won", "service_min", "service_note", "popularity", "source"],
@@ -766,16 +845,19 @@ DATA = {
     "dummy_entry_counts": (["day", "date", "hour", "gate", "entries", "gate_note"], entry_rows),
     "dummy_coupon_partners": (["coupon_id", "partner_name", "partner_type", "benefit_won", "valid_until", "basis"], coupon_rows),
     "dummy_coupon_uses": (["use_id", "coupon_id", "book_no", "used_on", "holder", "payment_won"], use_rows),
+    "dummy_sns_weekly": (["week_no", "week_start", "period", "channel", "posts", "dialect_posts", "views", "dialect_views",
+                          "likes", "comments", "saves", "shares", "dialect_shares", "follower_gain", "followers_end"], sns_rows),
+    "dummy_sns_funnel": (["row_no", "stage", "metric", "value", "unit", "period", "note"], funnel_rows),
 }
 FILES = {
     "dummy_visitor_seed.sql": ("축제 방문객용 웹페이지 (부스·메뉴, 음식 부스 대기, 토론 투표, 사전 설문)",
                                ["dummy_booths", "dummy_queue_snapshots", "dummy_votes", "dummy_survey"]),
-    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북)",
+    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS)",
                                 ["dummy_booth_sales", "dummy_crowd", "dummy_safety_staff", "dummy_budget_lines", "dummy_incidents",
                                  "dummy_live_events", "dummy_plan_scenarios", "dummy_plan_alternatives", "dummy_actuals",
                                  "dummy_goods_items", "dummy_goods_price_tiers", "dummy_spend_actuals", "dummy_goods_actuals",
                                  "dummy_post_survey", "dummy_vendor_survey", "dummy_stamp_survey", "dummy_entry_counts",
-                                 "dummy_coupon_partners", "dummy_coupon_uses"]),
+                                 "dummy_coupon_partners", "dummy_coupon_uses", "dummy_sns_weekly", "dummy_sns_funnel"]),
 }
 here = os.path.dirname(os.path.abspath(__file__))
 for fname, (title, tables) in FILES.items():

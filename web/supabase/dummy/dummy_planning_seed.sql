@@ -1,8 +1,8 @@
--- 대사투 더미 데이터: 축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북)
+-- 대사투 더미 데이터: 축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS)
 -- 더미생성.py로 생성. 손으로 고치지 말고 스크립트를 고쳐 다시 생성한다.
 -- 전부 [가정] 더미: 시험판·시연용이며 실제 값이 아니다. 예측모델(forecast_*) 표와 별개.
 begin;
-drop table if exists public.dummy_booth_sales, public.dummy_crowd, public.dummy_safety_staff, public.dummy_budget_lines, public.dummy_incidents, public.dummy_live_events, public.dummy_plan_scenarios, public.dummy_plan_alternatives, public.dummy_actuals, public.dummy_goods_items, public.dummy_goods_price_tiers, public.dummy_spend_actuals, public.dummy_goods_actuals, public.dummy_post_survey, public.dummy_vendor_survey, public.dummy_stamp_survey, public.dummy_entry_counts, public.dummy_coupon_partners, public.dummy_coupon_uses cascade;
+drop table if exists public.dummy_booth_sales, public.dummy_crowd, public.dummy_safety_staff, public.dummy_budget_lines, public.dummy_incidents, public.dummy_live_events, public.dummy_plan_scenarios, public.dummy_plan_alternatives, public.dummy_actuals, public.dummy_goods_items, public.dummy_goods_price_tiers, public.dummy_spend_actuals, public.dummy_goods_actuals, public.dummy_post_survey, public.dummy_vendor_survey, public.dummy_stamp_survey, public.dummy_entry_counts, public.dummy_coupon_partners, public.dummy_coupon_uses, public.dummy_sns_weekly, public.dummy_sns_funnel cascade;
 
 create table public.dummy_booth_sales (booth_id text, day text, date date,
   sales_won int, orders int, fee_won int, primary key (booth_id, day));
@@ -48,6 +48,10 @@ create table public.dummy_coupon_partners (coupon_id text primary key, partner_n
   valid_until date, basis text);
 create table public.dummy_coupon_uses (use_id text primary key, coupon_id text references public.dummy_coupon_partners, book_no int,
   used_on date, holder text, payment_won int);
+create table public.dummy_sns_weekly (week_no int, week_start date, period text, channel text, posts int, dialect_posts int,
+  views int, dialect_views int, likes int, comments int, saves int, shares int, dialect_shares int,
+  follower_gain int, followers_end int, primary key (week_no, channel));
+create table public.dummy_sns_funnel (row_no int primary key, stage text, metric text, value numeric, unit text, period text, note text);
 
 insert into public.dummy_booth_sales (booth_id, day, date, sales_won, orders, fee_won) values
   ('t1-1', '금', '2026-08-21', 227000, 25, null),
@@ -2580,11 +2584,90 @@ insert into public.dummy_coupon_uses (use_id, coupon_id, book_no, used_on, holde
   ('U0426', 'c5', 701, '2026-10-10', '대구', 6000),
   ('U0427', 'c1', 702, '2026-09-06', '대구', 40000);
 
+insert into public.dummy_sns_weekly (week_no, week_start, period, channel, posts, dialect_posts, views, dialect_views, likes, comments, saves, shares, dialect_shares, follower_gain, followers_end) values
+  (1, '2026-02-23', '축제 전', 'instagram', 2, 1, 575, 180, 8, 0, 1, 2, 1, 36, 36),
+  (1, '2026-02-23', '축제 전', 'youtube_shorts', 1, 0, 648, 0, 19, 1, 2, 4, 0, 15, 15),
+  (2, '2026-03-02', '축제 전', 'instagram', 2, 1, 826, 380, 12, 0, 1, 2, 1, 22, 58),
+  (2, '2026-03-02', '축제 전', 'youtube_shorts', 1, 1, 418, 418, 13, 1, 1, 2, 2, 7, 22),
+  (3, '2026-03-09', '축제 전', 'instagram', 2, 1, 473, 206, 7, 0, 1, 1, 0, 23, 81),
+  (3, '2026-03-09', '축제 전', 'youtube_shorts', 1, 1, 681, 681, 20, 1, 2, 4, 4, 5, 27),
+  (4, '2026-03-16', '축제 전', 'instagram', 2, 1, 540, 360, 8, 0, 1, 2, 1, 16, 97),
+  (4, '2026-03-16', '축제 전', 'youtube_shorts', 1, 0, 754, 0, 23, 1, 2, 4, 0, 17, 44),
+  (5, '2026-03-23', '축제 전', 'instagram', 2, 1, 507, 181, 7, 0, 1, 1, 0, 22, 119),
+  (5, '2026-03-23', '축제 전', 'youtube_shorts', 1, 1, 416, 416, 12, 0, 1, 2, 2, 12, 56),
+  (6, '2026-03-30', '축제 전', 'instagram', 2, 1, 657, 378, 9, 0, 1, 2, 1, 29, 148),
+  (6, '2026-03-30', '축제 전', 'youtube_shorts', 1, 1, 501, 501, 15, 1, 1, 3, 3, 16, 72),
+  (7, '2026-04-06', '축제 전', 'instagram', 2, 1, 538, 209, 8, 0, 1, 2, 1, 29, 177),
+  (7, '2026-04-06', '축제 전', 'youtube_shorts', 1, 1, 770, 770, 23, 1, 2, 4, 4, 10, 82),
+  (8, '2026-04-13', '축제 전', 'instagram', 2, 1, 875, 414, 12, 0, 1, 2, 1, 26, 203),
+  (8, '2026-04-13', '축제 전', 'youtube_shorts', 1, 1, 788, 788, 24, 1, 2, 5, 5, 13, 95),
+  (9, '2026-04-20', '축제 전', 'instagram', 2, 0, 728, 0, 10, 0, 1, 2, 0, 31, 234),
+  (9, '2026-04-20', '축제 전', 'youtube_shorts', 1, 1, 734, 734, 22, 1, 2, 4, 4, 20, 115),
+  (10, '2026-04-27', '축제 전', 'instagram', 2, 1, 864, 400, 12, 0, 1, 2, 1, 14, 248),
+  (10, '2026-04-27', '축제 전', 'youtube_shorts', 1, 1, 520, 520, 16, 1, 1, 3, 3, 9, 124),
+  (11, '2026-05-04', '축제 전', 'instagram', 2, 1, 797, 356, 11, 0, 1, 2, 1, 17, 265),
+  (11, '2026-05-04', '축제 전', 'youtube_shorts', 1, 1, 697, 697, 21, 1, 2, 4, 4, 5, 129),
+  (12, '2026-05-11', '축제 전', 'instagram', 2, 1, 631, 319, 9, 0, 1, 2, 1, 11, 276),
+  (12, '2026-05-11', '축제 전', 'youtube_shorts', 1, 1, 507, 507, 15, 1, 1, 3, 3, 14, 143),
+  (13, '2026-05-18', '축제 전', 'instagram', 2, 1, 779, 460, 11, 0, 1, 2, 1, 17, 293),
+  (13, '2026-05-18', '축제 전', 'youtube_shorts', 1, 0, 617, 0, 19, 1, 2, 4, 0, 11, 154),
+  (14, '2026-05-25', '축제 전', 'instagram', 2, 2, 717, 717, 10, 0, 1, 2, 2, 37, 330),
+  (14, '2026-05-25', '축제 전', 'youtube_shorts', 1, 1, 625, 625, 19, 1, 2, 4, 4, 10, 164),
+  (15, '2026-06-01', '축제 전', 'instagram', 2, 0, 837, 0, 12, 0, 1, 2, 0, 32, 362),
+  (15, '2026-06-01', '축제 전', 'youtube_shorts', 1, 1, 667, 667, 20, 1, 2, 4, 4, 20, 184),
+  (16, '2026-06-08', '축제 전', 'instagram', 2, 2, 668, 668, 9, 0, 1, 2, 2, 27, 389),
+  (16, '2026-06-08', '축제 전', 'youtube_shorts', 1, 1, 719, 719, 22, 1, 2, 4, 4, 15, 199),
+  (17, '2026-06-15', '축제 전', 'instagram', 2, 0, 756, 0, 11, 0, 1, 2, 0, 28, 417),
+  (17, '2026-06-15', '축제 전', 'youtube_shorts', 1, 1, 692, 692, 21, 1, 2, 4, 4, 15, 214),
+  (18, '2026-06-22', '축제 전', 'instagram', 3, 3, 893, 893, 13, 1, 1, 2, 2, 61, 478),
+  (18, '2026-06-22', '축제 전', 'youtube_shorts', 1, 1, 571, 571, 17, 1, 1, 3, 3, 19, 233),
+  (19, '2026-06-29', '축제 전', 'instagram', 3, 3, 1170, 1170, 16, 1, 1, 3, 3, 77, 555),
+  (19, '2026-06-29', '축제 전', 'youtube_shorts', 1, 0, 469, 0, 14, 1, 1, 3, 0, 34, 267),
+  (20, '2026-07-06', '축제 전', 'instagram', 3, 3, 866, 866, 12, 0, 1, 2, 2, 59, 614),
+  (20, '2026-07-06', '축제 전', 'youtube_shorts', 1, 1, 392, 392, 12, 0, 1, 2, 2, 19, 286),
+  (21, '2026-07-13', '축제 전', 'instagram', 3, 0, 1331, 0, 19, 1, 2, 4, 0, 73, 687),
+  (21, '2026-07-13', '축제 전', 'youtube_shorts', 1, 1, 644, 644, 19, 1, 2, 4, 4, 36, 322),
+  (22, '2026-07-20', '축제 전', 'instagram', 3, 2, 25438, 25218, 356, 14, 28, 68, 67, 169, 856),
+  (22, '2026-07-20', '축제 전', 'youtube_shorts', 1, 1, 703, 703, 21, 1, 2, 4, 4, 33, 355),
+  (23, '2026-07-27', '축제 전', 'instagram', 5, 2, 1879, 865, 26, 1, 2, 5, 2, 138, 994),
+  (23, '2026-07-27', '축제 전', 'youtube_shorts', 2, 2, 80399, 80399, 2412, 96, 193, 458, 458, 357, 712),
+  (24, '2026-08-03', '축제 전', 'instagram', 5, 3, 2070, 1280, 29, 1, 2, 6, 4, 146, 1140),
+  (24, '2026-08-03', '축제 전', 'youtube_shorts', 2, 2, 1920, 1920, 58, 2, 5, 11, 11, 44, 756),
+  (25, '2026-08-10', '축제 전', 'instagram', 5, 4, 2037, 1684, 29, 1, 2, 6, 5, 166, 1306),
+  (25, '2026-08-10', '축제 전', 'youtube_shorts', 2, 2, 2275, 2275, 68, 3, 5, 13, 13, 53, 809),
+  (26, '2026-08-17', '축제 주간', 'instagram', 7, 5, 3828, 2717, 54, 2, 4, 10, 7, 572, 1878),
+  (26, '2026-08-17', '축제 주간', 'youtube_shorts', 3, 2, 4156, 2689, 125, 5, 10, 24, 16, 77, 886),
+  (27, '2026-08-24', '축제 후', 'instagram', 1, 1, 439, 439, 6, 0, 0, 1, 1, 7, 1885),
+  (27, '2026-08-24', '축제 후', 'youtube_shorts', 1, 1, 1142, 1142, 34, 1, 3, 6, 6, 3, 889),
+  (28, '2026-08-31', '축제 후', 'instagram', 1, 1, 803, 803, 11, 0, 1, 2, 2, 15, 1900),
+  (28, '2026-08-31', '축제 후', 'youtube_shorts', 1, 1, 759, 759, 23, 1, 2, 4, 4, 7, 896),
+  (29, '2026-09-07', '축제 후', 'instagram', 1, 0, 918, 0, 13, 1, 1, 2, 0, 9, 1909),
+  (29, '2026-09-07', '축제 후', 'youtube_shorts', 1, 1, 1006, 1006, 30, 1, 2, 6, 6, 5, 901),
+  (30, '2026-09-14', '축제 후', 'instagram', 1, 1, 461, 461, 6, 0, 0, 1, 1, 8, 1917),
+  (30, '2026-09-14', '축제 후', 'youtube_shorts', 1, 1, 1384, 1384, 42, 2, 3, 8, 8, 3, 904);
+
+insert into public.dummy_sns_funnel (row_no, stage, metric, value, unit, period, note) values
+  (1, '알아보기', '팔로워 증가 수(인스타그램)', 1917, '명', 'D-180~D+30', '핵심. 개설일 0명에서 시작'),
+  (2, '관심·참여', '고사 결과 공유율', 0.1, '비율', 'D-90~D-1', '핵심. 공유 431 ÷ 응시 4200 [가상]'),
+  (3, '관심·참여', '토론 신청 수', 22, '명', 'D-120~D-75(+1주 연장)', '보조. 대구 13·타지역 9 (S1 지원자 부족 → 홍보 강화·연장 뒤)'),
+  (4, '체험', '팝업 인증 수', null, '건', '-', '핵심. 2026에는 원정 팝업을 열지 않아 측정 안 됨'),
+  (5, '이동·방문', '채널별 코드 사용 수(인스타그램)', 189, '건', '축제 3일', '핵심. 온라인 → 현장 전환 [가상]'),
+  (6, '이동·방문', '채널별 코드 사용 수(유튜브 쇼츠)', 106, '건', '축제 3일', '핵심 [가상]'),
+  (7, '구매·즐기기', '공식 해시태그 인증 게시물 수(금)', 37, '건', '2026-08-21', '핵심. 방문객의 약 0.25% [가상] (치맥 2025 SNS 언급 1,616건은 전체 언급이라 더 큼)'),
+  (8, '구매·즐기기', '공식 해시태그 인증 게시물 수(토)', 71, '건', '2026-08-22', '핵심. 방문객의 약 0.25% [가상] (치맥 2025 SNS 언급 1,616건은 전체 언급이라 더 큼)'),
+  (9, '구매·즐기기', '공식 해시태그 인증 게시물 수(일)', 42, '건', '2026-08-23', '핵심. 방문객의 약 0.25% [가상] (치맥 2025 SNS 언급 1,616건은 전체 언급이라 더 큼)'),
+  (10, '공유·재방문', '내년 알림 신청 수', 1142, '명', 'D+7', '핵심 [가상]'),
+  (11, '공유·재방문', '내년 알림 신청 수', 1538, '명', 'D+30', '핵심 [가상]'),
+  (12, '사투리 정착(I01)', '사투리 콘텐츠 조회 수', 132843, '회', '축제 전', 'I01 핵심 KPI, 두 채널 합'),
+  (13, '사투리 정착(I01)', '사투리 콘텐츠 조회 수', 5406, '회', '축제 주간', 'I01 핵심 KPI'),
+  (14, '사투리 정착(I01)', '사투리 콘텐츠 조회 수', 5994, '회', '축제 후', 'I01 핵심 KPI'),
+  (15, '사투리 정착(I01)', '사투리 콘텐츠 공유 수', 695, '회', '전 기간', 'I01 핵심 KPI, 두 채널 합');
+
 -- 권한: Supabase는 public 표를 API로 열어 두므로 RLS를 켜고 service_role만 읽고 쓰게 한다 (예측모델 forecast_*와 같은 방식).
 do $$
 declare t text;
 begin
-  foreach t in array array['dummy_booth_sales', 'dummy_crowd', 'dummy_safety_staff', 'dummy_budget_lines', 'dummy_incidents', 'dummy_live_events', 'dummy_plan_scenarios', 'dummy_plan_alternatives', 'dummy_actuals', 'dummy_goods_items', 'dummy_goods_price_tiers', 'dummy_spend_actuals', 'dummy_goods_actuals', 'dummy_post_survey', 'dummy_vendor_survey', 'dummy_stamp_survey', 'dummy_entry_counts', 'dummy_coupon_partners', 'dummy_coupon_uses'] loop
+  foreach t in array array['dummy_booth_sales', 'dummy_crowd', 'dummy_safety_staff', 'dummy_budget_lines', 'dummy_incidents', 'dummy_live_events', 'dummy_plan_scenarios', 'dummy_plan_alternatives', 'dummy_actuals', 'dummy_goods_items', 'dummy_goods_price_tiers', 'dummy_spend_actuals', 'dummy_goods_actuals', 'dummy_post_survey', 'dummy_vendor_survey', 'dummy_stamp_survey', 'dummy_entry_counts', 'dummy_coupon_partners', 'dummy_coupon_uses', 'dummy_sns_weekly', 'dummy_sns_funnel'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('grant select, insert, update, delete on public.%I to service_role', t);
@@ -2593,7 +2676,7 @@ end $$;
 
 -- (선택) 웹페이지에서 로그인 없이 읽게 하려면 아래 주석을 풀어 실행한다. 공개해도 되는지 먼저 확인.
 -- do $$ declare t text; begin
---   foreach t in array array['dummy_booth_sales', 'dummy_crowd', 'dummy_safety_staff', 'dummy_budget_lines', 'dummy_incidents', 'dummy_live_events', 'dummy_plan_scenarios', 'dummy_plan_alternatives', 'dummy_actuals', 'dummy_goods_items', 'dummy_goods_price_tiers', 'dummy_spend_actuals', 'dummy_goods_actuals', 'dummy_post_survey', 'dummy_vendor_survey', 'dummy_stamp_survey', 'dummy_entry_counts', 'dummy_coupon_partners', 'dummy_coupon_uses'] loop
+--   foreach t in array array['dummy_booth_sales', 'dummy_crowd', 'dummy_safety_staff', 'dummy_budget_lines', 'dummy_incidents', 'dummy_live_events', 'dummy_plan_scenarios', 'dummy_plan_alternatives', 'dummy_actuals', 'dummy_goods_items', 'dummy_goods_price_tiers', 'dummy_spend_actuals', 'dummy_goods_actuals', 'dummy_post_survey', 'dummy_vendor_survey', 'dummy_stamp_survey', 'dummy_entry_counts', 'dummy_coupon_partners', 'dummy_coupon_uses', 'dummy_sns_weekly', 'dummy_sns_funnel'] loop
 --     execute format('grant select on public.%I to anon, authenticated', t);
 --     execute format('create policy "public read" on public.%I for select to anon, authenticated using (true)', t);
 --   end loop; end $$;
