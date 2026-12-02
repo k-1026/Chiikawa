@@ -47,8 +47,31 @@ def _dedup(rows, id_col):
     return out
 
 
-def _hit(key, title, heading, region, fact, warnings, body, where, score):
+INFO_TYPE_KO = {'fact': '사실', 'figure': '수치', 'condition': '조건', 'rule': '규칙', 'example': '사례',
+                'procedure': '절차', 'exception': '예외'}
+# 지역만 보면 어색해 보이는 값(예: 제목은 '경북'인데 지역은 '대구')도 판단 근거가 같이 보이도록, 청크의 판단 칸을 모두 붙인다.
+CONTEXT_FIELDS = (('applies_to', '적용 범위'), ('period_text', '기준 시점'), ('condition_text', '조건'))
+INFO_SQL = ('SELECT c.chunk_id,c.region,c.locator,c.applies_to,c.period_text,c.condition_text,c.info_type,c.source_grade,'
+            's.publisher,s.official_url FROM kb.knowledge_chunks c '
+            'LEFT JOIN kb.source_documents s ON s.source_id = c.source_id WHERE c.chunk_id = ANY(?)')
+
+
+def _context(rows):
+    """청크들의 적용 범위·기준 시점·조건·정보 종류·근거 등급을 '[이름: 값]' 줄로. 값이 여럿이면 ' / ' 로 잇는다."""
+    def vals(col):
+        return list(dict.fromkeys(r.get(col) for r in rows if r.get(col)))
+    lines = ['[%s: %s]' % (ko, ' / '.join(vals(col))) for col, ko in CONTEXT_FIELDS if vals(col)]
+    kinds = [INFO_TYPE_KO.get(v, v) for v in vals('info_type')]
+    grades = vals('source_grade')
+    if kinds or grades:
+        lines.append('[%s]' % ' · '.join(p for p in ('정보 종류: ' + '·'.join(kinds) if kinds else '',
+                                                    '근거 등급: ' + '·'.join(grades) if grades else '') if p))
+    return lines
+
+
+def _hit(key, title, heading, region, fact, warnings, body, where, score, context=()):
     lines = ['[조사 자료 · 지역: %s · 확정 사실로 사용: %s · 질문과 관련 없으면 쓰지 않는다]' % (region, '예' if fact else '아니오')]
+    lines += list(context)
     lines += ['[주의: %s]' % w for w in (warnings or [])]
     lines.append(body)
     lines.append('[출처] ' + ' / '.join(v for v in where if v))
@@ -63,9 +86,7 @@ def _meaning_hits(db, vec):
     if not units:
         return []
     ids = sorted({c for u in units for c in (u['chunk_ids'] or [])})
-    info = {r['chunk_id']: r for r in db.execute(
-        'SELECT c.chunk_id,c.region,c.locator,s.publisher,s.official_url FROM kb.knowledge_chunks c '
-        'LEFT JOIN kb.source_documents s ON s.source_id = c.source_id WHERE c.chunk_id = ANY(?)', (ids,)).fetchall()}
+    info = {r['chunk_id']: r for r in db.execute(INFO_SQL, (ids,)).fetchall()}
     out = []
     for u in units:
         rows = [info[c] for c in (u['chunk_ids'] or []) if c in info]
@@ -74,7 +95,8 @@ def _meaning_hits(db, vec):
         where = [first.get('publisher') or u['source_title'], first.get('official_url'),
                  ', '.join(dict.fromkeys(r['locator'] for r in rows if r['locator']))]
         out.append((_hit(u['unit_id'], u['source_title'], u['block_title'], '·'.join(regions), u['usable_as_fact'],
-                         u['warnings'], u['embed_text'], where, float(u['similarity'])), list(u['chunk_ids'] or [])))
+                         u['warnings'], u['embed_text'], where, float(u['similarity']), _context(rows)),
+                    list(u['chunk_ids'] or [])))
     return out
 
 
@@ -85,8 +107,12 @@ def _text_hits(db, question):
         'FROM kb.search_chunks(?::text, NULL::extensions.vector, false, ?::integer)',
         (question, KB_FETCH)).fetchall()
     rows = _dedup(rows, 'chunk_id')
+    if not rows:
+        return []
+    info = {r['chunk_id']: r for r in db.execute(INFO_SQL, ([r['chunk_id'] for r in rows],)).fetchall()}
     return [(_hit(r['chunk_id'], r['source_title'], r['short_title'], r['region'], r['usable_as_fact'], r['warnings'],
-                  r['text_original'], [r['publisher'] or r['source_title'], r['official_url'], r['locator']], float(r['score'])),
+                  r['text_original'], [r['publisher'] or r['source_title'], r['official_url'], r['locator']], float(r['score']),
+                  _context([info[r['chunk_id']]] if r['chunk_id'] in info else [])),
              [r['chunk_id']]) for r in rows]
 
 

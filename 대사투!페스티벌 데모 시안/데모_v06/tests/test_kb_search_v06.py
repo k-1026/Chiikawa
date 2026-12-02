@@ -46,7 +46,7 @@ class FakeStore:
         if 'kb.search_units' in sql:
             return Rows(self.units)
         if 'FROM kb.knowledge_chunks' in sql and 'source_documents' in sql:
-            return Rows([CHUNK])
+            return Rows([getattr(self, 'chunk', CHUNK)])
         if 'kb.search_chunks' in sql:
             return Rows(self.found)
         if 'kb.global_directives' in sql:
@@ -149,6 +149,17 @@ class KbSearchTest(unittest.TestCase):
         ]
         for a, b in different:
             self.assertFalse(_source_keys(a, 'x') & _source_keys(b, 'y'), (a, b))
+
+    def test_hit_shows_why_region_is_what_it_is(self):
+        """지역만 보면 어색한 값도 적용 범위·기준 시점·조건·정보 종류·근거 등급이 같이 보여야 한다."""
+        rich = dict(CHUNK, region='대구', applies_to='대구 지역 20대 대학생 38명', period_text='2026년 조사',
+                    condition_text=None, info_type='figure', source_grade='A')
+        for store in (FakeStore(units=(UNIT,)), FakeStore(found=(dict(FOUND, chunk_id=CHUNK['chunk_id']),))):
+            store.chunk = rich
+            text = self.run_search(store)[1][0]['text']
+            for part in ('[적용 범위: 대구 지역 20대 대학생 38명]', '[기준 시점: 2026년 조사]', '[정보 종류: 수치 · 근거 등급: A]'):
+                self.assertIn(part, text)
+            self.assertNotIn('[조건:', text)  # 빈 칸은 붙이지 않는다
 
     def test_text_search_also_drops_copies(self):
         found = (dict(FOUND, chunk_id='A1'), dict(FOUND, chunk_id='A2'), dict(FOUND, chunk_id='B1', source_title='다른 자료'))
