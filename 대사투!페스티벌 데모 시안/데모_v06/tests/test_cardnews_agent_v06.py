@@ -87,6 +87,11 @@ class CardnewsAgentTests(unittest.TestCase):
         out = CA.create(BODY, runner=FakeAgent(caption=report), env=self.env())
         self.assertEqual(out['caption'], '10월에 만나요.\n\n#대사투페스티벌')
 
+    def test_caption_without_code_block_stops_before_the_checklist(self):
+        report = '가을날 두류공원에서 만나요!\n\n#대사투페스티벌\nCAPTION READY\n\njob: B'
+        out = CA.create(BODY, runner=FakeAgent(caption=report), env=self.env())
+        self.assertEqual(out['caption'], '가을날 두류공원에서 만나요!\n\n#대사투페스티벌')
+
     def test_free_gemini_on_server_and_no_paid_or_secret_keys(self):
         agent = FakeAgent()
         CA.create(BODY, runner=agent, env=self.env())

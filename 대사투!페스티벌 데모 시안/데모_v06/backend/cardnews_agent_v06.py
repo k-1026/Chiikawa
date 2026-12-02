@@ -106,6 +106,8 @@ def _caption(root):
              or re.search(r'```[a-z]*\n(.*?)```', body, re.S))
     if block:
         body = block.group(1).strip()
+    else:  # 코드 블록이 없으면 점검표('CAPTION READY'·'영수증') 앞까지만
+        body = re.split(r'^(?:CAPTION READY|#+\s*영수증|#+\s*린트)', body, maxsplit=1, flags=re.M)[0].strip()
     return body[:2200]
 
 
