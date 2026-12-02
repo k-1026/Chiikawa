@@ -3,8 +3,33 @@ rgh.retrieve(client, question, k) 와 같은 값 [(chunk dict, score)] 을 돌�
 작업 지침(knowledge_chunks)을 찾은 뒤, 조사 근거(kb 스키마)의 검색 결과를 뒤에 더한다.
 kb 는 팀이 채운 임베딩(kb.embedding_units)으로 뜻 검색(kb.search_units)을 먼저 하고, 찾은 게 없으면 글자 검색
 (kb.search_chunks)을 한다. 둘 다 approved 만 읽는다. 질문 임베딩은 지침 검색에 만든 것을 그대로 쓴다(추가 호출 없음).
-kb 를 못 읽으면 지침 결과만 돌려준다."""
+kb 를 못 읽으면 지침 결과만 돌려준다.
+같은 자료가 여러 패키지에 사본으로 들어 있어 KB_K 칸을 한 자료가 다 차지할 수 있으므로, 넉넉히(KB_FETCH) 받아
+같은 자료(제목에서 괄호 부분을 뺀 것이 같으면)는 점수가 가장 높은 하나만 남기고 KB_K 개를 쓴다."""
+import re
+
 KB_K = 3
+KB_FETCH = KB_K * 8
+
+
+def _same_source(title, fallback):
+    """'논문 제목(KCI 상세, …)' 과 '논문 제목(KCI 논문 상세)' 을 같은 자료로 본다. 제목이 비면 따로 센다."""
+    return re.sub(r'\s*\(.*$', '', title or '').strip() or fallback
+
+
+def _dedup(rows, id_col):
+    """점수 순으로 온 rows 에서 같은 자료는 첫 번째만 남겨 KB_K 개까지 돌려준다.
+    후보 안에 다른 자료가 모자라면 KB_K 개보다 적게 돌려준다(같은 자료 사본으로 칸을 채우지 않는다)."""
+    seen, out = set(), []
+    for r in rows:
+        key = _same_source(r['source_title'], r[id_col])
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(r)
+        if len(out) == KB_K:
+            break
+    return out
 
 
 def _hit(key, title, heading, region, fact, warnings, body, where, score):
@@ -18,7 +43,8 @@ def _hit(key, title, heading, region, fact, warnings, body, where, score):
 def _meaning_hits(db, vec):
     """뜻 검색. [(hit, chunk_ids)]"""
     units = db.execute('SELECT unit_id,source_title,block_title,chunk_ids,usable_as_fact,warnings,embed_text,similarity '
-                       'FROM kb.search_units(?::extensions.vector, false, ?::integer)', (vec, KB_K)).fetchall()
+                       'FROM kb.search_units(?::extensions.vector, false, ?::integer)', (vec, KB_FETCH)).fetchall()
+    units = _dedup(units, 'unit_id')
     if not units:
         return []
     ids = sorted({c for u in units for c in (u['chunk_ids'] or [])})
@@ -42,7 +68,8 @@ def _text_hits(db, question):
         'SELECT chunk_id,short_title,text_original,source_title,publisher,official_url,locator,region,'
         'usable_as_fact,warnings,score '
         'FROM kb.search_chunks(?::text, NULL::extensions.vector, false, ?::integer)',
-        (question, KB_K)).fetchall()
+        (question, KB_FETCH)).fetchall()
+    rows = _dedup(rows, 'chunk_id')
     return [(_hit(r['chunk_id'], r['source_title'], r['short_title'], r['region'], r['usable_as_fact'], r['warnings'],
                   r['text_original'], [r['publisher'] or r['source_title'], r['official_url'], r['locator']], float(r['score'])),
              [r['chunk_id']]) for r in rows]
