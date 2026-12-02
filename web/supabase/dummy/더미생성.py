@@ -845,6 +845,26 @@ radio_letters = random.randint(240, 320)                                   # 사
 prog_rows.append(("사투리 라디오", "⑦ 무대", "전체", "사전·현장", radio_letters, None, None, None,
                   "사연 접수 수(웹 안 구현 또는 외부 링크, E02 미확정 19)"))
 
+# ============================ 24. 2026 데이터랩 (가상) ============================
+# I02: 외지인 비율 1순위 출처 = 데이터랩(통신 기반, 표본 편향 없음). 단점: 축제장이 아닌 지역 단위, 조회 범위에 따라 값이 달라짐.
+# 조회 범위 "두류공원 일대"에는 축제와 상관없이 공원에 온 사람도 섞임 → 2주 전 같은 금~일(평소)과 비교해 늘어난 만큼을 축제 몫으로 봄.
+# 늘어난 방문자 ≈ 실적 방문객(통신 기반이라 ±8% 차이), 그중 외지인 = 실적 외지인 비율 36%(= 이 출처의 값이라고 봄).
+DL_AREA = "두류공원 일대(조회 범위)"
+DL_BASE = {"금": 7800, "토": 12400, "일": 13100}                 # 평소 같은 요일 방문자 [가상]
+DL_BASE_OUT = 0.15                                              # 평소 외지인 비율 [가상]
+DL_OUT_MIX = [("경북", 0.23), ("수도권", 0.31), ("부산·울산·경남", 0.27), ("기타 시·도", 0.15), ("외국인", 0.04)]
+dl_rows = []
+for day in ("금", "토", "일"):
+    fest_d = FEST_START + _dt.timedelta(days=("금", "토", "일").index(day))
+    base_d = fest_d - _dt.timedelta(days=14)
+    for period, d0, extra in (("평소(2주 전)", base_d, 0), ("축제", fest_d, round(ACTUAL_DAY[day] * random.uniform(0.92, 1.08)))):
+        base = round(DL_BASE[day] * random.uniform(0.95, 1.05))
+        out = round(base * DL_BASE_OUT) + round(extra * ACTUAL_OUTSIDER)
+        total = base + extra
+        parts = [("대구", total - out)] + list(zip([n for n, _ in DL_OUT_MIX], split_exact(out, [w for _, w in DL_OUT_MIX])))
+        for res, v in parts:
+            dl_rows.append((d0.isoformat(), day, period, DL_AREA, res, v))
+
 # ============================ SQL 출력 ============================
 # 표 정의: 이름 → create 문
 DDL = {
@@ -912,6 +932,8 @@ DDL = {
     "dummy_stamp_bundles": """(day text, kind text, item text, count int, primary key (day, kind, item))""",
     "dummy_program_records": """(program text, prog_type text, day text, slot text, participants int, teams int,
   capacity int, wait_min int, note text, primary key (program, day, slot))""",
+    "dummy_datalab": """(date date, day text, period text, area text, residence text, visitors int,
+  primary key (date, residence))""",
 }
 DATA = {
     "dummy_booths": (["booth_id", "zone", "grp", "name", "menu", "price_won", "service_min", "service_note", "popularity", "source"],
@@ -965,18 +987,19 @@ DATA = {
     "dummy_stamp_bundles": (["day", "kind", "item", "count"], stamp_bundle_rows),
     "dummy_program_records": (["program", "prog_type", "day", "slot", "participants", "teams", "capacity", "wait_min", "note"],
                               prog_rows),
+    "dummy_datalab": (["date", "day", "period", "area", "residence", "visitors"], dl_rows),
 }
 FILES = {
     "dummy_visitor_seed.sql": ("축제 방문객용 웹페이지 (부스·메뉴, 음식 부스 대기, 토론 투표, 사전 설문)",
                                ["dummy_booths", "dummy_queue_snapshots", "dummy_votes", "dummy_survey"]),
-    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS·숙박 인증·스탬프 북·부대 프로그램)",
+    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS·숙박 인증·스탬프 북·부대 프로그램·데이터랩)",
                                 ["dummy_booth_sales", "dummy_crowd", "dummy_safety_staff", "dummy_budget_lines", "dummy_incidents",
                                  "dummy_live_events", "dummy_plan_scenarios", "dummy_plan_alternatives", "dummy_actuals",
                                  "dummy_goods_items", "dummy_goods_price_tiers", "dummy_spend_actuals", "dummy_goods_actuals",
                                  "dummy_post_survey", "dummy_vendor_survey", "dummy_stamp_survey", "dummy_entry_counts",
                                  "dummy_coupon_partners", "dummy_coupon_uses", "dummy_sns_weekly", "dummy_sns_funnel",
                                  "dummy_stay_verifications", "dummy_stamp_daily", "dummy_stamp_bundles",
-                                 "dummy_program_records"]),
+                                 "dummy_program_records", "dummy_datalab"]),
 }
 here = os.path.dirname(os.path.abspath(__file__))
 for fname, (title, tables) in FILES.items():

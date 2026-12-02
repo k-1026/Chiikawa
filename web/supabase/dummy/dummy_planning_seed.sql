@@ -1,8 +1,8 @@
--- 대사투 더미 데이터: 축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS·숙박 인증·스탬프 북·부대 프로그램)
+-- 대사투 더미 데이터: 축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS·숙박 인증·스탬프 북·부대 프로그램·데이터랩)
 -- 더미생성.py로 생성. 손으로 고치지 말고 스크립트를 고쳐 다시 생성한다.
 -- 전부 [가정] 더미: 시험판·시연용이며 실제 값이 아니다. 예측모델(forecast_*) 표와 별개.
 begin;
-drop table if exists public.dummy_booth_sales, public.dummy_crowd, public.dummy_safety_staff, public.dummy_budget_lines, public.dummy_incidents, public.dummy_live_events, public.dummy_plan_scenarios, public.dummy_plan_alternatives, public.dummy_actuals, public.dummy_goods_items, public.dummy_goods_price_tiers, public.dummy_spend_actuals, public.dummy_goods_actuals, public.dummy_post_survey, public.dummy_vendor_survey, public.dummy_stamp_survey, public.dummy_entry_counts, public.dummy_coupon_partners, public.dummy_coupon_uses, public.dummy_sns_weekly, public.dummy_sns_funnel, public.dummy_stay_verifications, public.dummy_stamp_daily, public.dummy_stamp_bundles, public.dummy_program_records cascade;
+drop table if exists public.dummy_booth_sales, public.dummy_crowd, public.dummy_safety_staff, public.dummy_budget_lines, public.dummy_incidents, public.dummy_live_events, public.dummy_plan_scenarios, public.dummy_plan_alternatives, public.dummy_actuals, public.dummy_goods_items, public.dummy_goods_price_tiers, public.dummy_spend_actuals, public.dummy_goods_actuals, public.dummy_post_survey, public.dummy_vendor_survey, public.dummy_stamp_survey, public.dummy_entry_counts, public.dummy_coupon_partners, public.dummy_coupon_uses, public.dummy_sns_weekly, public.dummy_sns_funnel, public.dummy_stay_verifications, public.dummy_stamp_daily, public.dummy_stamp_bundles, public.dummy_program_records, public.dummy_datalab cascade;
 
 create table public.dummy_booth_sales (booth_id text, day text, date date,
   sales_won int, orders int, fee_won int, primary key (booth_id, day));
@@ -60,6 +60,8 @@ create table public.dummy_stamp_daily (day text primary key, date date, allocate
 create table public.dummy_stamp_bundles (day text, kind text, item text, count int, primary key (day, kind, item));
 create table public.dummy_program_records (program text, prog_type text, day text, slot text, participants int, teams int,
   capacity int, wait_min int, note text, primary key (program, day, slot));
+create table public.dummy_datalab (date date, day text, period text, area text, residence text, visitors int,
+  primary key (date, residence));
 
 insert into public.dummy_booth_sales (booth_id, day, date, sales_won, orders, fee_won) values
   ('t1-1', '금', '2026-08-21', 227000, 25, null),
@@ -4036,11 +4038,49 @@ insert into public.dummy_program_records (program, prog_type, day, slot, partici
   ('셀러 1분 자랑', '⑦ 무대', '일', '18:00', 4, null, 4, null, '라디오 2회차 안. 참여 셀러 수(관람은 라디오와 같음)'),
   ('사투리 라디오', '⑦ 무대', '전체', '사전·현장', 278, null, null, null, '사연 접수 수(웹 안 구현 또는 외부 링크, E02 미확정 19)');
 
+insert into public.dummy_datalab (date, day, period, area, residence, visitors) values
+  ('2026-08-07', '금', '평소(2주 전)', '두류공원 일대(조회 범위)', '대구', 6922),
+  ('2026-08-07', '금', '평소(2주 전)', '두류공원 일대(조회 범위)', '경북', 281),
+  ('2026-08-07', '금', '평소(2주 전)', '두류공원 일대(조회 범위)', '수도권', 379),
+  ('2026-08-07', '금', '평소(2주 전)', '두류공원 일대(조회 범위)', '부산·울산·경남', 330),
+  ('2026-08-07', '금', '평소(2주 전)', '두류공원 일대(조회 범위)', '기타 시·도', 183),
+  ('2026-08-07', '금', '평소(2주 전)', '두류공원 일대(조회 범위)', '외국인', 49),
+  ('2026-08-21', '금', '축제', '두류공원 일대(조회 범위)', '대구', 15312),
+  ('2026-08-21', '금', '축제', '두류공원 일대(조회 범위)', '경북', 1417),
+  ('2026-08-21', '금', '축제', '두류공원 일대(조회 범위)', '수도권', 1910),
+  ('2026-08-21', '금', '축제', '두류공원 일대(조회 범위)', '부산·울산·경남', 1664),
+  ('2026-08-21', '금', '축제', '두류공원 일대(조회 범위)', '기타 시·도', 924),
+  ('2026-08-21', '금', '축제', '두류공원 일대(조회 범위)', '외국인', 247),
+  ('2026-08-08', '토', '평소(2주 전)', '두류공원 일대(조회 범위)', '대구', 10757),
+  ('2026-08-08', '토', '평소(2주 전)', '두류공원 일대(조회 범위)', '경북', 437),
+  ('2026-08-08', '토', '평소(2주 전)', '두류공원 일대(조회 범위)', '수도권', 588),
+  ('2026-08-08', '토', '평소(2주 전)', '두류공원 일대(조회 범위)', '부산·울산·경남', 512),
+  ('2026-08-08', '토', '평소(2주 전)', '두류공원 일대(조회 범위)', '기타 시·도', 285),
+  ('2026-08-08', '토', '평소(2주 전)', '두류공원 일대(조회 범위)', '외국인', 76),
+  ('2026-08-22', '토', '축제', '두류공원 일대(조회 범위)', '대구', 27253),
+  ('2026-08-22', '토', '축제', '두류공원 일대(조회 범위)', '경북', 2596),
+  ('2026-08-22', '토', '축제', '두류공원 일대(조회 범위)', '수도권', 3499),
+  ('2026-08-22', '토', '축제', '두류공원 일대(조회 범위)', '부산·울산·경남', 3047),
+  ('2026-08-22', '토', '축제', '두류공원 일대(조회 범위)', '기타 시·도', 1693),
+  ('2026-08-22', '토', '축제', '두류공원 일대(조회 범위)', '외국인', 451),
+  ('2026-08-09', '일', '평소(2주 전)', '두류공원 일대(조회 범위)', '대구', 10644),
+  ('2026-08-09', '일', '평소(2주 전)', '두류공원 일대(조회 범위)', '경북', 432),
+  ('2026-08-09', '일', '평소(2주 전)', '두류공원 일대(조회 범위)', '수도권', 582),
+  ('2026-08-09', '일', '평소(2주 전)', '두류공원 일대(조회 범위)', '부산·울산·경남', 507),
+  ('2026-08-09', '일', '평소(2주 전)', '두류공원 일대(조회 범위)', '기타 시·도', 282),
+  ('2026-08-09', '일', '평소(2주 전)', '두류공원 일대(조회 범위)', '외국인', 75),
+  ('2026-08-23', '일', '축제', '두류공원 일대(조회 범위)', '대구', 23460),
+  ('2026-08-23', '일', '축제', '두류공원 일대(조회 범위)', '경북', 2005),
+  ('2026-08-23', '일', '축제', '두류공원 일대(조회 범위)', '수도권', 2702),
+  ('2026-08-23', '일', '축제', '두류공원 일대(조회 범위)', '부산·울산·경남', 2354),
+  ('2026-08-23', '일', '축제', '두류공원 일대(조회 범위)', '기타 시·도', 1308),
+  ('2026-08-23', '일', '축제', '두류공원 일대(조회 범위)', '외국인', 349);
+
 -- 권한: Supabase는 public 표를 API로 열어 두므로 RLS를 켜고 service_role만 읽고 쓰게 한다 (예측모델 forecast_*와 같은 방식).
 do $$
 declare t text;
 begin
-  foreach t in array array['dummy_booth_sales', 'dummy_crowd', 'dummy_safety_staff', 'dummy_budget_lines', 'dummy_incidents', 'dummy_live_events', 'dummy_plan_scenarios', 'dummy_plan_alternatives', 'dummy_actuals', 'dummy_goods_items', 'dummy_goods_price_tiers', 'dummy_spend_actuals', 'dummy_goods_actuals', 'dummy_post_survey', 'dummy_vendor_survey', 'dummy_stamp_survey', 'dummy_entry_counts', 'dummy_coupon_partners', 'dummy_coupon_uses', 'dummy_sns_weekly', 'dummy_sns_funnel', 'dummy_stay_verifications', 'dummy_stamp_daily', 'dummy_stamp_bundles', 'dummy_program_records'] loop
+  foreach t in array array['dummy_booth_sales', 'dummy_crowd', 'dummy_safety_staff', 'dummy_budget_lines', 'dummy_incidents', 'dummy_live_events', 'dummy_plan_scenarios', 'dummy_plan_alternatives', 'dummy_actuals', 'dummy_goods_items', 'dummy_goods_price_tiers', 'dummy_spend_actuals', 'dummy_goods_actuals', 'dummy_post_survey', 'dummy_vendor_survey', 'dummy_stamp_survey', 'dummy_entry_counts', 'dummy_coupon_partners', 'dummy_coupon_uses', 'dummy_sns_weekly', 'dummy_sns_funnel', 'dummy_stay_verifications', 'dummy_stamp_daily', 'dummy_stamp_bundles', 'dummy_program_records', 'dummy_datalab'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('grant select, insert, update, delete on public.%I to service_role', t);
@@ -4049,7 +4089,7 @@ end $$;
 
 -- (선택) 웹페이지에서 로그인 없이 읽게 하려면 아래 주석을 풀어 실행한다. 공개해도 되는지 먼저 확인.
 -- do $$ declare t text; begin
---   foreach t in array array['dummy_booth_sales', 'dummy_crowd', 'dummy_safety_staff', 'dummy_budget_lines', 'dummy_incidents', 'dummy_live_events', 'dummy_plan_scenarios', 'dummy_plan_alternatives', 'dummy_actuals', 'dummy_goods_items', 'dummy_goods_price_tiers', 'dummy_spend_actuals', 'dummy_goods_actuals', 'dummy_post_survey', 'dummy_vendor_survey', 'dummy_stamp_survey', 'dummy_entry_counts', 'dummy_coupon_partners', 'dummy_coupon_uses', 'dummy_sns_weekly', 'dummy_sns_funnel', 'dummy_stay_verifications', 'dummy_stamp_daily', 'dummy_stamp_bundles', 'dummy_program_records'] loop
+--   foreach t in array array['dummy_booth_sales', 'dummy_crowd', 'dummy_safety_staff', 'dummy_budget_lines', 'dummy_incidents', 'dummy_live_events', 'dummy_plan_scenarios', 'dummy_plan_alternatives', 'dummy_actuals', 'dummy_goods_items', 'dummy_goods_price_tiers', 'dummy_spend_actuals', 'dummy_goods_actuals', 'dummy_post_survey', 'dummy_vendor_survey', 'dummy_stamp_survey', 'dummy_entry_counts', 'dummy_coupon_partners', 'dummy_coupon_uses', 'dummy_sns_weekly', 'dummy_sns_funnel', 'dummy_stay_verifications', 'dummy_stamp_daily', 'dummy_stamp_bundles', 'dummy_program_records', 'dummy_datalab'] loop
 --     execute format('grant select on public.%I to anon, authenticated', t);
 --     execute format('create policy "public read" on public.%I for select to anon, authenticated using (true)', t);
 --   end loop; end $$;
