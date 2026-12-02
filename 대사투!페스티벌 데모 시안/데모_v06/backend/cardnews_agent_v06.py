@@ -132,9 +132,30 @@ def _finals(root):
     return out
 
 
+def trendy_on(env=None):
+    """시뮬레이션(내 Claude 구독)에서는 트렌디 카드뉴스(Claude 기획 + GPT 그림)로 만든다. LOCAL_TRENDY=0 이면 예전 이미지 에이전트."""
+    env = os.environ if env is None else env
+    return local_claude(env) and str(env.get('LOCAL_TRENDY', '1')).strip() != '0'
+
+
+def _trendy(fields, report):
+    import cardnews_trendy_v06 as T
+    if str(ROOT / 'ai_v06') not in sys.path:
+        sys.path.append(str(ROOT / 'ai_v06'))
+    from agent_core import models
+    painter = models.codex_image if os.environ.get('LOCAL_GPT') == '1' else None
+    try:
+        out = T.create(fields, models.claude_model(), painter=painter, report=report)
+    except models.ModelError as e:
+        raise Error(str(e), 502) from None
+    return {'slides': out['slides'], 'caption': out['caption'], 'via': 'claude', 'art': out['art']}
+
+
 def create(body, runner=None, report=None, env=None):
     """{'slides': [{'name','data'(base64 PNG)}], 'caption': str, 'via': 'claude'|'gemini'}"""
     fields = clean_input(body)
+    if runner is None and trendy_on(env):
+        return _trendy(fields, report)
     run_env = agent_env(env)
     if not (AGENT_DIR / 'agent.py').exists():
         raise Error('카드뉴스 에이전트 파일이 없어요. 운영자에게 알려 주세요.', 503)
