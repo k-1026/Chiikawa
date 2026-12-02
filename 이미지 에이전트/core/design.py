@@ -22,7 +22,7 @@ FORMATS = {           # 규격 이름 → render.PAGES 키
     "card": "card", "cardnews": "card",
     "story": "story", "square": "square",
 }
-LAYOUTS = {"hero", "ticket", "split", "type", "point", "recap", "cta", "crowd", "scene"}
+LAYOUTS = {"hero", "ticket", "split", "type", "point", "recap", "cta", "crowd", "scene", "art"}
 TITLE_STYLES = {"extrude", "sticker", "outline", "clean", "rainbow"}
 BG_STYLES = {"gradient", "rays", "split", "grid", "blob", "night"}
 TEXTURES = {"grain", "halftone", "dots", "none"}
@@ -125,7 +125,7 @@ def on_color(bg: str, ink: str, paper: str) -> str:
 
 def font_css(t: dict) -> str:
     out = []
-    for fam in {t["font_title"], t["font_hand"]}:
+    for fam in {t["font_title"], t["font_hand"], "Jua", "DoHyeon", "BlackHanSans", "Gaegu"}:
         f = FONTS.get(fam)
         if f and (FONT_DIR / f).exists():
             out.append(f"@font-face{{font-family:'{fam}';src:url('{(FONT_DIR / f).resolve().as_uri()}');font-display:block;}}")
@@ -352,7 +352,10 @@ def block_cast(c):
         y = max(20.0, min(100.0, float(m.get("y", 80))))
         w = max(8.0, min(40.0, float(m.get("w", 16))))
         bub = f"<div class='bubble'>{esc(m['bubble'])}</div>" if m.get("bubble") else ""
-        out.append(f"<div class='cast' style='left:{x}%;top:{y}%;--w:{w}%;{_mascot_style(m)}'>{bub}{_img_tag(m)}</div>")
+        side = "r" if x > 60 else ("l" if x < 40 else "")      # 가장자리 캐릭터는 말풍선을 화면 안쪽으로 펼침
+        if side and m.get("flip"):
+            side = {"r": "l", "l": "r"}[side]                   # 좌우 반전된 상자 안에서는 반대쪽
+        out.append(f"<div class='cast {side}' style='left:{x}%;top:{y}%;--w:{w}%;{_mascot_style(m)}'>{bub}{_img_tag(m)}</div>")
     return "".join(out)
 
 
@@ -443,10 +446,101 @@ def dialect_report(content: dict) -> list[dict]:
             who = speaker_of(m)
             items.append({"where": f"말풍선({who or '?'})", "text": m["bubble"],
                           **dialect.check_speaker(who, m["bubble"], m.get("bubble_ids"))})
+    for m in (content.get("art") or {}).get("cast") or []:
+        if m.get("bubble"):
+            who = speaker_of(m)
+            items.append({"where": f"말풍선({who or '?'})", "text": m["bubble"],
+                          **dialect.check_speaker(who, m["bubble"], m.get("bubble_ids"))})
     for n in content.get("notes") or []:
         if n.get("text"):
             items.append({"where": "손글씨", "text": n["text"], **dialect.check(n["text"], n.get("ids"))})
     return items
+
+
+SKINS = {"clay3d", "flat_vector", "paper_cut", "risograph", "watercolor", "retro_comic", "night_neon"}
+
+
+def _region(r) -> str:
+    x, y, w, h = r
+    return f"left:{x}%;top:{y}%;width:{w}%;height:{h}%"
+
+
+def art_cast(c) -> list[dict]:
+    """art.cast 의 spot 번호를 구도의 캐릭터 자리(화면 %)로 바꾼다."""
+    from .artplate import COMPOSITIONS, CAST_MODES, cast_spots
+    art = c.get("art") or {}
+    if (art.get("composition") or "") not in COMPOSITIONS:
+        raise DesignError("art.composition 은 " + ", ".join(sorted(COMPOSITIONS)) + " 중 하나")
+    mode = art.get("cast_mode") or "duo"
+    if mode not in CAST_MODES:
+        raise DesignError("art.cast_mode 는 " + " / ".join(CAST_MODES) + " 중 하나")
+    spots = cast_spots(art["composition"], mode)
+    if sum(1 for m in art.get("cast") or [] if m.get("bubble")) > 2:
+        raise DesignError("말풍선은 2개까지 (troupe 라도 나머지는 말풍선 없이)")
+    out = []
+    for m in art.get("cast") or []:
+        i = int(m.get("spot", len(out)))
+        if not 0 <= i < len(spots):
+            raise DesignError(f"art.cast[].spot 은 0~{len(spots) - 1} (cast_mode {mode})")
+        cx, foot, w = spots[i]
+        scale = max(.7, min(1.25, float(m.get("scale", 1) or 1)))
+        out.append({**m, "x": cx, "y": foot, "w": w * scale})
+    return out
+
+
+def block_art(c, t):
+    """아트 판 레이아웃: 그림(구도·그림체·빈 간판)은 나노 바나나가, 글자·캐릭터는 코드가 구도 자리에 얹는다."""
+    from .artplate import COMPOSITIONS
+    art = c.get("art") or {}
+    comp = COMPOSITIONS.get(art.get("composition") or "")
+    if not comp:
+        raise DesignError("art.composition 은 " + ", ".join(sorted(COMPOSITIONS)) + " 중 하나")
+    if art.get("title_img"):
+        title = f"<img class='art-title-img' src=\"{art['title_img']}\" alt=\"{esc(c.get('title'))}\">"
+    else:
+        title = block_title(c, t)
+    style = art.get("info_style", "card")
+    if style not in ("card", "object", "glass"):
+        raise DesignError("art.info_style 은 card / object / glass 중 하나")
+    c["_icons"] = art.get("icons") or []
+    x, y, w, h = comp["info"]
+    wide = (w * 1.0) / (h * 1.414) > 2.2          # 화면 비율(A3 세로) 감안: 가로로 아주 넓은 띠면 2단
+    hold = dict(zip(["message", "time", "place"], art.get("holders") or []))
+    lets = {k: v["src"] for k, v in (art.get("letters") or {}).items()
+            if isinstance(v, dict) and v.get("src") and v.get("text") == c.get(k)}   # 글이 바뀌었으면 레터링 안 씀
+
+    def lettered(key, fallback):   # 그림체 레터링(글자+받침 한 몸) > AI 받침 + 코드 글자 > CSS
+        if not c.get(key):
+            return ""
+        if key in lets:
+            return f"<img class='lt lt-{key.replace('_', '-')}' src=\"{lets[key]}\" alt=\"{esc(c[key])}\">"
+        return fallback
+
+    def held(cls, text, img):
+        return (f"<div class='held {cls}'><img class='hb' src=\"{img}\" alt=''>"
+                f"<span class='ht'>{nobreak_date(text) if cls == 'h-time' else esc(text)}</span></div>") if text else ""
+    if len(hold) == 3 or lets:
+        h = hold if len(hold) == 3 else {}
+        top = lettered("message", held("h-message", c.get("message"), h["message"]) if h else block_message(c, t))
+        dates = (lettered("date_big", f"<div class='date-big'>{nobreak_date(c.get('date_big'))}</div>")
+                 + lettered("date_sub", held("h-time", c.get("date_sub"), h["time"]) if h
+                            else f"<div class='date-sub'>{nobreak_date(c.get('date_sub'))}</div>")
+                 + lettered("place", held("h-place", c.get("place"), h["place"]) if h
+                            else f"<div class='ribbon-place'>{esc(c.get('place'))}</div>"))
+    else:
+        top, dates = block_message(c, t), block_dateline(c)
+    if wide:
+        info = (f"<div class='art-col'>{top}{dates}</div>"
+                f"<div class='art-col'>{block_chips(c, 2)}</div>")
+    else:
+        info = f"{top}{dates}{block_chips(c, 2)}"
+    kick = (f"<img class='lt lt-kicker' src=\"{lets['kicker']}\" alt=\"{esc(c['kicker'])}\">"
+            if "kicker" in lets else block_kicker(c))
+    return (f"<div class='art-title-box' style='{_region(comp['title'])}'>{kick}"
+            f"<div class='art-title-in'>{title}</div></div>"
+            f"<div class='art-info {style}{' wide' if wide else ''}' style='{_region(comp['info'])}'>"
+            f"<div class='art-inner'>{info}</div></div>"
+            f"{block_footer(c)}")
 
 
 def block_info(c):
@@ -467,6 +561,12 @@ def block_chips(c, cols=2):
     if not items:
         return ""
     title = f"<div class='chips-title'>★ {esc(c.get('chips_title') or '')} ★</div>" if c.get("chips_title") else ""
+    icons = c.get("_icons") or []
+    if icons and len(icons) == len(items):   # AI 아이콘 타일: 그림 위, 이름 아래
+        tiles = "".join(f"<div class='chip icon'><img class='ico' src=\"{ic}\" alt=''><span class='lb'>{esc(x)}</span></div>"
+                        for ic, x in zip(icons, items))
+        return (f"<div class='chips-wrap'>{title}<div class='chips icons' style='--chip-cols:{min(4, len(items))}'>"
+                f"{tiles}</div></div>")
     chips = "".join(f"<div class='chip'><span class='n'>{i}</span>{esc(x)}</div>" for i, x in enumerate(items, 1))
     style = c.get("chips_style", "grid")
     if style not in ("grid", "badges", "scatter"):
@@ -537,6 +637,8 @@ def compose(layout: str, theme: dict, content: dict, page: dict, seed: int = 7,
                   f"{block_chips(c, 2)}</div>")   # 프로그램도 두루마리 안에 (2열 작은 칩)
         # 위쪽이 비어 보이지 않게: 풀네임 이름표를 맨 위로 올리고, 남는 공간은 아래(큰 캐릭터 자리)로
         inner = f"{block_kicker(c)}{block_stage(c)}{scroll}<div style='flex:1'></div>{block_footer(c)}"
+    elif layout == "art":
+        inner = block_art(c, t)
     elif layout == "scene":
         inner = (f"<div class='head'>{block_kicker(c)}{block_title(c, t)}{block_sign(c)}{block_message(c, t)}{block_dateline(c)}</div>"
                  f"<div class='foot'>{block_footer(c)}</div>")   # 장면형은 칩 없이 (언덕 위 등장인물 자리)
@@ -555,10 +657,15 @@ def compose(layout: str, theme: dict, content: dict, page: dict, seed: int = 7,
     scenery = block_crowd(c, page["h"] / page["w"] < 1.35) if (layout == "crowd" or c.get("crowd")) else ""
     if layout == "scene":
         scenery = "<div class='hill back'></div><div class='hill'></div>" + block_cast(c)
+    if layout == "art":
+        scenery = block_cast({"cast": art_cast(c)})
     body = (f"{deco_html(t, page, seed)}{scenery}{pageno}<div class='page lay-{layout}'>{inner}</div>{extras}"
             f"<div class='texture'></div>")
     classes = [f"ts-{t['title_style']}", f"bg-{t['bg_style']}", f"tex-{t['texture']}"]
     classes += ["torn"] if "torn" in t["hand"] else []
+    if layout == "art":
+        skin = str((c.get("art") or {}).get("style") or "")
+        classes += ["art-body"] + ([f"skin-{skin}"] if skin in SKINS else [])
     classes += ["sticker-chips"] if "sticker_chips" in t["hand"] else []
     css = (font_css(t) + "\n" + BASE_CSS + "\n" + theme_css(t, page) + "\n"
            + ((brand or {}).get("extra_css", "")) + "\n" + (theme.get("extra_css", "") if theme else ""))
@@ -571,6 +678,13 @@ def render_design(run_dir: Path, fmt: str, layout: str, theme: dict, content: di
     if not size:
         raise DesignError(f"format 은 {sorted(FORMATS)} 중 하나여야 합니다")
     page = render.PAGES[size]
+    if layout == "art" and (content or {}).get("background"):
+        art = (content.get("art") or {})
+        bg = render.resolve_background(run_dir, str(content["background"]))
+        if bg and art.get("info_style", "card") in ("object", "glass"):
+            from .artplate import info_blank
+            if not info_blank(bg, art.get("composition", "")):   # 빈 간판이 제자리에 없음 → 글자가 읽히게 카드로
+                content = {**content, "art": {**art, "info_style": "card"}}
     body, css, classes = compose(layout, theme, content, page, seed, load_brand(brand))
     return render.render_page(run_dir, body, css, size, name, out_sub, body_classes=classes + [f"fmt-{fmt}"],
                               background=str((content or {}).get("background") or ""))

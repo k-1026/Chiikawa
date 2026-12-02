@@ -291,10 +291,52 @@ def t_make_background(ctx, prompt: str, filename: str = "bg.png", format: str = 
     return f"배경 이미지 저장: {rel}  (render_slides 의 slides[i].background 에 이 경로를 넣으세요)"
 
 
+def t_make_art(ctx, composition: str, style: str, scene: str, object: str = "", palette: str = "",
+               title: str = "", title_look: str = "", title_colors: str = "", format: str = "poster", name: str = "art",
+               icons: list | None = None, holders: bool = True, cast_mode: str = "duo"):
+    """나노 바나나 아트 판 + (선택) AI 제목 레터링. 시안 단계는 2 Lite 저해상도, 최종은 나노 바나나 2."""
+    from . import artplate
+    limit = config.MAX_AI_IMAGES if ctx.max_images is None else ctx.max_images
+    need = 1 + (1 if title else 0) + (1 if icons else 0) + (1 if holders else 0)
+    if ctx.ai_images + need > limit:
+        raise ToolError(f"AI 그림은 이번 실행에서 {limit}장까지입니다(지금 {ctx.ai_images}장). 이미 만든 아트 판을 다시 쓰세요.")
+    ctx.ai_images += need
+    plate, model = artplate.make_plate(ctx.run_dir, composition, style, scene, object, palette, format,
+                                       ctx.image_stage, f"{name}_plate", cast_mode=cast_mode)
+    msg = [f"아트 판: {plate} ({model}) → content.background 에 넣으세요. content.art.composition = \"{composition}\", "
+           f"content.art.style = \"{style}\", content.art.cast_mode = \"{cast_mode}\" "
+           f"(캐릭터 자리 {len(artplate.cast_spots(composition, cast_mode))}개: spot 0~{len(artplate.cast_spots(composition, cast_mode)) - 1})"]
+    if title:
+        timg, why = artplate.make_title(ctx.run_dir, title, title_look, style, title_colors, ctx.image_stage, f"{name}_title")
+        msg.append(f"제목 레터링: {timg} → content.art.title_img 에 넣으세요" if timg else f"제목 레터링 없음: {why} (코드 제목이 자동으로 들어감)")
+    if holders:
+        hp, info = artplate.make_holders(ctx.run_dir, style, palette, ctx.image_stage, f"{name}_holders")
+        msg.append(f"글자 받침 3종(메시지 리본·시간 태그·장소 명판): {hp} → content.art.holders 에 이 순서 그대로"
+                   if hp else f"글자 받침 없음: {info} (CSS 모양으로 대신)")
+    if icons:
+        paths, info = artplate.make_icons(ctx.run_dir, [str(x) for x in icons], style, palette, ctx.image_stage, f"{name}_icons")
+        msg.append(f"프로그램 아이콘 {len(paths)}개: {paths} → content.art.icons 에 chips 와 같은 순서로 넣으세요"
+                   if paths else f"아이콘 없음: {info} (숫자 칩으로 대신)")
+    return "\n".join(msg)
+
+
 # ---------------------------------------------------------------- 도구 목록
 TOOLS = {
     "web_search": ("인터넷 검색(무료). 결과: 제목·주소·요약 목록", {"query": "str", "max_results": "int (선택, 기본 8)"}, t_web_search),
     "page_meta": ("웹페이지의 제목·설명·대표 이미지(og:image) 읽기", {"url": "str"}, t_page_meta),
+    "make_art": (
+        "나노 바나나 아트 판: 구도(composition)대로 장면·그림체·글자 없는 빈 간판을 그린 포스터 그림 한 장 + (title 을 주면) AI 제목 레터링. "
+        "composition: sky_sign / giant_object / diagonal / stage / side_column / window. "
+        "style: clay3d / flat_vector / paper_cut / risograph / watercolor / retro_comic / night_neon (또는 영어 설명). "
+        "scene: 장면 설명(영어 권장), object: 정보 자리에 그릴 빈 물건(예: a big blank wooden festival signboard), palette: 색 방향, "
+        "title_look: 제목 글자 느낌(예: chunky 3D candy letters). 결과 경로를 content.background / content.art.title_img 에 넣는다",
+        {"composition": "str", "style": "str", "scene": "str", "object": "str", "palette": "str (선택)",
+         "title": "str (선택, 행사 이름)", "title_look": "str (선택)", "title_colors": "str (선택)",
+         "format": "str (기본 poster)", "name": "str (파일 이름 앞부분, 안마다 다르게)",
+         "icons": "list (선택, chips 순서대로 각 프로그램을 나타낼 그림 설명 — 영어, 구체적으로)",
+         "holders": "bool (기본 true: 메시지·시간·장소 글자 받침을 그림체에 맞게 그림)",
+         "cast_mode": "str: solo(한 명 크게) / duo(둘이 반응, 기본) / troupe(여러 자세 4~5명) — 그림이 그 수만큼 빈 자리를 남김"},
+        t_make_art),
     "render_design": (
         "기본 양식으로 한 장을 렌더링. format(poster/card/story/square) + layout + theme + content (designer SKILL 참고). "
         "결과에 레이아웃 자동 점검(잘림·겹침·줄바꿈·대비)이 붙음",
@@ -350,7 +392,7 @@ SKILL_TOOLS = {
     "ig-audit": COMMON + ["hookscore"],
     "poster": ["read_file", "list_files", "write_file", "render_poster", "make_background"],
     "research": ["web_search", "page_meta", "write_file"],
-    "designer": ["read_file", "list_files", "write_file", "render_design", "make_background"],
+    "designer": ["read_file", "list_files", "write_file", "render_design", "make_background", "make_art"],
 }
 
 

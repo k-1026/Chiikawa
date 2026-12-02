@@ -121,7 +121,7 @@ window.addEventListener('load', () => {
 # 글자 맞춤: 상자(두루마리·패널·티켓·정보 카드) 안의 한 줄 글자가 상자 안쪽 폭보다 넓으면 글자 크기를 줄여 맞춘다.
 FIT_JS = r"""
 window.addEventListener('load', () => {
-  const boxes = '.scroll, .panel, .ticket, .info, .bottom, .page';
+  const boxes = '.scroll, .panel, .ticket, .info, .bottom, .art-info, .art-title-box, .page';
   for (const el of document.querySelectorAll('.date-big, .ribbon-place, .kicker, .message, .title, .date-sub, .sign, .headline')) {
     const box = el.parentElement.closest(boxes);
     if (!box) continue;
@@ -129,6 +129,15 @@ window.addEventListener('load', () => {
     const inner = box.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     let fs = parseFloat(getComputedStyle(el).fontSize), guard = 0;
     while (el.getBoundingClientRect().width > inner && guard++ < 40) { fs *= 0.95; el.style.fontSize = fs + 'px'; }
+  }
+  // art 정보 상자: 안쪽 내용을 통째로 같은 비율로 줄여 상자에 맞춘다 (모양·비율 유지)
+  for (const box of document.querySelectorAll('.art-info')) {
+    const inner = box.querySelector('.art-inner'); if (!inner) continue;
+    const cs = getComputedStyle(box);
+    const bw = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const bh = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const k = Math.min(1, bw / inner.scrollWidth, bh / inner.scrollHeight);
+    if (k < 1) inner.style.zoom = k;
   }
 });
 """
@@ -187,7 +196,7 @@ window.addEventListener('load', () => {
       if (q.left < b.left - 2 || q.right > b.right + 2) { issues.push('상자 밖으로 삐져나옴: "' + name(el) + '"'); break; }
     }
   }
-  for (const el of document.querySelectorAll('.scroll > *, .panel > *, .ticket > *')) {
+  for (const el of document.querySelectorAll('.scroll > *, .panel > *, .ticket > *, .art-info > *')) {
     const box = el.parentElement.getBoundingClientRect(), r = el.getBoundingClientRect();
     if (r.width && (r.left < box.left - 2 || r.right > box.right + 2)) issues.push('상자 밖으로 삐져나옴: "' + name(el) + '"');
   }
@@ -264,7 +273,7 @@ window.addEventListener('load', () => {
       }
     }
   }
-  const imgs = [...document.querySelectorAll('.content img')].filter(im => !im.closest('.crowd')).map(im => [im, im.getBoundingClientRect()]);
+  const imgs = [...document.querySelectorAll('.content img')].filter(im => !im.closest('.crowd') && !im.classList.contains('hb')).map(im => [im, im.getBoundingClientRect()]);
   for (const [im, ri] of imgs) {
     const label = im.getAttribute('alt') || 'img';
     if (!im.complete || !im.naturalWidth) issues.push('그림을 못 불러옴: ' + label);
@@ -487,46 +496,64 @@ def _pollinations(prompt: str) -> bytes:
 GEMINI_RATIOS = {"poster": "2:3", "a3": "2:3", "card": "4:5", "story": "9:16", "square": "1:1", "slide": "16:9"}
 
 
-def _gemini_image(prompt: str, fmt: str = "poster") -> bytes:
-    """Gemini 이미지 모델로 글자 없는 배경 한 장. 나노 바나나 2 부터 쓰고, 한도를 다 쓴 모델은
-    이번 실행에서 건너뛰고 다음 모델로 넘어간다. 모두 다 쓰면 '한도' 오류를 내서 다음 곳(캔바 등)으로."""
+def gemini_models(stage: str = "final") -> tuple[list[str], str]:
+    """단계별 Gemini 이미지 모델 순서와 크기. 시안(draft) = 2 Lite 저해상도, 최종(final) = 나노 바나나 2 고화질."""
+    if stage == "draft":
+        return list(dict.fromkeys(config.GEMINI_IMAGE_DRAFT_MODELS)), config.GEMINI_IMAGE_DRAFT_SIZE
+    return list(dict.fromkeys([config.GEMINI_IMAGE_MODEL] + config.GEMINI_IMAGE_FALLBACK_MODELS)), config.GEMINI_IMAGE_SIZE
+
+
+def gemini_generate(prompt: str, ratio: str, stage: str = "final", images: list[bytes] | None = None) -> tuple[bytes, str]:
+    """Gemini 이미지 모델로 한 장. images 를 주면(구도 가이드 등) 함께 보낸다.
+    한도를 다 쓴 모델은 이번 실행에서 건너뛰고 다음 모델로. 모두 다 쓰면 '한도(quota)' 오류. 반환: (그림, 쓴 모델)"""
     from google import genai
     from google.genai import types
-    ratio = GEMINI_RATIOS.get((fmt or "poster").lower(), "4:5")
     client = genai.Client(api_key=config.GEMINI_API_KEY)
-    models = list(dict.fromkeys([config.GEMINI_IMAGE_MODEL] + config.GEMINI_IMAGE_FALLBACK_MODELS))
+    models, size = gemini_models(stage)
+    contents = [types.Part.from_bytes(data=im, mime_type="image/png") for im in (images or [])] + [prompt]
     errors = []
     for model in models:
         with _exhausted_lock:
             if "gemini:" + model in _exhausted:
                 continue
-        try:
-            resp = client.models.generate_content(
-                model=model,
-                contents=prompt + f"\nNo text, no letters, no logos, no characters or mascots. Full-bleed {ratio} background scene.",
-                config=types.GenerateContentConfig(
-                    response_modalities=["IMAGE"],
-                    image_config=types.ImageConfig(aspect_ratio=ratio, image_size=config.GEMINI_IMAGE_SIZE),
-                ),
-            )
-        except Exception as e:
-            msg = str(e)[:200]
-            gone = any(w in msg.lower() for w in _QUOTA_WORDS) or "404" in msg or "not_found" in msg.lower()
-            if not gone:
+        resp = None
+        for img_cfg in (types.ImageConfig(aspect_ratio=ratio, image_size=size), types.ImageConfig(aspect_ratio=ratio)):
+            try:
+                resp = client.models.generate_content(
+                    model=model, contents=contents,
+                    config=types.GenerateContentConfig(response_modalities=["IMAGE"], image_config=img_cfg))
+                break
+            except Exception as e:
+                msg = str(e)[:200]
+                low = msg.lower()
+                if any(w in low for w in _QUOTA_WORDS) or "404" in msg or "not_found" in low:
+                    with _exhausted_lock:
+                        _exhausted.add("gemini:" + model)
+                    errors.append(f"{model}: {msg[:80]}")
+                    print(f"  ({model} 한도 초과·사용 불가 → 다음 Gemini 이미지 모델로)", flush=True)
+                    resp = None
+                    break
+                if img_cfg.image_size and ("image_size" in low or "invalid" in low):
+                    continue        # 이 모델이 크기 지정을 못 받으면 크기 없이 한 번 더
                 raise
-            with _exhausted_lock:
-                _exhausted.add("gemini:" + model)
-            errors.append(f"{model}: {msg[:80]}")
-            print(f"  ({model} 한도 초과·사용 불가 → 다음 Gemini 이미지 모델로)", flush=True)
+        if resp is None:
             continue
         for cand in resp.candidates or []:
             for part in (cand.content.parts if cand.content else []) or []:
                 if getattr(part, "inline_data", None) and part.inline_data.data:
-                    if model != config.GEMINI_IMAGE_MODEL:
-                        print(f"  (배경은 {model} 로 만들었어요)", flush=True)
-                    return part.inline_data.data
+                    if model != models[0]:
+                        print(f"  (그림은 {model} 로 만들었어요)", flush=True)
+                    return part.inline_data.data, model
         raise RuntimeError(f"{model} 이 이미지를 돌려주지 않았습니다.")
     raise RuntimeError("Gemini 이미지 모델 한도 초과(quota) — " + " / ".join(errors))
+
+
+def _gemini_image(prompt: str, fmt: str = "poster", stage: str = "final") -> bytes:
+    """글자·캐릭터 없는 배경 한 장."""
+    ratio = GEMINI_RATIOS.get((fmt or "poster").lower(), "4:5")
+    data, _ = gemini_generate(prompt + f"\nNo text, no letters, no logos, no characters or mascots. Full-bleed {ratio} background scene.",
+                              ratio, stage)
+    return data
 
 
 IMAGE_NAMES = {"gemini": "나노 바나나(Gemini)", "canva": "캔바", "openai": "OpenAI 이미지", "pollinations": "무료 Pollinations"}
@@ -535,10 +562,10 @@ _exhausted_lock = threading.Lock()
 _QUOTA_WORDS = ("429", "resource_exhausted", "quota", "rate limit", "billing", "insufficient", "한도")
 
 
-def _make_one(provider: str, run_dir: Path, prompt: str, full: str, filename: str, fmt: str) -> str:
+def _make_one(provider: str, run_dir: Path, prompt: str, full: str, filename: str, fmt: str, stage: str = "final") -> str:
     stem = Path(filename).stem
     if provider == "gemini":
-        return _save_bg(run_dir, stem + ".png", _gemini_image(prompt, fmt))
+        return _save_bg(run_dir, stem + ".png", _gemini_image(prompt, fmt, stage))
     if provider == "canva":
         from . import canva_bg
         path = canva_bg.generate(prompt, run_dir / "backgrounds" / (stem + ".png"), fmt)
@@ -564,11 +591,11 @@ def make_background(run_dir: Path, prompt: str, filename: str, fmt: str = "poste
         raise RuntimeError("AI 배경이 꺼져 있습니다. CSS 그라데이션·도형으로 배경을 대신 만드세요.")
     full = prompt + "\nNo text, no letters, no logos in the image. Portrait background for a 4:5 card."
     with _exhausted_lock:
-        todo = [p for p in order if p not in _exhausted] or order[-1:]
+        todo = [p for p in order if f"{p}:{stage}" not in _exhausted] or order[-1:]
     errors = []
     for i, provider in enumerate(todo):
         try:
-            rel = _make_one(provider, run_dir, prompt, full, filename, fmt)
+            rel = _make_one(provider, run_dir, prompt, full, filename, fmt, stage)
             try:   # 어떤 장면을 그렸는지 남김 — 최종본에서 같은 장면을 고화질로 다시 그릴 때 씀
                 (run_dir / rel).with_suffix(".json").write_text(json.dumps(
                     {"prompt": prompt, "format": fmt, "provider": provider, "stage": stage}, ensure_ascii=False), encoding="utf-8")
@@ -580,7 +607,7 @@ def make_background(run_dir: Path, prompt: str, filename: str, fmt: str = "poste
             errors.append(f"{IMAGE_NAMES.get(provider, provider)}: {msg}")
             if any(w in msg.lower() for w in _QUOTA_WORDS):
                 with _exhausted_lock:
-                    _exhausted.add(provider)
+                    _exhausted.add(f"{provider}:{stage}")
                 msg = "한도 초과 — 이번 실행에서는 더 쓰지 않음"
             nxt = IMAGE_NAMES.get(todo[i + 1], todo[i + 1]) if i + 1 < len(todo) else None
             print(f"  ({IMAGE_NAMES.get(provider, provider)} 배경 실패: {msg}"
