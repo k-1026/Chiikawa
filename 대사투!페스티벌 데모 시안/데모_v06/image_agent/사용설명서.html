@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이미지 에이전트 사용설명서</title>
+<style>
+  :root {
+    --ink: #1b1d21; --sub: #5b6270; --line: #e4e6ea; --bg: #f6f7f9; --card: #fff;
+    --accent: #c8102e; --accent-soft: #fdecef; --code: #15171b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.65 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif; word-break: keep-all; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px 64px; }
+  header { background: #111317; color: #fff; padding: 44px 0 36px; margin-bottom: 28px; }
+  header .wrap { padding-bottom: 0; }
+  .eyebrow { color: #ff5a6e; font-weight: 700; letter-spacing: .12em; font-size: 12px; }
+  h1 { margin: 6px 0 10px; font-size: 34px; line-height: 1.25; }
+  header p { margin: 0; color: #c9ccd3; max-width: 680px; }
+  h2 { font-size: 20px; margin: 0 0 14px; display: flex; align-items: center; gap: 10px; }
+  h2 .n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
+          background: var(--accent); color: #fff; font-size: 14px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+            padding: 24px 26px; margin-bottom: 18px; }
+  p { margin: 6px 0; }
+  .muted { color: var(--sub); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .box { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: #fbfbfc; }
+  .box b { display: block; margin-bottom: 4px; }
+  .flow { display: flex; align-items: stretch; gap: 8px; margin: 10px 0 4px; flex-wrap: wrap; }
+  .flow .step { flex: 1 1 150px; background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; }
+  .flow .step small { color: var(--accent); font-weight: 700; display: block; }
+  .flow .arrow { align-self: center; color: var(--sub); font-weight: 700; }
+  .cmd { position: relative; background: var(--code); color: #e8eaee; border-radius: 10px;
+         padding: 12px 84px 12px 16px; margin: 8px 0; font: 13.5px/1.55 Consolas, 'D2Coding', monospace;
+         white-space: pre-wrap; word-break: break-all; }
+  .cmd .copy { position: absolute; top: 8px; right: 8px; border: 0; border-radius: 6px; padding: 5px 10px;
+               background: #2c3038; color: #e8eaee; font: 12px 'Malgun Gothic', sans-serif; cursor: pointer; }
+  .cmd .copy:hover { background: var(--accent); }
+  code { background: #eef0f3; border-radius: 4px; padding: 1px 5px; font: 13px Consolas, monospace; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f1f2f5; font-weight: 700; }
+  td:first-child { white-space: nowrap; font-weight: 700; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; color: var(--accent);
+         border: 1px solid var(--accent); border-radius: 4px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
+  .tree { background: #fbfbfc; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+          font: 13.5px/1.7 Consolas, 'Malgun Gothic', monospace; white-space: pre; overflow-x: auto; }
+  .tree em { color: var(--accent); font-style: normal; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  li { margin: 3px 0; }
+  .note { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 8px 8px 0; margin-top: 12px; }
+  .good, .bad { border-radius: 10px; padding: 12px 14px; }
+  .good { background: #eaf6ee; } .bad { background: #f4f4f6; }
+  .good b { color: #1d7a3e; } .bad b { color: #6b7280; }
+  footer { color: var(--sub); font-size: 13px; text-align: center; margin-top: 24px; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } h1 { font-size: 27px; } }
+  @media print {
+    body { background: #fff; } header { background: #fff; color: #000; padding: 0 0 12px; }
+    header p { color: #333; } section { break-inside: avoid; } .cmd .copy { display: none; }
+    .cmd { background: #f3f3f3; color: #000; padding-right: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">IMAGE AGENT · 사용설명서</div>
+    <h1>이미지 에이전트 사용설명서</h1>
+    <p>요청 한 줄을 넣으면 에이전트가 인스타그램 카드뉴스 이미지(1080×1350 PNG), 캡션, 스토리 구성을 사람 손 없이 끝까지 만들어요. 결과는 파일로만 저장되고, 게시는 직접 하시면 돼요.</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="n">1</span>어떻게 돌아가나요</h2>
+  <div class="flow">
+    <div class="step"><small>입력</small>요청 한 줄<br><span class="muted">주제·사실·말투</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><small>1단계 · 카드뉴스</small>ig-carousel<br><span class="muted">문구 작성 → PNG 렌더링 → 레이아웃 자동 점검</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><small>2단계 · 동시 실행</small>ig-caption + ig-story<br><span class="muted">캡션과 스토리를 함께 작성</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><small>결과</small>summary.md<br><span class="muted">이미지·캡션·스토리 한데 모음</span></div>
+  </div>
+  <p class="muted">한 번 실행하는 데 5~10분쯤 걸려요. 진행 상황은 실행한 창에 단계별로 표시돼요.</p>
+</section>
+
+<section>
+  <h2><span class="n">2</span>처음 한 번만 준비</h2>
+  <div class="grid2">
+    <div class="box"><b>① 필요한 프로그램</b>Python 3.10 이상, Chrome 또는 Edge(이미지 만들 때 사용)</div>
+    <div class="box"><b>② LLM 연결 (둘 중 하나)</b>
+      · <b style="display:inline">Claude Code에 로그인</b>되어 있으면 그대로 동작해요(지금 방식).<br>
+      · <b style="display:inline">Gemini 키</b>를 넣으면 자동으로 Gemini로 바뀌어요(무료 등급 있음).<br>
+      · 유료인 OpenAI 키도 쓸 수 있어요. 두 키가 다 있으면 OpenAI가 우선이에요.</div>
+  </div>
+  <h3>패키지 설치 (API 키로 쓸 때만 필요)</h3>
+  <div class="cmd">cd "C:\Users\admin\Desktop\k뉴딜 팀 프로젝트\이미지 에이전트"
+pip install -r requirements.txt<button class="copy">복사</button></div>
+  <h3>Gemini API 키 넣기 (무료)</h3>
+  <p>① <b>aistudio.google.com/apikey</b>에서 Google 계정으로 로그인하고 <b>API 키 만들기</b>를 눌러 키(<code>AIza...</code>)를 복사하세요. 무료예요.<br>
+  ② <code>이미지 에이전트</code> 폴더의 <b><code>API키_등록.bat</code>을 더블클릭</b>하세요. PowerShell에서 아래 명령을 실행해도 같아요.</p>
+  <div class="cmd">python agent.py setup<button class="copy">복사</button></div>
+  <p>③ 키를 <b>복사(Ctrl+C)만 해 두고 Enter</b>를 누르세요. 프로그램이 클립보드에서 키를 읽어요(붙여 넣기가 안 되는 창에서도 돼요). 키를 바로 확인하고, 쓸 수 있는 무료 모델을 찾아 <code>.env</code>에 저장해요. 그다음 Pollinations 키를 물어보는데, 없으면 그냥 Enter를 누르면 돼요.</p>
+  <p class="muted">글은 무료 모델 <code>gemini-3.8-flash</code>로 써요. 그 모델을 못 쓰거나 오늘 무료 한도를 다 쓰면, 다른 무료 모델(<code>gemini-3.6-flash</code> → <code>gemini-3.5-flash-lite</code> → <code>gemini-3.1-flash-lite</code>)로 알아서 바꿔요. 분당 한도에 걸리면 잠깐 기다렸다가 다시 시도해요. 무료 등급에서 보낸 내용은 Google이 서비스 개선에 쓸 수 있으니 민감한 정보는 넣지 마세요.</p>
+  <h3>배경 장면 그림 — 캔바 (기본)</h3>
+  <p>에이전트가 배경 장면이 필요하면 <b>캔바로 자동 생성</b>해요. 에이전트가 백그라운드 Claude Code를 띄우고, 그 Claude Code가 캔바 연결로 그림을 만든 뒤 디자인으로 감싸 PNG 원본(약 3456×4608)을 내보내 받아 와요. 한 장에 1~2분이고 워터마크가 없어요.</p>
+  <ul>
+    <li><b>필요한 것</b>: 이 PC의 Claude Code 로그인, claude.ai에 캔바 연결(커넥터)이 되어 있을 것</li>
+    <li><b>캔바 AI 사용량</b>: 배경 1장에 그림 생성 + 디자인 생성으로 2번 쓰여요. 무료 플랜은 월 사용량이 적고, Pro·교육용은 10배예요.</li>
+    <li><b>캔바 계정에 디자인이 쌓여요</b>: 배경마다 디자인 1개가 만들어져요. 가끔 정리해 주세요.</li>
+    <li><b>배경만 그려요</b>: 캐릭터·사람·글자는 그리지 않게 막아 두었고, 마스코트는 자세 라이브러리에서 얹어요.</li>
+    <li>캔바가 실패하면 자동으로 무료 그림(Pollinations)으로 대신해요. <code>.env</code>의 <code>AI_IMAGE_PROVIDER</code>로 바꿀 수 있어요(canva / pollinations / off).</li>
+  </ul>
+  <h3>AI 배경 그림 (무료 대안)</h3>
+  <p>Gemini API에는 지금 무료 이미지 모델이 없어요(나노 바나나 2 등은 모두 유료). 그래서 배경 그림은 무료 서비스를 따로 써요. 에이전트가 필요하다고 판단하면 <b>Pollinations</b>(무료 AI 이미지 서비스)로 배경 그림을 직접 만들어 깔아요. 키도 결제도 필요 없어요. 실행 한 번에 최대 3장까지 만들어요.</p>
+  <ul>
+    <li><b>키 없이(기본)</b>: 45초에 1장씩 만들어져서 시간이 조금 더 걸려요. 그림이 작아서(686×858) 확대되고, 오른쪽 아래에 <code>pollinations.ai</code> 워터마크가 들어가요.</li>
+    <li><b>무료 가입하면</b>: <b>enter.pollinations.ai</b>에서 가입하고 받은 키를 <code>.env</code>의 <code>POLLINATIONS_API_KEY=</code>에 넣으세요. 대기 없이 1080×1350 크기로, 워터마크 없이 만들어져요.</li>
+    <li>무료 서비스라 붐비면 잠깐 기다렸다 다시 시도해요. 끝내 안 되면 에이전트가 CSS 배경으로 대신 만들어요.</li>
+    <li>그림 설명(영어 문장)이 Pollinations로 전송돼요. 개인 정보는 넣지 마세요.</li>
+  </ul>
+  <h3>내 그림을 배경으로 쓰기</h3>
+  <p>Gemini 앱(무료)에서 나노 바나나로 만든 그림처럼 원하는 그림을 <code>이미지 에이전트\inputs\</code> 폴더에 넣으면, 에이전트가 주제에 맞을 때 배경으로 써요. 특정 그림을 쓰게 하려면 요청에 "배경은 inputs/파일이름.png로"라고 적으세요. 그림은 세로 4:5, 글자 없이 만드는 게 좋아요.</p>
+</section>
+
+<section>
+  <h2><span class="n">3</span>실행하기</h2>
+  <p>먼저 PowerShell에서 에이전트 폴더로 이동하세요.</p>
+  <div class="cmd">cd "C:\Users\admin\Desktop\k뉴딜 팀 프로젝트\이미지 에이전트"<button class="copy">복사</button></div>
+
+  <h3>카드뉴스 만들기 <span class="tag">가장 많이 씀</span></h3>
+  <div class="cmd">python agent.py cardnews "느와르 영화 입문 5편 소개 카드뉴스. 어두운 고대비 디자인. 계정 @my_account"<button class="copy">복사</button></div>
+
+  <h3>요청이 길 때: 파일로 넘기기</h3>
+  <p><code>inputs\요청.txt</code>에 요청을 적어 두고 실행해요.</p>
+  <div class="cmd">python agent.py cardnews --file inputs\요청.txt<button class="copy">복사</button></div>
+
+  <h3>에이전트 하나만 쓰기</h3>
+  <div class="cmd">python agent.py run ig-caption "이 문구로 캡션 써줘: ..."<button class="copy">복사</button></div>
+
+  <h3>여러 에이전트를 동시에</h3>
+  <div class="cmd">python agent.py parallel ig-reel,ig-caption "텀블러 펀딩 오픈 알림"<button class="copy">복사</button></div>
+
+  <h3>에이전트 목록 보기</h3>
+  <div class="cmd">python agent.py list<button class="copy">복사</button></div>
+  <p class="muted">첫 줄에 지금 쓰는 모델(예: <code>gemini (gemini-3.8-flash)</code>)이, 둘째 줄에 AI 배경 상태가 나와요.</p>
+</section>
+
+<section>
+  <h2><span class="n">★</span>디자인 스튜디오: 레퍼런스 → 추천안 3개 → 고르기 <span class="tag">추천</span></h2>
+  <p>포스터·카드뉴스·스토리를 <b>제대로 디자인</b>하고 싶을 때 쓰는 방법이에요. 에이전트가 인터넷에서 비슷한 사례를 찾아보고, 서로 다른 방향의 시안 3개를 실제 이미지로 만들어 <b>추천 보드</b>로 보여 줘요. 마음에 드는 번호를 고르면 그 안으로 최종본을 만들어요.</p>
+  <div class="flow">
+    <div class="step"><small>① 레퍼런스 조사</small>검색어 6개로 웹 검색<br><span class="muted">사례 6~9개 + 공통 경향</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><small>② 추천안 3개</small>기본 양식으로 시안 렌더링<br><span class="muted">자동 점검 → 문제 있으면 다시 고침</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><small>③ 추천 보드</small>board.html 이 열림<br><span class="muted">여기서 멈추고 기다려요</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><small>④ 고르기</small>pick 번호<br><span class="muted">덧붙인 요청 반영해 최종본</span></div>
+  </div>
+  <h3>추천안 만들기</h3>
+  <div class="cmd">python agent.py design poster --file inputs\요청.txt<button class="copy">복사</button></div>
+  <p>형식은 <code>poster</code>(A3 2480×3508) · <code>card</code>(카드뉴스 1080×1350) · <code>story</code>(1080×1920) · <code>square</code>(1080×1080) 중에서 골라요. 끝까지 혼자 하게 하려면 맨 뒤에 <code>--auto</code>를 붙이세요(1안으로 바로 최종본).</p>
+  <h3>보드에서 고르기</h3>
+  <div class="cmd">python agent.py pick latest 2<button class="copy">복사</button></div>
+  <div class="cmd">python agent.py pick latest 2 "색은 1안처럼, 마스코트 더 크게"<button class="copy">복사</button></div>
+  <p class="muted"><code>latest</code>는 가장 최근 보드예요. 보드에 적힌 폴더 이름을 써도 돼요. 결과는 <code>outputs\날짜_design_형식\3_final_번호안\design\final.png</code>에 저장되고, 보드 아래쪽 '최종본'에도 붙어요.</p>
+  <h3>기본 양식에 들어 있는 것</h3>
+  <ul>
+    <li><b>레이아웃</b>: hero(정석) · ticket(입장권 카드) · split(위아래 분할) · type(초대형 글자) / 카드뉴스 속지 point · recap · cta</li>
+    <li><b>테마는 매번 컨셉에 맞게</b>: 색 8개, 제목 스타일(입체 · 스티커 · 외곽선 · 깔끔), 배경(그라데이션 · 햇살 · 분할 · 모눈 · 몽글 · 밤하늘), 질감(종이결 · 망점 · 점), 장식(구름 · 해 · 반짝이 · 색종이 · 물결 · 링 · 별)</li>
+    <li><b>부품</b>: 위쪽 이름표, 입체 제목, 메시지 띠(알약 · 기울임 · 리본), 마스코트 무대와 말풍선, 정보 카드, 번호 칩, 바닥글</li>
+    <li><b>자동 점검</b>: 글자 잘림 · 겹침 · 너무 작은 글자 · 가장자리 침범 · 그림과 글자 겹침 · <b>어색한 줄바꿈</b> · <b>글자 대비</b>. 글자색은 바탕에 맞춰 자동으로 진하게/밝게 바뀌어요.</li>
+  </ul>
+  <p class="muted">레퍼런스는 방향을 잡는 참고 링크예요. 다른 디자인이나 그림을 가져와 넣지 않아요. 검색은 키 없이 쓰는 무료 검색(DuckDuckGo)을 써요. Gemini 구글 검색은 무료 키로는 막혀 있어서, 결제 등록 후 <code>.env</code>에 <code>SEARCH_PROVIDER=gemini</code>를 넣으면 써요. DuckDuckGo가 잠시 막히면 Bing으로 자동 전환해요.</p>
+</section>
+
+<section>
+  <h2><span class="n">✦</span>디자인 2차 업그레이드: 살아 있는 캐릭터 · 손맛 · 검수</h2>
+  <div class="grid2">
+    <div class="box"><b>자세 라이브러리 (28개)</b>D파트 자세 시트에서 잘라 낸 외지몽 12 + 대키미 12 + 처음 받은 4포즈. 자세마다 감정 태그(환영·신남·놀람·삐짐·졸림…)가 있어서 장면에 맞는 자세를 골라 써요. 시트가 바뀌면 <code>python agent.py build-poses</code>로 다시 만들어요. 대키미 시트는 v01(미확정 표기)이에요.</div>
+    <div class="box"><b>캐릭터 연출</b>표지는 둘이 크게(마주 보게 좌우 반전), 속지는 한 명이 리액션, 마지막 장은 둘이 함께. 기울기는 ±10도까지, 화면 아래 모서리에서 <b>빼꼼</b> 등장도 돼요. 빼꼼은 몸 아래쪽만 최대 30% 잘리고 <b>머리·더듬이 2개는 항상 다 보여요</b>(D01 규칙).</div>
+    <div class="box"><b>손맛 그래픽 · 글꼴</b>손글씨 사투리 말풍선·메모, 마스킹테이프, 원형 도장, 찢은 종이, 기울인 스티커 칩, 둥근 뱃지형 프로그램. 글꼴은 Google Fonts OFL 6종(제목 Black Han Sans · Do Hyeon · Jua / 손글씨 Gaegu · Nanum Pen · Poor Story)을 <code>design/fonts/</code>에 넣었어요.</div>
+    <div class="box"><b>대사투 브랜드 팩</b>요청에 "대사투"가 있으면 자동으로 켜져요. 주색 2개(파랑·초록), 제목 글꼴(Black Han Sans, 입체), 손글씨 글꼴(Gaegu), 바닥글(주최 대구얼라들 + 해시태그)은 고정, 배경·장식·보조색·레이아웃은 콘셉트마다 바뀌어요. 파일: <code>design/brands/daesatu.json</code></div>
+    <div class="box"><b>AI 아트디렉터 채점</b>렌더링한 시안을 Gemini가 직접 보고 5개 항목(캐릭터 연출 · 템플릿 티 없음 · 시선 흐름 · 여백·밀도 · 완성도)을 5점 만점으로 채점해요. 어느 항목이든 3점 미만이거나 평균 3.6 미만이면 디자이너에게 되돌려 고치게 해요(최대 2번). 채점표와 고칠 점은 추천 보드에 함께 나와요.</div>
+    <div class="box"><b>사투리 점검 (J파트 사전)</b>말풍선·손글씨 사투리는 J파트 자료집의 '자동 사용' 단어에서 골라 ID를 함께 적어요. "-노" 말끝이나 ⚠️ 단어는 보드에 <b>⚠️ 사람 확인 필요</b>로, 반려 단어는 ⛔로 표시돼요. 보드에서 보고 승인한 뒤 쓰세요.</div>
+  </div>
+  <h3>고정 레퍼런스 (사용자 지정)</h3>
+  <p>대전 빵축제, 김천 김밥축제, 떡볶이 페스티벌 포스터 3장을 고정 레퍼런스로 지정했어요. 매번 추천 보드 맨 앞에 보이고, 디자이너는 그 분석(<code>design/references.json</code>)을 원칙으로 써요. 장면 하나로 만들기, 크기를 섞은 등장인물, 두루마리·리본·표지판 위에 정보 얹기, 주조색 하나로 밀어붙이기예요. 여기서 나온 <b>군중형(crowd)·장면형(scene)</b> 레이아웃과 아치·무지개 제목, 요일 동그라미 뱃지, 장소 리본, 도로 표지판 부품이 기본 양식에 들어갔어요. 레퍼런스 이미지는 다른 기관 저작물이라 <code>inputs/references/</code>에만 두고(git 제외) 그림 재료로는 쓰지 않아요. 레퍼런스를 바꾸려면 그 폴더의 그림과 <code>design/references.json</code>을 함께 고치세요.</p>
+  <h3>카드뉴스 만드는 흐름 (바뀜)</h3>
+  <div class="flow">
+    <div class="step"><small>① 문구</small>ig-carousel<br><span class="muted">표지 6단어 · 장당 25단어 규칙으로 문구만</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><small>② 동시에</small>디자인 추천 보드 + 캡션·스토리<br><span class="muted">레퍼런스 → 표지 추천안 3개 → 채점</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><small>③ 고르기</small>pick 번호<br><span class="muted">고른 안으로 표지·속지·마지막 장 전부</span></div>
+  </div>
+  <div class="cmd">python agent.py cardnews --file inputs\요청.txt<button class="copy">복사</button></div>
+  <p class="muted">끝까지 혼자 하게 하려면 <code>--auto</code>(채점 1위 안으로 최종본까지). Gemini 무료 등급은 모델마다 하루 사용량이 있어서, 하루에 여러 번 돌리면 가벼운 모델로 자동 전환돼 품질이 조금 떨어질 수 있어요.</p>
+</section>
+
+<section>
+  <h2><span class="n">4</span>결과는 어디에 있나요</h2>
+  <p>실행할 때마다 <code>outputs</code> 아래에 <b>날짜시각_이름</b> 폴더가 새로 생겨요.</p>
+  <div class="tree">이미지 에이전트\outputs\20261201_141008_cardnews\
+├─ <em>summary.md</em>                 ← 먼저 열어 볼 파일 (전체 결과 모음)
+├─ 1_ig-carousel\
+│   ├─ <em>slides_png\</em>            ← 카드뉴스 이미지 slide_01.png ~ (한 장씩, 순서대로 업로드)
+│   ├─ slides_html\            ← 이미지 원본 HTML (직접 고쳐 볼 때)
+│   ├─ result.md               ← 슬라이드 문구·가정·확인할 점
+│   └─ transcript.jsonl        ← 에이전트가 한 일 전체 기록
+└─ 2_parallel\
+    ├─ ig-caption\result.md    ← 복사해서 쓰는 캡션
+    └─ ig-story\result.md      ← 스토리 구성</div>
+</section>
+
+<section>
+  <h2><span class="n">5</span>요청 잘 쓰는 법</h2>
+  <div class="grid2">
+    <div class="good"><b>이렇게 쓰면 좋아요</b>
+      "봄맞이 플리마켓 셀러 모집 카드뉴스. 4월 12일(토) 11~17시, 시민공원 잔디광장, 40팀, 참가비 2만원, 3월 31일까지 구글폼 신청. 밝은 봄 색감. 계정 @spring_market"</div>
+    <div class="bad"><b>이렇게 쓰면 아쉬워요</b>
+      "플리마켓 카드뉴스 만들어줘"<br><span class="muted">→ 날짜·장소·계정을 에이전트가 추측해서 채우고, 결과의 '가정' 항목에 적어 둬요.</span></div>
+  </div>
+  <ul>
+    <li><b>사실은 직접 넣기</b>: 날짜, 장소, 금액, 마감일처럼 틀리면 안 되는 정보는 요청에 적어 주세요.</li>
+    <li><b>계정명 넣기</b>: 넣지 않으면 모든 장 하단에 <code>@my_handle</code>이 들어가요.</li>
+    <li><b>디자인 방향 한 줄</b>: "어두운 흑백 고대비", "밝은 봄 색감"처럼 분위기를 알려 주세요.</li>
+    <li><b>결과의 '가정'과 '확인 필요' 항목</b>을 꼭 읽어 보세요. 에이전트가 혼자 판단한 부분이 거기 적혀 있어요.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">6</span>에이전트 13개</h2>
+  <table>
+    <tr><th>이름</th><th>하는 일</th></tr>
+    <tr><td>ig-carousel</td><td>카드뉴스(캐러셀) 문구 + 1080×1350 PNG 이미지 <span class="tag">이미지</span></td></tr>
+    <tr><td>ig-caption</td><td>캡션 작성과 검사 (피드에서 보이는 첫 125자 미리보기)</td></tr>
+    <tr><td>ig-story</td><td>오늘의 스토리 순서와 스티커 활용</td></tr>
+    <tr><td>ig-reel</td><td>릴스 훅 3개 채점 → 대본 → 타이밍 비트시트</td></tr>
+    <tr><td>ig-human</td><td>AI 티 나는 표현·보이지 않는 문자 정리와 점수</td></tr>
+    <tr><td>ig-plan</td><td>한 주 게시 계획</td></tr>
+    <tr><td>ig-profile</td><td>프로필 100점 채점과 고칠 순서</td></tr>
+    <tr><td>ig-viral</td><td>잘된 게시물 분석 (공개 웹페이지만 볼 수 있음)</td></tr>
+    <tr><td>ig-repurpose</td><td>영상·글 하나를 여러 게시물로 쪼개기</td></tr>
+    <tr><td>ig-audit</td><td>지난 게시물 성과 돌아보기</td></tr>
+    <tr><td>ig-comment</td><td>다른 계정 게시물에 남길 댓글</td></tr>
+    <tr><td>ig-reply</td><td>내 게시물 댓글에 답글</td></tr>
+    <tr><td>ig-dm</td><td>DM 첫 메시지·협업 제안·후속 연락</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="n">7</span>설정 바꾸기 (<code>.env</code>)</h2>
+  <table>
+    <tr><th>항목</th><th>기본값</th><th>설명</th></tr>
+    <tr><td>LLM_BACKEND</td><td>auto</td><td>auto면 OpenAI 키 → Gemini 키 → Claude 로그인 순서로 골라요. <code>openai</code> / <code>gemini</code> / <code>claude_cli</code>로 고정할 수도 있어요.</td></tr>
+    <tr><td>GEMINI_API_KEY</td><td>(비어 있음)</td><td>Gemini 키. 넣으면 AI 배경 이미지도 켜져요.</td></tr>
+    <tr><td>GEMINI_MODEL</td><td>gemini-3.8-flash</td><td>Gemini 글 쓰는 모델 (무료)</td></tr>
+    <tr><td>GEMINI_FALLBACK_MODELS</td><td>3.6-flash, 3.5-flash-lite, 3.1-flash-lite</td><td>기본 모델을 못 쓸 때 차례로 쓰는 무료 모델</td></tr>
+    <tr><td>GEMINI_IMAGE_MODEL</td><td>gemini-3.1-flash-image</td><td>AI_IMAGE_PROVIDER=gemini일 때 모델 (나노 바나나 2, 유료)</td></tr>
+    <tr><td>GEMINI_IMAGE_SIZE</td><td>1K</td><td>배경 해상도 0.5K / 1K / 2K / 4K (클수록 비쌈)</td></tr>
+    <tr><td>AI_IMAGE_PROVIDER</td><td>pollinations</td><td>AI 배경을 만드는 곳. <code>pollinations</code>(무료) / <code>gemini</code>(나노 바나나 2, 유료) / <code>openai</code>(유료) / <code>off</code>(끔)</td></tr>
+    <tr><td>POLLINATIONS_API_KEY</td><td>(비어 있음)</td><td>무료 가입 키. 넣으면 대기·워터마크 없이 큰 그림</td></tr>
+    <tr><td>MAX_AI_IMAGES</td><td>3</td><td>실행 한 번에 만드는 AI 배경 최대 장수 (0이면 끔)</td></tr>
+    <tr><td>OPENAI_API_KEY</td><td>(비어 있음)</td><td>OpenAI 키(선택, 유료)</td></tr>
+    <tr><td>GEMINI_MODEL</td><td>gemini-2.5-pro</td><td>글 쓰는 모델</td></tr>
+    <tr><td>GEMINI_IMAGE_MODEL</td><td>gemini-2.5-flash-image</td><td>배경 이미지 모델</td></tr>
+    <tr><td>CLAUDE_MODEL</td><td>opus</td><td>Claude 로그인으로 돌릴 때 모델 (<code>sonnet</code>이면 더 빨라요)</td></tr>
+    <tr><td>MAX_STEPS</td><td>30</td><td>에이전트 한 명이 반복할 수 있는 최대 단계 수</td></tr>
+    <tr><td>CHROME_PATH</td><td>(자동)</td><td>Chrome·Edge를 못 찾을 때만 경로 지정</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="n">8</span>문제가 생겼을 때</h2>
+  <table>
+    <tr><th>증상</th><th>해결</th></tr>
+    <tr><td>백엔드 준비 실패</td><td>Claude Code에 로그인했는지 확인하거나, <code>.env</code>에 Gemini 키를 넣으세요.</td></tr>
+    <tr><td>Gemini 키가 올바르지 않습니다</td><td>키를 잘못 복사했어요. <code>API키_등록.bat</code>을 다시 실행해서 넣으세요.</td></tr>
+    <tr><td>Gemini 호출 한도를 넘었습니다(429)</td><td>무료 등급의 하루 한도를 다 썼을 수 있어요. 내일 다시 하거나 더 가벼운 모델로 바꾸세요.</td></tr>
+    <tr><td>모델을 쓸 수 없습니다</td><td>AI Studio에 나오는 모델 이름으로 <code>.env</code>의 <code>GEMINI_MODEL</code>을 바꾸세요.</td></tr>
+    <tr><td>PNG 생성 실패</td><td>Chrome이나 Edge가 설치돼 있는지 확인하고, 안 되면 <code>.env</code>의 <code>CHROME_PATH</code>에 경로를 적으세요.</td></tr>
+    <tr><td>AI 배경이 안 나옴 / 오래 걸림</td><td>무료 Pollinations는 45초에 1장이고, 붐비면 실패할 수 있어요. 그때는 에이전트가 CSS 배경으로 대신 만들어요. 무료 가입 키를 넣으면 빨라져요.</td></tr>
+    <tr><td>"응답 형식 오류"</td><td>3번까지는 에이전트가 스스로 다시 시도해요. 계속되면 다시 실행하세요.</td></tr>
+    <tr><td>결과가 마음에 안 듦</td><td>요청에 구체적인 정보와 원하는 분위기를 더 적어서 다시 실행하세요. <code>slides_html</code>의 HTML을 직접 고쳐도 돼요.</td></tr>
+  </table>
+  <div class="note">
+    <b>알아 두세요</b>
+    <ul>
+      <li>캡션 검사·AI 티 점수 같은 원본 검사 도구는 영어 기준이에요. 한글 해시태그를 0개로 세는 식의 경고가 나와도 에이전트가 오탐으로 판단하고 넘어가요.</li>
+      <li>에이전트는 아무것도 게시하지 않아요. 날짜, 요일, 금액은 올리기 전에 한 번 더 확인하세요.</li>
+      <li><code>outputs</code> 폴더, <code>inputs</code> 폴더의 그림, <code>.env</code>는 git에 올라가지 않아요.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>이미지 에이전트 · 스킬 원본: instagram-agent-skill (MIT) · 직접 구현 방식</footer>
+</div>
+
+<script>
+  document.querySelectorAll('.cmd .copy').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const text = btn.parentElement.firstChild.textContent.trim();
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = '복사됨';
+        setTimeout(() => (btn.textContent = '복사'), 1200);
+      });
+    });
+  });
+</script>
+</body>
+</html>
