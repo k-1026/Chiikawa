@@ -1,8 +1,8 @@
--- 대사투 더미 데이터: 축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS·숙박 인증)
+-- 대사투 더미 데이터: 축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS·숙박 인증·스탬프 북)
 -- 더미생성.py로 생성. 손으로 고치지 말고 스크립트를 고쳐 다시 생성한다.
 -- 전부 [가정] 더미: 시험판·시연용이며 실제 값이 아니다. 예측모델(forecast_*) 표와 별개.
 begin;
-drop table if exists public.dummy_booth_sales, public.dummy_crowd, public.dummy_safety_staff, public.dummy_budget_lines, public.dummy_incidents, public.dummy_live_events, public.dummy_plan_scenarios, public.dummy_plan_alternatives, public.dummy_actuals, public.dummy_goods_items, public.dummy_goods_price_tiers, public.dummy_spend_actuals, public.dummy_goods_actuals, public.dummy_post_survey, public.dummy_vendor_survey, public.dummy_stamp_survey, public.dummy_entry_counts, public.dummy_coupon_partners, public.dummy_coupon_uses, public.dummy_sns_weekly, public.dummy_sns_funnel, public.dummy_stay_verifications cascade;
+drop table if exists public.dummy_booth_sales, public.dummy_crowd, public.dummy_safety_staff, public.dummy_budget_lines, public.dummy_incidents, public.dummy_live_events, public.dummy_plan_scenarios, public.dummy_plan_alternatives, public.dummy_actuals, public.dummy_goods_items, public.dummy_goods_price_tiers, public.dummy_spend_actuals, public.dummy_goods_actuals, public.dummy_post_survey, public.dummy_vendor_survey, public.dummy_stamp_survey, public.dummy_entry_counts, public.dummy_coupon_partners, public.dummy_coupon_uses, public.dummy_sns_weekly, public.dummy_sns_funnel, public.dummy_stay_verifications, public.dummy_stamp_daily, public.dummy_stamp_bundles cascade;
 
 create table public.dummy_booth_sales (booth_id text, day text, date date,
   sales_won int, orders int, fee_won int, primary key (booth_id, day));
@@ -54,6 +54,10 @@ create table public.dummy_sns_weekly (week_no int, week_start date, period text,
 create table public.dummy_sns_funnel (row_no int primary key, stage text, metric text, value numeric, unit text, period text, note text);
 create table public.dummy_stay_verifications (app_id text primary key, applied_on date, region text, stay_from date, nights int, stay_gu text,
   receipt_won int, status text, reject_reason text, reward_won int, pickup_place text, paid_on date);
+create table public.dummy_stamp_daily (day text primary key, date date, allocated int, carried_in int, distributed int, left_end int,
+  completed int, handfan_given int, handfan_closed_at text, fan_given int, fan_closed_at text, couponbook_given int,
+  raffle_qr_shown int, raffle_form_responses int, raffle_not_applied int);
+create table public.dummy_stamp_bundles (day text, kind text, item text, count int, primary key (day, kind, item));
 
 insert into public.dummy_booth_sales (booth_id, day, date, sales_won, orders, fee_won) values
   ('t1-1', '금', '2026-08-21', 227000, 25, null),
@@ -3921,11 +3925,45 @@ insert into public.dummy_stay_verifications (app_id, applied_on, region, stay_fr
   ('S1249', '2026-07-19', '경북', '2026-08-21', 2, '동구', 122000, '지급', null, 20000, '축제장 운영부스', '2026-08-22'),
   ('S1250', '2026-08-20', '광주', '2026-08-22', 1, '동구', 136000, '지급', null, 20000, '동대구역 관광안내소', '2026-08-24');
 
+insert into public.dummy_stamp_daily (day, date, allocated, carried_in, distributed, left_end, completed, handfan_given, handfan_closed_at, fan_given, fan_closed_at, couponbook_given, raffle_qr_shown, raffle_form_responses, raffle_not_applied) values
+  ('금', '2026-08-21', 24000, 0, 5209, 18791, 170, 50, '15:38', 120, null, 170, 170, 119, 51),
+  ('토', '2026-08-22', 36000, 18791, 9638, 45153, 318, 50, '14:19', 200, '20:08', 318, 318, 223, 95),
+  ('일', '2026-08-23', 30000, 45153, 6534, 68619, 214, 50, '14:42', 164, null, 214, 214, 150, 64);
+
+insert into public.dummy_stamp_bundles (day, kind, item, count) values
+  ('금', '묶음별 도장', '10미 포장마차', 158),
+  ('금', '묶음별 도장', '7구 맛집거리', 150),
+  ('금', '묶음별 도장', '플리마켓', 152),
+  ('금', '묶음별 도장', '굿즈샵', 25),
+  ('금', '묶음별 도장', '부대 프로그램(도장 수 합)', 446),
+  ('금', '완성 북의 도장 수', '5개', 111),
+  ('금', '완성 북의 도장 수', '6개', 40),
+  ('금', '완성 북의 도장 수', '7개', 16),
+  ('금', '완성 북의 도장 수', '8개', 3),
+  ('토', '묶음별 도장', '10미 포장마차', 290),
+  ('토', '묶음별 도장', '7구 맛집거리', 275),
+  ('토', '묶음별 도장', '플리마켓', 270),
+  ('토', '묶음별 도장', '굿즈샵', 53),
+  ('토', '묶음별 도장', '부대 프로그램(도장 수 합)', 826),
+  ('토', '완성 북의 도장 수', '5개', 232),
+  ('토', '완성 북의 도장 수', '6개', 53),
+  ('토', '완성 북의 도장 수', '7개', 28),
+  ('토', '완성 북의 도장 수', '8개', 5),
+  ('일', '묶음별 도장', '10미 포장마차', 196),
+  ('일', '묶음별 도장', '7구 맛집거리', 193),
+  ('일', '묶음별 도장', '플리마켓', 182),
+  ('일', '묶음별 도장', '굿즈샵', 31),
+  ('일', '묶음별 도장', '부대 프로그램(도장 수 합)', 560),
+  ('일', '완성 북의 도장 수', '5개', 145),
+  ('일', '완성 북의 도장 수', '6개', 50),
+  ('일', '완성 북의 도장 수', '7개', 15),
+  ('일', '완성 북의 도장 수', '8개', 4);
+
 -- 권한: Supabase는 public 표를 API로 열어 두므로 RLS를 켜고 service_role만 읽고 쓰게 한다 (예측모델 forecast_*와 같은 방식).
 do $$
 declare t text;
 begin
-  foreach t in array array['dummy_booth_sales', 'dummy_crowd', 'dummy_safety_staff', 'dummy_budget_lines', 'dummy_incidents', 'dummy_live_events', 'dummy_plan_scenarios', 'dummy_plan_alternatives', 'dummy_actuals', 'dummy_goods_items', 'dummy_goods_price_tiers', 'dummy_spend_actuals', 'dummy_goods_actuals', 'dummy_post_survey', 'dummy_vendor_survey', 'dummy_stamp_survey', 'dummy_entry_counts', 'dummy_coupon_partners', 'dummy_coupon_uses', 'dummy_sns_weekly', 'dummy_sns_funnel', 'dummy_stay_verifications'] loop
+  foreach t in array array['dummy_booth_sales', 'dummy_crowd', 'dummy_safety_staff', 'dummy_budget_lines', 'dummy_incidents', 'dummy_live_events', 'dummy_plan_scenarios', 'dummy_plan_alternatives', 'dummy_actuals', 'dummy_goods_items', 'dummy_goods_price_tiers', 'dummy_spend_actuals', 'dummy_goods_actuals', 'dummy_post_survey', 'dummy_vendor_survey', 'dummy_stamp_survey', 'dummy_entry_counts', 'dummy_coupon_partners', 'dummy_coupon_uses', 'dummy_sns_weekly', 'dummy_sns_funnel', 'dummy_stay_verifications', 'dummy_stamp_daily', 'dummy_stamp_bundles'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('grant select, insert, update, delete on public.%I to service_role', t);
@@ -3934,7 +3972,7 @@ end $$;
 
 -- (선택) 웹페이지에서 로그인 없이 읽게 하려면 아래 주석을 풀어 실행한다. 공개해도 되는지 먼저 확인.
 -- do $$ declare t text; begin
---   foreach t in array array['dummy_booth_sales', 'dummy_crowd', 'dummy_safety_staff', 'dummy_budget_lines', 'dummy_incidents', 'dummy_live_events', 'dummy_plan_scenarios', 'dummy_plan_alternatives', 'dummy_actuals', 'dummy_goods_items', 'dummy_goods_price_tiers', 'dummy_spend_actuals', 'dummy_goods_actuals', 'dummy_post_survey', 'dummy_vendor_survey', 'dummy_stamp_survey', 'dummy_entry_counts', 'dummy_coupon_partners', 'dummy_coupon_uses', 'dummy_sns_weekly', 'dummy_sns_funnel', 'dummy_stay_verifications'] loop
+--   foreach t in array array['dummy_booth_sales', 'dummy_crowd', 'dummy_safety_staff', 'dummy_budget_lines', 'dummy_incidents', 'dummy_live_events', 'dummy_plan_scenarios', 'dummy_plan_alternatives', 'dummy_actuals', 'dummy_goods_items', 'dummy_goods_price_tiers', 'dummy_spend_actuals', 'dummy_goods_actuals', 'dummy_post_survey', 'dummy_vendor_survey', 'dummy_stamp_survey', 'dummy_entry_counts', 'dummy_coupon_partners', 'dummy_coupon_uses', 'dummy_sns_weekly', 'dummy_sns_funnel', 'dummy_stay_verifications', 'dummy_stamp_daily', 'dummy_stamp_bundles'] loop
 --     execute format('grant select on public.%I to anon, authenticated', t);
 --     execute format('create policy "public read" on public.%I for select to anon, authenticated using (true)', t);
 --   end loop; end $$;

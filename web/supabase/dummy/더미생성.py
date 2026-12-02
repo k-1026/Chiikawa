@@ -773,6 +773,41 @@ for i, stt in enumerate(statuses, 1):
                       nights if stt != "인증 안 함" else None, gu if stt != "인증 안 함" else None, receipt, stt, reason,
                       STAY_REWARD if paid else None, place, paid_on))
 
+# ============================ 22. 2026 스탬프 북 배부·교환 기록 (가상) ============================
+# H10 2-6 기록 항목: 날짜별 배부 수, 완성 교환 수, 손선풍기·부채 지급 수·마감 시각, 쿠폰북 지급 수,
+#   응모 QR 안내 수·구글폼 응답 수, 묶음별 도장 분포. 제작 수량 = 방문객 예측 × 1.5, 날짜별 배정 후 남으면 다음 날로.
+# 완성·교환·상품은 dummy_stamp_survey(=교환 기록)에서 그대로 셈. 응모율은 SNS(20장)와 같은 RAFFLE_APPLY.
+STAMP_PRINT = round(VISITORS * 1.5)                                  # 90,000권 (예측 6만 × 1.5)
+STAMP_TAKE_RATE = 0.35                                               # 일 방문객 중 스탬프 북을 받는 비율 [가상]
+GOODS_STAMP_RATE = 0.15                                              # 완성자 중 굿즈샵 도장을 받은 비율 [가상]
+alloc = dict(zip(("금", "토", "일"), split_exact(STAMP_PRINT, [daily(d) for d in ("금", "토", "일")])))
+stamp_daily_rows, stamp_bundle_rows, carry = [], [], 0
+for day in ("금", "토", "일"):
+    rows_d = [r for r in stamp_rows if r[1] == day]
+    stock = alloc[day] + carry
+    dist = min(stock, round(ACTUAL_DAY[day] * STAMP_TAKE_RATE * random.uniform(0.95, 1.05)))
+    carry = stock - dist
+    hf = [r for r in rows_d if r[5] == "손선풍기"]; fn = [r for r in rows_d if r[5] == "부채"]
+    hf_close = hf[-1][3] if len(hf) >= 50 else None                  # 50번째 지급 시각 = 마감
+    fn_close = fn[-1][3] if len(fn) >= 200 else None
+    forms = round(len(rows_d) * RAFFLE_APPLY)
+    stamp_daily_rows.append((day, DATES[day], alloc[day], stock - alloc[day], dist, carry, len(rows_d), len(hf), hf_close,
+                             len(fn), fn_close, len(rows_d), len(rows_d), forms, len(rows_d) - forms))
+    # 묶음별 도장: 10미·7구·플리마켓은 교환 설문의 이용 여부, 굿즈샵은 가정, 부대 프로그램은 5개를 채우고 남는 칸
+    cnt = {"10미 포장마차": 0, "7구 맛집거리": 0, "플리마켓": 0, "굿즈샵": 0, "부대 프로그램(도장 수 합)": 0}
+    totals = {5: 0, 6: 0, 7: 0, 8: 0}
+    for r in rows_d:
+        has = {"10미 포장마차": r[7] is not None, "7구 맛집거리": r[8] is not None, "플리마켓": r[9] is not None,
+               "굿즈샵": random.random() < GOODS_STAMP_RATE}
+        base = sum(has.values())
+        prog = max(5 - base, random.choices([1, 2, 3, 4], [30, 40, 20, 10])[0])
+        prog = min(prog, 8 - base)
+        for k2, v in has.items(): cnt[k2] += v
+        cnt["부대 프로그램(도장 수 합)"] += prog
+        totals[base + prog] += 1
+    for k2, v in cnt.items(): stamp_bundle_rows.append((day, "묶음별 도장", k2, v))
+    for k2, v in totals.items(): stamp_bundle_rows.append((day, "완성 북의 도장 수", f"{k2}개", v))
+
 # ============================ SQL 출력 ============================
 # 표 정의: 이름 → create 문
 DDL = {
@@ -834,6 +869,10 @@ DDL = {
     "dummy_sns_funnel": """(row_no int primary key, stage text, metric text, value numeric, unit text, period text, note text)""",
     "dummy_stay_verifications": """(app_id text primary key, applied_on date, region text, stay_from date, nights int, stay_gu text,
   receipt_won int, status text, reject_reason text, reward_won int, pickup_place text, paid_on date)""",
+    "dummy_stamp_daily": """(day text primary key, date date, allocated int, carried_in int, distributed int, left_end int,
+  completed int, handfan_given int, handfan_closed_at text, fan_given int, fan_closed_at text, couponbook_given int,
+  raffle_qr_shown int, raffle_form_responses int, raffle_not_applied int)""",
+    "dummy_stamp_bundles": """(day text, kind text, item text, count int, primary key (day, kind, item))""",
 }
 DATA = {
     "dummy_booths": (["booth_id", "zone", "grp", "name", "menu", "price_won", "service_min", "service_note", "popularity", "source"],
@@ -881,17 +920,21 @@ DATA = {
     "dummy_sns_funnel": (["row_no", "stage", "metric", "value", "unit", "period", "note"], funnel_rows),
     "dummy_stay_verifications": (["app_id", "applied_on", "region", "stay_from", "nights", "stay_gu", "receipt_won", "status",
                                   "reject_reason", "reward_won", "pickup_place", "paid_on"], stay_rows),
+    "dummy_stamp_daily": (["day", "date", "allocated", "carried_in", "distributed", "left_end", "completed", "handfan_given",
+                           "handfan_closed_at", "fan_given", "fan_closed_at", "couponbook_given", "raffle_qr_shown",
+                           "raffle_form_responses", "raffle_not_applied"], stamp_daily_rows),
+    "dummy_stamp_bundles": (["day", "kind", "item", "count"], stamp_bundle_rows),
 }
 FILES = {
     "dummy_visitor_seed.sql": ("축제 방문객용 웹페이지 (부스·메뉴, 음식 부스 대기, 토론 투표, 사전 설문)",
                                ["dummy_booths", "dummy_queue_snapshots", "dummy_votes", "dummy_survey"]),
-    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS·숙박 인증)",
+    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS·숙박 인증·스탬프 북)",
                                 ["dummy_booth_sales", "dummy_crowd", "dummy_safety_staff", "dummy_budget_lines", "dummy_incidents",
                                  "dummy_live_events", "dummy_plan_scenarios", "dummy_plan_alternatives", "dummy_actuals",
                                  "dummy_goods_items", "dummy_goods_price_tiers", "dummy_spend_actuals", "dummy_goods_actuals",
                                  "dummy_post_survey", "dummy_vendor_survey", "dummy_stamp_survey", "dummy_entry_counts",
                                  "dummy_coupon_partners", "dummy_coupon_uses", "dummy_sns_weekly", "dummy_sns_funnel",
-                                 "dummy_stay_verifications"]),
+                                 "dummy_stay_verifications", "dummy_stamp_daily", "dummy_stamp_bundles"]),
 }
 here = os.path.dirname(os.path.abspath(__file__))
 for fname, (title, tables) in FILES.items():
