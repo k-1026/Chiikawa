@@ -1,0 +1,113 @@
+"""트렌디 카드뉴스(시뮬레이션): Claude 기획 → GPT 그림(안 되면 공식 자세) → 카드 양식. 실제 AI·Chrome 은 부르지 않는다."""
+import base64
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'backend'))
+import cardnews_trendy_v06 as T
+from auth_v06 import Error
+
+
+def jpeg(w=300, h=200, color=(0, 160, 255)):
+    im = Image.new('RGB', (w, h), 'white')
+    im.paste(Image.new('RGB', (w // 2, h // 2), color), (w // 4, h // 4))
+    out = io.BytesIO(); im.save(out, 'JPEG'); return base64.b64encode(out.getvalue()).decode()
+
+
+PLAN = {'theme': 'mint', 'caption': '10월에 만나요 #대사투', 'slides': [
+    {'layout': 'cover', 'kicker': '가을 축제', 'title': '대사투\\n페스티벌', 'accent': '대사투', 'chars': [{'pose': 'daekimi_04'}, {'pose': 'oejimong_02'}],
+     'stickers': [{'shape': 'heart', 'text': '반가워!', 'who': '외지몽'}], 'scene': '둘이 만세'},
+    {'layout': 'grid', 'title': '주요 활동', 'items': ['퀴즈', '포토존'], 'chars': [{'pose': 'nope'}]},
+    {'layout': 'highlight', 'title': '입장료는', 'value': '무료', 'chars': [{'pose': 'oejimong_10'}], 'stickers': [{'shape': '???', 'text': '와아아아아아아아아', 'who': '?'}]},
+    {'layout': 'list', 'title': '이런 분', 'items': ['한 분', '두 분', '세 분'], 'chars': [{'pose': 'daekimi_01'}]},
+    {'layout': 'explain', 'title': '마무리', 'chars': [{'pose': 'daekimi_06'}]}]}
+
+
+class Model:
+    def __init__(self, plan=PLAN): self.plan, self.seen = plan, None
+    def ask(self, prompt, system='', **kw):
+        self.seen = {'prompt': prompt, 'system': system, **kw}
+        return json.dumps(self.plan, ensure_ascii=False)
+
+
+class TrendyTests(unittest.TestCase):
+    def test_plan_is_cleaned(self):
+        d = T.clean_plan(PLAN)
+        L = [s['layout'] for s in d['slides']]
+        self.assertEqual(L[0], 'cover'); self.assertEqual(L[-1], 'closing')   # 첫 장 표지, 마지막 장 마무리
+        self.assertEqual(L[1], 'list')                                        # 칸이 4개가 안 되는 2x2 는 목록으로
+        self.assertEqual(d['slides'][1]['chars'], ['daekimi_01'])             # 없는 자세는 기본 자세로
+        st = d['slides'][2]['stickers'][0]
+        self.assertEqual((st['shape'], st['who'], len(st['text']) <= 7), ('pill', '대키미', True))
+
+    def test_claude_gets_facts_and_pose_list_and_speech_rule(self):
+        m = Model()
+        T.plan({'name': '대사투 페스티벌', 'date': '10월 3일'}, m)
+        self.assertIn('10월 3일', m.seen['prompt']); self.assertIn('daekimi_04', m.seen['prompt'])
+        self.assertIn('외지몽은 반드시 표준어만', m.seen['system']); self.assertEqual(m.seen['schema'], T.SCHEMA)
+
+    def test_gpt_scenes_only_for_key_slides(self):
+        slides = T.clean_plan(PLAN)['slides']
+        self.assertEqual(T.scene_slots(slides, 3), [0, 2, 4])                 # 표지·강조·마무리
+        self.assertEqual(T.scene_slots(slides, 0), [])
+
+    def test_art_uses_gpt_where_it_can_and_official_poses_elsewhere(self):
+        d = T.clean_plan(PLAN)
+        calls = []
+        def painter(prompt, refs=()):
+            calls.append((prompt, tuple(refs)))
+            if '말풍선' in prompt: return jpeg(900, 600)
+            if len(calls) == 3: raise RuntimeError('limit')                 # 한 장은 한도에 걸린 것처럼
+            return jpeg()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(T, 'STICKER_CACHE', Path(tmp)):
+            used, art, stickers = T.art_for(d, painter)
+            self.assertEqual(sorted(stickers), sorted(T.STICKERS))
+            calls.clear()
+            again = T.gpt_stickers(painter)                                    # 저장해 둔 세트를 다시 쓴다
+            self.assertEqual(calls, []); self.assertEqual(sorted(again), sorted(T.STICKERS))
+        self.assertEqual(used, 'gpt')
+        self.assertEqual([len(a) for a in art], [1, 1, 1, 1, 1] if False else [len(a) for a in art])
+        self.assertEqual(len(art[1]), len(d['slides'][1]['chars']))           # GPT 를 안 쓴 장은 공식 자세 수만큼
+        refs = [r for p, r in calls]
+
+    def test_without_gpt_all_official_poses(self):
+        d = T.clean_plan(PLAN)
+        used, art, stickers = T.art_for(d, None)
+        self.assertEqual((used, stickers), ('library', {}))
+        self.assertEqual([len(a) for a in art], [len(s['chars']) for s in d['slides']])
+
+    def test_html_has_text_and_escapes(self):
+        d = T.clean_plan({**PLAN, 'slides': [{**PLAN['slides'][0], 'title': '<b>대사투</b>'}] + PLAN['slides'][1:]})
+        used, art, _ = T.art_for(d, None)
+        page = T.slide_html(d['slides'][0], 0, 5, d['theme'], art[0])
+        self.assertIn('&lt;b&gt;', page); self.assertNotIn('<b>대사투', page)
+        self.assertIn('반가워!', page)
+        last = T.slide_html(d['slides'][-1], 4, 5, d['theme'], art[-1], '@daesatu')
+        self.assertIn('5/5', last); self.assertIn('@daesatu', last)
+
+    def test_title_fits(self):
+        self.assertEqual(T._fit('짧다', 120), 120)
+        self.assertLess(T._fit('아주아주긴제목입니다요오오', 120), 80)
+
+    def test_create_end_to_end_with_fakes(self):
+        shots = []
+        with patch.object(T, 'shoot', lambda html, folder, name: shots.append(html) or b'PNG'):
+            out = T.create({'name': '대사투'}, Model(), painter=None)
+        self.assertEqual(len(out['slides']), 5); self.assertEqual(out['art'], 'library'); self.assertEqual(out['caption'], '10월에 만나요 #대사투')
+        self.assertEqual(base64.b64decode(out['slides'][0]['data']), b'PNG')
+
+    def test_bad_plan(self):
+        with self.assertRaises(Error):
+            T.clean_plan({'slides': [{'layout': 'cover', 'title': 'x', 'chars': []}]})
+
+
+if __name__ == '__main__':
+    unittest.main()

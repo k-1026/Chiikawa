@@ -1,0 +1,453 @@
+"""트렌디 카드뉴스(시뮬레이션): Claude 가 장 구성·문구·캐릭터 연출·말풍선을 정하고, 그림은 GPT(내 ChatGPT 계정)가 그린다.
+GPT 를 못 쓰면(한도·로그인) 공식 표정·자세 시트에서 잘라 둔 24자세와 코드로 그린 말풍선으로 대신한다.
+카드 양식(파스텔 배경·큰 손글씨풍 제목·알약 목록·2x2 칸·가격 강조·마무리)은 HTML 로 만들고 Chrome 으로 1080x1350 PNG 를 찍는다.
+글자는 언제나 코드가 올린다(그림 AI 는 한글을 자주 틀린다)."""
+import base64
+import html
+import io
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from auth_v06 import Error
+
+ROOT = Path(__file__).resolve().parents[1]
+AGENT = ROOT / 'image_agent'
+FONTS = AGENT / 'design' / 'fonts'
+REFS = (ROOT / 'assets_v06' / 'mascot_refs' / 'daekimi_sheet.jpg', ROOT / 'assets_v06' / 'mascot_refs' / 'oejimong_sheet.jpg')
+W, H = 1080, 1350
+LAYOUTS = ('cover', 'explain', 'list', 'grid', 'highlight', 'closing')
+THEMES = {
+    'lemon': {'bg': '#fff4bf', 'bg2': '#ffe98a', 'line': 'rgba(240,190,60,.22)', 'ink': '#2a2418', 'accent': '#1f6fd1', 'accent2': '#35a845', 'box': '#fffdf3', 'pattern': 'stripe'},
+    'mint': {'bg': '#e4f6d9', 'bg2': '#c8ecb7', 'line': 'rgba(90,170,90,.18)', 'ink': '#1f2a1c', 'accent': '#1f6fd1', 'accent2': '#e8743b', 'box': '#fbfff8', 'pattern': 'grid'},
+    'sky': {'bg': '#e2f0ff', 'bg2': '#c9e2ff', 'line': 'rgba(60,130,220,.16)', 'ink': '#14233b', 'accent': '#ff6b8b', 'accent2': '#1f6fd1', 'box': '#ffffff', 'pattern': 'dots'},
+}
+STICKERS = ('heart', 'stack', 'badge', 'pill', 'burst', 'box')
+FAILED = '트렌디 카드뉴스를 만들지 못했어요. 잠시 후 다시 눌러 주세요.'
+STICKER_CACHE = ROOT / '.runtime' / 'trendy_stickers'   # GPT 가 한 번 그린 말풍선 세트를 계속 다시 쓴다(이미지 한도를 아낀다)
+
+
+def gpt_scene_count():
+    """한 번 만들 때 GPT 로 새로 그릴 장면 수(표지·강조·마무리 순). 나머지 장은 공식 자세. LOCAL_GPT_SCENES 로 바꾼다."""
+    raw = os.environ.get('LOCAL_GPT_SCENES', '3').strip()
+    return int(raw) if raw.isdigit() else 3
+
+
+def scene_slots(slides, limit):
+    """GPT 장면을 쓸 장 번호: 표지 → 마무리 → 강조(highlight) → 나머지 순으로 limit 개."""
+    order = [0, len(slides) - 1] + [i for i, s in enumerate(slides) if s['layout'] == 'highlight'] + list(range(len(slides)))
+    out = []
+    for i in order:
+        if i not in out and 0 <= i < len(slides):
+            out.append(i)
+    return sorted(out[:limit])
+
+
+def poses():
+    """공식 시트에서 잘라 둔 자세(투명 PNG). {id: {character, name, tags, path}}"""
+    out = {}
+    for item in json.loads((AGENT / 'design' / 'assets' / 'mascots' / 'library.json').read_text(encoding='utf-8')):
+        path = AGENT / item['file']
+        if item['id'][:7] in ('daekimi', 'oejimon') and path.exists() and '/inputs/' not in str(path):
+            out[item['id']] = {'character': item['character'], 'name': item['name'], 'tags': item.get('tags', []), 'path': path}
+    return out
+
+
+# ------------------------------------------------------------------ 1. Claude 기획
+SCHEMA = {'type': 'object', 'required': ['theme', 'slides', 'caption'], 'properties': {
+    'theme': {'type': 'string', 'enum': list(THEMES)},
+    'caption': {'type': 'string'},
+    'slides': {'type': 'array', 'minItems': 6, 'maxItems': 8, 'items': {'type': 'object', 'required': ['layout', 'title', 'chars'], 'properties': {
+        'layout': {'type': 'string', 'enum': list(LAYOUTS)},
+        'kicker': {'type': 'string'}, 'title': {'type': 'string'}, 'accent': {'type': 'string'}, 'body': {'type': 'string'},
+        'items': {'type': 'array', 'items': {'type': 'string'}}, 'banner': {'type': 'string'},
+        'value': {'type': 'string'}, 'value_sub': {'type': 'string'}, 'button': {'type': 'string'},
+        'scene': {'type': 'string'},
+        'chars': {'type': 'array', 'minItems': 1, 'maxItems': 2, 'items': {'type': 'object', 'required': ['pose'], 'properties': {'pose': {'type': 'string'}}}},
+        'stickers': {'type': 'array', 'maxItems': 2, 'items': {'type': 'object', 'required': ['shape', 'text', 'who'], 'properties': {
+            'shape': {'type': 'string', 'enum': list(STICKERS)}, 'text': {'type': 'string'}, 'who': {'type': 'string', 'enum': ['대키미', '외지몽']}}}}}}}}}
+
+SYSTEM = """너는 인스타그램 카드뉴스 기획자다. 요즘 유행하는 귀엽고 정보가 한눈에 들어오는 카드뉴스(파스텔 배경, 큰 손글씨풍 제목, 캐릭터, 알약 모양 목록)를 6~8장으로 기획한다.
+반드시 지킬 것:
+- 입력에 적힌 사실(날짜·장소·요금·방법)만 쓴다. 없는 숫자·시간·인원·이벤트를 지어내지 않는다. 모르면 그 장을 만들지 않는다.
+- 장 형식(layout): cover(표지, 1장째) → explain(무엇인가요?) → list(이런 분께/준비물 등 3~4줄) → grid(2x2 주요 활동·정보 4칸) → highlight(핵심 숫자·날짜·무료 강조) → closing(마지막, 저장·방문 유도). 형식은 섞어 써도 되지만 첫 장은 cover, 마지막은 closing.
+- title: 짧고 리듬감 있게. 한 줄 7자 안팎, 최대 2줄(줄바꿈은 \\n). accent: title 안에서 색으로 강조할 낱말 하나(그대로 들어 있어야 함).
+- kicker: 제목 위 작은 한 줄(14자 이내). body: 2~3줄, 줄당 20자 안팎. items: list 는 3~4개(각 16자 이내), grid 는 정확히 4개(각 9자 이내).
+- banner: grid 아래 알약 한 줄(18자 이내). value: highlight 의 큰 글자(8자 이내, 예: '무료', '10.3~10.5'), value_sub: 그 아래 작은 설명, button: 알약 버튼 글(12자 이내).
+- chars: 그 장에 나올 캐릭터 자세 1~2개. 아래 자세 목록의 id 만 쓰고, 장 내용·감정에 맞게 고른다. 같은 자세를 되도록 반복하지 않는다. 표지·마무리는 두 캐릭터를 함께.
+- scene: 그 장의 캐릭터 연출을 한 문장으로(자세·표정·행동). 그림 AI 에 줄 설명이다. 글자·말풍선은 넣지 않는다.
+- stickers: 장마다 0~2개의 아주 짧은 감탄 말풍선(2~5자, 예: '네!', '귀엽다', '최고!', '신나!'). who 는 말하는 캐릭터.
+  대키미는 대구 사투리를 써도 되고(예: '억수로 좋다!', '와 대단하데이'), 외지몽은 반드시 표준어만 쓴다(사투리 말끝·단어 금지).
+- '대사투' 세 글자는 그대로 쓴다. 할매 말투·지역 비하 표현은 쓰지 않는다.
+- caption: 게시 글(첫 줄에 날짜·장소 같은 핵심, 3~5문단, 마지막에 해시태그 3~5개). 외지몽의 말을 넣는다면 표준어.
+- theme: lemon(노랑)/mint(연두)/sky(하늘) 중 내용 분위기에 맞게 하나."""
+
+
+def plan(fields, model):
+    lines = ['%s: %s' % (k, v) for k, v in fields.items() if v]
+    pose_list = '\n'.join('- %s (%s, %s: %s)' % (i, p['character'], p['name'], ','.join(p['tags'])) for i, p in poses().items())
+    prompt = '[알릴 내용]\n' + '\n'.join(lines) + '\n\n[자세 목록]\n' + pose_list
+    text = model.ask(prompt, system=SYSTEM, schema=SCHEMA, timeout=300)
+    try:
+        data = json.loads(text)
+    except ValueError:
+        raise Error(FAILED, 502) from None
+    return clean_plan(data)
+
+
+def clean_plan(data):
+    """AI 가 낸 기획을 화면에 안전한 모양으로 다듬는다(빠진 칸·없는 자세·긴 글)."""
+    library = poses()
+    theme = data.get('theme') if data.get('theme') in THEMES else 'lemon'
+    slides = []
+    for raw in (data.get('slides') or [])[:8]:
+        if not isinstance(raw, dict):
+            continue
+        s = {k: str(raw.get(k) or '').strip() for k in ('layout', 'kicker', 'title', 'accent', 'body', 'banner', 'value', 'value_sub', 'button', 'scene')}
+        s['layout'] = s['layout'] if s['layout'] in LAYOUTS else 'explain'
+        s['items'] = [str(x).strip()[:24] for x in (raw.get('items') or []) if str(x).strip()][:4]
+        if s['layout'] == 'grid' and len(s['items']) < 4:
+            s['layout'] = 'list' if len(s['items']) >= 2 else 'explain'
+        if s['layout'] == 'list' and len(s['items']) < 2:
+            s['layout'] = 'explain'
+        if s['layout'] == 'highlight' and not s['value']:
+            s['layout'] = 'explain'
+        s['chars'] = [c['pose'] for c in (raw.get('chars') or []) if isinstance(c, dict) and c.get('pose') in library][:2]
+        if not s['chars']:
+            s['chars'] = ['daekimi_01']
+        s['stickers'] = [{'shape': st.get('shape') if st.get('shape') in STICKERS else 'pill', 'text': str(st.get('text') or '').strip()[:7],
+                          'who': st.get('who') if st.get('who') in ('대키미', '외지몽') else '대키미'}
+                         for st in (raw.get('stickers') or []) if isinstance(st, dict) and str(st.get('text') or '').strip()][:2]
+        slides.append(s)
+    if len(slides) < 3:
+        raise Error(FAILED, 502)
+    slides[0]['layout'], slides[-1]['layout'] = 'cover', 'closing'
+    return {'theme': theme, 'slides': slides, 'caption': str(data.get('caption') or '').strip()[:2200]}
+
+
+# ------------------------------------------------------------------ 2. 그림 (GPT, 안 되면 공식 자세)
+def _cutout(jpeg_b64):
+    import sys
+    sys.path.insert(0, str(AGENT))
+    from core.cutout import remove_white_bg
+    from PIL import Image
+    im = remove_white_bg(Image.open(io.BytesIO(base64.b64decode(jpeg_b64))))
+    box = im.getbbox()
+    if box:
+        im = im.crop(box)
+    out = io.BytesIO()
+    im.save(out, 'PNG')
+    return out.getvalue()
+
+
+def gpt_scene(slide, painter):
+    """GPT 가 그 장의 캐릭터 장면을 흰 배경에 그린다 → 배경을 따서 투명 PNG."""
+    names = sorted({poses()[p]['character'] for p in slide['chars']})
+    prompt = ('첨부한 두 장은 공식 캐릭터 디자인 시트다. 대키미(하늘색 고양이, 분홍 꼬리 리본)와 외지몽(초록 강아지형 외계인, 더듬이 2개)의 '
+              '생김새·색·비율·질감은 시트와 똑같이 유지하고, 자세와 표정만 새로 그린다.\n'
+              '등장: %s. 장면: %s\n전신이 다 보이게 그린다. 배경은 완전한 흰색(#FFFFFF) 단색이고 그림자·바닥·소품·글자·말풍선은 넣지 않는다. 정사각형.'
+              % (', '.join(names), slide['scene'] or '반갑게 인사하는 모습'))
+    return _cutout(painter(prompt, refs=REFS))
+
+
+STICKER_PROMPT = ('귀엽고 트렌디한 카드뉴스용 "빈 말풍선 스티커" 6개를 한 장에 3열×2행으로 그린다. 각 스티커는 서로 떨어져 있고 칸 가운데에 둔다.\n'
+                  '순서(왼쪽 위부터): 1) 빨강→분홍 그라데이션 하트, 2) 주황·노랑·분홍 둥근 말풍선 3개 묶음, 3) 하늘색→노랑 타원 말풍선(위에 작은 노란 배지), '
+                  '4) 분홍 둥근 말풍선 2개 겹침(꼬리 있음), 5) 노란 별 터짐 모양(폭발 말풍선), 6) 보라→분홍 그라데이션 팔각 상자(위에 작은 노란 타원).\n'
+                  '스타일: 굵은 검은 외곽선, 부드러운 그라데이션, 살짝 광택, 만화풍. 말풍선 안은 비워 둔다(글자·숫자·기호 절대 없음).\n'
+                  '배경은 완전한 흰색(#FFFFFF) 단색, 그림자 없음. 가로로 긴 3:2 비율.')
+# 글자를 올릴 자리(스티커 상자 안의 비율): 가운데 x, 가운데 y, 글자 칸 너비
+TEXT_SPOT = {'heart': (.5, .42, .56), 'stack': (.62, .48, .40), 'badge': (.5, .62, .66), 'pill': (.62, .70, .44), 'burst': (.5, .52, .50), 'box': (.5, .64, .68)}
+
+
+def gpt_stickers(painter, cache=None):
+    """GPT 가 그린 빈 말풍선 시트(3x2) → {모양: 투명 PNG}. 저장해 둔 세트가 있으면 그것을 쓴다."""
+    cache = STICKER_CACHE if cache is None else cache
+    saved = {shape: cache / (shape + '.png') for shape in STICKERS}
+    if all(f.exists() for f in saved.values()):
+        return {shape: f.read_bytes() for shape, f in saved.items()}
+    from PIL import Image
+    sheet = Image.open(io.BytesIO(base64.b64decode(painter(STICKER_PROMPT))))
+    w, h = sheet.size
+    out = {}
+    for i, shape in enumerate(STICKERS):
+        cell = sheet.crop((w * (i % 3) // 3, h * (i // 3) // 2, w * (i % 3 + 1) // 3, h * (i // 3 + 1) // 2))
+        buf = io.BytesIO()
+        cell.convert('RGB').save(buf, 'JPEG', quality=95)
+        out[shape] = _cutout(base64.b64encode(buf.getvalue()).decode())
+    cache.mkdir(parents=True, exist_ok=True)
+    for shape, png in out.items():
+        saved[shape].write_bytes(png)
+    return out
+
+
+def art_for(plan_data, painter=None, report=None):
+    """장마다 캐릭터 그림 목록과 말풍선. GPT 가 되면 장면·말풍선 시트를 동시에 그리고, 못 그린 것은 공식 자세·코드 말풍선으로.
+    (쓴 것 'gpt'|'library', [[png 바이트]], {모양: png})"""
+    library = poses()
+    out = [None] * len(plan_data['slides'])
+    used, stickers = 'library', {}
+    if painter:
+        def one(i):
+            try:
+                return i, gpt_scene(plan_data['slides'][i], painter)
+            except Exception as e:
+                print('trendy gpt scene failed: ' + type(e).__name__, flush=True)
+                return i, None
+
+        def sheet():
+            try:
+                return gpt_stickers(painter)
+            except Exception as e:
+                print('trendy gpt stickers failed: ' + type(e).__name__, flush=True)
+                return {}
+        with ThreadPoolExecutor(3) as ex:
+            sticker_job = ex.submit(sheet)
+            for i, png in ex.map(one, scene_slots(plan_data['slides'], gpt_scene_count())):
+                if png:
+                    out[i], used = [png], 'gpt'
+                if report:
+                    report({'done': 2, 'total': 4})
+            stickers = sticker_job.result()
+    for i, s in enumerate(plan_data['slides']):
+        if out[i] is None:
+            out[i] = [library[p]['path'].read_bytes() for p in s['chars']]
+    return used, out, stickers
+
+
+# ------------------------------------------------------------------ 3. 카드 양식
+def _font_css():
+    faces = {'Jua': 'Jua-Regular.ttf', 'Gaegu': 'Gaegu-Bold.ttf', 'BlackHan': 'BlackHanSans-Regular.ttf', 'DoHyeon': 'DoHyeon-Regular.ttf'}
+    return ''.join("@font-face{font-family:'%s';src:url('%s')}" % (k, (FONTS / v).as_uri()) for k, v in faces.items())
+
+
+def _e(text):
+    return html.escape(text or '')
+
+
+def _lines(text):
+    return [l.strip() for l in (text or '').replace('\\n', '\n').split('\n') if l.strip()][:2]
+
+
+def _fit(text, base, width=940):
+    """가장 긴 줄이 칸에 들어가도록 글자 크기를 줄인다(한글 한 글자 ≈ 1em)."""
+    longest = max([len(l) for l in _lines(text)] or [1])
+    return min(base, int(width / (longest * 0.98)))
+
+
+def _title(text, accent):
+    lines = _lines(text)
+    out = []
+    for line in lines:
+        safe = _e(line)
+        if accent and accent in line:
+            safe = safe.replace(_e(accent), '<span class="ac">%s</span>' % _e(accent), 1)
+        out.append(safe)
+    return '<br>'.join(out)
+
+
+def _img(png):
+    return 'data:image/png;base64,' + base64.b64encode(png).decode()
+
+
+def sticker_img(png, shape, text, rot=0, width=300):
+    """GPT 가 그린 말풍선 위에 글자를 올린다."""
+    from PIL import Image
+    w0, h0 = Image.open(io.BytesIO(png)).size
+    h = int(width * h0 / max(1, w0))
+    cx, cy, tw = TEXT_SPOT.get(shape, (.5, .5, .6))
+    size = max(34, min(60, int(width * tw / max(1, len(text)) / 0.86)))
+    color = 'color:#fff;-webkit-text-stroke:2px #1d1d1d' if shape in ('heart', 'box') else 'color:#1d1d1d'
+    return ('<div class="stk" style="width:%dpx;height:%dpx;transform:rotate(%ddeg)"><img src="%s" style="position:absolute;inset:0;width:100%%;height:100%%">'
+            '<span style="position:absolute;left:%dpx;top:%dpx;transform:translate(-50%%,-50%%);font-size:%dpx;%s">%s</span></div>'
+            % (width, h, rot, _img(png), int(width * cx), int(h * cy), size, color, _e(text)))
+
+
+def sticker_svg(shape, text, rot=0):
+    """두 번째 참고처럼 굵은 외곽선·그라데이션 말풍선. 글자는 HTML 로 올린다."""
+    t = _e(text)
+    shapes = {
+        'heart': ('<svg viewBox="0 0 200 180"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4b4b"/><stop offset="1" stop-color="#ffb6d1"/></linearGradient></defs>'
+                  '<path d="M100 170 C20 110 6 70 22 40 C40 8 86 10 100 44 C114 10 160 8 178 40 C194 70 180 110 100 170Z" fill="url(#g)" stroke="#1d1d1d" stroke-width="7"/></svg>',
+                  'heart', 230, 210),
+        'stack': ('<svg viewBox="0 0 240 190"><ellipse cx="120" cy="40" rx="78" ry="34" fill="#ffb347" stroke="#1d1d1d" stroke-width="6"/>'
+                  '<ellipse cx="96" cy="96" rx="86" ry="36" fill="#ffe066" stroke="#1d1d1d" stroke-width="6"/>'
+                  '<ellipse cx="138" cy="152" rx="90" ry="34" fill="#ffb3d1" stroke="#1d1d1d" stroke-width="6"/></svg>', 'stack', 270, 214),
+        'badge': ('<svg viewBox="0 0 260 170"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset="1" stop-color="#fff59a"/></linearGradient></defs>'
+                  '<ellipse cx="130" cy="100" rx="122" ry="64" fill="url(#b)" stroke="#1d1d1d" stroke-width="6"/>'
+                  '<ellipse cx="88" cy="38" rx="44" ry="24" fill="#ffe14d" stroke="#1d1d1d" stroke-width="5"/></svg>', 'badge', 290, 190),
+        'pill': ('<svg viewBox="0 0 250 120"><path d="M50 10 H200 A50 50 0 0 1 200 100 H70 L40 116 L46 96 A50 50 0 0 1 50 10Z" fill="#ffc6dc" stroke="#1d1d1d" stroke-width="6"/></svg>',
+                 'pill', 270, 130),
+        'burst': ('<svg viewBox="0 0 240 200"><polygon points="120,6 142,52 190,26 176,76 234,84 184,112 214,160 158,146 146,196 118,156 86,194 80,144 24,160 56,114 6,88 62,74 46,26 96,50" '
+                  'fill="#ffe14d" stroke="#1d1d1d" stroke-width="6" stroke-linejoin="round"/></svg>', 'burst', 260, 216),
+        'box': ('<svg viewBox="0 0 250 190"><defs><linearGradient id="x" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f05bd6"/><stop offset="1" stop-color="#ffc4ec"/></linearGradient></defs>'
+                '<polygon points="30,40 220,40 244,64 244,166 220,186 30,186 6,166 6,64" fill="url(#x)" stroke="#1d1d1d" stroke-width="6"/>'
+                '<ellipse cx="125" cy="40" rx="42" ry="24" fill="#ffe14d" stroke="#1d1d1d" stroke-width="5"/></svg>', 'box', 270, 206),
+    }
+    svg, cls, w, h = shapes.get(shape, shapes['pill'])
+    inner = {'heart': .62, 'stack': .70, 'badge': .78, 'pill': .74, 'burst': .55, 'box': .74}.get(cls, .7) * w
+    size = max(24, min(46, int(inner / max(1, len(text)) / 0.95)))
+    return ('<div class="stk %s" style="width:%dpx;height:%dpx;transform:rotate(%ddeg)">%s<span style="font-size:%dpx">%s</span></div>'
+            % (cls, w, h, rot, svg, size, t))
+
+
+CSS = """
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1350px;overflow:hidden}
+body{font-family:'Jua','Apple SD Gothic Neo','Noto Sans CJK KR',sans-serif;color:var(--ink);background:var(--bg);position:relative}
+.bgp{position:absolute;inset:0}
+.stripe{background:repeating-linear-gradient(90deg,var(--bg) 0 54px,var(--bg2) 54px 108px);opacity:.55}
+.grid{background-image:linear-gradient(var(--line) 2px,transparent 2px),linear-gradient(90deg,var(--line) 2px,transparent 2px);background-size:54px 54px}
+.dots{background-image:radial-gradient(var(--line) 5px,transparent 6px);background-size:46px 46px}
+.cloud{position:absolute;background:#fff;border-radius:60px;box-shadow:0 0 0 5px rgba(0,0,0,.04)}
+.cloud:before,.cloud:after{content:'';position:absolute;background:#fff;border-radius:50%}
+.cloud:before{width:58%;height:150%;left:14%;top:-60%}.cloud:after{width:40%;height:120%;right:12%;top:-40%}
+.star{position:absolute;width:46px;height:46px}
+.page{position:absolute;top:44px;right:52px;font-family:'Jua';font-size:30px;background:#fff;border:4px solid #1d1d1d;border-radius:30px;padding:6px 20px}
+.kicker{position:absolute;left:0;right:0;top:92px;text-align:center;font-family:'Gaegu';font-size:44px;letter-spacing:1px}
+.kicker span{background:linear-gradient(transparent 58%,var(--bg2) 58%);padding:0 10px}
+.title{position:absolute;left:60px;right:60px;text-align:center;font-family:'Jua';line-height:1.12;letter-spacing:-1px;
+  -webkit-text-stroke:2px var(--ink);text-shadow:0 7px 0 rgba(0,0,0,.08)}
+.title .ac{color:var(--accent)}
+.char{position:absolute;display:flex;gap:10px;align-items:flex-end;justify-content:center;left:0;right:0}
+.char img{object-fit:contain;filter:drop-shadow(0 10px 0 rgba(0,0,0,.08))}
+.box{position:absolute;left:90px;right:90px;background:var(--box);border:5px solid #1d1d1d;border-radius:26px;padding:34px 40px;
+  font-family:'Apple SD Gothic Neo','Noto Sans CJK KR',sans-serif;font-weight:700;font-size:38px;line-height:1.55;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.12)}
+.pills{position:absolute;left:100px;right:100px;display:flex;flex-direction:column;gap:40px}
+.pills div{background:var(--box);border:5px solid #1d1d1d;border-radius:60px;padding:30px 30px;text-align:center;font-size:48px;box-shadow:0 8px 0 rgba(0,0,0,.12)}
+.gridbox{position:absolute;left:90px;right:90px;display:grid;grid-template-columns:1fr 1fr;background:var(--box);border:5px solid #1d1d1d;border-radius:30px;overflow:hidden;box-shadow:0 10px 0 rgba(0,0,0,.12)}
+.gridbox div{padding:44px 20px;text-align:center;font-size:44px;line-height:1.25;color:var(--accent)}
+.gridbox div:nth-child(1),.gridbox div:nth-child(2){border-bottom:4px dashed #1d1d1d}
+.gridbox div:nth-child(odd){border-right:4px dashed #1d1d1d}
+.banner{position:absolute;left:120px;right:120px;background:var(--bg2);border:5px solid #1d1d1d;border-radius:60px;padding:22px;text-align:center;font-size:40px}
+.value{position:absolute;left:150px;right:150px;background:var(--box);border:6px solid #1d1d1d;border-radius:36px;text-align:center;padding:26px 20px;box-shadow:0 12px 0 rgba(0,0,0,.12)}
+.value b{display:block;font-family:'BlackHan';font-size:150px;line-height:1.05;color:var(--accent);-webkit-text-stroke:3px #1d1d1d;font-weight:400}
+.value i{display:block;font-style:normal;font-size:38px;margin-top:6px}
+.button{position:absolute;left:250px;right:250px;background:#cfe6ff;border:5px solid #1d1d1d;border-radius:60px;padding:22px;text-align:center;font-size:42px}
+.stk{position:absolute;display:flex;align-items:center;justify-content:center}
+.stk svg{position:absolute;inset:0;width:100%;height:100%}
+.stk span{position:relative;font-family:'Jua';line-height:1.1;text-align:center;white-space:nowrap;color:#1d1d1d}
+.stk.heart span{color:#fff;-webkit-text-stroke:2px #1d1d1d;margin-top:-14px}
+.stk.box span{color:#1d1d1d;margin-top:40px}
+.stk.badge span{margin-top:30px}
+.stk.pill span{margin-top:-10px}
+.handle{position:absolute;left:300px;right:300px;bottom:70px;background:#fff;border:4px solid #1d1d1d;border-radius:40px;padding:14px;text-align:center;font-size:32px}
+.foot{position:absolute;left:0;right:0;bottom:30px;text-align:center;font-family:'Gaegu';font-size:30px;opacity:.75}
+"""
+
+STAR = ('<svg class="star" style="left:%dpx;top:%dpx;transform:rotate(%ddeg)" viewBox="0 0 40 40"><path d="M20 2 L25 15 L38 16 L28 25 L31 38 L20 31 L9 38 L12 25 L2 16 L15 15Z" '
+        'fill="#ffd84d" stroke="#1d1d1d" stroke-width="3" stroke-linejoin="round"/></svg>')
+
+
+def slide_html(s, index, total, theme, art, handle='', stickers=None):
+    t = THEMES[theme]
+    deco = ''.join([
+        '<div class="cloud" style="left:40px;top:250px;width:150px;height:56px"></div>',
+        '<div class="cloud" style="right:30px;top:560px;width:120px;height:46px"></div>',
+        STAR % (70, 70, -12), STAR % (960, 300, 14), STAR % (110, 1150, 8)])
+    imgs = ''.join('<img src="%s" style="height:%dpx;max-width:%dpx">' % (_img(p), h, 980 // max(1, len(art)))
+                   for p, h in zip(art, [_char_h(s['layout'], len(art))] * len(art)))
+    L = s['layout']
+    body = ''
+    if L == 'cover':
+        body = ('<div class="kicker"><span>%s</span></div><div class="title" style="top:190px;font-size:132px">%s</div>'
+                '<div class="char" style="bottom:90px">%s</div>' % (_e(s['kicker']) or '대사투 페스티벌', _title(s['title'], s['accent']), imgs))
+        body = body.replace('font-size:132px', 'font-size:%dpx' % _fit(s['title'], 132))
+    elif L == 'explain':
+        body = ('<div class="title" style="top:110px;font-size:%dpx">%s</div><div class="char" style="top:330px">%s</div>'
+                '<div class="box" style="bottom:130px;font-size:42px">%s</div>' % (_fit(s['title'], 110), _title(s['title'], s['accent']), imgs, _e(s['body']).replace('\n', '<br>')))
+    elif L == 'list':
+        rows = ''.join('<div>%s</div>' % _e(x) for x in s['items'])
+        body = ('<div class="title" style="top:130px;left:70px;right:360px;text-align:left;font-size:%dpx">%s</div>'
+                '<div class="char" style="top:90px;left:auto;right:40px;width:360px">%s</div>'
+                '<div class="pills" style="top:%dpx">%s</div>' % (_fit(s['title'], 100, 640), _title(s['title'], s['accent']), imgs, 520 if len(s['items']) > 3 else 580, rows))
+    elif L == 'grid':
+        cells = ''.join('<div>%s</div>' % _e(x) for x in s['items'][:4])
+        banner = '<div class="banner" style="bottom:100px">%s</div>' % _e(s['banner']) if s['banner'] else ''
+        body = ('<div class="title" style="top:90px;font-size:%dpx">%s</div><div class="char" style="top:260px">%s</div>'
+                '<div class="gridbox" style="top:660px">%s</div>%s' % (_fit(s['title'], 104), _title(s['title'], s['accent']), imgs, cells, banner))
+    elif L == 'highlight':
+        button = '<div class="button" style="bottom:110px">%s</div>' % _e(s['button']) if s['button'] else ''
+        body = ('<div class="title" style="top:110px;font-size:%dpx">%s</div><div class="char" style="top:330px">%s</div>'
+                '<div class="value" style="top:720px"><b style="font-size:%dpx">%s</b><i>%s</i></div>%s'
+                % (_fit(s['title'], 110), _title(s['title'], s['accent']), imgs, min(150, int(700 / (max(1, len(s['value'])) * 0.62))),
+                   _e(s['value']), _e(s['value_sub']), button))
+    else:  # closing
+        body = ('<div class="title" style="top:150px;font-size:%dpx;transform:rotate(-6deg)">%s</div><div class="char" style="bottom:200px">%s</div>'
+                '<div class="handle">%s</div>' % (_fit(s['title'], 128), _title(s['title'], s['accent']), imgs, _e(handle or '대사투 페스티벌')))
+    sticker_html = ''
+    spots = {'cover': [(30, 700, -10), (790, 660, 10)], 'closing': [(30, 720, -10), (790, 700, 10)],
+             'explain': [(40, 430, -10), (760, 400, 9)], 'list': [(470, 300, 8), (40, 1130, -6)],
+             'grid': [(20, 400, -10), (790, 390, 9)], 'highlight': [(30, 420, -10), (780, 400, 9)]}[L]
+    for st, (x, y, r) in zip(s['stickers'], spots):
+        drawn = (stickers or {}).get(st['shape'])
+        size = 230 if L == 'list' else 300
+        piece = sticker_img(drawn, st['shape'], st['text'], r, size) if drawn else sticker_svg(st['shape'], st['text'], r)
+        sticker_html += '<div style="position:absolute;left:%dpx;top:%dpx">%s</div>' % (x, y, piece)
+    page = '' if L == 'cover' else '<div class="page">%d/%d</div>' % (index + 1, total)
+    style = ':root{--bg:%s;--bg2:%s;--line:%s;--ink:%s;--accent:%s;--box:%s}' % (t['bg'], t['bg2'], t['line'], t['ink'], t['accent'], t['box'])
+    return ('<!doctype html><html><head><meta charset="utf-8"><style>%s%s%s</style></head><body><div class="bgp %s"></div>%s%s%s%s'
+            '<div class="foot">주최 대구얼라들 · #대사투</div></body></html>' % (_font_css(), style, CSS, t['pattern'], deco, body, sticker_html, page))
+
+
+def _char_h(layout, n):
+    return {'cover': 560, 'closing': 520, 'explain': 430, 'list': 340, 'grid': 360, 'highlight': 360}.get(layout, 380) - (40 if n > 1 else 0)
+
+
+def _chrome():
+    import sys
+    sys.path.insert(0, str(AGENT))
+    from core import render
+    return render.find_browser(), render._container_flags()
+
+
+def shoot(html_text, folder, name):
+    """HTML 한 장 → 1080x1350 PNG 바이트."""
+    browser, extra = _chrome()
+    page = folder / (name + '.html')
+    png = folder / (name + '.png')
+    page.write_text(html_text, encoding='utf-8')
+    profile = tempfile.mkdtemp(prefix='trendy_chrome_')
+    try:
+        subprocess.run([browser, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', '--no-first-run',
+                        '--allow-file-access-from-files', '--user-data-dir=' + profile, '--window-size=%d,%d' % (W, H),
+                        '--virtual-time-budget=3000', *extra, '--screenshot=' + str(png), page.as_uri()],
+                       capture_output=True, timeout=120)
+    finally:
+        shutil.rmtree(profile, ignore_errors=True)
+    if not png.exists():
+        raise Error(FAILED, 502)
+    return png.read_bytes()
+
+
+# ------------------------------------------------------------------ 4. 전체
+_LOCK = threading.Lock()
+
+
+def create(fields, model, painter=None, report=None, handle=''):
+    """{'slides': [{'name','data'}], 'caption', 'art': 'gpt'|'library'}"""
+    if not _LOCK.acquire(blocking=False):
+        raise Error('다른 카드뉴스를 만드는 중이에요. 끝난 뒤 다시 눌러 주세요.', 429)
+    try:
+        if report:
+            report({'done': 0, 'total': 4})
+        data = plan(fields, model)
+        if report:
+            report({'done': 1, 'total': 4})
+        used, art, stickers = art_for(data, painter, report)
+        if report:
+            report({'done': 3, 'total': 4})
+        folder = Path(tempfile.mkdtemp(prefix='trendy_'))
+        try:
+            n = len(data['slides'])
+            pngs = [shoot(slide_html(s, i, n, data['theme'], art[i], handle, stickers), folder, 's%02d' % i) for i, s in enumerate(data['slides'])]
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+        return {'slides': [{'name': 'daesatu-cardnews-%02d.png' % (i + 1), 'data': base64.b64encode(p).decode()} for i, p in enumerate(pngs)],
+                'caption': data['caption'], 'art': used}
+    finally:
+        _LOCK.release()
