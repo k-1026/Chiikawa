@@ -17,7 +17,7 @@ const all = (n, pred, out = []) => { if (n && typeof n === 'object') { if (pred(
 const buttons = (n, label) => all(n, x => x.tag === 'button' && text(x).includes(label))
 const click = b => b.attrs.onclick()
 
-const JOB = {id: 'j1', state: 'ready', at: 1, seconds: 6, balance: 1200, resolution: null, scene: null, estimate: {'720p': 9, '1080p': 15}, request_id: null, video_url: null}
+const JOB = {id: 'j1', state: 'ready', at: 1, seconds: 6, balance: 1200, resolution: null, scene: null, estimate: {kling: {'720p': 12, '1080p': 18}, genjutsu: {'480p': 20, '720p': 42}}, request_id: null, video_url: null}
 
 function world({role = 'owner', on = true, jobs = [], answer = {}, ok = true} = {}) {
   const log = {api: [], confirms: [], timers: 0}
@@ -149,7 +149,10 @@ const tests = {
   },
   async ready_card_shows_balance_and_estimate() {
     const w = world({jobs: [JOB]}); const v = w.view(); await settle()
-    assert.ok(text(v).includes('지금 크레딧 1200 · 예상 약 9 (5초당 720p 7 · 1080p 12 기준, 실제와 다를 수 있어요)'))
+    assert.ok(text(v).includes('지금 크레딧 1200 · 예상 약 20 (5초당 두 캐릭터 480p 약 16 · 720p 35, 한 캐릭터 720p 10 · 1080p 15 기준, 실제와 다를 수 있어요)'), text(v))
+    // 기본은 두 캐릭터가 함께 춤추는 Genjutsu 480p
+    const [sel] = all(v, x => x.tag === 'select'); assert.strictEqual(sel.attrs.id, 'f-mo-res-j1')
+    assert.deepStrictEqual(all(sel, x => x.tag === 'option').map(o => o.attrs.value), ['genjutsu|480p', 'genjutsu|720p', 'kling|720p', 'kling|1080p'])
     // 9:16 을 지키려고 배경은 참고 영상으로 고정한다(고르는 칸 없음)
     assert.deepStrictEqual(all(v, x => x.tag === 'option' && x.attrs.value === 'image'), [])
     assert.ok(text(v).includes('세로 9:16'))
@@ -165,8 +168,16 @@ const tests = {
     const [make] = buttons(w.view(), '영상 만들기')
     await Promise.all([click(make), click(make)]); await settle()
     const sent = w.log.api.filter(x => x.path === '/api/motion/confirm')
-    assert.strictEqual(sent.length, 1); same(sent[0].body, {id: 'j1', resolution: '720p', scene: 'video'})
+    assert.strictEqual(sent.length, 1); same(sent[0].body, {id: 'j1', model: 'genjutsu', resolution: '480p', scene: 'video'})
+    assert.ok(w.log.confirms[0].includes('두 캐릭터 함께 · 480p · 예상 약 20크레딧'), w.log.confirms[0])
     assert.strictEqual(w.run('MO.jobs[0].state'), 'running'); assert.ok(w.log.timers > 0)   // 만드는 중이면 상태를 다시 묻는다
+  },
+  async choosing_one_character_sends_kling() {
+    const w = world({jobs: [JOB], answer: {'/api/motion/confirm': {job: {...JOB, state: 'running', request_id: 'r'}}}}); const v = w.view(); await settle()
+    const [sel] = all(v, x => x.tag === 'select'); await sel.attrs.onchange({target: {value: 'kling|1080p'}}); await settle()
+    assert.ok(text(w.view()).includes('예상 약 18'))
+    await click(buttons(w.view(), '영상 만들기')[0]); await settle()
+    same(w.log.api.find(x => x.path === '/api/motion/confirm').body, {id: 'j1', model: 'kling', resolution: '1080p', scene: 'video'})
   },
   async unknown_card_has_no_way_to_send_again() {
     const w = world({jobs: [{...JOB, state: 'unknown'}]}); w.view(); await settle(); const v = w.view()

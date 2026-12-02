@@ -20,7 +20,9 @@ LIMITS = {'image': 10 * 1024 * 1024, 'video': 50 * 1024 * 1024}
 TYPES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.mov': 'video/quicktime'}
 KINDS = {'image': ('.png', '.jpg'), 'video': ('.mp4', '.mov')}
 MAX_SECONDS = 15
-RATES = {'720p': 7, '1080p': 12}   # 5초당 크레딧. 2026-12-01 가격 페이지의 ‘약’ 값
+# 5초당 크레딧(2026-12-02 힉스필드 견적). kling = 한 캐릭터(motion_control), genjutsu = 사진 속 여러 캐릭터가 함께 춤춤
+MODES = {'kling': {'720p': 10, '1080p': 15}, 'genjutsu': {'480p': 16.25, '720p': 35}}
+GENJUTSU = 'hf_mult_motion_control'
 SCENES = ('video',)   # 결과가 참고 영상의 세로 9:16 비율을 따르게 배경은 참고 영상으로 고정한다
 # 게시물 주소와 그 서비스의 영상 저장소(CDN) 주소
 POST_SITES = ('youtube.com', 'youtu.be', 'instagram.com', 'tiktok.com', 'cdninstagram.com', 'fbcdn.net', 'facebook.com',
@@ -133,8 +135,8 @@ def crop_vertical(src, dst, width, height, runner=None):
     return dst
 
 
-def estimate(seconds, resolution):
-    return None if seconds is None else math.ceil(seconds * RATES[resolution] / 5)
+def estimate(seconds, model, resolution):
+    return None if seconds is None else math.ceil(seconds * MODES[model][resolution] / 5)
 
 
 def http_put(url, path, content_type, runner=subprocess.run):
@@ -288,7 +290,7 @@ def prepare(root, uid, body, call=H.call, put=http_put):
     job = {'id': secrets.token_hex(8), 'state': 'ready', 'at': int(time.time()), 'seconds': seconds,
            'image_media': image_media, 'video_media': video_media,
            'balance': credits if type(credits) in (int, float) else None, 'resolution': None, 'scene': None,
-           'estimate': {r: estimate(seconds, r) for r in RATES}, 'request_id': None, 'video_url': None, 'raw': None}
+           'estimate': {m: {r: estimate(seconds, m, r) for r in rates} for m, rates in MODES.items()}, 'request_id': None, 'video_url': None, 'raw': None}
     with _lock:
         _save(root, uid, _jobs(root, uid) + [job])
     return _public(job)
@@ -306,9 +308,9 @@ def _request_id(answer):
 
 def confirm(root, uid, body, call=H.call):
     """생성 요청을 한 번 보낸다. 보냈는지 알 수 없으면 unknown 으로 두고 다시는 보내지 않는다."""
-    resolution, scene = body.get('resolution'), body.get('scene')
-    if resolution not in tuple(RATES) or scene not in SCENES:
-        raise Error('화질을 다시 골라 주세요. 배경은 참고 영상(세로 9:16)만 쓸 수 있어요.')
+    model, resolution, scene = body.get('model', 'kling'), body.get('resolution'), body.get('scene')
+    if not isinstance(model, str) or resolution not in tuple(MODES.get(model, ())) or scene not in SCENES:
+        raise Error('방식과 화질을 다시 골라 주세요. 배경은 참고 영상(세로 9:16)만 쓸 수 있어요.')
     with _lock:
         jobs = _jobs(root, uid)
         job = _find(jobs, body)
@@ -318,7 +320,7 @@ def confirm(root, uid, body, call=H.call):
         users = [int(p.parent.name) for p in Path(root).glob('*/jobs.json') if p.parent.name.isdigit()]
         if any(other['state'] in BUSY for user in users for other in _jobs(root, user)):
             raise Error('만들고 있는 영상이 있어요. 끝난 뒤에 눌러 주세요.', 409)
-        job.update(state='submitting', resolution=resolution, scene=scene, sent_at=int(time.time()))
+        job.update(state='submitting', model=model, resolution=resolution, scene=scene, sent_at=int(time.time()))
         _save(root, uid, jobs)   # 부르기 전에 남긴다
         key = (str(root), int(uid), job['id'])
         _sending.add(key)
@@ -326,8 +328,13 @@ def confirm(root, uid, body, call=H.call):
     refused = None
     try:
         try:
-            answer = call('motion_control', {'params': {'image_id': job['image_media'], 'motion_video_id': job['video_media'],
-                                                        'resolution': resolution, 'scene_control': scene}})
+            if model == 'genjutsu':
+                answer = call('generate_video', {'params': {'model': GENJUTSU, 'resolution': resolution, 'medias': [
+                    {'role': 'image_references', 'value': job['image_media']},
+                    {'role': 'video_references', 'value': job['video_media']}]}})
+            else:
+                answer = call('motion_control', {'params': {'image_id': job['image_media'], 'motion_video_id': job['video_media'],
+                                                            'resolution': resolution, 'scene_control': scene}})
         except H.BridgeError as error:
             if not error.sent:
                 changes, refused = {'state': 'ready'}, str(error)

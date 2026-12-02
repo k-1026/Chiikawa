@@ -137,8 +137,10 @@ class FileTests(Base):
                 M.check_link(bad)
 
     def test_estimate(self):
-        self.assertEqual((M.estimate(5, '720p'), M.estimate(15, '720p'), M.estimate(6, '1080p'), M.estimate(None, '720p')),
-                         (7, 21, 15, None))
+        self.assertEqual((M.estimate(5, 'kling', '720p'), M.estimate(15, 'kling', '720p'), M.estimate(6, 'kling', '1080p'),
+                          M.estimate(5, 'genjutsu', '480p'), M.estimate(6, 'genjutsu', '480p'), M.estimate(5, 'genjutsu', '720p'),
+                          M.estimate(None, 'genjutsu', '480p')),
+                         (10, 30, 18, 17, 20, 35, None))
 
 
 class PutTests(unittest.TestCase):
@@ -196,7 +198,8 @@ class PrepareTests(Base):
         self.assertEqual(self.call.params('balance'), [{}])
         address = fixture('media_upload')['uploads'][0]['upload_url']
         self.assertEqual(self.put.sent, [(address, PNG, 'image/png'), (address, MP4, 'video/mp4')])
-        self.assertEqual((job['balance'], job['seconds'], job['estimate']), (0, 6, {'720p': 9, '1080p': 15}))
+        self.assertEqual((job['balance'], job['seconds'], job['estimate']), (0, 6, {'kling': {'720p': 12, '1080p': 18},
+                                                                                   'genjutsu': {'480p': 20, '720p': 42}}))
         self.assertFalse({'raw', 'image_media', 'video_media'} & set(job))
         self.assertEqual((self.stored()[0]['image_media'], self.stored()[0]['video_media']), (IMG, VID))
 
@@ -205,7 +208,8 @@ class PrepareTests(Base):
         job = M.prepare(self.root, 1, body, self.call, self.put)
         self.assertEqual(self.call.params('media_import_url'), [{'url': 'https://cdn.example.com/a.mp4', 'type': 'video'}])
         self.assertEqual(len(self.put.sent), 1)
-        self.assertEqual((job['seconds'], job['estimate']), (None, {'720p': None, '1080p': None}))
+        self.assertEqual((job['seconds'], job['estimate']), (None, {'kling': {'720p': None, '1080p': None},
+                                                              'genjutsu': {'480p': None, '720p': None}}))
 
     def test_bad_requests_are_refused_before_any_upload(self):
         link = 'https://cdn.example.com/a.mp4'
@@ -286,6 +290,23 @@ class ConfirmTests(Base):
         self.assertEqual(call.log, [('motion_control', {'params': {'image_id': IMG, 'motion_video_id': VID,
                                                                   'resolution': '720p', 'scene_control': 'video'}})])
         self.assertEqual((done['state'], done['request_id'], done['resolution'], done['scene']), ('running', JOB, '720p', 'video'))
+
+    def test_genjutsu_moves_both_characters_with_one_request(self):
+        job = self.ready()
+        call = Fake(generate_video={'jobs': [{'job_id': JOB, 'status': 'queued'}]})
+        done = self.confirm(job, call, model='genjutsu', resolution='480p')
+        self.assertEqual(call.log, [('generate_video', {'params': {
+            'model': 'hf_mult_motion_control', 'resolution': '480p',
+            'medias': [{'role': 'image_references', 'value': IMG}, {'role': 'video_references', 'value': VID}]}})])
+        self.assertEqual((done['state'], done['request_id'], done['model'], done['resolution']), ('running', JOB, 'genjutsu', '480p'))
+
+    def test_model_must_match_its_resolutions(self):
+        job = self.ready()
+        for changes in ({'model': 'genjutsu', 'resolution': '1080p'}, {'model': 'kling', 'resolution': '480p'},
+                        {'model': 'sora'}, {'model': None}):
+            with self.assertRaises(Error, msg=changes):
+                self.confirm(job, **changes)
+        self.assertEqual(self.call.tools.count('generate_video') + self.call.tools.count('motion_control'), 0)
 
     def test_job_id_field_is_also_understood(self):
         job = self.ready()
