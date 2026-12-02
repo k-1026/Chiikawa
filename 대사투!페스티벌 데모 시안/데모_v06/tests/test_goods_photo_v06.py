@@ -120,6 +120,125 @@ class GoodsPhotoTests(unittest.TestCase):
             self.assertFalse(getattr(G.gpt_image(), 'makes_photos', False))   # 기관 API 키 방식은 예전처럼 배경+공식 포즈 합성
 
 
+class ProgressTests(unittest.TestCase):
+    """먼저 끝난 시안부터 보여 주기, 한 장만 다시 만들기."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.store = Store(Path(tmp.name) / 'db.sqlite3')
+
+    def test_each_finished_design_is_reported_right_away(self):
+        import threading, time
+        gate = threading.Event()
+        seen = []
+
+        class Uneven(Photo):
+            def photo(self, prompt, refs):
+                if '첫 번째' in prompt:
+                    gate.wait(2)          # 첫 시안이 더 늦게 끝난다
+                return super().photo(prompt, refs)
+
+        def done(designs):
+            seen.append([d['id'] for d in designs])
+            gate.set()
+        with patch.object(G, '_shrink', lambda b64: b64):
+            out = G.create(self.store, 1, 'keyring', '사투리', 2, 'both', 2027, 'auto', image=Uneven(), on_done=done)
+        self.assertEqual([len(x) for x in seen], [1, 2])          # 한 장씩 끝날 때마다 알린다
+        self.assertEqual(sorted(seen[-1]), sorted(d['id'] for d in out))   # 결과 목록은 시안 순서, 알림은 끝난 순서
+        self.assertEqual(seen[0][0], out[1]['id'])               # 먼저 끝난 두 번째 시안이 먼저 보인다
+
+    def test_photo_designs_are_marked_in_list(self):
+        with patch.object(G, '_shrink', lambda b64: b64):
+            G.create(self.store, 1, 'keyring', '사투리', 1, 'both', 2027, 'auto', image=Photo())
+        self.assertEqual([d['photo'] for d in G.list_designs(self.store, 1)], [True])
+
+    def test_redo_replaces_only_that_design(self):
+        painter = Photo()
+        with patch.object(G, '_shrink', lambda b64: b64):
+            first = G.create(self.store, 1, 'magnet', '사투리', 2, 'both', 2027, 'auto', image=painter, pose_request='윙크')
+            new = G.redo(self.store, 1, first[1]['id'], painter)
+        ids = [d['id'] for d in G.list_designs(self.store, 1)]
+        self.assertNotIn(first[1]['id'], ids)
+        self.assertIn(first[0]['id'], ids)
+        self.assertIn(new['id'], ids)
+        prompt, refs = painter.calls[-1]
+        self.assertEqual(refs, painter.calls[1][1])               # 같은 캐릭터(외지몽)
+        self.assertIn('윙크', prompt)
+        self.assertIn('다른 구도', prompt)
+        with self.store.db() as db:
+            row = db.execute('SELECT who FROM goods_designs WHERE id=?', (new['id'],)).fetchone()
+        self.assertEqual(row['who'], 'oejimong')
+
+    def test_redo_refuses_other_users_or_old_style_designs(self):
+        with patch.object(G, '_shrink', lambda b64: b64):
+            mine = G.create(self.store, 1, 'keyring', '사투리', 1, 'both', 2027, 'auto', image=Photo())
+        with self.assertRaises(G.GoodsError):
+            G.redo(self.store, 2, mine[0]['id'], Photo())
+        with self.store.db() as db:
+            db.execute("INSERT INTO goods_designs(id,user_id,item,concept,prompt,image,created_at,who,pose) VALUES('old',1,'keyring','x','bg prompt','img',1,'both','daekimi_01')")
+        with self.assertRaises(G.GoodsError):
+            G.redo(self.store, 1, 'old', Photo())
+
+
+class JobProgressTests(unittest.TestCase):
+    def test_running_job_shows_reported_progress(self):
+        import threading
+        import jobs_v06 as J
+        jobs, release, reported = J.Jobs(), threading.Event(), threading.Event()
+
+        def work():
+            J.report({'done': 1, 'total': 2})
+            reported.set()
+            release.wait(2)
+            return {'ok': True}
+        job = jobs.start(7, work)
+        self.assertTrue(reported.wait(2))
+        self.assertEqual(jobs.get(7, job), {'state': 'running', 'progress': {'done': 1, 'total': 2}})
+        release.set()
+        for _ in range(100):
+            if jobs.get(7, job)['state'] == 'done':
+                break
+            import time; time.sleep(0.02)
+        self.assertEqual(jobs.get(7, job)['result'], {'ok': True})
+        J.report({'x': 1})   # 작업 밖에서는 아무 일도 하지 않는다
+
+
+class ServerWrapTests(unittest.TestCase):
+    """서버는 사용 횟수를 세려고 그림 함수를 감싼다. 감싸도 실물 시안 모드가 살아 있어야 한다(전에는 사라졌다)."""
+
+    def test_wrapper_keeps_photo_mode_and_counts_once(self):
+        import server_v06 as S
+        used = []
+        painter = Photo()
+        wrapped = S.count_once(painter, lambda: used.append(1))
+        self.assertIs(getattr(wrapped, 'makes_photos', False), True)
+        self.assertEqual(wrapped.photo('a', ['r']), JPEG_B64)
+        self.assertEqual(wrapped.photo('b', ['r']), JPEG_B64)
+        self.assertEqual(used, [1])                      # 시안 여러 장이어도 한 번만 센다
+        plain = S.count_once(lambda prompt: 'bg:' + prompt, lambda: used.append(2))
+        self.assertFalse(getattr(plain, 'makes_photos', False))
+        self.assertEqual(plain('x'), 'bg:x')
+        self.assertEqual(used, [1, 2])
+
+
+class CountRaceTests(unittest.TestCase):
+    def test_two_designs_drawn_at_once_count_once(self):
+        """2장을 동시에 그려도 하루 사용 횟수는 한 번만 깎인다(실제 시험에서 두 번 깎였다)."""
+        import threading, time
+        import server_v06 as S
+        used = []
+
+        def slow_consume():
+            time.sleep(0.2)
+            used.append(1)
+        wrapped = S.count_once(Photo(), slow_consume)
+        threads = [threading.Thread(target=wrapped.photo, args=('p%d' % i, ['r'])) for i in range(2)]
+        [t.start() for t in threads]
+        [t.join() for t in threads]
+        self.assertEqual(used, [1])
+
+
 class CodexRefTests(unittest.TestCase):
     def test_reference_images_are_attached_with_i(self):
         seen = {}

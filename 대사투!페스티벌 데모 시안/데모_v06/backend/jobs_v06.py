@@ -13,6 +13,19 @@ GONE = '작업을 찾지 못했어요. 서버가 다시 시작됐을 수 있어�
 FAILED = '처리 중 오류가 발생했습니다. 다시 시도해 주세요.'
 
 
+_current = threading.local()
+
+
+def report(progress):
+    """뒤에서 도는 작업 안에서 부르면, 끝나기 전에도 화면이 진행 상황(progress)을 볼 수 있다. 작업 밖에서는 아무 일도 하지 않는다."""
+    owner = getattr(_current, 'job', None)
+    if owner:
+        jobs, job = owner
+        with jobs._lock:
+            if job['ended'] is None:
+                job['out'] = {'state': 'running', 'progress': progress}
+
+
 class Jobs:
     def __init__(self, clock=time.time):
         self._clock, self._lock, self._jobs = clock, threading.Lock(), {}
@@ -29,6 +42,7 @@ class Jobs:
             job = self._jobs[job_id] = {'uid': uid, 'ended': None, 'out': {'state': 'running'}}
 
         def run():
+            _current.job = (self, job)
             try:
                 out = {'state': 'done', 'result': work()}
             except Error as e:

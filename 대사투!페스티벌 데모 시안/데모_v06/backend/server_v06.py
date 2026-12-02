@@ -474,11 +474,16 @@ class Handler(BaseHTTPRequestHandler):
             STORE.limit('goods:'+str(u['id']),12,3600)
             extra={}
             if AC.for_route(AC.parse(b.get('ai')),p):
-                AC.check(STORE,u,'gpt');paint=G.gpt_image();counted=[]
-                def image(prompt):
-                    if not counted:AC.consume(STORE,u);counted.append(True)  # 새 그림을 만들 때만 한 번 센다
-                    return paint(prompt)
-                extra={'image':image}
+                AC.check(STORE,u,'gpt')
+                extra={'image':count_once(G.gpt_image(),lambda:AC.consume(STORE,u))}   # 새 그림을 만들 때만 한 번 센다
+            try:
+                if b.get('redo'):   # 실물 시안 한 장만 다시 만들기(같은 조건, 다른 구도)
+                    if 'image' not in extra:raise G.GoodsError('다시 만들기는 GPT(내 계정)를 고른 상태에서만 쓸 수 있어요.')
+                    new=G.redo(STORE,u['id'],str(b['redo'])[:40],extra['image'])
+                    STORE.event(u['id'],'goods_redo',detail=new['item'][:20]);return self.output({'designs':[new]})
+            except G.GoodsError as e:raise Error(str(e),400) from None
+            total=max(1,min(3,int(b.get('count',2) or 2))) if str(b.get('count',2)).isdigit() else 2
+            extra['on_done']=lambda done:jobs_v06.report({'done':len(done),'total':total,'ids':[d['id'] for d in done]})   # 먼저 끝난 시안부터 화면에 보인다
             try:out=G.create(STORE,u['id'],b.get('item'),b.get('concept'),b.get('count',2),b.get('who','both'),G.design_year(STORE.workspace(u['id'])),'default' if b.get('pose_mode')=='default' else 'auto',pose_request=str(b.get('pose_request') or '')[:200],**extra)
             except G.GoodsError as e:
                 STORE.event(u['id'],'goods_design_fail',detail=re.sub(r'(cfut_|cfat_|cf_)[A-Za-z0-9_\-]+|[A-Za-z0-9_\-]{32,}','[가림]',str(e)+' | '+getattr(e,'detail',''))[:300]);raise Error(str(e),503)
@@ -581,6 +586,20 @@ class Handler(BaseHTTPRequestHandler):
             STORE.require_access(STORE.user(u['id']));STORE.event(u['id'],'plan_export',detail=fmt)
             self.send_response(200);self.send_header('Content-Type',{'pdf':'application/pdf','docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','hwpx':'application/hwp+zip'}[fmt]);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Content-Disposition',"attachment; filename*=UTF-8''"+quote('대사투_기획안_'+('요약본' if b.get('part')=='summary' else '본문')+('_제출본.' if final else '_초안.')+fmt));self.send_header('X-Doc-Key',key);self.send_header('X-Doc-Same','1' if same else '0');self.end_headers();self.wfile.write(data);return
         raise Error('요청한 기능을 찾을 수 없습니다.',404)
+
+def count_once(paint,consume):
+    """그림 함수를 감싸 처음 그릴 때 한 번만 사용 횟수를 센다. 실물 시안 모드(photo)도 그대로 넘긴다."""
+    counted,lock=[],threading.Lock()
+    def once():
+        with lock:   # 시안 여러 장을 동시에 그려도 한 번만 센다
+            if not counted:consume();counted.append(True)
+    def image(prompt):
+        once();return paint(prompt)
+    if getattr(paint,'makes_photos',False) is True:
+        def photo(prompt,refs):
+            once();return paint.photo(prompt,refs)
+        image.photo=photo;image.makes_photos=True
+    return image
 
 def goods_ids(uid):
     import goods_v06 as G
