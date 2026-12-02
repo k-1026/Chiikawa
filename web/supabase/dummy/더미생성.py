@@ -744,6 +744,35 @@ funnel_rows += [
     (len(funnel_rows) + 5, "사투리 정착(I01)", "사투리 콘텐츠 조회 수", dial["축제 후"][0], "회", "축제 후", "I01 핵심 KPI"),
     (len(funnel_rows) + 6, "사투리 정착(I01)", "사투리 콘텐츠 공유 수", sum(v[1] for v in dial.values()), "회", "전 기간", "I01 핵심 KPI, 두 채널 합")]
 
+# ============================ 21. 2026 숙박 인증 (가상) ============================
+# G05 2-1 기본안: 웹 사전 신청 → 축제 기간 대구 숙소 1박 → 영수증·예약 확인 + 주소지 확인 → 대구로페이 2만 원(2-2 기본).
+# 수령처: 축제장(운영부스) 또는 동대구역 관광안내소. 상한 선착순 STAY_CAP건(담당자 결정 → 가정).
+# 보상 지급 수 = 실제 집행(dummy_spend_actuals 숙박 인증 혜택)과 같게 맞춤. 개인정보는 시·도·구 단위만(I03).
+STAY_PAID = next(r[4] for r in spend_rows if r[1] == "숙박 인증 혜택")   # 842명
+STAY_APPLIED = 1250                       # 사전 신청 수 [가상]
+STAY_REJECTED = 58                        # 인증 반려 [가상]
+STAY_CAP = 1000                           # 선착순 상한 [가상] (치맥 약 5,000명 선례보다 작게)
+STAY_REWARD = 20000
+REJECT_REASONS = ["주소지가 대구", "축제 기간 밖 숙박", "영수증·예약 확인 불가", "같은 영수증 중복 제출"]
+stay_rows = []
+statuses = ["지급"] * STAY_PAID + ["반려"] * STAY_REJECTED + ["인증 안 함"] * (STAY_APPLIED - STAY_PAID - STAY_REJECTED)
+random.shuffle(statuses)
+for i, stt in enumerate(statuses, 1):
+    applied = FEST_START - _dt.timedelta(days=min(60, int(random.expovariate(1 / 18))))   # D-60~D-0, 축제 직전에 몰림
+    reg = random.choice(REG_OUT)
+    nights = random.choices([1, 2], [78, 22])[0]
+    first = random.choices([FEST_START, FEST_START + _dt.timedelta(days=1)], [45, 55])[0] if nights == 1 else FEST_START
+    gu = random.choice(STAY_GU)
+    receipt = int(round(random.uniform(55000, 140000) * nights, -3)) if stt != "인증 안 함" else None
+    reason = random.choice(REJECT_REASONS) if stt == "반려" else None
+    if reason == "주소지가 대구": reg = "대구"
+    paid = stt == "지급"
+    place = random.choices(["축제장 운영부스", "동대구역 관광안내소"], [70, 30])[0] if paid else None
+    paid_on = (first + _dt.timedelta(days=random.choice([0, 1]) if place == "축제장 운영부스" else random.choice([1, 2]))).isoformat() if paid else None
+    stay_rows.append((f"S{i:04d}", applied.isoformat(), reg, first.isoformat() if stt != "인증 안 함" else None,
+                      nights if stt != "인증 안 함" else None, gu if stt != "인증 안 함" else None, receipt, stt, reason,
+                      STAY_REWARD if paid else None, place, paid_on))
+
 # ============================ SQL 출력 ============================
 # 표 정의: 이름 → create 문
 DDL = {
@@ -803,6 +832,8 @@ DDL = {
   views int, dialect_views int, likes int, comments int, saves int, shares int, dialect_shares int,
   follower_gain int, followers_end int, primary key (week_no, channel))""",
     "dummy_sns_funnel": """(row_no int primary key, stage text, metric text, value numeric, unit text, period text, note text)""",
+    "dummy_stay_verifications": """(app_id text primary key, applied_on date, region text, stay_from date, nights int, stay_gu text,
+  receipt_won int, status text, reject_reason text, reward_won int, pickup_place text, paid_on date)""",
 }
 DATA = {
     "dummy_booths": (["booth_id", "zone", "grp", "name", "menu", "price_won", "service_min", "service_note", "popularity", "source"],
@@ -848,16 +879,19 @@ DATA = {
     "dummy_sns_weekly": (["week_no", "week_start", "period", "channel", "posts", "dialect_posts", "views", "dialect_views",
                           "likes", "comments", "saves", "shares", "dialect_shares", "follower_gain", "followers_end"], sns_rows),
     "dummy_sns_funnel": (["row_no", "stage", "metric", "value", "unit", "period", "note"], funnel_rows),
+    "dummy_stay_verifications": (["app_id", "applied_on", "region", "stay_from", "nights", "stay_gu", "receipt_won", "status",
+                                  "reject_reason", "reward_won", "pickup_place", "paid_on"], stay_rows),
 }
 FILES = {
     "dummy_visitor_seed.sql": ("축제 방문객용 웹페이지 (부스·메뉴, 음식 부스 대기, 토론 투표, 사전 설문)",
                                ["dummy_booths", "dummy_queue_snapshots", "dummy_votes", "dummy_survey"]),
-    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS)",
+    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS·숙박 인증)",
                                 ["dummy_booth_sales", "dummy_crowd", "dummy_safety_staff", "dummy_budget_lines", "dummy_incidents",
                                  "dummy_live_events", "dummy_plan_scenarios", "dummy_plan_alternatives", "dummy_actuals",
                                  "dummy_goods_items", "dummy_goods_price_tiers", "dummy_spend_actuals", "dummy_goods_actuals",
                                  "dummy_post_survey", "dummy_vendor_survey", "dummy_stamp_survey", "dummy_entry_counts",
-                                 "dummy_coupon_partners", "dummy_coupon_uses", "dummy_sns_weekly", "dummy_sns_funnel"]),
+                                 "dummy_coupon_partners", "dummy_coupon_uses", "dummy_sns_weekly", "dummy_sns_funnel",
+                                 "dummy_stay_verifications"]),
 }
 here = os.path.dirname(os.path.abspath(__file__))
 for fname, (title, tables) in FILES.items():
