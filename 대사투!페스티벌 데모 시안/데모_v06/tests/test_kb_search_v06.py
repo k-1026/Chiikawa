@@ -17,6 +17,11 @@ FOUND = {'chunk_id': 'CHK-K07-A-001', 'short_title': '사투리 데이터 범위
          'locator': '2쪽', 'region': '경상', 'usable_as_fact': True,
          'warnings': ['RULE-K07-001: 대구 단독 자료가 아님'], 'score': 0.5}
 RULE = {'rule_id': 'RULE-K07-006', 'rule_text': '경상도 데이터를 대구 데이터라고 답하지 않는다.'}
+UNIT = {'unit_id': 'EMB-BLK-K07-01', 'source_id': 'SRC-K07', 'source_title': 'AI허브 안내', 'block_title': '사투리 데이터 범위',
+        'chunk_ids': ['CHK-K07-A-001'], 'usable_as_fact': True, 'warnings': ['RULE-K07-001: 대구 단독 자료가 아님'],
+        'embed_text': '사투리 데이터 범위\n경상도 전체 단위 자료', 'similarity': 0.71}
+CHUNK = {'chunk_id': 'CHK-K07-A-001', 'region': '경상', 'locator': '2쪽', 'publisher': 'AI허브',
+         'official_url': 'https://example.test/a'}
 
 
 class Rows:
@@ -27,8 +32,8 @@ class Rows:
 class FakeStore:
     pg = True
 
-    def __init__(self, found=(FOUND,), rules=(RULE,), kb_error=None):
-        self.found, self.rules, self.kb_error, self.sql = list(found), list(rules), kb_error, []
+    def __init__(self, found=(FOUND,), rules=(RULE,), kb_error=None, units=()):
+        self.found, self.rules, self.kb_error, self.units, self.sql = list(found), list(rules), kb_error, list(units), []
 
     @contextlib.contextmanager
     def db(self):
@@ -38,6 +43,10 @@ class FakeStore:
         self.sql.append((sql, params))
         if 'kb.' in sql and self.kb_error:
             raise self.kb_error
+        if 'kb.search_units' in sql:
+            return Rows(self.units)
+        if 'FROM kb.knowledge_chunks' in sql and 'source_documents' in sql:
+            return Rows([CHUNK])
         if 'kb.search_chunks' in sql:
             return Rows(self.found)
         if 'kb.global_directives' in sql:
@@ -77,6 +86,27 @@ class KbSearchTest(unittest.TestCase):
         store = FakeStore(found=())
         self.assertEqual([c['id'] for c, _ in self.run_search(store)], ['o1'])
         self.assertFalse([s for s, _ in store.sql if 'global_directives' in s])
+
+    def test_meaning_search_uses_team_embeddings_with_the_same_question_vector(self):
+        store = FakeStore(units=(UNIT,))
+        hits = self.run_search(store)
+        self.assertEqual([c['id'] for c, _ in hits], ['o1', 'kb:EMB-BLK-K07-01'])
+        chunk, score = hits[1]
+        self.assertEqual((chunk['file'], chunk['heading'], score), ('AI허브 안내', '사투리 데이터 범위', 0.71))
+        sql, params = [(s, p) for s, p in store.sql if 'kb.search_units' in s][0]
+        self.assertIn('?::extensions.vector, false', sql)
+        self.assertEqual(params, ('[0.1,0.2]', 3))
+        self.assertFalse([s for s, _ in store.sql if 'kb.search_chunks' in s])  # 뜻 검색이 찾으면 글자 검색은 안 한다
+
+    def test_meaning_hit_carries_region_warning_source_and_rules(self):
+        text = self.run_search(FakeStore(units=(UNIT,)))[1][0]['text']
+        for part in ('조사 자료', '지역: 경상', '확정 사실로 사용: 예', '대구 단독 자료가 아님', '경상도 전체 단위 자료',
+                     'AI허브 / https://example.test/a / 2쪽', '경상도 데이터를 대구 데이터라고 답하지 않는다.'):
+            self.assertIn(part, text)
+
+    def test_no_meaning_hit_falls_back_to_text_search(self):
+        store = FakeStore(units=())
+        self.assertEqual([c['id'] for c, _ in self.run_search(store)], ['o1', 'kb:CHK-K07-A-001'])
 
     def test_kb_failure_keeps_guideline_hits_and_logs_only_error_type(self):
         out = io.StringIO()
