@@ -52,6 +52,25 @@ const tests = {
     const t = text(w.run('goodsDesign()'))
     assert.ok(t.includes('1/2'), t); assert.ok(t.includes('공식 시트'), t); assert.ok(/\d+초/.test(t), t)
   },
+  async runners_play_while_waiting() {
+    const w = world()
+    w.run("GOODS.busy = true; GOODS.progress = {done: 0, total: 2}; GOODS.started = Date.now()")
+    const view = w.run('goodsDesign()')
+    const stage = all(view, x => (x.attrs.class || '').split(' ').includes('run-stage'))
+    assert.strictEqual(stage.length, 1)
+    assert.strictEqual(stage[0].attrs['aria-hidden'], 'true')          // 꾸밈이라 화면 읽기 프로그램은 건너뛴다
+    const srcs = all(stage[0], x => x.tag === 'img').map(x => x.attrs.src)
+    assert.deepStrictEqual(srcs, ['assets_v06/run/daekimi_run.png', 'assets_v06/run/oejimong_run.png'])
+    w.run('GOODS.busy = false')
+    assert.strictEqual(all(w.run('goodsDesign()'), x => (x.attrs.class || '').includes('run-stage')).length, 0)
+  },
+  async runners_also_while_redoing_one() {
+    const w = world(); await w.run('goodsLoad()')
+    w.run("GOODS.redoing = 'a'; GOODS.started = Date.now()")
+    const t = text(w.run('goodsDesign()'))
+    assert.ok(t.includes('다시 만드는 중'), t)
+    assert.strictEqual(all(w.run('goodsDesign()'), x => (x.attrs.class || '').includes('run-stage')).length, 1)
+  },
   async redo_only_for_photo_designs() {
     const w = world(); await w.run('goodsLoad()')
     const view = w.run('goodsDesign()')
