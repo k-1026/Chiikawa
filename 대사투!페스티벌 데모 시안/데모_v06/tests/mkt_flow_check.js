@@ -65,10 +65,30 @@ const tests = {
     assert.ok(text(world({local: true}).run('mktMotionPage()')).includes('쇼츠·릴스 시연'))
     const off = world(); assert.ok(text(off.run('mktMotionPage()')).includes('내 컴퓨터의 시뮬레이션 사이트에서만'))
   },
+  async ready_video_offers_models_with_dollar_prices() {
+    const w = world(); const sent = []
+    w.run('globalThis.__sent=[]; api=async(path,body)=>{__sent.push({path,body});return {marketing:{jobs:[]}}}; mktRefresh=()=>{}; mktPoll=()=>{}; outsideLink=(t)=>el("a",{},t)')
+    w.run(`globalThis.__job={id:'j1',state:'ready',at:1,seconds:10,character:'both',festival_name:'축제',video_id:'abcdefghijk',usd:'2.65',model:'seedance_2_5',resolution:'720p',
+      prices:{seedance_2_5:{'480p':'1.18','720p':'2.65','1080p':'6.52'},seedance_2_0:{'480p':'0.81','720p':'1.74','1080p':'4.30'}}}`)
+    const draw = () => w.run('mktJob(__job,()=>{})')
+    let card = draw()
+    const radios = all(card, x => x.tag === 'input' && x.attrs.type === 'radio')
+    assert.deepStrictEqual(radios.map(r => r.attrs.value), ['seedance_2_5|480p', 'seedance_2_5|720p', 'seedance_2_5|1080p', 'seedance_2_0|480p', 'seedance_2_0|720p', 'seedance_2_0|1080p'])
+    assert.strictEqual(radios.find(r => r.attrs.checked).attrs.value, 'seedance_2_5|720p')
+    assert.deepStrictEqual(all(card, x => x.attrs.class === 'mo-cost').map(c => text(c).trim()), ['$1.18', '$2.65', '$6.52', '$0.81', '$1.74', '$4.30'])
+    const [legend] = all(card, x => x.attrs.class === 'mo-legend'); assert.ok(text(legend).includes('달러'), text(legend))
+    assert.ok(text(card).includes('예상 비용 약 $2.65'))
+    radios.find(r => r.attrs.value === 'seedance_2_0|480p').attrs.onchange({target: {value: 'seedance_2_0|480p', checked: true}})
+    card = draw(); assert.ok(text(card).includes('예상 비용 약 $0.81'), text(card))
+    await click(buttons(card).find(b => text(b).includes('이 비용으로 만들기')))
+    assert.strictEqual(JSON.stringify(w.run('__sent')[0]), JSON.stringify({path: '/api/marketing/confirm', body: {id: 'j1', model: 'seedance_2_0', resolution: '480p'}}))
+  },
 }
 
 let failed = 0
-for (const [name, test] of Object.entries(tests)) {
-  try { test(); console.log('ok  ', name) } catch (e) { failed++; console.log('FAIL', name, e.message.split('\n')[0]) }
-}
-process.exit(failed ? 1 : 0)
+;(async () => {
+  for (const [name, test] of Object.entries(tests)) {
+    try { await test(); console.log('ok  ', name) } catch (e) { failed++; console.log('FAIL', name, e.message.split('\n')[0]) }
+  }
+  process.exit(failed ? 1 : 0)
+})()
