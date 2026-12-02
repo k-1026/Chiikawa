@@ -18,6 +18,7 @@ import video_prompt_v06 as V
 from auth_v06 import Error, now
 
 CHARACTERS = ('daekimi', 'oejimong', 'both')
+KOREAN = {'daekimi': '대키미', 'oejimong': '외지몽'}
 DEFAULT_NAME = '대사투! 페스티벌'
 JOBS_MAX = 10
 RUNNING = ('queued', 'in_progress')
@@ -133,14 +134,7 @@ def prepare(store, user, body, lock, watch=None, studio=None):
     current = stored(store.workspace(user['id']))['jobs']
     if len(current) >= JOBS_MAX and not any(j.get('state') not in RUNNING + ('submitting', 'completed') for j in current):
         raise Error('영상은 %d개까지 남겨요. 내 마케팅 결과물에서 지운 뒤 만들어 주세요.' % JOBS_MAX, 409)
-    try:
-        timeline = analyse(video, watch or _watch)
-        prompt = V.build(timeline, character)
-    except Exception as e:
-        store.event(user['id'], 'ai_error', detail='marketing_watch ' + type(e).__name__)
-        reason = ('사람이 나와 움직이는 영상을 골라 주세요.' if str(e) in ('no performer', 'no segments')
-                  else 'AI가 이 영상을 분석하지 못했어요. 공개 영상인지 확인하고, 안 되면 다른 영상을 골라 주세요.')
-        raise Error(reason + ' 비용은 들지 않았어요.', 503)
+    timeline, prompt = _plan(store, user, video, character, watch)
     seconds = V.clip_duration(timeline)
     try:
         urls = [studio.upload_image(path) for path in V.images(character)]
@@ -164,6 +158,34 @@ def prepare(store, user, body, lock, watch=None, studio=None):
     marketing = _write(store, user, lock, add)
     store.event(user['id'], 'marketing_prepare', detail=character)
     return {'id': job['id'], 'marketing': marketing}
+
+
+def board(name):
+    """내려받을 수 있는 캐릭터 자료. 정해진 두 파일만 준다."""
+    return next((V.images(key)[0] for key in V.NAMES if name == key + '.png'), None)
+
+
+def prepare_free(store, user, body, watch=None):
+    """드리미나에서 직접 만들 재료(지시문·길이·캐릭터 자료)를 준비한다. 영상 서비스를 부르지 않고 저장하지 않는다."""
+    video = video_id(body.get('link'))
+    character = body.get('character')
+    if character not in CHARACTERS:
+        raise Error('등장할 캐릭터를 골라 주세요.')
+    timeline, prompt = _plan(store, user, video, character, watch)
+    store.event(user['id'], 'marketing_free', detail=character)
+    return {'prompt': prompt, 'seconds': V.clip_duration(timeline), 'ratio': '9:16', 'may_differ': timeline['difficulty'] == 'may_differ',
+            'images': [{'name': KOREAN[key], 'url': '/api/marketing/board/%s.png' % key} for key in V.picked(character)]}
+
+
+def _plan(store, user, video, character, watch):
+    try:
+        timeline = analyse(video, watch or _watch)
+        return timeline, V.build(timeline, character)
+    except Exception as e:
+        store.event(user['id'], 'ai_error', detail='marketing_watch ' + type(e).__name__)
+        reason = ('사람이 나와 움직이는 영상을 골라 주세요.' if str(e) in ('no performer', 'no segments')
+                  else 'AI가 이 영상을 분석하지 못했어요. 공개 영상인지 확인하고, 안 되면 다른 영상을 골라 주세요.')
+        raise Error(reason + ' 비용은 들지 않았어요.', 503)
 
 
 def confirm(store, user, body, lock, studio=None):

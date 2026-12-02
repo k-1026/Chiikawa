@@ -60,11 +60,18 @@ async function moConfirm(job){const m=moState();if(m.busy)return;
  finally{m.busy=''}
  if(MO===m){moPaint?.();moPoll()}}
 
-/* 완성 영상을 유튜브 업로드 화면에 넣는다. 바로 가져오지 못하면 내려받아서 고르게 안내한다. */
-async function moToUpload(job){const m=moState();if(m.busy)return;upSync();if(UP.busy){feedback('업로드가 끝난 뒤 눌러 주세요.',true);return}m.busy='upload';moPaint?.();let file=null;
- try{const r=await fetch(job.video_url,{referrerPolicy:'no-referrer'});if(r.ok){const blob=await r.blob();if(blob.size)file=new File([blob],'daesatu-mascot-challenge.mp4',{type:'video/mp4'})}}catch(e){}finally{m.busy=''}
- if(MO!==m)return;upPick(file);UP.tab='shorts';UP.title='대사투 마스코트 챌린지';UP.desc='#대구 #대사투 #대키미 #외지몽';UP.descFilled=true;route('upload');
- feedback(file?'영상을 업로드 화면에 넣었어요. 제목과 설명을 확인해 주세요.':'영상을 바로 가져오지 못했어요. 새 창에서 내려받은 뒤 업로드 화면에서 파일을 골라 주세요.',!file)}
+/* 완성 영상을 업로드 화면의 '유튜브 쇼츠' 게시 카드에 넣는다. 넣기만 하고 보내지 않는다. 순서는 marketing_v06.js 의 mktToUpload 와 같다. */
+async function moToUpload(job){const m=moState();if(m.busy){feedback('다른 작업이 끝난 뒤에 눌러 주세요.',true);return}
+ upSync();const mine=UP,target='ytvideo';let why=upHold(target);if(why){feedback(why,true);return}
+ const gone=()=>MO!==m||UP!==mine;  /* 기다리는 사이에 계정이 바뀌면 아무것도 하지 않는다 */
+ const before=upSnapshot(target);m.busy='upload';moPaint?.();let file=null,blocked=false;
+ try{blocked=await upYoutubeBlocked();if(!blocked&&!gone())file=await mktFetchVideo(job.video_url,'daesatu-mascot-challenge.mp4')}finally{m.busy='';moPaint?.()}
+ if(gone())return;
+ if(blocked){upOpenHand();feedback('지금은 이 화면에서 유튜브에 게시할 수 없어요. 업로드 화면의 안내대로 영상을 내려받아 직접 올려 주세요.',true);return}
+ why=upHold(target);if(why){feedback(why,true);return}
+ if(upSnapshot(target)!==before){upKeep(target,job.video_url);feedback('영상을 가져오는 사이에 바꾼 내용이 있어 그대로 뒀어요. 완성 영상은 내려받은 뒤 파일 칸에서 골라 주세요.',true);return}
+ upFill(target,file?[file]:[],{title:'대사투 마스코트 챌린지',desc:'#대구 #대사투 #대키미 #외지몽',descFilled:true},file?'':job.video_url);
+ feedback(file?'영상을 게시 카드에 넣었어요. 내용을 확인한 뒤 업로드를 눌러 주세요.':'영상을 바로 가져오지 못했어요. 내려받은 뒤 업로드 화면에서 파일을 골라 주세요.',!file)}
 
 async function moDelete(job){const m=moState();if(m.busy)return;
  const warn=job.state==='unknown'?MO_UNKNOWN+'\n기록만 지워요. 그래도 지울까요?':job.state==='completed'?'완성한 영상 기록을 지울까요? 내려받지 않았다면 다시 볼 수 없어요.':'이 작업을 지울까요?';

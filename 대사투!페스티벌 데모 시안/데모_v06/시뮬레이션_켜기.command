@@ -15,6 +15,9 @@ if [ -z "$PY" ]; then
   echo "필요한 파이썬 부품(python-dotenv, psycopg)을 찾지 못했어요. Claude 에게 설치를 요청해 주세요."
   read -k1 "?아무 키나 누르면 닫혀요."; exit 1
 fi
+# python.org 파이썬은 인증서를 따로 설치해야 보안 주소(Gemini 등)에 연결된다. 설치된 certifi 인증서를 쓰게 한다.
+CERT=$("$PY" -c "import certifi;print(certifi.where())" 2>/dev/null)
+[ -n "$CERT" ] && export SSL_CERT_FILE="$CERT"
 PORT=8002
 if lsof -nP -iTCP:$PORT -sTCP:LISTEN >/dev/null 2>&1; then
   echo "이미 켜져 있어요. 브라우저만 열게요."

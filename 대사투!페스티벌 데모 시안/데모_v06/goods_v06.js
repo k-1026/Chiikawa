@@ -36,7 +36,7 @@ function goodsDesign(){
   if(!GOODS.loaded)goodsLoad();
   const concept=GOODS.concept||S.w.plan?.concept||S.w.conditions?.concept||'';
   const artist=p('','hint');
-  aiWatch(artist,()=>{artist.textContent=AIC.picked.includes('gpt')?'배경 그림: GPT(유료). 누르면 컨셉으로 만든 지시문을 OpenAI 에 보내요. 몇 분 걸릴 수 있어요.':'배경 그림: 기존 이미지 API. 왼쪽 아래 AI 선택에서 GPT 를 고르면 GPT 로 만들어요.'});
+  aiWatch(artist,()=>{artist.textContent=AIC.picked.includes('gpt')&&aiLocal()?'배경 그림: GPT(내 컴퓨터의 Codex 구독). 누르면 컨셉으로 만든 지시문을 OpenAI 에 보내요. 몇 분 걸릴 수 있어요.':AIC.picked.includes('gpt')?'배경 그림: GPT(유료). 누르면 컨셉으로 만든 지시문을 OpenAI 에 보내요. 몇 분 걸릴 수 있어요.':'배경 그림: 기존 이미지 API. 왼쪽 아래 AI 선택에서 GPT 를 고르면 GPT 로 만들어요.'});
   const top=heading('굿즈 시안','축제 컨셉에 맞춘 굿즈 시안 이미지를 만들고, 마음에 드는 시안의 제작 계획서를 받아요.');
   const form=el('form',{class:'card'},
     el('div',{class:'field'},el('label',{for:'g-item'},'굿즈 종류'),el('select',{id:'g-item',onchange:e=>GOODS.item=e.target.value},...[['신규 후보 (추천 대상)',(GOODS.groups||{}).new||[]],['기본 품목',(GOODS.groups||{}).basic||Object.keys(GOODS.items)]].map(([label,keys])=>el('optgroup',{label},...keys.filter(k=>GOODS.items[k]).map(k=>el('option',{value:k,selected:k===GOODS.item},GOODS.items[k])))))),

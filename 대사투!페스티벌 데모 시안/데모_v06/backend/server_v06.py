@@ -19,6 +19,7 @@ from pathlib import Path
 from urllib.parse import urlsplit,unquote,quote
 from auth_v06 import Store,Error,now
 import ai_choice_v06 as AC
+import local_sub_v06 as L
 import jobs_v06
 import time
 from plan_schema_v06 import normalize_plan,plan_model,apply_fixed,apply_conditions,previous_for_ai,NARRATIVE_CHAPTERS,schedule_headers,condition_values
@@ -50,7 +51,7 @@ try:
 except ImportError:pass
 def clean_env():
     """환경변수 값에 '이름=' 이나 따옴표가 같이 붙어 들어온 경우(복사 실수)를 바로잡는다. 값은 출력하지 않는다."""
-    for key in ('DATABASE_URL','GEMINI_API_KEY','GEMINI_MODEL','EMBEDDING_MODEL','EMBEDDING_DIM','CF_ACCOUNT_ID','CF_API_TOKEN','EMAIL_SCRIPT_URL','EMAIL_SCRIPT_SECRET','YOUTUBE_API_KEY','GOOGLE_CLIENT_ID','HF_API_KEY_ID','HF_API_KEY_SECRET','GEMINI_VIDEO_MODEL','MODEL_PROVIDER','OPENAI_API_KEY','OPENAI_MODEL','OPENAI_BASE_URL','ANTHROPIC_API_KEY','ANTHROPIC_MODEL','OPENAI_IMAGE_MODEL','PAID_AI_DAILY_LIMIT','PUBLIC_ORIGIN','PUBLIC_WEB_ORIGINS','LOCAL_MOTION','LOCAL_MOTION_MODEL','LOCAL_CLAUDE','LOCAL_CLAUDE_MODEL','LOCAL_GPT'):
+    for key in ('DATABASE_URL','GEMINI_API_KEY','GEMINI_MODEL','EMBEDDING_MODEL','EMBEDDING_DIM','CF_ACCOUNT_ID','CF_API_TOKEN','EMAIL_SCRIPT_URL','EMAIL_SCRIPT_SECRET','YOUTUBE_API_KEY','HF_API_KEY_ID','HF_API_KEY_SECRET','GEMINI_VIDEO_MODEL','MODEL_PROVIDER','OPENAI_API_KEY','OPENAI_MODEL','OPENAI_BASE_URL','ANTHROPIC_API_KEY','ANTHROPIC_MODEL','OPENAI_IMAGE_MODEL','PAID_AI_DAILY_LIMIT','LOCAL_SUBSCRIPTION','LOCAL_SEPARATE_DATA','SNS_TOKEN_KEY','GOOGLE_OAUTH_CLIENT_ID','GOOGLE_OAUTH_CLIENT_SECRET','IG_APP_ID','IG_APP_SECRET','SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','PUBLIC_ORIGIN','PUBLIC_WEB_ORIGINS','LOCAL_MOTION','LOCAL_MOTION_MODEL','LOCAL_CLAUDE','LOCAL_CLAUDE_MODEL','LOCAL_GPT'):
         v=os.environ.get(key)
         if v is None:continue
         c=v.strip().strip('"\'').strip()
@@ -77,12 +78,6 @@ def video_connected():
     import higgs_v06
     return bool(higgs_v06.from_env())
 
-CLIENT_ID=re.compile(r'[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com')
-def google_client_id(env=None):
-    """업로드 로그인에 쓰는 공개 값. 형식이 다르면(비밀 값을 잘못 넣은 경우 포함) 브라우저에 보내지 않는다."""
-    value=(os.environ if env is None else env).get('GOOGLE_CLIENT_ID','').strip()
-    return value if CLIENT_ID.fullmatch(value) else ''
-
 PROXY_HEADERS=('Forwarded','X-Forwarded-For','X-Forwarded-Host','CF-Connecting-IP')
 def motion_allowed(env,host,port,client_ip,public):
     """‘동작 따라 하기’는 개인 힉스필드 크레딧을 쓰므로 이 컴퓨터에서 직접 접속했을 때만 켠다. 최고관리자 확인은 부르는 쪽이 한다."""
@@ -90,6 +85,7 @@ def motion_allowed(env,host,port,client_ip,public):
     try:return ipaddress.ip_address(client_ip).is_loopback
     except ValueError:return False
 
+DRAIN_MAX=4*1024*1024;DRAIN_SECONDS=10
 STORE=None
 _LOCK=threading.Lock();_USER_LOCKS={};_AI_LOCK=threading.Lock();_SEM=threading.BoundedSemaphore(3)
 _PAID_SEM=threading.BoundedSemaphore(3)  # 오래 걸리는 유료 작업이 무료 사용자의 자리를 막지 않게 따로 둔다
@@ -99,6 +95,22 @@ JOBS=jobs_v06.Jobs()
 def user_lock(uid):
     with _LOCK:return _USER_LOCKS.setdefault(uid,threading.Lock())
 
+_SNS=None;_SNS_LOCK=threading.Lock()
+def sns_app():
+    """현재 STORE 에 대한 SNS 앱 하나. SNS 쪽 문제가 서버 시작이나 다른 기능에 번지지 않도록 처음 쓸 때 불러와 만든다."""
+    global _SNS
+    with _SNS_LOCK:
+        if _SNS is None or _SNS.store is not STORE:
+            import sns_api_v06
+            _SNS=sns_api_v06.App(STORE,origin=public_origin)
+        return _SNS
+
+def with_poster_flags(users):
+    """SNS 를 쓸 수 없어도 사용자 목록은 그대로 보여 준다."""
+    try:return sns_app().poster_flags(users)
+    except Exception as e:
+        print('sns poster flags failed: '+type(e).__name__,flush=True);return users
+
 def ai_modules():
     with _AI_LOCK:
         ai=str(ROOT/'ai_v06')  # AI 모듈·지침·문서 파일은 v06 폴더 안에 함께 둔다(외부 경로 의존 없음)
@@ -106,7 +118,7 @@ def ai_modules():
         mods=importlib.import_module('orchestrator'),importlib.import_module('plan_agent'),importlib.import_module('plan_export')
         try:
             from kb_pg_v06 import install
-            install(STORE)  # DB 저장소를 쓰면 지침 문서 검색도 Supabase 에서 한다
+            install((L.knowledge_store() or STORE) if L.on() else STORE)  # DB 저장소를 쓰면 지침 문서 검색도 Supabase 에서 한다
         except ImportError:pass
         return mods
 
@@ -122,11 +134,11 @@ class Handler(BaseHTTPRequestHandler):
         if u and u['role']=='owner' and u['verified'] and session['scope']!='owner_mfa':u=None
         if required and not u:raise Error('로그인이 필요합니다.',401)
         return session,u
-    def headers_base(self,code,mime,length,cookie=None,content_range=None):
+    def headers_base(self,code,mime,length,cookie=None,content_range=None,ranges=False):
         self.send_response(code);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(length))
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','same-origin');self.send_header('X-Frame-Options','SAMEORIGIN')
-        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data: https://i.ytimg.com; media-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/; frame-src 'self' blob: https://www.youtube-nocookie.com https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'")
-        if mime.startswith('video/'):
+        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data: blob: https://i.ytimg.com; media-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'self' blob: https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'")
+        if ranges or mime.startswith('video/'):
             self.send_header('Accept-Ranges','bytes')
             if content_range:self.send_header('Content-Range',content_range)
         if cookie is not None:
@@ -147,13 +159,20 @@ class Handler(BaseHTTPRequestHandler):
         relayed=self.public_request() or any(self.headers.get(name) is not None for name in PROXY_HEADERS)
         return motion_allowed(os.environ,self.headers.get('Host'),self.server.server_port,self.client_address[0],relayed)
     def host_ok(self):
+        if L.on() and L.forwarded(self.headers):raise Error('이 서버는 이 컴퓨터에서만 쓸 수 있어요.',403)
         allowed={'localhost:'+str(self.server.server_port),'127.0.0.1:'+str(self.server.server_port)}
         origin=public_origin()
         if origin:allowed.add(urlsplit(origin).netloc)
         allowed.update(urlsplit(v).netloc for v in public_web_origins())
         if self.headers.get('Host') not in allowed:raise Error('허용되지 않은 접속 주소입니다.',403)
     def do_GET(self):
-        try:self.host_ok();self.get()
+        try:
+            self.host_ok();path=urlsplit(self.path).path
+            # SNS 승인 뒤 돌아오는 주소. 세션을 읽거나 쿠키를 만들지 않도록 get() 보다 먼저 처리한다.
+            if path.startswith('/sns/callback/') and sns_app().callback(self,path):return
+            # 인스타그램이 로그인 없이 파일을 가져가는 임시 주소. 역시 세션을 읽지 않는다.
+            if path.startswith('/sns/media/') and sns_app().media(self,path):return
+            self.get()
         except Error as e:self.fail(e)
         except (BrokenPipeError,ConnectionResetError):pass
         except Exception:self.fail(Error('처리 중 오류가 발생했습니다.',500))
@@ -166,7 +185,7 @@ class Handler(BaseHTTPRequestHandler):
                 raw,_=STORE.new_session(old=self.raw_session());u=None
             session=STORE.session(raw)
             return self.output({'user':STORE.public(u),'csrf':session['csrf'],'owner_challenge':False},cookie=raw)
-        if p=='/api/status':return self.output({**STORE.status(),'features':{'ai':os.getenv('AI_ENABLED','1').lower() not in ['0','false','off'],'reference_search':bool(os.getenv('YOUTUBE_API_KEY')),'google_client_id':google_client_id(),'video':video_connected(),'local_motion':self.local_motion()}})
+        if p=='/api/status':return self.output({**STORE.status(),'features':{'ai':os.getenv('AI_ENABLED','1').lower() not in ['0','false','off'],'reference_search':bool(os.getenv('YOUTUBE_API_KEY')),'video':video_connected(),'local_motion':self.local_motion()}})
         if p=='/api/me':
             raw=None
             if not session:
@@ -178,6 +197,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.output(STORE.owner_enrollment(u))
         if p.startswith('/api/'):
             STORE.require_access(u)
+            if p.startswith('/api/sns/') and sns_app().get(self,p,u,session):return
             if p=='/api/workspace':return self.output(STORE.workspace(u['id']))
             if p=='/api/plans':
                 import plans_v06 as P
@@ -185,13 +205,19 @@ class Handler(BaseHTTPRequestHandler):
             if p=='/api/goods/list':
                 import goods_v06 as G
                 return self.output({'designs':G.list_designs(STORE,u['id']),'enabled':G.configured(),'items':{k:v[0] for k,v in G.ITEMS.items()},'groups':G.GROUPS})
+            if p.startswith('/api/marketing/board/'):
+                import marketing_v06 as M
+                f=M.board(p.rsplit('/',1)[1])
+                if f is None:raise Error('찾을 수 없습니다.',404)
+                raw=f.read_bytes()
+                return self.headers_base(200,'image/png',len(raw)) or self.wfile.write(raw)
             if p=='/api/goods/image':
                 import goods_v06 as G
                 try:raw=G.image_bytes(STORE,u['id'],parse_qs(urlsplit(self.path).query).get('id',[''])[0])
                 except G.GoodsError as e:raise Error(str(e),404)
                 return self.headers_base(200,'image/jpeg',len(raw)) or self.wfile.write(raw)
             if p=='/api/review':return self.output(report_for(u['id'],STORE.workspace(u['id'])))
-            if p=='/api/ai/options':return self.output({'options':AC.options(),'allowed':AC.allowed(STORE,u),'limit':AC.daily_limit(),'remaining':AC.remaining(STORE,u)})
+            if p=='/api/ai/options':return self.output({'local':L.on(),'options':AC.options(),'allowed':AC.allowed(STORE,u),'limit':AC.daily_limit(),'remaining':AC.remaining(STORE,u)})
             m=re.fullmatch(r'/api/jobs/([A-Za-z0-9_-]{1,64})',p)
             if m:return self.output(JOBS.get(u['id'],m[1]))
             if p.startswith('/api/admin/'):
@@ -199,7 +225,7 @@ class Handler(BaseHTTPRequestHandler):
                 if p=='/api/admin/users':
                     with STORE.db() as db:rows=[dict(r) for r in db.execute('SELECT * FROM users ORDER BY created_at DESC')]
                     paid=STORE.paid_users();users=[{**STORE.public(r),'paid_ai':r['role']=='owner' or r['id'] in paid} for r in rows]
-                    return self.output({'users':users})
+                    return self.output({'users':with_poster_flags(users)})
                 if p=='/api/admin/test-domains':return self.output({'domains':STORE.test_domains()})
                 if p=='/api/admin/audit':
                     with STORE.db() as db:events=[dict(r) for r in db.execute('SELECT a.*,u.name as actor_name FROM audit a LEFT JOIN users u ON u.id=a.actor ORDER BY a.id DESC LIMIT 300')]
@@ -217,7 +243,7 @@ class Handler(BaseHTTPRequestHandler):
                 page_cookie=self.raw_session();STORE.renew_session(page_cookie)
             else:page_cookie,_=STORE.new_session(old=self.raw_session())
             f=ROOT/'index_v06.html'
-        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/upload_v06.js','/docs_v06.js','/marketing_v06.js','/motion_v06.js','/carousel_v06.js','/ai_choice_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
+        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/upload_v06.js','/docs_v06.js','/marketing_v06.js','/motion_v06.js','/carousel_v06.js','/ai_choice_v06.js','/plan_paper_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
         elif p.startswith('/assets_v06/'):
             f=(ROOT/p[1:]).resolve()
             if not f.is_relative_to((ROOT/'assets_v06').resolve()) or f.suffix.lower() not in ['.png','.jpg','.webp','.svg','.mp4','.vtt']:raise Error('찾을 수 없습니다.',404)
@@ -234,8 +260,30 @@ class Handler(BaseHTTPRequestHandler):
             if start>=size or end<start:raise Error('영상 구간을 찾지 못했습니다.',416)
             raw=raw[start:end+1];code=206;content_range='bytes '+str(start)+'-'+str(end)+'/'+str(size)
         self.headers_base(code,mime+('; charset=utf-8' if mime.startswith('text/') or mime.endswith('javascript') else ''),len(raw),cookie=page_cookie,content_range=content_range);self.wfile.write(raw)
+    def do_HEAD(self):
+        """임시 파일 주소만 받는다. 다른 주소는 예전처럼 501. HEAD 응답에는 본문을 쓰지 않는다."""
+        if not self.path.startswith('/sns/media/'):return self.send_error(501,'Unsupported method (%r)'%self.command)
+        try:
+            self.host_ok();sns_app().media(self,urlsplit(self.path).path,head=True)
+        except (BrokenPipeError,ConnectionResetError):pass
+        except Exception as e:
+            try:self.headers_base(getattr(e,'status',500),'application/json; charset=utf-8',0)
+            except (BrokenPipeError,ConnectionResetError):pass
+    def discard_body(self):
+        """본문을 읽지 않고 거절한 뒤 부른다. 안 읽은 채 닫으면 연결이 끊겨 보내는 쪽이 거절 응답을 못 받을 수 있다.
+        정해진 크기까지만 조금씩 읽어 버리고, 오래 기다리지 않는다."""
+        try:
+            left=int(self.headers.get('Content-Length','0'))
+            if not 0<left<=DRAIN_MAX:return
+            deadline=time.monotonic()+DRAIN_SECONDS
+            while left and (wait:=deadline-time.monotonic())>0:
+                self.connection.settimeout(wait);piece=self.rfile.read1(min(65536,left))
+                if not piece:return
+                left-=len(piece)
+        except (OSError,ValueError):pass
     def do_OPTIONS(self):self.fail(Error('교차 출처 요청은 허용하지 않습니다.',403))
     def do_POST(self):
+        chunk=self.path.startswith('/api/sns/files/');self.body_read=False  # SNS 파일 조각만 JSON 이 아니다
         try:
             self.host_ok();session,u=self.identity()
             path=urlsplit(self.path).path
@@ -245,6 +293,7 @@ class Handler(BaseHTTPRequestHandler):
             allowed_origins=public_web_origins() | {public_origin()} if self.public_request() else {'http://'+host}
             if origin and origin not in allowed_origins:raise Error('다른 사이트에서 보낸 요청은 허용하지 않습니다.',403)
             if not session or not hmac_equal(self.headers.get('X-CSRF-Token',''),session['csrf']):raise Error('페이지를 새로고침한 뒤 다시 시도해 주세요.',403)
+            if chunk:return sns_app().chunk(self,urlsplit(self.path).path,u)
             if self.headers.get('Content-Type','').split(';')[0]!='application/json':raise Error('JSON 형식의 요청이 필요합니다.',415)
             try:length=int(self.headers.get('Content-Length','0'))
             except ValueError:raise Error('잘못된 요청입니다.')
@@ -262,6 +311,8 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             import traceback;traceback.print_exc()  # 원인은 서버 로그에만 남긴다(사용자 화면에는 일반 문구)
             self.fail(Error('요청을 처리하지 못했습니다. 다시 시도하거나 운영자에게 문의해 주세요.',500))
+        finally:
+            if chunk and not self.body_read:self.discard_body()
     def motion(self,p,b,uid):
         """do_POST 에서 접근 조건을 확인한 뒤에만 온다. 이 기능의 자료는 DB 에 넣지 않는다."""
         import motion_v06 as MO
@@ -319,6 +370,7 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/api/verify/send':return self.output(STORE.send_code(u))
         if p=='/api/verify/confirm':return self.output({'user':STORE.public(STORE.verify(u,b.get('code')))})
         STORE.require_access(u)
+        if p.startswith('/api/sns/') and sns_app().post(self,p,b,u):return
         if p.startswith('/api/motion/'):return self.motion(p,b,u['id'])
         if p in AC.AREA and not getattr(self,'in_job',False):
             paid=AC.for_route(AC.parse(b.get('ai')),p)
@@ -344,11 +396,11 @@ class Handler(BaseHTTPRequestHandler):
                     model=AC.start(STORE,u,b,p)
                     return self.output(C.create(b,model=model) if model else C.create(b))
                 finally:slots.release()
-            if p=='/api/marketing/prepare':
+            if p in ['/api/marketing/prepare','/api/marketing/free']:
                 if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다.',503)
                 STORE.limit('ai:'+str(u['id']),30,3600)
                 if not _SEM.acquire(blocking=False):raise Error('다른 기획 작업을 처리 중입니다. 잠시 후 다시 시도해 주세요.',429)
-                try:return self.output(M.prepare(STORE,u,b,user_lock(u['id'])))
+                try:return self.output(M.prepare_free(STORE,u,b) if p.endswith('/free') else M.prepare(STORE,u,b,user_lock(u['id'])))
                 finally:_SEM.release()
         if p.startswith('/api/admin/'):
             STORE.require_owner(u)
@@ -474,8 +526,8 @@ class Handler(BaseHTTPRequestHandler):
             STORE.limit('goods:'+str(u['id']),12,3600)
             extra={}
             if AC.for_route(AC.parse(b.get('ai')),p):
-                AC.check(STORE,u,'gpt')
-                extra={'image':count_once(G.gpt_image(),lambda:AC.consume(STORE,u))}   # 새 그림을 만들 때만 한 번 센다
+                AC.check(STORE,u,'gpt');paint=L.codex_image if L.on() else G.gpt_image()
+                extra={'image':count_once(paint,lambda:AC.consume(STORE,u))}   # 새 그림을 만들 때만 한 번 센다(실물 시안 모드도 그대로 넘긴다)
             try:
                 if b.get('redo'):   # 실물 시안 한 장만 다시 만들기(같은 조건, 다른 구도)
                     if 'image' not in extra:raise G.GoodsError('다시 만들기는 GPT(내 계정)를 고른 상태에서만 쓸 수 있어요.')
@@ -563,7 +615,11 @@ class Handler(BaseHTTPRequestHandler):
             fields=b.get('fields')
             if not isinstance(fields,dict):raise Error('기획안 항목이 필요합니다.')
             import goods_v06 as G
-            return self.output(plan_model(fields,goods=G.selected_designs(STORE,u['id']),part='summary' if b.get('part')=='summary' else 'full'))
+            model=plan_model(fields,goods=G.selected_designs(STORE,u['id']),part='summary' if b.get('part')=='summary' else 'full')
+            if b.get('paper') is True:
+                import plan_export_v06 as X
+                return self.output(X.paper(model))
+            return self.output(model)
         if p=='/api/export':
             STORE.limit('export:'+str(u['id']),40,3600)  # 미리보기·다운로드가 모두 세어지므로 넉넉하게
             final=None
@@ -622,9 +678,12 @@ def hmac_equal(a,b):
 def main():
     global STORE
     parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=int(os.getenv('PORT','8002')));parser.add_argument('--host',default=os.getenv('HOST','127.0.0.1'));parser.add_argument('--data',type=Path,default=ROOT/'.runtime'/'accounts.sqlite3');args=parser.parse_args()
-    STORE=Store(args.data,url=os.getenv('DATABASE_URL') or None);srv=ThreadingHTTPServer((args.host,args.port),Handler);srv.daemon_threads=True
+    L.start(args.host,public=bool(public_origin() or public_web_origins()))
+    STORE=Store(args.data,url=L.database_url());srv=ThreadingHTTPServer((args.host,args.port),Handler);srv.daemon_threads=True
     print('저장소: '+('Supabase(PostgreSQL)' if STORE.pg else 'SQLite(이 컴퓨터)'),flush=True)
     print(f'http://localhost:{args.port}/index_v06.html',flush=True)
+    if L.on():print(L.data_notice(),flush=True)
+    if L.on():print('내 컴퓨터 전용 구독 연결: Claude %s · Codex %s · 지침 문서 검색 %s'%('있음' if L.ready('claude') else '없음','있음' if L.ready('gpt') else '없음','DB' if os.getenv('DATABASE_URL') else '사용 불가(DATABASE_URL 없음)'),flush=True)
     if STORE.status()['setup_required']:print('최고관리자 초기 설정 코드 파일: '+str(STORE.bootstrap),flush=True)
     srv.serve_forever()
 

@@ -115,6 +115,12 @@ def model_to_html(m: dict, full=True) -> str:
     return f'<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>{html.escape(m.get("title",""))}</title><style>{CSS}</style></head><body'+(' class="compact"' if m.get('compact') else ' class="form d%s"'%m.get('density',0) if m.get('form') else '')+f'>{body}</body></html>'
 
 
+def paper(m: dict) -> dict:
+    """화면의 A4 미리보기에 보낼 것. PDF 와 같은 본문과 모양이다(쪽 나눔은 화면이 계산한다)."""
+    cls = 'compact' if m.get('compact') else 'form d%s' % m.get('density', 0) if m.get('form') else ''
+    return {'body': model_to_html(m, full=False), 'cls': cls, 'css': CSS.replace('\nbody{', '\n.doc{')}
+
+
 def to_pdf(m: dict) -> bytes:
     if m.get('form') and m.get('title') and 'density' not in m:   # 고정 양식 전체 문서는 본문 20~24쪽에 맞춘다
         import plan_form_v06 as F
