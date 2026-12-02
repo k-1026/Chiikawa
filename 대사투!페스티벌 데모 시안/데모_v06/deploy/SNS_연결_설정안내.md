@@ -78,6 +78,20 @@ https://daesatu-festival-api.onrender.com/sns/callback/youtube
 
 ## 4. Meta 개발자 앱 (인스타그램)
 
+> **2026-12-02 확인: 새 Meta 앱은 'Instagram 로그인' 방식을 쓸 수 없고 '통합 로그인(Unified login)'만 됩니다.**
+> 앱 대시보드 → Instagram → **API setup with Unified login** 에서 (1) 비즈니스 포트폴리오를 고르고 (2) **새로운 구성 만들기**(템플릿 그대로)
+> (3) 리디렉션 URL `https://daesatu-festival-api.onrender.com/sns/callback/instagram` 저장. 그다음 값은 이렇게 넣습니다.
+>
+> | 이름 | 값 |
+> |---|---|
+> | `IG_APP_ID` | 대시보드 맨 위의 **앱 ID**(Meta 앱 ID) |
+> | `IG_APP_SECRET` | 앱 설정 → 기본 설정의 **앱 시크릿 코드** |
+> | `IG_CONFIG_ID` | 구성 카드에 보이는 **구성 ID**(비밀값 아님) |
+>
+> `IG_CONFIG_ID` 가 있으면 서버가 facebook.com 에서 승인받고 graph.facebook.com 으로 게시합니다. 받은 시스템 사용자 토큰은 만료되지 않아 갱신하지 않습니다.
+> 연결할 인스타그램 계정은 비즈니스 포트폴리오의 자산이어야 하고(연결 창에서 고름), 개발 모드에서는 앱 역할이 있는 사람만 연결할 수 있습니다.
+> 아래 4번 본문은 예전(Instagram 로그인) 방식 안내입니다.
+
 먼저 **시험용 프로페셔널 계정**으로 합니다. 공식 계정은 시험이 모두 끝난 뒤 연결합니다.
 
 1. 시험용 인스타그램 계정이 **프로페셔널 계정**인지 확인합니다.

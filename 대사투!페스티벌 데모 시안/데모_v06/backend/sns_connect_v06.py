@@ -26,6 +26,11 @@ IG_SHORT = 'https://api.instagram.com/oauth/access_token'
 IG_GRAPH = 'https://graph.instagram.com'
 IG_ME = IG_GRAPH + '/v27.0/me'
 IG_PUBLISH = 'instagram_business_content_publish'
+# 2026 년 말부터 새 Meta 앱은 'Instagram 로그인' 대신 '통합 로그인'(비즈니스용 Facebook 로그인 + 구성 ID)만 쓸 수 있다.
+# IG_CONFIG_ID 가 있으면 이 방식: 승인은 facebook.com, 토큰·게시는 graph.facebook.com. 받은 시스템 사용자 토큰은 만료되지 않는다.
+FB_DIALOG = 'https://www.facebook.com/dialog/oauth'
+FB_GRAPH = 'https://graph.facebook.com/v27.0'
+UNIFIED_LIFETIME = 10 * 365 * 86400   # 만료 시각을 알려 주지 않으면(만료 없음) 이만큼으로 적어 둔다
 IG_SCOPES = 'instagram_business_basic,' + IG_PUBLISH
 
 GOOGLE_MARGIN = 120          # 남은 시간이 이보다 짧으면 갱신
@@ -92,6 +97,14 @@ class Connect:
     def configured(self, provider):
         return provider in KEYS and all(self._keys(provider))
 
+    def unified(self):
+        """인스타그램을 통합 로그인(구성 ID)으로 연결하는지."""
+        return bool(str(self.env.get('IG_CONFIG_ID') or '').strip())
+
+    def instagram_graph(self):
+        """인스타그램 게시에 쓰는 Graph API 주소(버전 포함)."""
+        return FB_GRAPH if self.unified() else IG_GRAPH + '/v27.0'
+
     def _known(self, provider):
         if provider not in KEYS:
             raise Error(UNKNOWN)
@@ -134,6 +147,9 @@ class Connect:
         if provider == 'youtube':
             params.update(scope=GOOGLE_SCOPES, access_type='offline', prompt='consent select_account')
             return GOOGLE_AUTH + '?' + urlencode(params)
+        if self.unified():
+            params.update(config_id=str(self.env.get('IG_CONFIG_ID')).strip(), override_default_response_type='true')
+            return FB_DIALOG + '?' + urlencode(params)
         params.update(scope=IG_SCOPES, enable_fb_login='false', force_reauth='true')
         return IG_AUTH + '?' + urlencode(params)
 
@@ -142,7 +158,8 @@ class Connect:
         client_id, client_secret = self._app(provider)
         if not self.sns.enabled():
             raise Error(OFF, 503)
-        exchange = self._google_account if provider == 'youtube' else self._instagram_account
+        exchange = (self._google_account if provider == 'youtube'
+                    else self._unified_account if self.unified() else self._instagram_account)
         account_id, name, tokens, expires_in = exchange(client_id, client_secret, str(code), redirect_uri)
         self.sns.save_account(provider, account_id, name, tokens, self.clock() + expires_in, by)
 
@@ -193,6 +210,24 @@ class Connect:
             raise Error(NO_PROFILE)
         return user_id, _text(me.get('username')), {'access_token': token}, expires_in
 
+    def _unified_account(self, client_id, client_secret, code, redirect_uri):
+        """통합 로그인: 코드를 시스템 사용자 토큰으로 바꾸고, 그 토큰에 맡겨진 인스타그램 계정을 읽는다."""
+        body = self._accepted(self._get(FB_GRAPH + '/oauth/access_token', {
+            'client_id': client_id, 'client_secret': client_secret, 'redirect_uri': redirect_uri,
+            'code': code.removesuffix('#_')}))
+        token = _text(body.get('access_token'))
+        if not token:
+            raise Error(REJECTED)
+        expires_in = _seconds(body.get('expires_in')) or UNIFIED_LIFETIME
+        found = self._accepted(self._get(FB_GRAPH + '/me/assigned_instagram_accounts',
+                                         {'fields': 'id,username', 'access_token': token}), NO_PROFILE)
+        data = found.get('data') if isinstance(found, dict) else None
+        item = data[0] if isinstance(data, list) and data and isinstance(data[0], dict) else {}
+        account_id = str(item.get('id') or '')
+        if not account_id:
+            raise Error(NO_PROFILE)
+        return account_id, _text(item.get('username')), {'access_token': token}, expires_in
+
     # ---- 토큰 사용·갱신 ----
     def access_token(self, provider):
         return self.access(provider)[1]
@@ -241,6 +276,8 @@ class Connect:
         left = account['expires_at'] - self.clock()
         if provider == 'youtube':
             return left < GOOGLE_MARGIN
+        if self.unified():  # 시스템 사용자 토큰은 갱신하지 않는다(만료 없음)
+            return left <= 0
         return left <= 0 or (left < IG_MARGIN and self.clock() - account['refreshed_at'] > IG_MIN_AGE)
 
     def _refresh(self, provider, account):
