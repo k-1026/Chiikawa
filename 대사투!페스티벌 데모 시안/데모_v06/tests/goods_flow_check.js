@@ -60,7 +60,9 @@ const tests = {
     assert.strictEqual(stage.length, 1)
     assert.strictEqual(stage[0].attrs['aria-hidden'], 'true')          // 꾸밈이라 화면 읽기 프로그램은 건너뛴다
     const srcs = all(stage[0], x => x.tag === 'img').map(x => x.attrs.src)
-    assert.deepStrictEqual(srcs, ['assets_v06/run/daekimi_run.png', 'assets_v06/run/oejimong_run.png'])
+    assert.deepStrictEqual(srcs, ['assets_v06/run/daekimi_run_sprite.png', 'assets_v06/run/oejimong_run_sprite.png'])   // 6동작 달리기 그림
+    const frames = all(stage[0], x => (x.attrs.class || '').split(' ').includes('run-frames'))
+    assert.strictEqual(frames.length, 2)                                // 한 칸씩 넘기는 창
     w.run('GOODS.busy = false')
     assert.strictEqual(all(w.run('goodsDesign()'), x => (x.attrs.class || '').includes('run-stage')).length, 0)
   },

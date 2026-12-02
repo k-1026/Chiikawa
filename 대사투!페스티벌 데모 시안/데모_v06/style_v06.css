@@ -86,14 +86,15 @@ dialog.goods-dialog{width:min(860px,calc(100% - 24px))}.goods-pdf{width:100%;hei
 .run-stage{position:relative;height:132px;margin:0 0 12px;overflow:hidden;border-radius:14px;background:linear-gradient(#efe8fd 0%,#fbf9ff 70%,#f3eefb 70%)}
 .run-sky{position:absolute;inset:0;background:radial-gradient(circle,#fff 0 18px,transparent 19px) 0 18px/180px 60px repeat-x,radial-gradient(circle,#fff 0 12px,transparent 13px) 90px 38px/220px 60px repeat-x;opacity:.9;animation:run-sky 9s linear infinite}
 .run-ground{position:absolute;left:0;right:0;bottom:22px;height:3px;background:repeating-linear-gradient(90deg,#cbbbee 0 26px,transparent 26px 52px);animation:run-ground .5s linear infinite}
-.run-pack{position:absolute;left:24%;bottom:24px;display:flex;gap:26px;align-items:flex-end;animation:run-drift 3.2s ease-in-out infinite alternate}
-.run-char{height:92px;width:auto;transform-origin:50% 100%;animation:run-hop .32s ease-in-out infinite alternate}
-.run-oejimong{animation-delay:-.16s}
+.run-pack{position:absolute;left:24%;bottom:20px;display:flex;gap:30px;align-items:flex-end;animation:run-drift 3.2s ease-in-out infinite alternate}
+.run-frames{display:block;height:92px;aspect-ratio:var(--ratio);overflow:hidden}.run-daekimi{--ratio:126/200}.run-oejimong{--ratio:119/200}
+.run-frames img{display:block;height:100%;width:auto;max-width:none;animation:run-frames .54s steps(6) infinite}
+.run-oejimong img{animation-delay:-.27s}
 .run-dust{position:absolute;bottom:22px;width:12px;height:12px;border-radius:50%;background:#e2d8f6;opacity:0;animation:run-dust .64s ease-out infinite}
 .run-dust.d1{left:calc(24% - 6px)}.run-dust.d2{left:calc(24% + 130px);animation-delay:-.32s}
-@keyframes run-hop{from{transform:translateY(0) rotate(5deg) scale(1.03,.96)}to{transform:translateY(-15px) rotate(9deg) scale(.98,1.03)}}
+@keyframes run-frames{to{transform:translateX(-100%)}}
 @keyframes run-ground{to{background-position:-52px 0}}
 @keyframes run-sky{to{background-position:-180px 18px,-130px 38px}}
 @keyframes run-drift{from{transform:translateX(-14px)}to{transform:translateX(18px)}}
 @keyframes run-dust{0%{opacity:.8;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(-34px,-8px) scale(1.5)}}
-@media (prefers-reduced-motion:reduce){.run-sky,.run-ground,.run-pack,.run-char,.run-dust{animation:none}}
+@media (prefers-reduced-motion:reduce){.run-sky,.run-ground,.run-pack,.run-frames img,.run-dust{animation:none}}

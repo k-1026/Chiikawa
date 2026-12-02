@@ -10,9 +10,9 @@ async function goodsMake(){if(GOODS.busy)return;const concept=(GOODS.concept||S.
 /* 진행 표시: 단계와 지난 시간. 1초마다 시간 글자만 바꾼다. */
 function goodsElapsed(){return Math.max(0,Math.round((Date.now()-GOODS.started)/1000))}
 function goodsTick(){const t=document.getElementById?.('g-progress-time');if(t)t.textContent=goodsElapsed()+'초 지남 · 보통 1~1분 30초'}
-/* 기다리는 동안: 공식 옆모습 그림으로 대키미·외지몽이 달리는 애니메이션(생김새는 원본 그대로, 움직임만 CSS). */
+/* 기다리는 동안: 대키미·외지몽 달리기. 공식 시트를 참고해 그린 6동작 달리기 그림을 한 칸씩 넘긴다(만화영화 방식). */
 function goodsRunner(){return el('div',{class:'run-stage','aria-hidden':'true'},el('div',{class:'run-sky'}),el('div',{class:'run-ground'}),
- el('div',{class:'run-pack'},el('img',{class:'run-char run-daekimi',src:'assets_v06/run/daekimi_run.png',alt:''}),el('img',{class:'run-char run-oejimong',src:'assets_v06/run/oejimong_run.png',alt:''})),
+ el('div',{class:'run-pack'},el('span',{class:'run-frames run-daekimi'},el('img',{src:'assets_v06/run/daekimi_run_sprite.png',alt:''})),el('span',{class:'run-frames run-oejimong'},el('img',{src:'assets_v06/run/oejimong_run_sprite.png',alt:''}))),
  el('span',{class:'run-dust d1'}),el('span',{class:'run-dust d2'}))}
 function goodsProgress(){if(!(GOODS.busy||GOODS.redoing)||!goodsPhotoMode())return null;const pr=GOODS.progress||{done:0,total:2};
  const steps=GOODS.redoing&&!GOODS.busy?[el('li',{class:'done'},'공식 시트 확인 ✓'),el('li',{},'이 시안만 다시 만드는 중 (다른 구도)')]:
