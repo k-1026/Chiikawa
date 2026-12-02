@@ -166,8 +166,12 @@ class GeminiBackend:
                     time.sleep(wait)
                     continue
                 raise LLMError(f"Gemini 요청 오류({e.code}): {msg[:300]}") from e
-            except errors.ServerError as e:  # 5xx: 잠깐 쉬고 재시도
+            except errors.ServerError as e:  # 5xx: 잠깐 쉬고 재시도. 붐비면(503) 두 번째부터 다른 무료 모델로 (대사투 사이트 연결 때 추가)
                 last_err = e
+                if attempt >= 1 and (nxt := self._next_model()):
+                    print(f"  (Gemini '{self.model}' 이 붐벼서 '{nxt}' 로 바꿈)", flush=True)
+                    self.model = nxt
+                    continue
                 time.sleep(5 * (attempt + 1))
             except Exception as e:  # 네트워크 오류 등
                 last_err = e

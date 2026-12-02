@@ -46,7 +46,7 @@ class FakeAgent:
         (root / 'summary.md').write_text('# 카드뉴스 결과\n\n## ig-caption  (done)\n\n폴더: `2_parallel/ig-caption`\n\n' + self.caption
                                          + '\n\n## ig-story  (done)\n\n스토리 내용', encoding='utf-8')
         if report:
-            report(CA._progress('[ig-carousel] 시작\n[studio] 추천안'))
+            report(CA._progress('[ig-carousel] 시작\n[pipeline] 문구 6장 완료\n[studio] 추천안'))
         self.root, self.design = root, design
         return '[00:00:00] [pipeline] 카드뉴스 파이프라인 시작 -> %s\n[00:00:09] [pipeline] 완료\n' % root
 
@@ -76,12 +76,17 @@ class CardnewsAgentTests(unittest.TestCase):
         self.assertEqual(cmd[2:4], ['agent.py', 'cardnews']); self.assertEqual(cmd[-1], '--auto')
         self.assertIn('대사투', cmd[4]); self.assertIn('두류공원', cmd[4]); self.assertIn('표준어', cmd[4])
 
+    def test_caption_with_its_own_headings(self):
+        caption = '## 캡션\n가을 축제에 놀러 오세요!\n\n## 해시태그\n#대사투페스티벌 #대구'
+        out = CA.create(BODY, runner=FakeAgent(caption=caption), env=self.env())
+        self.assertEqual(out['caption'], caption)
+
     def test_free_gemini_on_server_and_no_paid_or_secret_keys(self):
         agent = FakeAgent()
         CA.create(BODY, runner=agent, env=self.env())
         env = agent.seen['env']
         self.assertEqual(env['LLM_BACKEND'], 'gemini'); self.assertEqual(env['AI_IMAGE_PROVIDER'], 'off'); self.assertEqual(env['NO_OPEN'], '1')
-        for key in ('ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'DATABASE_URL', 'SNS_TOKEN_KEY', 'GEMINI_MODEL'):
+        for key in ('ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'DATABASE_URL', 'SNS_TOKEN_KEY'):
             self.assertNotIn(key, env)
 
     def test_my_claude_subscription_on_this_computer(self):

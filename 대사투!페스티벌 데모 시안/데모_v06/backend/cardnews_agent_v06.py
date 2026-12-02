@@ -22,7 +22,7 @@ MAX_SLIDES = 10
 FIELDS = {'topic': ('주제', 100), 'name': ('행사 이름', 100), 'date': ('날짜·시간', 100), 'place': ('장소', 200),
           'price': ('요금', 100), 'join': ('참여 방법', 200), 'extra': ('더 알릴 내용', 500)}
 START = re.compile(r'\[pipeline\] 카드뉴스 파이프라인 시작 -> (.+)$', re.M)
-STEPS = (('[ig-carousel] 시작', 1), ('[pipeline] 문구', 2), ('[studio]', 3), ('최종본', 4), ('[pipeline] 완료', 5))
+STEPS = (('[ig-carousel] 시작', 1), ('장 완료', 2), ('[studio]', 3), ('최종본', 4), ('[pipeline] 완료', 5))
 TOTAL_STEPS = 5
 BUSY = '다른 카드뉴스를 만드는 중이에요. 끝난 뒤 다시 눌러 주세요.'
 FAILED = '카드뉴스를 만들지 못했어요. 잠시 후 다시 눌러 주세요.'
@@ -72,7 +72,7 @@ def agent_env(env=None):
         env['PATH'] = os.path.expanduser('~/.local/bin') + ':' + env.get('PATH', '') + ':/opt/homebrew/bin:/usr/local/bin'
     elif env.get('GEMINI_API_KEY'):
         env['LLM_BACKEND'] = 'gemini'
-        env.pop('GEMINI_MODEL', None)   # 사이트의 모델 이름 대신 에이전트의 무료 모델 목록을 쓴다
+        # 사이트가 쓰는 모델(GEMINI_MODEL)을 먼저 쓰고, 붐비거나 못 쓰면 에이전트의 무료 모델 목록으로 넘어간다
     else:
         raise Error('카드뉴스 에이전트에 쓸 AI 가 연결돼 있지 않아요. 운영자에게 알려 주세요.', 503)
     env.update(AI_IMAGE_PROVIDER='off', MAX_AI_IMAGES='0', NO_OPEN='1', PYTHONIOENCODING='utf-8')
@@ -95,7 +95,8 @@ def _caption(root):
     if not summary.exists():
         return ''
     text = summary.read_text(encoding='utf-8')
-    m = re.search(r'^## ig-caption.*?$(.*?)(?=^## |\Z)', text, re.S | re.M)
+    # 캡션 안에도 '## 소제목'이 있을 수 있어, 다음 에이전트 칸('## ig-…')까지를 캡션으로 본다
+    m = re.search(r'^## ig-caption[^\n]*\n(.*?)(?=^## ig-|\Z)', text, re.S | re.M)
     if not m:
         return ''
     body = re.sub(r'^폴더: `.*?`\s*$', '', m.group(1), flags=re.M)
@@ -138,16 +139,21 @@ def create(body, runner=None, report=None, env=None):
         log_text = (runner or _run)(cmd, run_env, report)
         m = START.search(log_text)
         if not m:
+            print('cardnews agent did not start:\n' + log_text[-1500:], flush=True)
             raise Error(FAILED, 502)
         root = Path(m.group(1).strip())
         if AGENT_DIR.resolve() not in root.resolve().parents:
             raise Error(FAILED, 502)
         pngs = _finals(root)
         if not pngs:
+            print('cardnews agent made no slides:\n' + log_text[-1500:], flush=True)   # 원인 확인용(에이전트 로그에는 키가 없다)
             raise Error(FAILED, 502)
         slides = [{'name': 'daesatu-cardnews-%02d.png' % (i + 1), 'data': base64.b64encode(p.read_bytes()).decode()}
                   for i, p in enumerate(pngs)]
-        return {'slides': slides, 'caption': _caption(root), 'via': 'claude' if run_env['LLM_BACKEND'] == 'claude_cli' else 'gemini'}
+        caption = _caption(root)
+        if not caption and (root / 'summary.md').exists():
+            print('cardnews agent caption missing:\n' + (root / 'summary.md').read_text(encoding='utf-8')[-1200:], flush=True)
+        return {'slides': slides, 'caption': caption, 'via': 'claude' if run_env['LLM_BACKEND'] == 'claude_cli' else 'gemini'}
     finally:
         if root is not None and AGENT_DIR.resolve() in root.resolve().parents:
             shutil.rmtree(root, ignore_errors=True)
