@@ -14,7 +14,7 @@ CHK-K07-A1-008,SRC-K07-AIHUB-119,MD-K07,SEC-K07-AIHUB-119-06,BLK-K07-AIHUB-119-0
 principal_residence string Y 주 성장지
 current_residence string Y 현 거주지",false,lines,데이터 안에 화자별 출생지·성장지·거주지가 들어 있음 — 내려받으면 대구 화자 비율을 직접 셀 수 있음,,,,,,데이터 구조 표(speaker),S,verified_in_stored_original,verified,approved,v2,91
 CHK-K07-A1-009,SRC-K07-AIHUB-119,MD-K07,SEC-K07-AIHUB-119-07,BLK-K07-AIHUB-119-07-01,9,example,경상,"활용: 음성인식·대화 플랫폼, AI 스피커 등","인공지능 음성인식 플랫폼, 인공지능 대화 플랫폼 등에 주로 사용이 가능하며 관련된 제품 AI 스피커, 자율주행 차량, AI 기술 적용 가전제품등의 음성인식 기술이 적용되는 다양한 제품에 활용 가능.",false,text,AI허브 '한국어 방언 발화(경상도)' 활용 분야(페이지 설명),,,,,,활용 분야,S,verified_in_stored_original,verified,approved,v2,110
-CHK-K07-A1M-001,SRC-K07-AIHUB-119-MANUAL,MD-K07,SEC-K07-AIHUB-119-MANUAL-01,BLK-K07-AIHUB-119-MANUAL-01-01,1,example,대구,설명서 예시: 출생지·주 성장지가 '대구'인 화자,"""birthplace"": ""대구"",
+CHK-K07-A1M-001,SRC-K07-AIHUB-119-MANUAL,MD-K07,SEC-K07-AIHUB-119-MANUAL-01,BLK-K07-AIHUB-119-MANUAL-01-01,1,example,경상,설명서 예시: 출생지·주 성장지가 '대구'인 화자,"""birthplace"": ""대구"",
 ""pricipal_residence"": ""대구"",
 ""current_residence"": ""경북"",",false,lines,"데이터 설명서의 JSON 예시에 대구 출생·성장 화자가 있음 — 대구 화자가 포함된다는 근거(예시 1건, 비율은 알 수 없음)",,,예시 화자(30대 남성),,,데이터 설명서 JSON 예시,S,verified_in_stored_original,verified,approved,v2,74
 CHK-K07-A1M-002,SRC-K07-AIHUB-119-MANUAL,MD-K07,SEC-K07-AIHUB-119-MANUAL-02,BLK-K07-AIHUB-119-MANUAL-02-01,2,condition,경상,설명서: 화자 분류 지역은 '경상도 지역',지역별 경상도 지역,false,text,화자 분류 기준 — 지역은 경상도 한 단위(시·도별 목표 인원 없음),,,,,,데이터 설명서 화자별 분류방법 표,S,verified_in_stored_original,verified,approved,v2,10

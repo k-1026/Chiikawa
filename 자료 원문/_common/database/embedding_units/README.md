@@ -82,3 +82,18 @@ chunk_ids가 원본 CSV에 모두 있음 · 묶음 안 승인 상태가 하나 �
 
 ## 아직 정할 것
 - 묶음이 짧은 문제를 그대로 둘지 (위 "실행 결과").
+
+## ⚠️ 줄바꿈과 청크 해시 (2026-12-02 운영 DB에서 확인)
+- `build_embedding_units.py`는 CSV를 줄바꿈을 바꿔(`\r\n` → `\n`) 읽는다. 반면 `load_kb.py`는 CSV를 그대로(`\r\n` 유지) 적재한다. 그래서 **본문이 여러 줄이고 CSV에 `\r\n`으로 저장된 청크**는 묶음의 `chunk_input_hashes`와 DB의 `embedding_input_hash`가 달라져, 그 묶음이 `kb.search_units` 의미 검색에서 빠진다.
+- 2026-12-02 운영 DB에서 이 때문에 묶음 90개(청크 98개)가 빠져 있었다. 청크마다 글자는 같고 줄바꿈만 다른 것을 확인한 뒤 묶음의 해시를 DB 값으로 바꿔 해결(0개).
+- 같은 패키지를 다시 적재해 본문 줄바꿈이 바뀌면 청크 임베딩도 옛 것으로 표시된다(`embedded_text_hash` ≠ `embedding_input_hash`) → `gemini_embed.py chunks`로 그 청크만 다시 임베딩.
+- **적재·임베딩 뒤 꼭 확인:**
+  ```sql
+  -- 의미 검색에서 빠진 묶음 (0이어야 함)
+  select count(*) from kb.embedding_units u where exists (
+    select 1 from unnest(u.chunk_ids, u.chunk_input_hashes) x(cid, h)
+    join kb.knowledge_chunks k on k.chunk_id = x.cid where k.embedding_input_hash <> x.h);
+  -- 옛 청크 임베딩 (0이어야 함)
+  select count(*) from kb.knowledge_chunks where embedded_text_hash is distinct from embedding_input_hash;
+  ```
+- 이 폴더의 `*.jsonl`·`*.sql`은 줄바꿈을 바꿔 읽은 값이라, 다시 실행하면 위 문제가 다시 생길 수 있다. 다시 넣었다면 위 확인을 돌리고 어긋난 묶음의 해시를 DB 값에 맞춘다.
