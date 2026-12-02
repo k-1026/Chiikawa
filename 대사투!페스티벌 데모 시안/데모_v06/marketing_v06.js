@@ -134,7 +134,7 @@ function mktSteps(){return [{label:'만들 것 고르기',hint:'영상 · 캐러
 function mktHeader(page){const top=areaTabs('SNS 마케팅 AI',[['새로 만들기',page!=='mktmine','mktstart'],['내 결과물',page==='mktmine','mktmine']]);if(page==='mktmine')return [top];
  const steps=mktSteps();const now=steps.findIndex(s=>s.pages.some(([id])=>id===page))+1;
  const bar=el('ol',{class:'plan-steps mkt-steps'},...steps.map((s,i)=>el('li',{},button(el('span',{},el('i',{'aria-hidden':'true'},String(i+1)),el('b',{},s.label),el('small',{},s.hint)),()=>route(s.pages[0][0]),'plan-step',{'aria-current':i+1===now?'step':false}))));
- const sub=now===2?el('div',{class:'row plan-sub'},...steps[1].pages.map(([id,label])=>button(label,()=>route(id),'button small'+(id===page?'':' secondary'),{'aria-current':id===page?'page':false}))):null;
+ const sub=now===2?el('div',{class:'row plan-sub mkt-sub'},...steps[1].pages.map(([id,label])=>button(label,()=>route(id),'button small'+(id===page?'':' secondary'),{'aria-current':id===page?'page':false}))):null;
  return [top,bar,...(sub?[sub]:[])]}
 function mktStart(){const card=(pill,title,desc,cta,go,cls='card')=>el('section',{class:cls},pill,el('h2',{},title),p(desc),button(cta,go,'button'));
  return el('div',{},heading('만들 것 고르기','어떤 SNS 콘텐츠를 만들지 골라요. 대키미·외지몽 마스코트로 만들어요.'),el('div',{class:'template-cards mkt-start'},
