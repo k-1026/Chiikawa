@@ -43,11 +43,25 @@ GEMINI_MODEL = get("GEMINI_MODEL", "gemini-3.8-flash")  # 무료 등급 (2026-12
 GEMINI_FALLBACK_MODELS = [m.strip() for m in get(
     "GEMINI_FALLBACK_MODELS", "gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",") if m.strip()]
 GEMINI_IMAGE_MODEL = get("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image")  # 나노 바나나 2
+# 나노 바나나 2 한도를 다 쓰면 차례로 넘어갈 Gemini 이미지 모델 (다 쓰면 AI_IMAGE_ORDER 의 다음 곳으로)
+GEMINI_IMAGE_FALLBACK_MODELS = [m.strip() for m in get(
+    "GEMINI_IMAGE_FALLBACK_MODELS", "gemini-nano-banana-2.1,gemini-3.1-flash-lite-image,gemini-2.5-flash-image").split(",") if m.strip()]
 GEMINI_IMAGE_SIZE = get("GEMINI_IMAGE_SIZE", "1K")   # 0.5K / 1K / 2K / 4K (클수록 비쌈)
 # AI 배경 이미지
 #   pollinations = 무료(기본, 키 없이 45초에 1장·워터마크, POLLINATIONS_API_KEY 무료 가입 시 제한 없음)
 #   gemini / openai = 유료(장당 요금)   off = 끔
-AI_IMAGE_PROVIDER = get("AI_IMAGE_PROVIDER", "canva")   # canva(기본, Claude Code 의 캔바 연결) / pollinations / gemini / openai / off
+AI_IMAGE_PROVIDER = get("AI_IMAGE_PROVIDER", "gemini")   # off 로 두면 AI 배경을 끔 (그 밖의 값은 아래 순서를 따름)
+# 배경 이미지를 만들 순서: 앞에서부터 쓰고, 실패·한도 초과면 다음으로 넘어감
+#   gemini = 나노 바나나 2(기본)  canva = 캔바 연결  openai = gpt-image  pollinations = 무료(마지막 안전망)
+AI_IMAGE_ORDER = [p.strip().lower() for p in get(
+    "AI_IMAGE_ORDER", "gemini,canva,openai,pollinations").split(",") if p.strip()]
+# 추천 시안(초안) 단계 배경은 무료로만 — 고화질 유료 모델은 최종본 한 장에만 씀
+AI_IMAGE_ORDER_DRAFT = [p.strip().lower() for p in get(
+    "AI_IMAGE_ORDER_DRAFT", "pollinations").split(",") if p.strip()]
+# 후보 비교(기본 꺼짐 — 켜면 한 장에 여러 모델 요금이 나감): 아래 모델들로 배경을 한 장씩 만들고 AI 눈이 채점해 가장 좋은 것을 씀
+AI_IMAGE_COMPARE = get("AI_IMAGE_COMPARE", "off").lower() not in ("off", "0", "false", "no")
+AI_IMAGE_COMPARE_MODELS = [p.strip().lower() for p in get(
+    "AI_IMAGE_COMPARE_MODELS", "gemini,canva,openai").split(",") if p.strip()]
 POLLINATIONS_API_KEY = get("POLLINATIONS_API_KEY")
 MAX_AI_IMAGES = int(get("MAX_AI_IMAGES", "3"))  # 에이전트 1회 실행당 최대 장수 (0 이면 끔)
 CLAUDE_CLI = get("CLAUDE_CLI", "claude")
@@ -71,15 +85,18 @@ def resolve_backend() -> str:
     return "gemini" if GEMINI_API_KEY else "claude_cli"
 
 
+def image_providers(stage: str = "final") -> list[str]:
+    """AI 배경을 시도할 순서 (키가 없는 곳은 뺌). 빈 목록이면 AI 배경 끔.
+    stage="draft"(추천 시안) 면 무료 순서(AI_IMAGE_ORDER_DRAFT), 그 밖엔 최종 순서(AI_IMAGE_ORDER)."""
+    if AI_IMAGE_PROVIDER.lower() == "off" or MAX_AI_IMAGES <= 0:
+        return []
+    usable = {"gemini": bool(GEMINI_API_KEY), "openai": bool(OPENAI_API_KEY),
+              "canva": True, "pollinations": True}
+    order = [p for p in (AI_IMAGE_ORDER_DRAFT if stage == "draft" else AI_IMAGE_ORDER) if usable.get(p)]
+    return list(dict.fromkeys(order)) or ["pollinations"]
+
+
 def resolve_image_provider() -> str:
-    """AI 배경 이미지를 만들 곳: pollinations(무료) / gemini / openai / "" (끔)."""
-    p = AI_IMAGE_PROVIDER.lower()
-    if p == "off" or MAX_AI_IMAGES <= 0:
-        return ""
-    if p == "gemini":
-        return "gemini" if GEMINI_API_KEY else ""
-    if p == "openai":
-        return "openai" if OPENAI_API_KEY else ""
-    if p == "canva":
-        return "canva"
-    return "pollinations"
+    """지금 맨 먼저 쓸 AI 배경 모델 ("" 이면 끔)."""
+    order = image_providers()
+    return order[0] if order else ""

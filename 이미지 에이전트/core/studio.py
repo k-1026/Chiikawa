@@ -124,6 +124,7 @@ def start(request: str, fmt: str, auto: bool = False, brand: str | None = None, 
     ref_text = "\n".join(f"[{r['id']}] {r.get('title', '')} ({r.get('site', '')}) — {r.get('why', '')}" for r in refs)
     designer = Agent("designer", root / "2_proposals")
     designer.ctx.brand = brand
+    designer.ctx.image_stage = "draft"   # 추천 시안 배경은 무료 모델로만 (나노 바나나 2 는 최종본 한 장에만)
     copy_block = f"\n\n[장별 문구 — 카드뉴스 표지는 1번 장 문구를 쓴다]\n{copy}" if copy else ""
     r2 = designer.run(
         f"[모드] proposals (추천안 3개)\n[형식] format = {fmt}\n[요청]\n{request}{copy_block}\n\n"
@@ -427,6 +428,31 @@ def find_run(name: str) -> Path:
     return p
 
 
+def _upgrade_background(root: Path, run_dir: Path, content: dict, fmt: str) -> str:
+    """고른 시안의 무료 배경을 같은 장면 설명으로 고화질 모델(나노 바나나 2 우선)에서 한 장 다시 그린다.
+    성공하면 content["background"] 를 새 경로로 바꾸고 그 경로를, 아니면 "" 를 돌려준다."""
+    bg = str(content.get("background") or "").replace("\\", "/")
+    if not bg or bg.startswith("inputs/"):
+        return ""
+    src = next((c for c in (root / "2_proposals" / bg, run_dir / bg) if c.is_file()), None)
+    meta = src.with_suffix(".json") if src else None
+    if not meta or not meta.is_file():
+        return ""
+    info = json.loads(meta.read_text(encoding="utf-8"))
+    if info.get("stage") == "final":
+        return ""
+    try:
+        rel = render.make_background(run_dir, info["prompt"], Path(bg).stem + "_final.png",
+                                     info.get("format") or fmt, stage="final").replace("\\", "/")
+    except Exception as e:
+        log("studio", f"고화질 배경을 못 만들어 시안 배경을 그대로 써요: {str(e)[:150]}")
+        return ""
+    used = json.loads((run_dir / rel).with_suffix(".json").read_text(encoding="utf-8")).get("provider")
+    log("studio", f"최종본 배경을 고화질로 다시 그림 → {rel} ({render.IMAGE_NAMES.get(used, used)})")
+    content["background"] = rel
+    return rel
+
+
 def finish(root: Path, choice: int, notes: str) -> list[str]:
     state = json.loads((root / "state.json").read_text(encoding="utf-8"))
     chosen = next((p for p in state["proposals"] if p.get("id") == choice), None)
@@ -436,13 +462,19 @@ def finish(root: Path, choice: int, notes: str) -> list[str]:
     run_dir = root / f"3_final_{choice}안"
     spec = {k: chosen[k] for k in ("name", "layout", "theme", "content") if k in chosen}
     brand = state.get("brand")
+    upgraded = _upgrade_background(root, run_dir, spec.get("content") or {}, fmt)
     agent = Agent("designer", run_dir)
     agent.ctx.brand = brand
+    agent.ctx.max_images = 0 if upgraded else 1   # 고화질 배경은 최종본에 딱 한 장
+    bg_rule = (f"\n\n[배경] 시안의 무료 배경을 같은 장면의 고화질 그림({upgraded})으로 바꿔 두었다. "
+               "content.background 는 이 경로 그대로 쓰고 make_background 는 부르지 않는다."
+               if upgraded else
+               "\n\n[배경] 그림 배경이 필요하면 make_background 를 딱 한 번만 불러 고화질 배경을 만든다.")
     copy_block = f"\n\n[장별 문구 — 이 문구를 그대로 쓴다]\n{state['copy']}" if state.get("copy") else ""
     r = agent.run(
         f"[모드] final (최종본)\n[형식] format = {fmt}\n[원래 요청]\n{state['request']}{copy_block}\n\n"
         f"[고른 안 — {choice}안]\n{json.dumps(spec, ensure_ascii=False, indent=1)}\n\n"
-        f"[사용자 추가 요청]\n{notes or '(없음) — 고른 안을 다듬어 완성도만 높여라'}\n\n{context_block(brand)}")
+        f"[사용자 추가 요청]\n{notes or '(없음) — 고른 안을 다듬어 완성도만 높여라'}{bg_rule}\n\n{context_block(brand)}")
     pngs = sorted(str(p.relative_to(root)).replace("\\", "/") for p in (run_dir / "design").glob("final*.png")
                   if re.fullmatch(r"final(_\d+)?", p.stem))
     if not pngs:  # 에이전트가 최종 렌더를 못 했으면 고른 안 그대로라도 최종본으로
@@ -502,8 +534,11 @@ def improve(root: Path, choice: int, rounds: int = 5, target: float = 4.6, notes
     history = [{"round": 0, "avg": best_rev.get("avg"), "issues": len(iss0), "kept": True}]
     log("improve", f"시작 점수: {review.summary(best_rev)[:100]}")
 
+    if (run_dir / "backgrounds").is_dir():   # 개선 시도도 최종본과 같은 배경을 쓰게 복사
+        shutil.copytree(run_dir / "backgrounds", work / "backgrounds", dirs_exist_ok=True)
     agent = Agent("designer", work)
     agent.ctx.brand = brand
+    agent.ctx.max_images = 0   # 자동 개선은 배치만 고침 — 유료 배경을 다시 그리지 않음
     stale = 0
     for rnd in range(1, rounds + 1):
         if best_key[0] == 1 and best_key[1] >= target:

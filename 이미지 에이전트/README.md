@@ -25,7 +25,7 @@ pip install -r requirements.txt
 - **Gemini 키(무료)**: [Google AI Studio](https://aistudio.google.com/apikey)에서 키를 받은 뒤 **`API키_등록.bat`을 더블클릭**하세요(`python agent.py setup`과 같아요). 키를 확인하고 `.env`에 저장해요. 글은 무료 모델 `gemini-3.8-flash`로 쓰고, 그 모델을 못 쓰면 다른 무료 모델로 알아서 바꿔요.
 - **OpenAI 키(선택, 유료)**: `OPENAI_API_KEY`를 넣어도 돼요. 두 키가 다 있으면 OpenAI가 우선이에요.
 - 이미지는 이 PC의 Chrome(없으면 Edge)으로 HTML을 PNG로 바꿔서 만들어요. 따로 설치할 건 없어요.
-- AI 배경 그림은 무료 [Pollinations](https://pollinations.ai)로 만들어요(기본값). 키 없이 45초에 1장이 만들어지고 워터마크가 들어가요. enter.pollinations.ai에서 무료로 가입한 뒤 `POLLINATIONS_API_KEY`를 넣으면 이 제한이 풀려요. 유료 나노 바나나 2는 `AI_IMAGE_PROVIDER=gemini`로 바꾸면 써요. `inputs/`에 직접 넣은 그림도 배경으로 써요.
+- AI 배경 그림: **추천 시안 3개는 무료 그림(Pollinations)으로** 빠르게 만들고(`AI_IMAGE_ORDER_DRAFT`), 시안을 고르면 **최종본 한 장만 같은 장면을 나노 바나나 2(유료)로 고화질로 다시 그려요**. 나노 바나나 2 한도를 다 쓰면 나노 바나나 2.1 → 2 Lite → 1세대(`GEMINI_IMAGE_FALLBACK_MODELS`) → 캔바 → OpenAI 이미지 → 무료 [Pollinations](https://pollinations.ai) 순서로 넘어가요(`AI_IMAGE_ORDER`로 순서 변경, 키 없는 모델은 건너뜀). 자동 개선(improve)은 배경을 다시 그리지 않아요. Pollinations는 키 없이 45초에 1장·워터마크이고, enter.pollinations.ai에서 무료로 가입한 뒤 `POLLINATIONS_API_KEY`를 넣으면 이 제한이 풀려요. `inputs/`에 직접 넣은 그림도 배경으로 써요.
 
 ## 실행
 

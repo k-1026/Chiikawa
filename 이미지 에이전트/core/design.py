@@ -218,7 +218,7 @@ def nobreak_date(s: str) -> str:
         return esc(s)
     parts = re.split(r"(\s*[~·/]\s*)", str(s or ""))
     out = "".join(f"<span class='nb'>{esc(x)}</span>" if i % 2 == 0 else esc(x) for i, x in enumerate(parts))
-    return re.sub(r"\(([월화수목금토일])\)", r"<span class='dow'>\1</span>", out)   # (금) → 동그라미 뱃지
+    return re.sub(r"\(([월화수목금토일])\)", r"<span class='dow'>(\1)</span>", out)   # (금) → 작은 괄호 글씨 (동그라미 뱃지는 뭉개져 보여서 뺌)
 
 
 def _mascot_src(m: dict) -> str:
@@ -331,7 +331,8 @@ def block_crowd(c, short: bool = False):
         return ""
     lib = {x["id"]: x["file"] for x in library.load()}
     poses = [p for p in (cr.get("poses") or []) if p in lib] or [x for x in lib][:8]
-    count = max(4 if layout_hint(c) else 6, min(len(CROWD_SLOTS), int(cr.get("count", 8))))
+    count = max(4 if (layout_hint(c) or c.get("background")) else 6,   # 그림 배경이 있으면 4명까지
+                min(len(CROWD_SLOTS), int(cr.get("count", 8))))
     imgs = []
     for i, (x, y, w, rot) in enumerate((CROWD_SLOTS_SHORT if short else CROWD_SLOTS)[:count]):
         f = lib[poses[i % len(poses)]]

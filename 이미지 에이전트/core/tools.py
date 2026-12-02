@@ -41,6 +41,8 @@ class Context:
         self.brand = None           # 브랜드 팩 (studio 가 정함)
         self.allowed = None         # 이번 실행에서만 쓸 도구 목록 (None 이면 스킬 기본)
         self.ai_images = 0          # 이번 실행에서 만든 AI 배경 장수 (요금 제한용)
+        self.image_stage = "final"  # "draft" = 추천 시안(무료 배경만) / "final" = 최종본(나노 바나나 2 우선)
+        self.max_images = None      # 이번 실행 AI 배경 장수 상한 (None 이면 config.MAX_AI_IMAGES)
 
 
 # ---------------------------------------------------------------- 경로 처리
@@ -279,11 +281,12 @@ def t_render_poster(ctx, html: str, css: str = "", size: str = "A3", background:
 def t_make_background(ctx, prompt: str, filename: str = "bg.png", format: str = "poster"):
     if not config.resolve_image_provider():
         raise ToolError("AI 배경은 꺼져 있습니다. inputs/ 의 그림을 쓰거나 CSS 로 배경을 만드세요.")
-    if ctx.ai_images >= config.MAX_AI_IMAGES:
-        raise ToolError(f"AI 배경은 실행당 {config.MAX_AI_IMAGES}장까지만 만들 수 있습니다. "
+    limit = config.MAX_AI_IMAGES if ctx.max_images is None else ctx.max_images
+    if ctx.ai_images >= limit:
+        raise ToolError(f"AI 배경은 이번 실행에서 {limit}장까지만 만들 수 있습니다. "
                         "이미 만든 배경을 여러 장에 다시 쓰거나 CSS 배경을 쓰세요.")
     ctx.ai_images += 1
-    rel = render.make_background(ctx.run_dir, prompt, filename, format)
+    rel = render.make_background(ctx.run_dir, prompt, filename, format, stage=ctx.image_stage)
     ctx.files_written.append(str(ctx.run_dir / rel))
     return f"배경 이미지 저장: {rel}  (render_slides 의 slides[i].background 에 이 경로를 넣으세요)"
 

@@ -22,7 +22,7 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr.reconfigure(encoding="utf-8")
 
-from core import config, llm, tools  # noqa: E402
+from core import config, llm, render, tools  # noqa: E402
 from core.loop import Agent, log, new_run_dir  # noqa: E402
 
 
@@ -199,6 +199,19 @@ def cmd_setup() -> None:
     print(f"\n저장 완료: {env}")
     print(f"이제 글은 무료 Gemini({model})로 써요.")
 
+    img_model = config.GEMINI_IMAGE_MODEL
+    try:
+        from google import genai
+        genai.Client(api_key=key).models.get(model=img_model)
+        set_env_value(env, "GEMINI_IMAGE_MODEL", img_model)
+        set_env_value(env, "AI_IMAGE_PROVIDER", "gemini")
+        print(f"배경 그림은 나노 바나나 2({img_model})로 만들어요.")
+        print("  ※ 이미지 모델은 무료 등급이 없어요. 키에 결제가 연결돼 있어야 하고, 1K 한 장에 약 $0.067 이에요.")
+        print("    결제가 안 돼 있으면 그때그때 무료 그림(Pollinations)으로 대신 만들어요.")
+    except Exception as e:
+        print(f"이미지 모델({img_model})을 이 키로 찾지 못했어요: {str(e)[:150]}")
+        print("배경 그림 설정은 그대로 둡니다.")
+
     print("\n[선택] Pollinations 키 (AI 배경 그림 무료 생성의 대기·워터마크를 없애요)")
     print("https://enter.pollinations.ai 에서 무료 가입 후 받을 수 있어요. 없으면 Enter.")
     pkey = input("Pollinations 키 (없으면 Enter): ").strip()
@@ -265,9 +278,10 @@ def main() -> None:
         b = config.resolve_backend()
         model = {"gemini": config.GEMINI_MODEL, "openai": config.OPENAI_MODEL, "claude_cli": config.CLAUDE_MODEL}[b]
         print(f"LLM 백엔드: {b} ({model})  (키 등록: python agent.py setup)")
-        print(f"AI 배경: {config.resolve_image_provider() or '꺼짐'}"
-              + (" (키 있음)" if config.POLLINATIONS_API_KEY else " (키 없음: 45초 1장·워터마크)"
-                 if config.resolve_image_provider() == "pollinations" else ""))
+        order = config.image_providers()
+        print("AI 배경 순서: " + (" → ".join(render.IMAGE_NAMES.get(p, p) for p in order) if order else "꺼짐")
+              + (" (Pollinations 키 있음)" if config.POLLINATIONS_API_KEY else " (Pollinations 키 없음: 45초 1장·워터마크)"
+                 if "pollinations" in order else ""))
         for s, ts in tools.SKILL_TOOLS.items():
             print(f"  {s:13s} 도구: {', '.join(ts)}")
         return

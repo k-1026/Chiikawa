@@ -70,6 +70,59 @@ def review(png: Path, brief: str = "") -> dict:
     return {"skipped": f"AI 눈 검수 실패 ({last})"}
 
 
+BG_RUBRIC = [
+    ("match", "요청 일치", "요청한 장면·분위기·색감과 맞는가"),
+    ("quality", "화질·완성도", "선명하고 뭉개짐·왜곡·이상한 물체가 없는가"),
+    ("clean", "글자 없음", "글자·로고·워터마크·사람/캐릭터가 없는가 (있으면 1~2점)"),
+    ("space", "얹기 좋은 여백", "위에 제목·캐릭터를 얹을 차분한 공간이 있는가"),
+    ("mood", "홍보물 느낌", "축제·캐릭터 홍보물 배경으로 매력적인가"),
+]
+
+BG_PROMPT = """너는 까다로운 아트디렉터다. 이 그림은 홍보물(포스터·카드뉴스)의 '배경'으로 쓸 후보다.
+위에 글자와 캐릭터를 나중에 얹는다. 점수는 1~5, 너그럽게 주지 마라.
+[요청한 배경]
+{prompt}
+항목:
+{items}
+반드시 JSON 하나만:
+{{"scores": {{"match": 0, "quality": 0, "clean": 0, "space": 0, "mood": 0}}, "note": "한 줄 평"}}"""
+
+
+def score_background(png: Path, prompt: str) -> dict:
+    """배경 후보 한 장 채점. 반환: {scores, avg, note, model} 또는 {skipped}"""
+    if not available():
+        return {"skipped": "Gemini 키가 없어 채점을 건너뜀"}
+    from google import genai
+    from google.genai import types
+    from PIL import Image
+    import io
+
+    im = Image.open(png).convert("RGB")
+    im.thumbnail((1000, 1400))
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=88)
+    items = "\n".join(f"- {k} ({name}): {desc}" for k, name, desc in BG_RUBRIC)
+    text = BG_PROMPT.format(prompt=prompt[:800], items=items)
+    client = genai.Client(api_key=config.GEMINI_API_KEY)
+    models = [config.GEMINI_MODEL, *config.GEMINI_FALLBACK_MODELS]
+    last = ""
+    for attempt in range(4):
+        model = models[min(attempt, len(models) - 1)]
+        try:
+            r = client.models.generate_content(
+                model=model,
+                contents=[types.Part.from_bytes(data=buf.getvalue(), mime_type="image/jpeg"), text],
+                config=types.GenerateContentConfig(response_mime_type="application/json"))
+            data = json.loads(r.text or "{}", strict=False)
+            sc = {k: max(1, min(5, int((data.get("scores") or {}).get(k, 1)))) for k, _, _ in BG_RUBRIC}
+            return {"scores": sc, "avg": round(sum(sc.values()) / len(sc), 2),
+                    "note": str(data.get("note", "")), "model": model}
+        except Exception as e:
+            last = f"{type(e).__name__}: {str(e)[:120]}"
+            time.sleep(3 * (attempt + 1))
+    return {"skipped": f"채점 실패 ({last})"}
+
+
 def summary(r: dict) -> str:
     if r.get("skipped"):
         return r["skipped"]

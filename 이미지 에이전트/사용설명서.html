@@ -115,7 +115,7 @@ pip install -r requirements.txt<button class="copy">복사</button></div>
     <li><b>캔바 AI 사용량</b>: 배경 1장에 그림 생성 + 디자인 생성으로 2번 쓰여요. 무료 플랜은 월 사용량이 적고, Pro·교육용은 10배예요.</li>
     <li><b>캔바 계정에 디자인이 쌓여요</b>: 배경마다 디자인 1개가 만들어져요. 가끔 정리해 주세요.</li>
     <li><b>배경만 그려요</b>: 캐릭터·사람·글자는 그리지 않게 막아 두었고, 마스코트는 자세 라이브러리에서 얹어요.</li>
-    <li>캔바가 실패하면 자동으로 무료 그림(Pollinations)으로 대신해요. <code>.env</code>의 <code>AI_IMAGE_PROVIDER</code>로 바꿀 수 있어요(canva / pollinations / off).</li>
+    <li>배경 그림: <b>추천 시안 3개는 무료 그림(Pollinations)</b>으로 만들고, 시안을 고르면 <b>최종본 한 장만 같은 장면을 나노 바나나 2로 고화질로 다시 그려요</b>. 나노 바나나 2 한도를 다 쓰면 나노 바나나 2.1 → 2 Lite → 1세대 → 캔바 → OpenAI 이미지 → 무료 그림 순서로 자동으로 넘어가요. <code>.env</code>의 <code>AI_IMAGE_ORDER</code>로 순서를 바꾸고, <code>AI_IMAGE_PROVIDER=off</code>면 꺼요.</li>
   </ul>
   <h3>AI 배경 그림 (무료 대안)</h3>
   <p>Gemini API에는 지금 무료 이미지 모델이 없어요(나노 바나나 2 등은 모두 유료). 그래서 배경 그림은 무료 서비스를 따로 써요. 에이전트가 필요하다고 판단하면 <b>Pollinations</b>(무료 AI 이미지 서비스)로 배경 그림을 직접 만들어 깔아요. 키도 결제도 필요 없어요. 실행 한 번에 최대 3장까지 만들어요.</p>
@@ -264,9 +264,12 @@ pip install -r requirements.txt<button class="copy">복사</button></div>
     <tr><td>GEMINI_API_KEY</td><td>(비어 있음)</td><td>Gemini 키. 넣으면 AI 배경 이미지도 켜져요.</td></tr>
     <tr><td>GEMINI_MODEL</td><td>gemini-3.8-flash</td><td>Gemini 글 쓰는 모델 (무료)</td></tr>
     <tr><td>GEMINI_FALLBACK_MODELS</td><td>3.6-flash, 3.5-flash-lite, 3.1-flash-lite</td><td>기본 모델을 못 쓸 때 차례로 쓰는 무료 모델</td></tr>
-    <tr><td>GEMINI_IMAGE_MODEL</td><td>gemini-3.1-flash-image</td><td>AI_IMAGE_PROVIDER=gemini일 때 모델 (나노 바나나 2, 유료)</td></tr>
+    <tr><td>GEMINI_IMAGE_MODEL</td><td>gemini-3.1-flash-image</td><td>나노 바나나 2 모델 이름 (유료)</td></tr>
     <tr><td>GEMINI_IMAGE_SIZE</td><td>1K</td><td>배경 해상도 0.5K / 1K / 2K / 4K (클수록 비쌈)</td></tr>
-    <tr><td>AI_IMAGE_PROVIDER</td><td>pollinations</td><td>AI 배경을 만드는 곳. <code>pollinations</code>(무료) / <code>gemini</code>(나노 바나나 2, 유료) / <code>openai</code>(유료) / <code>off</code>(끔)</td></tr>
+    <tr><td>AI_IMAGE_ORDER_DRAFT</td><td>pollinations</td><td>추천 시안(초안) 배경을 만드는 순서. 기본은 무료만</td></tr>
+    <tr><td>GEMINI_IMAGE_FALLBACK_MODELS</td><td>gemini-nano-banana-2.1,gemini-3.1-flash-lite-image,gemini-2.5-flash-image</td><td>나노 바나나 2 한도를 다 쓰면 차례로 넘어갈 Gemini 이미지 모델</td></tr>
+    <tr><td>AI_IMAGE_ORDER</td><td>gemini,canva,openai,pollinations</td><td>AI 배경을 시도하는 순서. 앞 모델이 실패·한도 초과면 다음으로 넘어감. <code>gemini</code>(나노 바나나 2, 유료) / <code>canva</code> / <code>openai</code>(유료) / <code>pollinations</code>(무료). 키 없는 모델은 건너뜀</td></tr>
+    <tr><td>AI_IMAGE_PROVIDER</td><td>gemini</td><td><code>off</code>면 AI 배경을 끔</td></tr>
     <tr><td>POLLINATIONS_API_KEY</td><td>(비어 있음)</td><td>무료 가입 키. 넣으면 대기·워터마크 없이 큰 그림</td></tr>
     <tr><td>MAX_AI_IMAGES</td><td>3</td><td>실행 한 번에 만드는 AI 배경 최대 장수 (0이면 끔)</td></tr>
     <tr><td>OPENAI_API_KEY</td><td>(비어 있음)</td><td>OpenAI 키(선택, 유료)</td></tr>

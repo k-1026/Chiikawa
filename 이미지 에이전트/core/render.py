@@ -484,47 +484,105 @@ def _pollinations(prompt: str) -> bytes:
     raise RuntimeError("Pollinations 무료 한도 때문에 이미지를 받지 못했습니다.")
 
 
-def make_background(run_dir: Path, prompt: str, filename: str, fmt: str = "poster") -> str:
-    """AI 로 글자 없는 배경 이미지를 만든다 (무료 Pollinations / Gemini / OpenAI)."""
-    provider = config.resolve_image_provider()
-    full = prompt + "\nNo text, no letters, no logos in the image. Portrait background for a 4:5 card."
-    if provider == "canva":   # 캔바(백그라운드 Claude Code 경유) — 실패하면 무료 Pollinations 로
-        from . import canva_bg
+GEMINI_RATIOS = {"poster": "2:3", "a3": "2:3", "card": "4:5", "story": "9:16", "square": "1:1", "slide": "16:9"}
+
+
+def _gemini_image(prompt: str, fmt: str = "poster") -> bytes:
+    """Gemini 이미지 모델로 글자 없는 배경 한 장. 나노 바나나 2 부터 쓰고, 한도를 다 쓴 모델은
+    이번 실행에서 건너뛰고 다음 모델로 넘어간다. 모두 다 쓰면 '한도' 오류를 내서 다음 곳(캔바 등)으로."""
+    from google import genai
+    from google.genai import types
+    ratio = GEMINI_RATIOS.get((fmt or "poster").lower(), "4:5")
+    client = genai.Client(api_key=config.GEMINI_API_KEY)
+    models = list(dict.fromkeys([config.GEMINI_IMAGE_MODEL] + config.GEMINI_IMAGE_FALLBACK_MODELS))
+    errors = []
+    for model in models:
+        with _exhausted_lock:
+            if "gemini:" + model in _exhausted:
+                continue
         try:
-            path = canva_bg.generate(prompt, run_dir / "backgrounds" / (Path(filename).stem + ".png"), fmt)
-            return str(path.relative_to(run_dir))
-        except canva_bg.CanvaError as e:
-            print(f"  (캔바 배경 실패 → 무료 그림으로 대신: {e})", flush=True)
-            provider = "pollinations"
-    if provider == "pollinations":
-        data = _pollinations(full)
-        name = Path(filename).stem + ".jpg"
-        return _save_bg(run_dir, name, data)
-    if provider == "openai":
-        from openai import OpenAI
-        client = OpenAI(api_key=config.OPENAI_API_KEY, timeout=config.LLM_TIMEOUT)
-        resp = client.images.generate(
-            model=config.OPENAI_IMAGE_MODEL, prompt=full, size="1024x1536", n=1,
-        )
-        b64 = resp.data[0].b64_json if resp.data else None
-        if not b64:
-            raise RuntimeError("이미지 모델이 이미지를 돌려주지 않았습니다.")
-        return _save_bg(run_dir, filename, base64.b64decode(b64))
-    if provider == "gemini":
-        from google import genai
-        from google.genai import types
-        client = genai.Client(api_key=config.GEMINI_API_KEY)
-        resp = client.models.generate_content(
-            model=config.GEMINI_IMAGE_MODEL,
-            contents=full,
-            config=types.GenerateContentConfig(
-                response_modalities=["IMAGE"],
-                image_config=types.ImageConfig(aspect_ratio="4:5", image_size=config.GEMINI_IMAGE_SIZE),
-            ),
-        )
+            resp = client.models.generate_content(
+                model=model,
+                contents=prompt + f"\nNo text, no letters, no logos, no characters or mascots. Full-bleed {ratio} background scene.",
+                config=types.GenerateContentConfig(
+                    response_modalities=["IMAGE"],
+                    image_config=types.ImageConfig(aspect_ratio=ratio, image_size=config.GEMINI_IMAGE_SIZE),
+                ),
+            )
+        except Exception as e:
+            msg = str(e)[:200]
+            gone = any(w in msg.lower() for w in _QUOTA_WORDS) or "404" in msg or "not_found" in msg.lower()
+            if not gone:
+                raise
+            with _exhausted_lock:
+                _exhausted.add("gemini:" + model)
+            errors.append(f"{model}: {msg[:80]}")
+            print(f"  ({model} 한도 초과·사용 불가 → 다음 Gemini 이미지 모델로)", flush=True)
+            continue
         for cand in resp.candidates or []:
             for part in (cand.content.parts if cand.content else []) or []:
                 if getattr(part, "inline_data", None) and part.inline_data.data:
-                    return _save_bg(run_dir, filename, part.inline_data.data)
-        raise RuntimeError("이미지 모델이 이미지를 돌려주지 않았습니다.")
-    raise RuntimeError("AI 배경이 꺼져 있습니다. CSS 그라데이션·도형으로 배경을 대신 만드세요.")
+                    if model != config.GEMINI_IMAGE_MODEL:
+                        print(f"  (배경은 {model} 로 만들었어요)", flush=True)
+                    return part.inline_data.data
+        raise RuntimeError(f"{model} 이 이미지를 돌려주지 않았습니다.")
+    raise RuntimeError("Gemini 이미지 모델 한도 초과(quota) — " + " / ".join(errors))
+
+
+IMAGE_NAMES = {"gemini": "나노 바나나(Gemini)", "canva": "캔바", "openai": "OpenAI 이미지", "pollinations": "무료 Pollinations"}
+_exhausted: set[str] = set()   # 이번 실행에서 한도를 다 쓴 모델 — 다음 장부터 바로 건너뜀
+_exhausted_lock = threading.Lock()
+_QUOTA_WORDS = ("429", "resource_exhausted", "quota", "rate limit", "billing", "insufficient", "한도")
+
+
+def _make_one(provider: str, run_dir: Path, prompt: str, full: str, filename: str, fmt: str) -> str:
+    stem = Path(filename).stem
+    if provider == "gemini":
+        return _save_bg(run_dir, stem + ".png", _gemini_image(prompt, fmt))
+    if provider == "canva":
+        from . import canva_bg
+        path = canva_bg.generate(prompt, run_dir / "backgrounds" / (stem + ".png"), fmt)
+        return str(path.relative_to(run_dir))
+    if provider == "openai":
+        from openai import OpenAI
+        client = OpenAI(api_key=config.OPENAI_API_KEY, timeout=config.LLM_TIMEOUT)
+        resp = client.images.generate(model=config.OPENAI_IMAGE_MODEL, prompt=full, size="1024x1536", n=1)
+        b64 = resp.data[0].b64_json if resp.data else None
+        if not b64:
+            raise RuntimeError("이미지 모델이 이미지를 돌려주지 않았습니다.")
+        return _save_bg(run_dir, stem + ".png", base64.b64decode(b64))
+    if provider == "pollinations":
+        return _save_bg(run_dir, stem + ".jpg", _pollinations(full))
+    raise RuntimeError(f"모르는 이미지 모델: {provider}")
+
+
+def make_background(run_dir: Path, prompt: str, filename: str, fmt: str = "poster", stage: str = "final") -> str:
+    """AI 로 글자 없는 배경 이미지를 만든다. config.AI_IMAGE_ORDER 순서대로 시도하고,
+    실패하면 다음 모델로 넘어간다 (기본: 나노 바나나 2 → 캔바 → OpenAI → 무료 Pollinations)."""
+    order = config.image_providers(stage)
+    if not order:
+        raise RuntimeError("AI 배경이 꺼져 있습니다. CSS 그라데이션·도형으로 배경을 대신 만드세요.")
+    full = prompt + "\nNo text, no letters, no logos in the image. Portrait background for a 4:5 card."
+    with _exhausted_lock:
+        todo = [p for p in order if p not in _exhausted] or order[-1:]
+    errors = []
+    for i, provider in enumerate(todo):
+        try:
+            rel = _make_one(provider, run_dir, prompt, full, filename, fmt)
+            try:   # 어떤 장면을 그렸는지 남김 — 최종본에서 같은 장면을 고화질로 다시 그릴 때 씀
+                (run_dir / rel).with_suffix(".json").write_text(json.dumps(
+                    {"prompt": prompt, "format": fmt, "provider": provider, "stage": stage}, ensure_ascii=False), encoding="utf-8")
+            except OSError:
+                pass
+            return rel
+        except Exception as e:
+            msg = str(e)[:200]
+            errors.append(f"{IMAGE_NAMES.get(provider, provider)}: {msg}")
+            if any(w in msg.lower() for w in _QUOTA_WORDS):
+                with _exhausted_lock:
+                    _exhausted.add(provider)
+                msg = "한도 초과 — 이번 실행에서는 더 쓰지 않음"
+            nxt = IMAGE_NAMES.get(todo[i + 1], todo[i + 1]) if i + 1 < len(todo) else None
+            print(f"  ({IMAGE_NAMES.get(provider, provider)} 배경 실패: {msg}"
+                  + (f" → {nxt}(으)로 넘어감)" if nxt else ")"), flush=True)
+    raise RuntimeError("모든 이미지 모델이 실패했습니다: " + " / ".join(errors))
