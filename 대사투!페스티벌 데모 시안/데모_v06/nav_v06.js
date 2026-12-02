@@ -14,10 +14,10 @@ function navLocal(){const area=areaOf(S.page);
  if(area==='mkt'){const steps=mktSteps(),now=steps.findIndex(s=>s.pages.some(([id])=>id===S.page))+1;
   return [el('div',{class:'lnb-title'},'SNS 마케팅 AI'),el('div',{class:'nav-steps'},...steps.flatMap((s,i)=>[navStep(s.label,s.hint,i+1,s.pages[0][0],{current:i+1===now}),...(i===1?s.pages.map(([id,label])=>navLink(label,id,id===S.page)):[])])),el('div',{class:'nav-more'},navLink('내 결과물','mktmine',S.page==='mktmine'))]}
  return null}
-/* 본문 위 경로: "축제 기획 AI › 2단계 조건·기획봇 › 기획봇". 단계에 화면이 여럿이면 지금 화면 이름을 붙인다. */
+/* 본문 위 경로: "축제 기획 AI › 2단계 조건·기획봇 › 기획봇". 단계에 화면이 여럿이면 지금 화면 이름을 붙인다(단계 이름과 같으면 붙이지 않는다). */
 function navCrumb(){const area=areaOf(S.page);if(area!=='plan'&&area!=='mkt')return null;
  const name=area==='plan'?'축제 기획 AI':'SNS 마케팅 AI',steps=area==='plan'?PLAN_STEPS:mktSteps();
  const i=steps.findIndex(s=>s.pages.some(([id])=>id===S.page));const parts=[name];
  if(i<0)parts.push(S.page==='myplans'?'내 기획안':S.page==='mktmine'?'내 결과물':'');
- else{const s=steps[i];parts.push((i+1)+'단계 '+s.label);if(s.pages.length>1)parts.push(s.pages.find(([id])=>id===S.page)[1])}
+ else{const s=steps[i],page=s.pages.find(([id])=>id===S.page)[1];parts.push((i+1)+'단계 '+s.label);if(s.pages.length>1&&page!==s.label)parts.push(page)}
  return el('nav',{class:'crumb','aria-label':'지금 위치'},parts.filter(Boolean).join(' › '))}
