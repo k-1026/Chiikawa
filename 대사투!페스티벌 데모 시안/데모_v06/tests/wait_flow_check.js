@@ -1,0 +1,86 @@
+// 공용 기다림 표시(docs_v06.js waitBox): 달리는 대키미·외지몽, 원형 진행률(%), 가끔 한 명이 뒤처지거나 넘어졌다 다시 나타나기.
+// 배포 사이트와 시뮬레이션이 같은 파일을 쓴다. (tests/test_motion_screen_v06.py 가 node 로 실행한다)
+const fs = require('fs'), vm = require('vm'), assert = require('assert')
+const code = fs.readFileSync(__dirname + '/../docs_v06.js', 'utf8')
+
+function node(tag, attrs = {}, ...children) {
+  const classes = new Set(String(attrs.class || '').split(' ').filter(Boolean))
+  const n = {tag, attrs: {...attrs}, children: [], style: {setProperty(k, v) { this[k] = v }}, isConnected: true, textContent: '',
+    classList: {add: c => { classes.add(c); n.attrs.class = [...classes].join(' ') }, remove: c => { classes.delete(c); n.attrs.class = [...classes].join(' ') }, contains: c => classes.has(c)},
+    setAttribute(k, v) { this.attrs[k] = String(v) }, append(...c) { this.children.push(...c) }, replaceChildren(...c) { this.children = c },
+    querySelectorAll(sel) { const cls = sel.replace('.', ''); return all(this, x => String(x.attrs.class || '').split(' ').includes(cls)) }}
+  n.append(...children.flat(Infinity).filter(x => x != null && x !== false))
+  return n
+}
+const text = n => n == null ? '' : typeof n === 'object' ? (n.textContent || '') + n.children.map(text).join(' ') : String(n)
+const all = (n, pred, out = []) => { if (n && typeof n === 'object') { if (pred(n)) out.push(n); n.children.forEach(c => all(c, pred, out)) } return out }
+const byClass = (n, c) => all(n, x => String(x.attrs.class || '').split(' ').includes(c))
+
+function world() {
+  const timers = []
+  const ctx = {console, Date, Math, el: node, p: (t, c = '') => node('p', {class: c}, t),
+    button: (t, fn, kind, attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
+    setInterval: fn => { timers.push(fn); return timers.length }, clearInterval() {}, setTimeout: fn => { timers.push(fn); return timers.length }, clearTimeout() {},
+    matchMedia: () => ({matches: false}), document: {body: node('body')}, feedback() {}, api: async () => ({}), S: {}}
+  vm.createContext(ctx); vm.runInContext(code, ctx)
+  return {ctx, timers, run: c => vm.runInContext(c, ctx)}
+}
+
+const tests = {
+  wait_box_shows_runners_ring_and_time() {
+    const w = world()
+    w.ctx.since = Date.now() - 30000
+    const box = w.run("waitBox('기획안을 쓰고 있어요', since, {expect: 60})")
+    const stage = byClass(box, 'run-stage')
+    assert.strictEqual(stage.length, 1); assert.strictEqual(stage[0].attrs['aria-hidden'], 'true')
+    assert.deepStrictEqual(all(stage[0], x => x.tag === 'img').map(x => x.attrs.src), ['assets_v06/run/daekimi_run_sprite.png', 'assets_v06/run/oejimong_run_sprite.png'])
+    const ring = all(box, x => x.attrs.role === 'progressbar')
+    assert.strictEqual(ring.length, 1)
+    const now = Number(ring[0].attrs['aria-valuenow'])
+    assert.ok(now > 20 && now < 95, now)                       // 30초 / 예상 60초 → 대략 절반 안팎
+    assert.ok(text(box).includes(now + '%'), text(box))
+    assert.ok(text(box).includes('기획안을 쓰고 있어요'))
+  },
+  percent_estimate_never_reaches_100_until_done() {
+    const w = world()
+    assert.strictEqual(w.run('waitPercent(0, 60)'), 0)
+    const half = w.run('waitPercent(60, 60)'), long = w.run('waitPercent(600, 60)')
+    assert.ok(half > 40 && half < 80, half)
+    assert.ok(long <= 95 && long >= 90, long)                  // 예상보다 오래 걸려도 95% 에서 기다린다
+    assert.ok(w.run('waitPercent(10, 60)') < w.run('waitPercent(20, 60)'))
+  },
+  real_progress_is_used_when_known() {
+    const w = world()
+    assert.strictEqual(w.run('waitPercent(5, 60, {done: 1, total: 2})'), 50)
+    assert.strictEqual(w.run('waitPercent(5, 60, {done: 2, total: 2})'), 100)
+  },
+  one_runner_falls_behind_or_trips_then_comes_back() {
+    const w = world()
+    const box = w.run("waitBox('x', Date.now(), {expect: 60})")
+    const stage = byClass(box, 'run-stage')[0]
+    w.ctx.stage = stage
+    // rand: 첫 값으로 캐릭터, 둘째 값으로 사건을 고른다
+    const picked = w.run('runnerMishap(stage, (() => { const v = [0.1, 0.9]; return () => v.shift() })())')
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(picked)), {who: 'daekimi', event: 'trip'})
+    assert.ok(byClass(stage, 'run-daekimi')[0].classList.contains('is-trip'))
+    const other = w.run('runnerMishap(stage, (() => { const v = [0.9, 0.1]; return () => v.shift() })())')
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(other)), {who: 'oejimong', event: 'lag'})
+    assert.ok(byClass(stage, 'run-oejimong')[0].classList.contains('is-lag'))
+    w.run('runnerRecover(stage)')                                 // 다시 나타나면 표시를 지운다
+    assert.ok(!byClass(stage, 'run-daekimi')[0].classList.contains('is-trip'))
+    assert.ok(!byClass(stage, 'run-oejimong')[0].classList.contains('is-lag'))
+  },
+  no_mishaps_when_motion_is_reduced() {
+    const w = world()
+    w.ctx.matchMedia = () => ({matches: true})
+    const stage = byClass(w.run("waitBox('x', Date.now(), {expect: 60})"), 'run-stage')[0]
+    w.ctx.stage = stage
+    assert.strictEqual(w.run('runnerMishap(stage, Math.random)'), null)
+  },
+}
+
+let failed = 0
+for (const [name, test] of Object.entries(tests)) {
+  try { test(); console.log('ok  ', name) } catch (e) { failed++; console.log('FAIL', name, e.message.split('\n')[0]) }
+}
+process.exit(failed ? 1 : 0)

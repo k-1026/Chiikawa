@@ -3,13 +3,15 @@
 const fs = require('fs'), vm = require('vm'), assert = require('assert')
 const code = fs.readFileSync(__dirname + '/../goods_v06.js', 'utf8')
 const choice = fs.readFileSync(__dirname + '/../ai_choice_v06.js', 'utf8')
+const docs = fs.readFileSync(__dirname + '/../docs_v06.js', 'utf8')   // 공용 기다림 표시(waitBox)
 
 function node(tag, attrs = {}, ...children) {
-  const n = {tag, attrs: {...attrs}, children: [], addEventListener() {}, append(...c) { this.children.push(...c) }, replaceChildren(...c) { this.children = c }}
+  const n = {tag, attrs: {...attrs}, children: [], textContent: '', isConnected: true, style: {setProperty() {}}, classList: {add() {}, remove() {}, contains: () => false},
+    setAttribute(k, v) { this.attrs[k] = String(v) }, querySelectorAll: () => [], addEventListener() {}, append(...c) { this.children.push(...c) }, replaceChildren(...c) { this.children = c }}
   n.append(...children.flat(Infinity).filter(x => x != null && x !== false))
   return n
 }
-const text = n => n == null ? '' : typeof n === 'object' ? n.children.map(text).join(' ') : String(n)
+const text = n => n == null ? '' : typeof n === 'object' ? (n.textContent || '') + ' ' + n.children.map(text).join(' ') : String(n)
 const all = (n, pred, out = []) => { if (n && typeof n === 'object') { if (pred(n)) out.push(n); n.children.forEach(c => all(c, pred, out)) } return out }
 const buttons = (n, label) => all(n, x => x.tag === 'button' && text(x).includes(label))
 const DESIGN = (id, photo) => ({id, item: 'keyring', item_name: '아크릴 키링', concept: '사투리', selected: false, who: 'both', pose: '', pose_names: [], photo})
@@ -17,7 +19,7 @@ const DESIGN = (id, photo) => ({id, item: 'keyring', item_name: '아크릴 키�
 function world({photoMode = true} = {}) {
   const log = {api: [], loads: 0}
   const ctx = {
-    console, setTimeout, clearTimeout, setInterval: () => 1, clearInterval() {}, Date,
+    console, setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {}, Date, Math, matchMedia: () => ({matches: false}),
     S: {page: 'goodsdesign', user: {id: 1}, w: {plan: {concept: '사투리'}, conditions: {}}},
     el: node, p: (t, c = '') => node('p', {class: c}, t), heading: (t, d) => node('div', {}, node('h1', {}, t), d),
     button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
@@ -31,7 +33,7 @@ function world({photoMode = true} = {}) {
     if (path === '/api/goods/design' && body.redo) return {designs: [{id: 'r1'}]}
     return {}
   }
-  vm.createContext(ctx); vm.runInContext(choice, ctx); vm.runInContext(code, ctx)
+  vm.createContext(ctx); vm.runInContext(choice, ctx); vm.runInContext(docs, ctx); vm.runInContext(code, ctx)
   const AIC = vm.runInContext('AIC', ctx)   // const 라 전역 속성이 아니다
   AIC.info = {allowed: true, options: [{id: 'claude', connected: true}, {id: 'gpt', connected: true, ...(photoMode ? {via: 'subscription'} : {})}], limit: 10, remaining: 10}
   AIC.picked = ['gpt']
@@ -81,6 +83,13 @@ const tests = {
     await redo[0].attrs.onclick()
     const sent = w.log.api.filter(x => x.path === '/api/goods/design')
     assert.strictEqual(sent.length, 1); assert.strictEqual(sent[0].body.redo, 'a')
+  },
+  async free_mode_also_shows_the_wait_panel() {
+    const w = world({photoMode: false})          // 배포 사이트(기관 API·무료 그림)에서도 같은 기다림 표시
+    w.run("GOODS.busy = true; GOODS.started = Date.now()")
+    const view = w.run('goodsDesign()')
+    assert.strictEqual(all(view, x => (x.attrs.class || '').includes('run-stage')).length, 1)
+    assert.strictEqual(all(view, x => x.attrs.role === 'progressbar').length, 1)
   },
   async no_redo_without_photo_mode() {
     const w = world({photoMode: false}); await w.run('goodsLoad()')

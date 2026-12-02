@@ -39,7 +39,7 @@ async function moPrepare(){const m=moState();if(m.busy)return;m.error='';const l
   if(!m.width||!m.height)return moFail('영상의 화면 크기를 읽지 못했어요. 다른 MP4 파일로 다시 넣어 주세요.')}   // 가로 영상은 서버가 가운데를 잘라 9:16 으로 만든다
  else{if(!m.width||!m.height)return moFail('링크 영상의 화면 크기를 읽지 못했어요. 세로 9:16 영상 링크인지 확인해 주세요.');
   if(!moVertical(m.width,m.height))return moFail('링크 영상은 가운데를 자를 수 없어요. 세로 9:16 영상 링크만 넣거나, 영상 파일로 첨부해 주세요.')}
- m.busy='prepare';moPaint?.();
+ m.busy='prepare';m.since=Date.now();moPaint?.();
  try{const body={image_id:(await api('/api/motion/file',{kind:'image',data:await moBase64(m.image)},MO_TIMEOUT)).file_id};
   if(m.video){body.video_id=(await api('/api/motion/file',{kind:'video',data:await moBase64(m.video)},MO_TIMEOUT)).file_id;body.seconds=m.seconds}else body.link=link;
   body.width=m.width;body.height=m.height;body.consent=true;
@@ -83,7 +83,7 @@ function moJob(job){const m=moState();const busy=!!m.busy;const remove=()=>butto
    p('참고 영상의 배경과 화면 비율을 따라가서 분위기를 맞추기 쉬워요. 동작과 분위기가 똑같이 나온다고 보장하지는 않아요.','hint'),
    el('div',{class:'row'},button(m.busy==='confirm'?'보내는 중…':'영상 만들기',()=>moConfirm(job),'button',{disabled:busy}),remove())].filter(Boolean))}   // DOM append 는 null 을 글자로 넣는다
  else if(job.state==='submitting')card.append(el('p',{role:'status'},'힉스필드에 보내고 있어요. 이 화면을 닫지 말고 기다려 주세요.'))
- else if(job.state==='running')card.append(el('p',{role:'status'},'영상을 만들고 있어요. 몇 분 걸릴 수 있어요. 15초마다 확인해요.'))
+ else if(job.state==='running')card.append(waitBox('마스코트 챌린지 영상을 만들고 있어요. 15초마다 확인해요.',(job.sent_at||job.at)*1000,{expect:300}))
  else if(job.state==='completed')card.append(el('video',{class:'up-preview',src:job.video_url,controls:true,playsinline:true,preload:'metadata',referrerpolicy:'no-referrer'}),
   el('div',{class:'info-box warning'},'올리기 전에 마스코트 생김새와 동작을 직접 확인해 주세요. 참고 영상의 안무·연출을 써도 되는지도 확인해 주세요.'),
   el('div',{class:'row'},button(m.busy==='upload'?'가져오는 중…':'유튜브에 올리기',()=>moToUpload(job),'button',{disabled:busy}),el('a',{class:'button secondary',href:job.video_url,target:'_blank',rel:'noopener noreferrer'},'새 창에서 열기·내려받기'),remove()))
@@ -106,7 +106,7 @@ function moForm(){const m=moState();const busy=!!m.busy;
   el('div',{class:'field'},el('label',{for:'f-mo-link'},'또는 영상 파일 링크 (https 로 시작하고 .mp4·.mov 로 끝나는 주소)'),link,p('YouTube·인스타·틱톡 게시물 주소는 넣을 수 없어요.','hint')),
   el('label',{class:'check-label'},box,'직접 찍었거나 사용 허락을 받은 영상이에요. 파일이 힉스필드로 전송되는 것에 동의해요.'),
   el('div',{class:'row'},prep),
-  m.busy==='prepare'?p('파일을 힉스필드에 올리고 잔액을 확인하고 있어요. 아직 크레딧은 쓰지 않아요.','hint'):null,
+  m.busy==='prepare'?waitBox('파일을 힉스필드에 올리고 잔액을 확인하고 있어요. 아직 크레딧은 쓰지 않아요.',m.since||Date.now(),{expect:60}):null,
   m.error?el('div',{class:'form-error',role:'alert'},m.error):null,
   p('준비하기는 크레딧을 쓰지 않아요. 영상 만들기를 한 번 더 확인해야 크레딧이 나가요.','hint'))}
 

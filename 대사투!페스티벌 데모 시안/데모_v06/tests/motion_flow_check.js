@@ -27,6 +27,7 @@ function world({role = 'owner', on = true, jobs = [], answer = {}, ok = true} = 
     el: node, p: (t, c = '') => node('p', {class: c}, t),
     button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
     feedback() {}, confirm: msg => { log.confirms.push(msg); return ok },
+    waitBox: (text) => node('div', {class: 'wait-box'}, text),
     setTimeout: () => ++log.timers, clearTimeout() {},
     api: async (path, body, ms) => {
       log.api.push({path, body, ms})

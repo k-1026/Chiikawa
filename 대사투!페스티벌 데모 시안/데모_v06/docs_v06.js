@@ -55,14 +55,38 @@ function saveFile(blob,name){
  ((inside&&(dialog.querySelector('.goods-downloads')||dialog))||document.body).append(box);
 }
 
-/* 오래 걸리는 작업의 대기 표시: 도는 동그라미와 지난 시간. 진행률은 알 수 없어서 보여 주지 않는다. */
-function waitBox(text,since=Date.now()){
+/* 오래 걸리는 작업의 기다림 표시(배포 사이트·시뮬레이션 공용): 달리는 대키미·외지몽, 원형 진행률(%), 지난 시간.
+   진행률은 실제 진행(done/total)을 알면 그것을 쓰고, 모르면 예상 시간(expect, 초)으로 어림한다. 끝나기 전에는 95% 를 넘지 않는다.
+   달리는 동안 가끔 한 명이 뒤처지거나 넘어져 화면 밖으로 사라졌다가 다시 따라온다. */
+function waitPercent(elapsed,expect,progress){
+ if(progress&&progress.total>0)return Math.round(100*Math.min(1,Math.max(0,progress.done/progress.total)));
+ if(!(elapsed>0))return 0;
+ return Math.min(95,Math.round(95*(1-Math.exp(-1.2*elapsed/Math.max(1,expect||60)))))}
+function runnerStage(){return el('div',{class:'run-stage','aria-hidden':'true'},el('div',{class:'run-sky'}),el('div',{class:'run-ground'}),
+ el('div',{class:'run-pack'},el('span',{class:'run-frames run-daekimi'},el('img',{src:'assets_v06/run/daekimi_run_sprite.png',alt:''})),el('span',{class:'run-frames run-oejimong'},el('img',{src:'assets_v06/run/oejimong_run_sprite.png',alt:''}))),
+ el('span',{class:'run-dust d1'}),el('span',{class:'run-dust d2'}))}
+const RUN_EVENTS=['lag','trip'];
+function runnerCalm(){try{return !!matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
+/* 한 명을 골라 뒤처지게(lag) 하거나 넘어지게(trip) 한다. 움직임 줄이기 설정이면 하지 않는다. */
+function runnerMishap(stage,rand=Math.random){if(runnerCalm())return null;
+ const who=rand()<0.5?'daekimi':'oejimong',event=RUN_EVENTS[rand()<0.5?0:1];
+ const node=stage.querySelectorAll('.run-'+who)[0];if(!node)return null;
+ runnerRecover(stage);node.classList.add('is-'+event);return {who,event}}
+function runnerRecover(stage){for(const n of stage.querySelectorAll('.run-frames'))for(const e of RUN_EVENTS)n.classList.remove('is-'+e)}
+function runnerLoop(stage,alive){const next=()=>setTimeout(()=>{if(!alive())return;if(runnerMishap(stage))setTimeout(()=>runnerRecover(stage),3600);next()},5000+Math.random()*5000);next()}
+function waitBox(text,since=Date.now(),opts={}){
+ const stage=runnerStage(),num=el('span',{class:'wait-ring-num'},'0%');
+ const ring=el('div',{class:'wait-ring',role:'progressbar','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':'0','aria-label':'진행률'},num);
  const time=el('p',{class:'hint','aria-hidden':'true'});
- const node=el('div',{class:'wait-box'},el('span',{class:'spinner wait-spin','aria-hidden':'true'}),el('strong',{role:'status'},text),time,el('p',{class:'hint'},'새로고침하거나 창을 닫지 마세요.'));
- const tick=()=>{const s=Math.max(0,Math.floor((Date.now()-since)/1000));time.textContent=(s<60?'':Math.floor(s/60)+'분 ')+(s%60)+'초 지났어요'};
+ const node=el('div',{class:'wait-box'},stage,el('div',{class:'wait-row'},ring,el('div',{class:'wait-text'},el('strong',{role:'status'},text),time,el('p',{class:'hint'},'새로고침하거나 창을 닫지 마세요.'))));
+ const tick=()=>{const s=Math.max(0,Math.floor((Date.now()-since)/1000));const pct=waitPercent(s,opts.expect,opts.progress?opts.progress():null);
+  time.textContent=(s<60?'':Math.floor(s/60)+'분 ')+(s%60)+'초 지났어요'+(opts.expect&&!opts.progress?' · 보통 '+waitLabel(opts.expect):'');
+  num.textContent=pct+'%';ring.setAttribute('aria-valuenow',pct);ring.style.setProperty('--p',pct)};
  let shown=false;tick();const timer=setInterval(()=>{if(node.isConnected){shown=true;tick()}else if(shown||Date.now()-since>600000)clearInterval(timer)},1000);
+ runnerLoop(stage,()=>node.isConnected||(!shown&&Date.now()-since<600000));
  return node;
 }
+function waitLabel(sec){return sec<60?'약 '+sec+'초':sec%60?'약 '+Math.floor(sec/60)+'분 '+(sec%60)+'초':'약 '+sec/60+'분'}
 /* 화면을 덮는 대기 표시. 돌려주는 함수를 부르면 사라진다. 응답이 늦어도 빠져나갈 수 있게 닫기 버튼을 둔다(작업은 계속된다). */
 function waitOverlay(text){return waitOverlayIn(document.body,text)}
 function waitOverlayIn(host,text){const box=waitBox(text);const node=el('div',{class:'wait-overlay'},box);box.append(button('대기 화면 닫기 (파일 준비는 계속돼요)',()=>node.remove(),'button secondary small'));host.append(node);return ()=>node.remove()}

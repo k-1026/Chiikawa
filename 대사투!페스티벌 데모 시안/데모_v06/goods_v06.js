@@ -4,23 +4,18 @@ const GOODS={items:{},groups:{},designs:[],enabled:false,loaded:false,busy:false
 /* GPT(내 ChatGPT 계정)를 고르면 공식 성체 시트를 참고해 실물 같은 시안을 그린다. 그때만 자세·표정을 글로 적을 수 있다. */
 const goodsPhotoMode=()=>AIC.picked.includes('gpt')&&AIC.info?.options?.find(o=>o.id==='gpt')?.via==='subscription';
 async function goodsLoad(){try{const d=await api('/api/goods/list');GOODS.items=d.items;GOODS.groups=d.groups||{};GOODS.designs=d.designs;GOODS.enabled=d.enabled;GOODS.loaded=true}catch(e){feedback(e.message,true)}if(S.page==='goodsdesign')render()}
-async function goodsMake(){if(GOODS.busy)return;const concept=(GOODS.concept||S.w.plan?.concept||S.w.conditions?.concept||'').trim();if(concept.length<2){feedback('컨셉을 입력해 주세요.',true);return}GOODS.busy=true;GOODS.progress={done:0,total:2};GOODS.started=Date.now();const tick=setInterval(goodsTick,1000);
+async function goodsMake(){if(GOODS.busy)return;const concept=(GOODS.concept||S.w.plan?.concept||S.w.conditions?.concept||'').trim();if(concept.length<2){feedback('컨셉을 입력해 주세요.',true);return}GOODS.busy=true;GOODS.progress={done:0,total:2};GOODS.started=Date.now();
  if(goodsPhotoMode())AIC.onProgress=p=>{if(p&&p.done>(GOODS.progress?.done||0)){GOODS.progress=p;goodsLoad()}};   // 먼저 끝난 시안부터 보여 준다
- render();try{const made=await api('/api/goods/design',{item:GOODS.item,concept,count:2,who:GOODS.who,pose_mode:GOODS.poseMode,...(goodsPhotoMode()&&GOODS.poseRequest.trim()?{pose_request:GOODS.poseRequest.trim()}:{})},120000);feedback((made.designs||[]).some(x=>x.bg_failed)?'시안을 만들었습니다. 배경 이미지는 이용 한도 때문에 만들지 못해 기본 배경을 썼어요(내일 오전 9시 이후 다시 만들면 달라집니다).':'시안을 만들었습니다.');await goodsLoad()}catch(e){feedback(e.message,true)}finally{AIC.onProgress=null;clearInterval(tick);GOODS.busy=false;GOODS.progress=null;render()}}
-/* 진행 표시: 단계와 지난 시간. 1초마다 시간 글자만 바꾼다. */
-function goodsElapsed(){return Math.max(0,Math.round((Date.now()-GOODS.started)/1000))}
-function goodsTick(){const t=document.getElementById?.('g-progress-time');if(t)t.textContent=goodsElapsed()+'초 지남 · 보통 1~1분 30초'}
-/* 기다리는 동안: 대키미·외지몽 달리기. 공식 시트를 참고해 그린 6동작 달리기 그림을 한 칸씩 넘긴다(만화영화 방식). */
-function goodsRunner(){return el('div',{class:'run-stage','aria-hidden':'true'},el('div',{class:'run-sky'}),el('div',{class:'run-ground'}),
- el('div',{class:'run-pack'},el('span',{class:'run-frames run-daekimi'},el('img',{src:'assets_v06/run/daekimi_run_sprite.png',alt:''})),el('span',{class:'run-frames run-oejimong'},el('img',{src:'assets_v06/run/oejimong_run_sprite.png',alt:''}))),
- el('span',{class:'run-dust d1'}),el('span',{class:'run-dust d2'}))}
-function goodsProgress(){if(!(GOODS.busy||GOODS.redoing)||!goodsPhotoMode())return null;const pr=GOODS.progress||{done:0,total:2};
- const steps=GOODS.redoing&&!GOODS.busy?[el('li',{class:'done'},'공식 시트 확인 ✓'),el('li',{},'이 시안만 다시 만드는 중 (다른 구도)')]:
-  [el('li',{class:'done'},'공식 시트 확인 ✓'),el('li',{class:pr.done?'done':''},'그리는 중 · '+pr.done+'/'+pr.total+' 완성'),el('li',{class:pr.done>=pr.total?'done':''},'저장')];
- return el('div',{class:'goods-progress info-box',role:'status'},goodsRunner(),el('ol',{class:'goods-steps'},...steps),el('span',{id:'g-progress-time'},goodsElapsed()+'초 지남 · 보통 1~1분 30초'),GOODS.busy&&pr.done?p('먼저 끝난 시안을 아래에 보여 드렸어요. 나머지도 곧 나와요.','hint'):null)}
+ render();try{const made=await api('/api/goods/design',{item:GOODS.item,concept,count:2,who:GOODS.who,pose_mode:GOODS.poseMode,...(goodsPhotoMode()&&GOODS.poseRequest.trim()?{pose_request:GOODS.poseRequest.trim()}:{})},120000);feedback((made.designs||[]).some(x=>x.bg_failed)?'시안을 만들었습니다. 배경 이미지는 이용 한도 때문에 만들지 못해 기본 배경을 썼어요(내일 오전 9시 이후 다시 만들면 달라집니다).':'시안을 만들었습니다.');await goodsLoad()}catch(e){feedback(e.message,true)}finally{AIC.onProgress=null;GOODS.busy=false;GOODS.progress=null;render()}}
+/* 기다리는 동안: 공용 기다림 표시(달리는 대키미·외지몽, 원형 진행률). 실물 시안은 실제 진행(완성 장수)을 쓴다. */
+function goodsProgress(){if(!(GOODS.busy||GOODS.redoing))return null;const photo=goodsPhotoMode(),pr=GOODS.progress||{done:0,total:2};
+ const redo=GOODS.redoing&&!GOODS.busy;
+ const label=redo?'이 시안만 다시 만들고 있어요 (다른 구도)':photo?'공식 시트 확인 ✓ · 그리는 중 · '+pr.done+'/'+pr.total+' 완성':'시안 그림을 만들고 있어요';
+ return el('div',{class:'goods-progress'},waitBox(label,GOODS.started||Date.now(),{expect:photo?80:35,progress:photo&&!redo?()=>GOODS.progress:null}),
+  GOODS.busy&&photo&&pr.done?p('먼저 끝난 시안을 아래에 보여 드렸어요. 나머지도 곧 나와요.','hint'):null)}
 /* 실물 시안 한 장만 다시 만든다(같은 조건, 다른 구도). */
-async function goodsRedo(d){if(GOODS.busy||GOODS.redoing)return;if(d.selected&&!confirm('선택한 시안이에요. 다시 만들면 새 시안으로 바뀌고 선택이 풀려요. 다시 만들까요?'))return;GOODS.redoing=d.id;GOODS.started=Date.now();const tick=setInterval(goodsTick,1000);render();
- try{await api('/api/goods/design',{item:d.item,concept:d.concept,who:d.who,redo:d.id},120000);feedback('이 시안만 다시 만들었어요.');await goodsLoad()}catch(e){feedback(e.message,true)}finally{clearInterval(tick);GOODS.redoing='';render()}}
+async function goodsRedo(d){if(GOODS.busy||GOODS.redoing)return;if(d.selected&&!confirm('선택한 시안이에요. 다시 만들면 새 시안으로 바뀌고 선택이 풀려요. 다시 만들까요?'))return;GOODS.redoing=d.id;GOODS.started=Date.now();render();
+ try{await api('/api/goods/design',{item:d.item,concept:d.concept,who:d.who,redo:d.id},120000);feedback('이 시안만 다시 만들었어요.');await goodsLoad()}catch(e){feedback(e.message,true)}finally{GOODS.redoing='';render()}}
 async function goodsSelect(d){try{const r=await api('/api/goods/select',{id:d.id,selected:!d.selected},20000);d.selected=r.selected;feedback(r.selected?'이 시안을 선택했습니다. 기획안의 굿즈 파트에 들어갑니다.':'선택을 해제했습니다.')}catch(e){feedback(e.message,true)}render()}
 async function goodsRecommend(more=false){const concept=(GOODS.concept||S.w.plan?.concept||S.w.conditions?.concept||'').trim();if(concept.length<2){feedback('컨셉을 먼저 입력해 주세요.',true);return}GOODS.recBusy=true;render();try{const d=await api('/api/goods/recommend',{concept,exclude:more?GOODS.shown:[]},40000);GOODS.shown=d.reset||!more?d.recommendations.map(r=>r.item):[...GOODS.shown,...d.recommendations.map(r=>r.item)];if(d.reset)feedback('모든 종류를 한 번씩 보여드렸어요. 처음부터 다시 추천합니다.');GOODS.recs=d;if(d.recommendations[0])GOODS.item=d.recommendations[0].item}catch(e){feedback(e.message,true)}finally{GOODS.recBusy=false;render()}}
 function goodsDownload(r){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.markdown],{type:'text/markdown;charset=utf-8'}));a.download=r.filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}

@@ -98,3 +98,17 @@ dialog.goods-dialog{width:min(860px,calc(100% - 24px))}.goods-pdf{width:100%;hei
 @keyframes run-drift{from{transform:translateX(-14px)}to{transform:translateX(18px)}}
 @keyframes run-dust{0%{opacity:.8;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(-34px,-8px) scale(1.5)}}
 @media (prefers-reduced-motion:reduce){.run-sky,.run-ground,.run-pack,.run-frames img,.run-dust{animation:none}}
+/* 공용 기다림 표시: 원형 진행률 */
+.wait-box .run-stage{align-self:stretch;margin-bottom:14px}
+.wait-row{display:flex;gap:16px;align-items:center;text-align:left}
+.wait-text{min-width:0}.wait-text .hint{margin:4px 0 0}
+.wait-ring{--p:0;flex:0 0 auto;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--purple) calc(var(--p) * 1%),#e8e0f8 0)}
+.wait-ring::before{content:'';grid-area:1/1;width:52px;height:52px;border-radius:50%;background:#fff}
+.wait-ring-num{grid-area:1/1;position:relative;font-weight:800;font-size:.86rem;color:var(--purple)}
+/* 가끔 한 명이 뒤처지거나(lag) 넘어져서(trip) 화면 밖으로 사라졌다가 다시 따라온다 */
+.run-frames.is-lag{animation:run-lag 3.6s ease-in-out}
+.run-frames.is-trip{transform-origin:50% 100%;animation:run-trip 3.6s ease-in}
+.run-frames.is-trip img{animation-play-state:paused}
+@keyframes run-lag{0%{transform:none;opacity:1}40%{transform:translateX(-380px);opacity:1}41%,74%{transform:translateX(-440px);opacity:0}75%{transform:translateX(-440px);opacity:1}100%{transform:none;opacity:1}}
+@keyframes run-trip{0%{transform:none}10%{transform:rotate(16deg)}22%{transform:translate(10px,14px) rotate(78deg)}34%{transform:translate(10px,14px) rotate(78deg)}58%{transform:translate(-380px,14px) rotate(78deg);opacity:1}59%,76%{transform:translateX(-440px);opacity:0}77%{transform:translateX(-440px);opacity:1}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.run-frames.is-lag,.run-frames.is-trip{animation:none}}
