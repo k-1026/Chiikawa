@@ -56,19 +56,28 @@ const tests = {
   },
   one_runner_falls_behind_or_trips_then_comes_back() {
     const w = world()
-    const box = w.run("waitBox('x', Date.now(), {expect: 60})")
-    const stage = byClass(box, 'run-stage')[0]
+    const stage = byClass(w.run("waitBox('x', Date.now(), {expect: 60})"), 'run-stage')[0]
     w.ctx.stage = stage
+    const left = who => byClass(stage, 'run-' + who)[0].style.left
+    // 처음 순서: 대키미가 뒤, 외지몽이 앞(오른쪽으로 달린다)
+    assert.deepStrictEqual([left('daekimi'), left('oejimong')], ['30%', '56%'])
     // rand: 첫 값으로 캐릭터, 둘째 값으로 사건을 고른다
     const picked = w.run('runnerMishap(stage, (() => { const v = [0.1, 0.9]; return () => v.shift() })())')
-    assert.deepStrictEqual(JSON.parse(JSON.stringify(picked)), {who: 'daekimi', event: 'trip'})
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(picked)), {who: 'daekimi', event: 'trip', leader: 'oejimong'})   // 뒷사람이 넘어지면 앞사람은 그대로
     assert.ok(byClass(stage, 'run-daekimi')[0].classList.contains('is-trip'))
-    const other = w.run('runnerMishap(stage, (() => { const v = [0.9, 0.1]; return () => v.shift() })())')
-    assert.deepStrictEqual(JSON.parse(JSON.stringify(other)), {who: 'oejimong', event: 'lag'})
-    assert.ok(byClass(stage, 'run-oejimong')[0].classList.contains('is-lag'))
-    w.run('runnerRecover(stage)')                                 // 다시 나타나면 표시를 지운다
+    assert.strictEqual(w.run('runnerMishap(stage, Math.random)'), null)                // 한 번에 한 사건만
+    w.run('runnerRecover(stage)')
     assert.ok(!byClass(stage, 'run-daekimi')[0].classList.contains('is-trip'))
-    assert.ok(!byClass(stage, 'run-oejimong')[0].classList.contains('is-lag'))
+    // 앞사람(외지몽)이 뒤처지면 뒤에 있던 대키미가 추월해 앞으로, 외지몽은 다시 따라와 뒤에 붙는다
+    const other = w.run('runnerMishap(stage, (() => { const v = [0.9, 0.1]; return () => v.shift() })())')
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(other)), {who: 'oejimong', event: 'lag', leader: 'daekimi'})
+    assert.ok(byClass(stage, 'run-oejimong')[0].classList.contains('is-lag'))
+    assert.deepStrictEqual([left('daekimi'), left('oejimong')], ['56%', '30%'])
+    w.run('runnerRecover(stage)')
+    // 이번엔 앞사람이 된 대키미가 넘어지면 외지몽이 다시 앞선다
+    const again = w.run('runnerMishap(stage, (() => { const v = [0.1, 0.9]; return () => v.shift() })())')
+    assert.strictEqual(again.leader, 'oejimong')
+    assert.deepStrictEqual([left('daekimi'), left('oejimong')], ['30%', '56%'])
   },
   no_mishaps_when_motion_is_reduced() {
     const w = world()

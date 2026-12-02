@@ -66,14 +66,49 @@ function runnerStage(){return el('div',{class:'run-stage','aria-hidden':'true'},
  el('div',{class:'run-pack'},el('span',{class:'run-frames run-daekimi'},el('img',{src:'assets_v06/run/daekimi_run_sprite.png',alt:''})),el('span',{class:'run-frames run-oejimong'},el('img',{src:'assets_v06/run/oejimong_run_sprite.png',alt:''}))),
  el('span',{class:'run-dust d1'}),el('span',{class:'run-dust d2'}))}
 const RUN_EVENTS=['lag','trip'];
+const RUN_SLOTS={back:30,front:56};   // 자리(%): 오른쪽으로 달리므로 오른쪽이 앞
+const RUN_MS=3800;
 function runnerCalm(){try{return !!matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
-/* 한 명을 골라 뒤처지게(lag) 하거나 넘어지게(trip) 한다. 움직임 줄이기 설정이면 하지 않는다. */
-function runnerMishap(stage,rand=Math.random){if(runnerCalm())return null;
+function runnerNode(stage,who){return stage.querySelectorAll('.run-'+who)[0]}
+/* 순서(뒤, 앞)대로 자리를 정한다. */
+function runnerPlace(stage,order){const back=runnerNode(stage,order[0]),front=runnerNode(stage,order[1]);if(!back||!front)return;stage._order=order;back.style.left=RUN_SLOTS.back+'%';front.style.left=RUN_SLOTS.front+'%'}
+/* 한 명을 골라 뒤처지게(lag) 하거나 넘어지게(trip) 한다. 그 사람이 앞에 있었으면 뒷사람이 추월해 앞서고,
+   사건을 겪은 사람은 화면 밖으로 밀려났다가 빠르게 달려와 뒤에 붙는다. 움직임 줄이기 설정이면 하지 않는다. */
+function runnerMishap(stage,rand=Math.random){if(runnerCalm()||stage._busy)return null;
  const who=rand()<0.5?'daekimi':'oejimong',event=RUN_EVENTS[rand()<0.5?0:1];
- const node=stage.querySelectorAll('.run-'+who)[0];if(!node)return null;
- runnerRecover(stage);node.classList.add('is-'+event);return {who,event}}
-function runnerRecover(stage){for(const n of stage.querySelectorAll('.run-frames'))for(const e of RUN_EVENTS)n.classList.remove('is-'+e)}
-function runnerLoop(stage,alive){const next=()=>setTimeout(()=>{if(!alive())return;if(runnerMishap(stage))setTimeout(()=>runnerRecover(stage),3600);next()},5000+Math.random()*5000);next()}
+ const other=who==='daekimi'?'oejimong':'daekimi',order=stage._order||['daekimi','oejimong'];
+ const me=runnerNode(stage,who),them=runnerNode(stage,other);if(!me||!them)return null;
+ const wasFront=order[1]===who,from=wasFront?RUN_SLOTS.front:RUN_SLOTS.back;
+ stage._busy=true;runnerPlace(stage,[who,other]);me.classList.add('is-'+event);
+ runnerMove(stage,me,them,event,from,wasFront);
+ return {who,event,leader:other}}
+function runnerRecover(stage){stage._busy=false;for(const n of stage.querySelectorAll('.run-frames'))for(const c of ['is-lag','is-trip','is-down','is-tired','is-sprint'])n.classList.remove(c)}
+/* 실제 움직임(Web Animations). 자리는 이미 새 순서로 바꿨고, 옛 자리에서 출발하는 것처럼 보이게 transform 으로 옮긴다. */
+function runnerMove(stage,me,them,event,from,wasFront){
+ if(typeof me.animate!=='function')return;
+ const W=stage.clientWidth||600,px=pct=>pct*W/100,dx0=px(from-RUN_SLOTS.back),off=-px(RUN_SLOTS.back)-180;
+ const at=(f,ms)=>setTimeout(f,ms),cls=(n,c,on)=>n.classList[on?'add':'remove'](c);
+ const sprintBack=[{transform:`translateX(${off}px)`,opacity:1,offset:.74,easing:'cubic-bezier(.12,.85,.3,1)'},{transform:'translateX(0)',opacity:1,offset:1}];
+ const frames=event==='trip'?[
+   {transform:`translateX(${dx0}px)`,offset:0},
+   {transform:`translateX(${dx0+6}px) translateY(-8px) rotate(14deg)`,offset:.07},          // 발이 걸려 휘청
+   {transform:`translateX(${dx0+16}px) translateY(12px) rotate(82deg)`,offset:.15,easing:'ease-out'},   // 앞으로 꽈당
+   {transform:`translateX(${dx0+12}px) translateY(12px) rotate(80deg)`,offset:.3},           // 잠깐 엎어져 있음
+   {transform:`translateX(${off}px) translateY(12px) rotate(80deg)`,offset:.6,easing:'ease-in'},   // 바닥이 흘러가 뒤로 밀려남
+   {transform:`translateX(${off}px)`,opacity:0,offset:.61},{transform:`translateX(${off}px)`,opacity:0,offset:.73},...sprintBack]:[
+   {transform:`translateX(${dx0}px)`,offset:0,easing:'ease-in'},
+   {transform:`translateX(${dx0-30}px)`,offset:.22,easing:'ease-in'},                         // 다리가 느려지며 서서히 처짐
+   {transform:`translateX(${dx0-120}px)`,offset:.42,easing:'ease-in'},
+   {transform:`translateX(${off}px)`,offset:.6},                                               // 화면 밖으로
+   {transform:`translateX(${off}px)`,opacity:0,offset:.61},{transform:`translateX(${off}px)`,opacity:0,offset:.73},...sprintBack];
+ me.animate(frames,{duration:RUN_MS,fill:'none'});
+ if(event==='trip'){at(()=>cls(me,'is-down',true),RUN_MS*.07);at(()=>cls(me,'is-down',false),RUN_MS*.73)}else{cls(me,'is-tired',true);at(()=>cls(me,'is-tired',false),RUN_MS*.6)}
+ at(()=>cls(me,'is-sprint',true),RUN_MS*.73);at(()=>cls(me,'is-sprint',false),RUN_MS);
+ if(wasFront){const back=-px(RUN_SLOTS.front-RUN_SLOTS.back);   // 뒤에 있던 사람이 추월해 앞으로
+  them.animate([{transform:`translateX(${back}px)`,offset:0},{transform:`translateX(${back}px)`,offset:.12,easing:'ease-in-out'},{transform:'translateX(0)',offset:.55}],{duration:RUN_MS,fill:'none'});
+  at(()=>cls(them,'is-sprint',true),RUN_MS*.12);at(()=>cls(them,'is-sprint',false),RUN_MS*.55)}
+ at(()=>runnerRecover(stage),RUN_MS)}
+function runnerLoop(stage,alive){runnerPlace(stage,['daekimi','oejimong']);const next=()=>setTimeout(()=>{if(!alive())return;runnerMishap(stage);next()},6000+Math.random()*6000);next()}
 function waitBox(text,since=Date.now(),opts={}){
  const stage=runnerStage(),num=el('span',{class:'wait-ring-num'},'0%');
  const ring=el('div',{class:'wait-ring',role:'progressbar','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':'0','aria-label':'진행률'},num);
