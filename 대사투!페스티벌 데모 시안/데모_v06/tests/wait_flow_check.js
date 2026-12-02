@@ -105,6 +105,17 @@ const tests = {
     assert.ok(moves.length >= 2)
     for (const frames of moves) for (const f of frames) assert.ok(!('opacity' in f), JSON.stringify(f))
   },
+  shows_expected_and_remaining_time() {
+    const w = world()
+    const est = (s, e, p) => w.run('waitEstimate(' + s + ',' + e + ',' + JSON.stringify(p || null) + ')')
+    assert.strictEqual(est(20, 100), ' · 보통 약 1분 40초 · 남은 시간 약 1분 20초')
+    assert.strictEqual(est(40, 100, {done: 2, total: 4}), ' · 보통 약 1분 40초 · 남은 시간 약 40초')   // 실제 진행 속도로 다시 잰다
+    assert.strictEqual(est(130, 100), ' · 보통 약 1분 40초 · 곧 끝나요')
+    assert.strictEqual(est(10, 0), '')
+    w.ctx.since = Date.now() - 20000
+    const box = w.run("waitBox('x', since, {expect: 100})")
+    assert.ok(text(box).includes('남은 시간 약 1분 20초'), text(box))
+  },
   no_mishaps_when_motion_is_reduced() {
     const w = world()
     w.ctx.matchMedia = () => ({matches: true})

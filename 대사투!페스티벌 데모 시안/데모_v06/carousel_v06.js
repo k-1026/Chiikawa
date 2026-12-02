@@ -58,6 +58,8 @@ async function carRender(c){try{await document.fonts?.ready}catch(e){}
  return files}
 
 /* 만든 이미지를 번호 순서 그대로 업로드 화면의 캐러셀 게시 카드에 넣는다. 보내지는 않는다. 장 수·크기·글자 수는 게시 카드가 확인한다. */
+/* 시뮬레이션(내 Claude 구독)이면 트렌디 카드뉴스(약 1분 40초), 배포 사이트면 이미지 에이전트+무료 Gemini(약 13분). */
+function carAgentLocal(){return !!(typeof AIC!=='undefined'&&AIC.info&&(AIC.info.options||[]).some(o=>o.id==='claude'&&o.via==='subscription'))}
 function carPostText(c){return c.agentCaption!=null?c.agentCaption:carCaption(c.draft.caption)}
 /* 이미지 에이전트 결과(PNG base64) → 화면에 보일 캔버스 + 게시용 JPEG(1080x1350). */
 async function carFromAgent(slides){const files=[];for(const [i,s] of slides.entries()){const img=new Image();await new Promise((done,fail)=>{img.onload=done;img.onerror=()=>fail(new Error('카드 이미지를 읽지 못했어요. 다시 눌러 주세요.'));img.src='data:image/png;base64,'+s.data});
@@ -80,7 +82,7 @@ function carouselStudio(){const c=carState();const status=el('div',{role:'status
  const inputs=CAR_FIELDS.map(([key,label,hint,max])=>{const attrs={id:'f-car-'+key,maxlength:max,placeholder:hint,value:c.input[key],oninput:e=>{c.input[key]=e.target.value}};const node=key==='extra'?el('textarea',{...attrs,rows:3},c.input[key]):el('input',{type:'text',...attrs});return el('div',{class:'field'},el('label',{for:'f-car-'+key},label),node)});
  const handle=el('input',{id:'f-car-handle',type:'text',maxlength:30,placeholder:'예: daesatu_official (비워도 돼요)',value:c.handle,oninput:e=>{c.handle=e.target.value;changed()}});
  let notes=null,drawButton=null;
- function paintStatus(){make.disabled=c.busy!=='';agentMake.disabled=c.busy!=='';make.textContent=c.draft?'문구 다시 만들기':'문구 만들기';status.replaceChildren(...(c.busy==='write'?[waitBox('캐러셀 문구를 쓰고 있어요.',c.since||Date.now(),{expect:60})]:c.busy==='agent'?[waitBox('이미지 에이전트가 카드뉴스를 만들고 있어요. 문구 → 디자인 추천안 3개 → 1안 최종본 순서라 몇 분 걸려요.',c.since||Date.now(),{expect:420,progress:()=>c.agentProgress})]:c.error?[el('div',{class:'form-error',role:'alert'},c.error)]:[]))}
+ function paintStatus(){make.disabled=c.busy!=='';agentMake.disabled=c.busy!=='';make.textContent=c.draft?'문구 다시 만들기':'문구 만들기';status.replaceChildren(...(c.busy==='write'?[waitBox('캐러셀 문구를 쓰고 있어요.',c.since||Date.now(),{expect:60})]:c.busy==='agent'?[waitBox(carAgentLocal()?'Claude 가 카드뉴스를 기획하고, GPT 가 캐릭터를 그리고 있어요.':'이미지 에이전트가 카드뉴스를 만들고 있어요. 문구 → 디자인 추천안 3개 → 1안 최종본 순서라 몇 분 걸려요.',c.since||Date.now(),{expect:carAgentLocal()?100:780,progress:()=>c.agentProgress})]:c.error?[el('div',{class:'form-error',role:'alert'},c.error)]:[]))}
  function check(){if(!notes)return;const found=carProblems(c.draft,c.used);notes.replaceChildren(...(found.length?[el('div',{class:'info-box warning'},el('strong',{},'이미지를 만들기 전에 고쳐 주세요'),el('ul',{},...found.map(t=>el('li',{},t))))]:[]));drawButton.disabled=found.length>0||c.busy!==''}
  function changed(){if(c.files.length){carDropFiles(c);paintOutput()}check()}
  function paintEditor(){notes=null;editor.replaceChildren();if(!c.draft)return;const d=c.draft;
@@ -113,4 +115,4 @@ function carouselStudio(){const c=carState();const status=el('div',{role:'status
  const sendNote=el('p',{class:'hint'});
  aiWatch(sendNote,()=>{sendNote.textContent='누르면 위에 적은 내용을 AI('+aiNames()+')에 보내요. 공개하면 안 되는 정보는 적지 마세요. 계정 이름은 보내지 않아요.'});
  return el('div',{},heading('인스타 캐러셀 만들기','넘겨 보는 게시물의 문구를 AI 가 쓰고, 번호가 붙은 이미지로 만들어요.'),
-  el('section',{class:'card'},el('h2',{},'1. 알릴 내용'),...inputs,el('div',{class:'field'},el('label',{for:'f-car-handle'},'계정 이름 (이미지 아래에 표시)'),handle),el('div',{class:'row'},make,agentMake),p('이미지 에이전트는 문구부터 디자인(대사투 브랜드·마스코트)과 게시 글까지 자동으로 만들어요. 몇 분 걸려요.','hint'),status,sendNote),editor,output)}
+  el('section',{class:'card'},el('h2',{},'1. 알릴 내용'),...inputs,el('div',{class:'field'},el('label',{for:'f-car-handle'},'계정 이름 (이미지 아래에 표시)'),handle),el('div',{class:'row'},make,agentMake),p(carAgentLocal()?'Claude 가 문구·구성을, GPT 가 캐릭터를 그려 고정 양식 카드뉴스와 게시 글까지 만들어요. 보통 약 1분 40초 걸려요.':'이미지 에이전트가 문구부터 디자인과 게시 글까지 자동으로 만들어요. 무료 AI 라 보통 약 13분 걸려요.','hint'),status,sendNote),editor,output)}
