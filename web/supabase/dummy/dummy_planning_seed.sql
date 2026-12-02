@@ -1,8 +1,8 @@
--- 대사투 더미 데이터: 축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS·숙박 인증·스탬프 북)
+-- 대사투 더미 데이터: 축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS·숙박 인증·스탬프 북·부대 프로그램)
 -- 더미생성.py로 생성. 손으로 고치지 말고 스크립트를 고쳐 다시 생성한다.
 -- 전부 [가정] 더미: 시험판·시연용이며 실제 값이 아니다. 예측모델(forecast_*) 표와 별개.
 begin;
-drop table if exists public.dummy_booth_sales, public.dummy_crowd, public.dummy_safety_staff, public.dummy_budget_lines, public.dummy_incidents, public.dummy_live_events, public.dummy_plan_scenarios, public.dummy_plan_alternatives, public.dummy_actuals, public.dummy_goods_items, public.dummy_goods_price_tiers, public.dummy_spend_actuals, public.dummy_goods_actuals, public.dummy_post_survey, public.dummy_vendor_survey, public.dummy_stamp_survey, public.dummy_entry_counts, public.dummy_coupon_partners, public.dummy_coupon_uses, public.dummy_sns_weekly, public.dummy_sns_funnel, public.dummy_stay_verifications, public.dummy_stamp_daily, public.dummy_stamp_bundles cascade;
+drop table if exists public.dummy_booth_sales, public.dummy_crowd, public.dummy_safety_staff, public.dummy_budget_lines, public.dummy_incidents, public.dummy_live_events, public.dummy_plan_scenarios, public.dummy_plan_alternatives, public.dummy_actuals, public.dummy_goods_items, public.dummy_goods_price_tiers, public.dummy_spend_actuals, public.dummy_goods_actuals, public.dummy_post_survey, public.dummy_vendor_survey, public.dummy_stamp_survey, public.dummy_entry_counts, public.dummy_coupon_partners, public.dummy_coupon_uses, public.dummy_sns_weekly, public.dummy_sns_funnel, public.dummy_stay_verifications, public.dummy_stamp_daily, public.dummy_stamp_bundles, public.dummy_program_records cascade;
 
 create table public.dummy_booth_sales (booth_id text, day text, date date,
   sales_won int, orders int, fee_won int, primary key (booth_id, day));
@@ -58,6 +58,8 @@ create table public.dummy_stamp_daily (day text primary key, date date, allocate
   completed int, handfan_given int, handfan_closed_at text, fan_given int, fan_closed_at text, couponbook_given int,
   raffle_qr_shown int, raffle_form_responses int, raffle_not_applied int);
 create table public.dummy_stamp_bundles (day text, kind text, item text, count int, primary key (day, kind, item));
+create table public.dummy_program_records (program text, prog_type text, day text, slot text, participants int, teams int,
+  capacity int, wait_min int, note text, primary key (program, day, slot));
 
 insert into public.dummy_booth_sales (booth_id, day, date, sales_won, orders, fee_won) values
   ('t1-1', '금', '2026-08-21', 227000, 25, null),
@@ -3959,11 +3961,86 @@ insert into public.dummy_stamp_bundles (day, kind, item, count) values
   ('일', '완성 북의 도장 수', '7개', 15),
   ('일', '완성 북의 도장 수', '8개', 4);
 
+insert into public.dummy_program_records (program, prog_type, day, slot, participants, teams, capacity, wait_min, note) values
+  ('사투리 네컷 프레임', '① 체험', '금', '12:00', 19, 8, 60, 0, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '금', '13:00', 25, 10, 60, 0, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '금', '14:00', 23, 9, 60, 0, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '금', '15:00', 31, 12, 60, 0, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '금', '16:00', 40, 16, 60, 0, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '금', '17:00', 63, 25, 60, 0, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '금', '18:00', 81, 32, 60, 1, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '금', '19:00', 90, 36, 60, 1, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '금', '20:00', 76, 30, 60, 1, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '금', '21:00', 49, 20, 60, 0, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '금', '12:00', 11, 11, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '금', '13:00', 14, 14, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '금', '14:00', 13, 13, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '금', '15:00', 18, 18, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '금', '16:00', 23, 23, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '금', '17:00', 36, 36, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '금', '18:00', 46, 46, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '금', '19:00', 51, 51, 120, 1, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '금', '20:00', 44, 44, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '금', '21:00', 28, 28, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('사투리 라디오', '⑦ 무대', '금', '15:30', 53, null, 80, null, '1회차 30분, 좌석 80 × 회차 [추정] 전문가 검토 필요. 서서 본 사람 포함'),
+  ('셀러 1분 자랑', '⑦ 무대', '금', '15:30', 4, null, 4, null, '라디오 1회차 안. 참여 셀러 수(관람은 라디오와 같음)'),
+  ('사투리 라디오', '⑦ 무대', '금', '18:30', 80, null, 80, null, '2회차 30분, 좌석 80 × 회차 [추정] 전문가 검토 필요. 서서 본 사람 포함'),
+  ('셀러 1분 자랑', '⑦ 무대', '금', '18:30', 4, null, 4, null, '라디오 2회차 안. 참여 셀러 수(관람은 라디오와 같음)'),
+  ('사투리 라디오', '⑦ 무대', '금', '20:30', 72, null, 80, null, '3회차 30분, 좌석 80 × 회차 [추정] 전문가 검토 필요. 서서 본 사람 포함'),
+  ('셀러 1분 자랑', '⑦ 무대', '금', '20:30', 4, null, 4, null, '라디오 3회차 안. 참여 셀러 수(관람은 라디오와 같음)'),
+  ('사투리 네컷 프레임', '① 체험', '토', '12:00', 42, 17, 60, 0, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '토', '13:00', 53, 21, 60, 0, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '토', '14:00', 51, 20, 60, 0, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '토', '15:00', 68, 27, 60, 1, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '토', '16:00', 83, 33, 60, 1, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '토', '17:00', 120, 48, 60, 5, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '토', '18:00', 143, 57, 60, 29, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '토', '19:00', 150, 60, 60, 47, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '토', '20:00', 128, 51, 60, 7, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '토', '21:00', 90, 36, 60, 1, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '토', '12:00', 24, 24, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '토', '13:00', 30, 30, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '토', '14:00', 29, 29, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '토', '15:00', 39, 39, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '토', '16:00', 47, 47, 120, 1, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '토', '17:00', 69, 69, 120, 2, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '토', '18:00', 82, 82, 120, 3, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '토', '19:00', 86, 86, 120, 4, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '토', '20:00', 73, 73, 120, 2, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '토', '21:00', 51, 51, 120, 1, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('사투리 라디오', '⑦ 무대', '토', '15:30', 68, null, 80, null, '1회차 30분, 좌석 80 × 회차 [추정] 전문가 검토 필요. 서서 본 사람 포함'),
+  ('셀러 1분 자랑', '⑦ 무대', '토', '15:30', 4, null, 4, null, '라디오 1회차 안. 참여 셀러 수(관람은 라디오와 같음)'),
+  ('사투리 라디오', '⑦ 무대', '토', '18:30', 84, null, 80, null, '2회차 30분, 좌석 80 × 회차 [추정] 전문가 검토 필요. 서서 본 사람 포함'),
+  ('셀러 1분 자랑', '⑦ 무대', '토', '18:30', 4, null, 4, null, '라디오 2회차 안. 참여 셀러 수(관람은 라디오와 같음)'),
+  ('사투리 라디오', '⑦ 무대', '토', '20:30', 80, null, 80, null, '3회차 30분, 좌석 80 × 회차 [추정] 전문가 검토 필요. 서서 본 사람 포함'),
+  ('셀러 1분 자랑', '⑦ 무대', '토', '20:30', 3, null, 4, null, '라디오 3회차 안. 참여 셀러 수(관람은 라디오와 같음)'),
+  ('사투리 네컷 프레임', '① 체험', '일', '12:00', 42, 17, 60, 0, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '일', '13:00', 51, 20, 60, 0, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '일', '14:00', 49, 20, 60, 0, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '일', '15:00', 72, 29, 60, 1, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '일', '16:00', 112, 45, 60, 3, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '일', '17:00', 132, 53, 60, 10, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '일', '18:00', 99, 40, 60, 2, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('사투리 네컷 프레임', '① 체험', '일', '19:00', 66, 26, 60, 1, '수용 시간당 60팀 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '일', '12:00', 24, 24, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '일', '13:00', 29, 29, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '일', '14:00', 28, 28, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '일', '15:00', 41, 41, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '일', '16:00', 64, 64, 120, 1, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '일', '17:00', 75, 75, 120, 2, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '일', '18:00', 57, 57, 120, 1, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('빠른 우체통', '① 체험', '일', '19:00', 38, 38, 120, 0, '수용 시간당 120명 [추정] 전문가 검토 필요'),
+  ('사투리 라디오', '⑦ 무대', '일', '15:00', 65, null, 80, null, '1회차 30분, 좌석 80 × 회차 [추정] 전문가 검토 필요. 서서 본 사람 포함'),
+  ('셀러 1분 자랑', '⑦ 무대', '일', '15:00', 4, null, 4, null, '라디오 1회차 안. 참여 셀러 수(관람은 라디오와 같음)'),
+  ('사투리 라디오', '⑦ 무대', '일', '18:00', 81, null, 80, null, '2회차 30분, 좌석 80 × 회차 [추정] 전문가 검토 필요. 서서 본 사람 포함'),
+  ('셀러 1분 자랑', '⑦ 무대', '일', '18:00', 4, null, 4, null, '라디오 2회차 안. 참여 셀러 수(관람은 라디오와 같음)'),
+  ('사투리 라디오', '⑦ 무대', '전체', '사전·현장', 278, null, null, null, '사연 접수 수(웹 안 구현 또는 외부 링크, E02 미확정 19)');
+
 -- 권한: Supabase는 public 표를 API로 열어 두므로 RLS를 켜고 service_role만 읽고 쓰게 한다 (예측모델 forecast_*와 같은 방식).
 do $$
 declare t text;
 begin
-  foreach t in array array['dummy_booth_sales', 'dummy_crowd', 'dummy_safety_staff', 'dummy_budget_lines', 'dummy_incidents', 'dummy_live_events', 'dummy_plan_scenarios', 'dummy_plan_alternatives', 'dummy_actuals', 'dummy_goods_items', 'dummy_goods_price_tiers', 'dummy_spend_actuals', 'dummy_goods_actuals', 'dummy_post_survey', 'dummy_vendor_survey', 'dummy_stamp_survey', 'dummy_entry_counts', 'dummy_coupon_partners', 'dummy_coupon_uses', 'dummy_sns_weekly', 'dummy_sns_funnel', 'dummy_stay_verifications', 'dummy_stamp_daily', 'dummy_stamp_bundles'] loop
+  foreach t in array array['dummy_booth_sales', 'dummy_crowd', 'dummy_safety_staff', 'dummy_budget_lines', 'dummy_incidents', 'dummy_live_events', 'dummy_plan_scenarios', 'dummy_plan_alternatives', 'dummy_actuals', 'dummy_goods_items', 'dummy_goods_price_tiers', 'dummy_spend_actuals', 'dummy_goods_actuals', 'dummy_post_survey', 'dummy_vendor_survey', 'dummy_stamp_survey', 'dummy_entry_counts', 'dummy_coupon_partners', 'dummy_coupon_uses', 'dummy_sns_weekly', 'dummy_sns_funnel', 'dummy_stay_verifications', 'dummy_stamp_daily', 'dummy_stamp_bundles', 'dummy_program_records'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('grant select, insert, update, delete on public.%I to service_role', t);
@@ -3972,7 +4049,7 @@ end $$;
 
 -- (선택) 웹페이지에서 로그인 없이 읽게 하려면 아래 주석을 풀어 실행한다. 공개해도 되는지 먼저 확인.
 -- do $$ declare t text; begin
---   foreach t in array array['dummy_booth_sales', 'dummy_crowd', 'dummy_safety_staff', 'dummy_budget_lines', 'dummy_incidents', 'dummy_live_events', 'dummy_plan_scenarios', 'dummy_plan_alternatives', 'dummy_actuals', 'dummy_goods_items', 'dummy_goods_price_tiers', 'dummy_spend_actuals', 'dummy_goods_actuals', 'dummy_post_survey', 'dummy_vendor_survey', 'dummy_stamp_survey', 'dummy_entry_counts', 'dummy_coupon_partners', 'dummy_coupon_uses', 'dummy_sns_weekly', 'dummy_sns_funnel', 'dummy_stay_verifications', 'dummy_stamp_daily', 'dummy_stamp_bundles'] loop
+--   foreach t in array array['dummy_booth_sales', 'dummy_crowd', 'dummy_safety_staff', 'dummy_budget_lines', 'dummy_incidents', 'dummy_live_events', 'dummy_plan_scenarios', 'dummy_plan_alternatives', 'dummy_actuals', 'dummy_goods_items', 'dummy_goods_price_tiers', 'dummy_spend_actuals', 'dummy_goods_actuals', 'dummy_post_survey', 'dummy_vendor_survey', 'dummy_stamp_survey', 'dummy_entry_counts', 'dummy_coupon_partners', 'dummy_coupon_uses', 'dummy_sns_weekly', 'dummy_sns_funnel', 'dummy_stay_verifications', 'dummy_stamp_daily', 'dummy_stamp_bundles', 'dummy_program_records'] loop
 --     execute format('grant select on public.%I to anon, authenticated', t);
 --     execute format('create policy "public read" on public.%I for select to anon, authenticated using (true)', t);
 --   end loop; end $$;

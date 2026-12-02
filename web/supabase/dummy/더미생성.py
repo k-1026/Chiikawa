@@ -808,6 +808,43 @@ for day in ("금", "토", "일"):
     for k2, v in cnt.items(): stamp_bundle_rows.append((day, "묶음별 도장", k2, v))
     for k2, v in totals.items(): stamp_bundle_rows.append((day, "완성 북의 도장 수", f"{k2}개", v))
 
+# ============================ 23. 2026 부대 프로그램 운영 기록 (가상) ============================
+# 2026 운영 프로그램(사용자 결정 2026-12-02, E02 후보): 사투리 네컷 프레임·빠른 우체통(① 체험), 사투리 라디오·셀러 1분 자랑(⑦ 무대).
+# I03 부대 프로그램 기록표: 프로그램, 회차, 참여 수, 대기 시간. 수용 인원은 E04 2-2 계획 단위로 계산 [추정], 전문가 검토 필요.
+# 처리 시간·자리 수·참여 비율은 가정. 한낮(12~15시) 야외 무대는 지양(E03), 일요일 라디오는 토론 결승(16~17시)을 피함.
+EXP_PROGRAMS = {  # 이름: (1팀·1명당 분, 동시 자리, 팀당 인원, 일 방문객 대비 참여율)
+    "사투리 네컷 프레임": (3, 3, 2.5, 0.035),
+    "빠른 우체통": (4, 8, 1.0, 0.020)}
+RADIO_SLOTS = {"금": ["15:30", "18:30", "20:30"], "토": ["15:30", "18:30", "20:30"], "일": ["15:00", "18:00"]}
+RADIO_SEATS, SELLERS_PER_SLOT = 80, 4
+HEAT = {12: 0.7, 13: 0.7, 14: 0.75}                                       # 한낮은 더워서 덜 옴 [가정]
+prog_rows = []
+for day in ("금", "토", "일"):
+    hours = list(range(12, CLOSE[day]))
+    shape = CROWD_SHAPE[day]
+    for name, (mins, seats, per_team, rate) in EXP_PROGRAMS.items():
+        cap = 60 / mins * seats                                            # 시간당 처리 팀(명) 수 (E04 체험 계산식)
+        people_day = ACTUAL_DAY[day] * rate
+        w = [shape.get(h, 0.5) * HEAT.get(h, 1.0) for h in hours]
+        per_hour = split_exact(round(people_day), w)
+        for h, ppl in zip(hours, per_hour):
+            teams = ppl / per_team
+            rho = min(teams / cap, 0.97)
+            wait = round(rho * rho / (2 * (1 - rho)) * mins)               # 평균 대기 팀 × 처리 시간 (대기시간 가정표와 같은 근사식)
+            prog_rows.append((name, "① 체험", day, f"{h:02d}:00", ppl, round(teams), round(cap), wait,
+                              f"수용 시간당 {round(cap)}{'팀' if per_team > 1 else '명'} [추정] 전문가 검토 필요"))
+    for k, t in enumerate(RADIO_SLOTS[day], 1):
+        h = int(t[:2]); base = 0.6 + 0.5 * shape.get(h, 0.6)
+        aud = min(RADIO_SEATS + 40, round(RADIO_SEATS * base * random.uniform(0.85, 1.1)))   # 좌석 + 서서 보는 사람 일부
+        prog_rows.append(("사투리 라디오", "⑦ 무대", day, t, aud, None, RADIO_SEATS, None,
+                          f"{k}회차 30분, 좌석 {RADIO_SEATS} × 회차 [추정] 전문가 검토 필요. 서서 본 사람 포함"))
+        sellers = SELLERS_PER_SLOT - (1 if random.random() < 0.25 else 0)
+        prog_rows.append(("셀러 1분 자랑", "⑦ 무대", day, t, sellers, None, SELLERS_PER_SLOT, None,
+                          f"라디오 {k}회차 안. 참여 셀러 수(관람은 라디오와 같음)"))
+radio_letters = random.randint(240, 320)                                   # 사연 접수 수(웹·QR) [가상]
+prog_rows.append(("사투리 라디오", "⑦ 무대", "전체", "사전·현장", radio_letters, None, None, None,
+                  "사연 접수 수(웹 안 구현 또는 외부 링크, E02 미확정 19)"))
+
 # ============================ SQL 출력 ============================
 # 표 정의: 이름 → create 문
 DDL = {
@@ -873,6 +910,8 @@ DDL = {
   completed int, handfan_given int, handfan_closed_at text, fan_given int, fan_closed_at text, couponbook_given int,
   raffle_qr_shown int, raffle_form_responses int, raffle_not_applied int)""",
     "dummy_stamp_bundles": """(day text, kind text, item text, count int, primary key (day, kind, item))""",
+    "dummy_program_records": """(program text, prog_type text, day text, slot text, participants int, teams int,
+  capacity int, wait_min int, note text, primary key (program, day, slot))""",
 }
 DATA = {
     "dummy_booths": (["booth_id", "zone", "grp", "name", "menu", "price_won", "service_min", "service_note", "popularity", "source"],
@@ -924,17 +963,20 @@ DATA = {
                            "handfan_closed_at", "fan_given", "fan_closed_at", "couponbook_given", "raffle_qr_shown",
                            "raffle_form_responses", "raffle_not_applied"], stamp_daily_rows),
     "dummy_stamp_bundles": (["day", "kind", "item", "count"], stamp_bundle_rows),
+    "dummy_program_records": (["program", "prog_type", "day", "slot", "participants", "teams", "capacity", "wait_min", "note"],
+                              prog_rows),
 }
 FILES = {
     "dummy_visitor_seed.sql": ("축제 방문객용 웹페이지 (부스·메뉴, 음식 부스 대기, 토론 투표, 사전 설문)",
                                ["dummy_booths", "dummy_queue_snapshots", "dummy_votes", "dummy_survey"]),
-    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS·숙박 인증·스탬프 북)",
+    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS·숙박 인증·스탬프 북·부대 프로그램)",
                                 ["dummy_booth_sales", "dummy_crowd", "dummy_safety_staff", "dummy_budget_lines", "dummy_incidents",
                                  "dummy_live_events", "dummy_plan_scenarios", "dummy_plan_alternatives", "dummy_actuals",
                                  "dummy_goods_items", "dummy_goods_price_tiers", "dummy_spend_actuals", "dummy_goods_actuals",
                                  "dummy_post_survey", "dummy_vendor_survey", "dummy_stamp_survey", "dummy_entry_counts",
                                  "dummy_coupon_partners", "dummy_coupon_uses", "dummy_sns_weekly", "dummy_sns_funnel",
-                                 "dummy_stay_verifications", "dummy_stamp_daily", "dummy_stamp_bundles"]),
+                                 "dummy_stay_verifications", "dummy_stamp_daily", "dummy_stamp_bundles",
+                                 "dummy_program_records"]),
 }
 here = os.path.dirname(os.path.abspath(__file__))
 for fname, (title, tables) in FILES.items():
