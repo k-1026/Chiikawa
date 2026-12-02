@@ -175,5 +175,6 @@ def _run(cmd, env, report=None):
     text = ''.join(lines)
     print('cardnews agent exit %s, %d lines' % (proc.returncode, len(lines)), flush=True)
     if proc.returncode != 0:
+        print('cardnews agent tail:\n' + ''.join(lines[-8:])[-1500:], flush=True)   # 원인 확인용(에이전트 로그에는 키가 없다)
         raise Error(FAILED, 502)
     return text

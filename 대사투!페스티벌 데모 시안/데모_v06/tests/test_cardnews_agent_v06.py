@@ -53,8 +53,10 @@ class FakeAgent:
 
 class CardnewsAgentTests(unittest.TestCase):
     def tearDown(self):
+        # 시험이 만든 폴더만 지운다(같은 때 돌고 있는 실제 실행의 결과 폴더는 건드리지 않는다)
         import shutil
-        shutil.rmtree(CA.AGENT_DIR / 'outputs', ignore_errors=True)
+        for name in ('20261202_000000_cardnews', '20261202_000001_design'):
+            shutil.rmtree(CA.AGENT_DIR / 'outputs' / name, ignore_errors=True)
 
     def env(self, **more):
         return {'PATH': '/usr/bin', 'GEMINI_API_KEY': 'g-key', 'ANTHROPIC_API_KEY': 'paid', 'OPENAI_API_KEY': 'paid',
