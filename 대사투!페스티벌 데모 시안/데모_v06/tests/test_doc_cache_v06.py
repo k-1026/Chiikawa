@@ -43,6 +43,7 @@ class Wiring(unittest.TestCase):
     def test_script_is_served_and_packaged(self):
         from package_vercel import PUBLIC_FILES
         self.assertIn('docs_v06.js', PUBLIC_FILES)
+        self.assertIn('mywork_v06.js', PUBLIC_FILES)
         html = (ROOT / 'index_v06.html').read_text(encoding='utf-8')
         self.assertLess(html.index('docs_v06.js'), html.index('app_v06.js'))
         self.assertIn("'/docs_v06.js'", (ROOT / 'backend/server_v06.py').read_text(encoding='utf-8'))
