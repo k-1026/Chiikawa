@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'backend'))
-from kb_pg_v06 import install  # noqa: E402
+from kb_pg_v06 import _source_keys, install  # noqa: E402
 
 OLD = {'id': 'o1', 'source': 'D파트v1', 'file': 'D-01_IP규칙검수.md', 'heading': '검수', 'seq': 0,
        'text': '지침 본문', 'score': 0.8}
@@ -95,7 +95,7 @@ class KbSearchTest(unittest.TestCase):
         self.assertEqual((chunk['file'], chunk['heading'], score), ('AI허브 안내', '사투리 데이터 범위', 0.71))
         sql, params = [(s, p) for s, p in store.sql if 'kb.search_units' in s][0]
         self.assertIn('?::extensions.vector, false', sql)
-        self.assertEqual(params, ('[0.1,0.2]', 3))
+        self.assertEqual(params, ('[0.1,0.2]', 24))  # 같은 자료를 거르려고 넉넉히 받는다(KB_K 3 × 8)
         self.assertFalse([s for s, _ in store.sql if 'kb.search_chunks' in s])  # 뜻 검색이 찾으면 글자 검색은 안 한다
 
     def test_meaning_hit_carries_region_warning_source_and_rules(self):
@@ -107,6 +107,54 @@ class KbSearchTest(unittest.TestCase):
     def test_no_meaning_hit_falls_back_to_text_search(self):
         store = FakeStore(units=())
         self.assertEqual([c['id'] for c, _ in self.run_search(store)], ['o1', 'kb:CHK-K07-A-001'])
+
+    def test_same_source_copied_in_several_packages_takes_one_slot(self):
+        def unit(uid, title, cid):
+            return dict(UNIT, unit_id=uid, source_title=title, chunk_ids=[cid])
+        units = (unit('U1', '경북 청년층 논문(KCI 상세, 『영주어문』 62)', 'C1'),
+                 unit('U2', '경북 청년층 논문(KCI 상세, 『영주어문』 62)', 'C2'),
+                 unit('U3', '경북 청년층 논문(KCI 논문 상세)', 'C3'),
+                 unit('U4', '2025 언어 의식 조사', 'C4'),
+                 unit('U5', '', 'C5'),
+                 unit('U6', '', 'C6'),
+                 unit('U7', '대구 방언 지각 연구', 'C7'))
+        hits = self.run_search(FakeStore(units=units))
+        self.assertEqual([c['id'] for c, _ in hits], ['o1', 'kb:U1', 'kb:U4', 'kb:U5'])  # 제목 없는 자료는 각각 따로 센다
+
+    def test_too_few_sources_returns_fewer_rather_than_copies(self):
+        units = (dict(UNIT, unit_id='U1', source_title='치맥 기사(보도자료)'),
+                 dict(UNIT, unit_id='U2', source_title='치맥 기사(언론)'),
+                 dict(UNIT, unit_id='U3', source_title='다른 축제'))
+        hits = self.run_search(FakeStore(units=units))
+        self.assertEqual([c['id'] for c, _ in hits], ['o1', 'kb:U1', 'kb:U3'])
+
+    def test_title_variants_of_the_same_source_are_one(self):
+        same = [
+            ("국립한글박물관, 개관 10주년 기념 기획특별전 <사투리는 못 참지!> 개최(보도자료)",
+             "우리의 삶을 담은 진짜 말, '방언' — 국립한글박물관, 개관 10주년 기념 기획특별전 <사투리는 못 참지!> 개최(보도자료)"),
+            ('[데이터로 보는 세상] "의리 지킨데이" 경북 청년 사투리 자부심',
+             "[데이터로 보는 세상] '의리 지킨데이' 경북 청년 사투리 자부심"),
+            ("창원시의회, '사투리' 보전 제도화 나선다… 개정안 가결", '창원시의회, ‘사투리’ 보전 제도화 나선다… 개정안 가결'),
+            ('AI허브 — 한국어 방언 발화(경상도) 데이터 소개 페이지', '한국어 방언 발화(경상도)'),
+            ('동남 방언', '동남 방언(새국어생활 제8권 제4호, 1998 겨울)'),
+        ]
+        for a, b in same:
+            self.assertTrue(_source_keys(a, 'x') & _source_keys(b, 'y'), (a, b))
+        different = [
+            ('대구 10미', '대구10미(味)데이, 함께할 맛집을 찾습니다!'),
+            ('local자료조사03 — 개요 (minju_00_개요.md)', '사투리_v02_V4 — 개요 (kimseunghee_00_개요.md)'),
+            ('국립한글박물관 소식지 한박웃음 제136호(2024.12.) — 2024년 성과',
+             '국립한글박물관 소식지 한박웃음 제146호(2025.10.) — 박물관은 지금'),
+            ('', ''),
+        ]
+        for a, b in different:
+            self.assertFalse(_source_keys(a, 'x') & _source_keys(b, 'y'), (a, b))
+
+    def test_text_search_also_drops_copies(self):
+        found = (dict(FOUND, chunk_id='A1'), dict(FOUND, chunk_id='A2'), dict(FOUND, chunk_id='B1', source_title='다른 자료'))
+        store = FakeStore(found=found)
+        self.assertEqual([c['id'] for c, _ in self.run_search(store)], ['o1', 'kb:A1', 'kb:B1'])
+        self.assertEqual([p for s, p in store.sql if 'kb.search_chunks' in s][0][1], 24)
 
     def test_kb_failure_keeps_guideline_hits_and_logs_only_error_type(self):
         out = io.StringIO()
