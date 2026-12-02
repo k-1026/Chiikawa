@@ -153,12 +153,17 @@ function waitBox(text,since=Date.now(),opts={}){
  const time=el('p',{class:'hint','aria-hidden':'true'});
  const node=el('div',{class:'wait-box'},stage,el('div',{class:'wait-row'},ring,el('div',{class:'wait-text'},el('strong',{role:'status'},text),time,el('p',{class:'hint'},'새로고침하거나 창을 닫지 마세요.'))));
  const tick=()=>{const s=Math.max(0,Math.floor((Date.now()-since)/1000));const pct=waitPercent(s,opts.expect,opts.progress?opts.progress():null);
-  time.textContent=(s<60?'':Math.floor(s/60)+'분 ')+(s%60)+'초 지났어요'+(opts.expect&&!opts.progress?' · 보통 '+waitLabel(opts.expect):'');
+  time.textContent=(s<60?'':Math.floor(s/60)+'분 ')+(s%60)+'초 지났어요'+waitEstimate(s,opts.expect,opts.progress?opts.progress():null);
   num.textContent=pct+'%';ring.setAttribute('aria-valuenow',pct);ring.style.setProperty('--p',pct)};
  let shown=false;tick();const timer=setInterval(()=>{if(node.isConnected){shown=true;tick()}else if(shown||Date.now()-since>600000)clearInterval(timer)},1000);
  runnerLoop(stage,()=>node.isConnected||(!shown&&Date.now()-since<600000));
  return node;
 }
+/* 예상 시간 안내: '보통 약 N · 남은 시간 약 M'. 실제 진행(몇 개 중 몇 개)을 알면 지금까지 속도로 남은 시간을 다시 잰다. */
+function waitEstimate(s,expect,progress){if(!expect)return '';
+ const frac=progress&&progress.total?Math.min(1,progress.done/progress.total):0;
+ let left=frac>0&&s>=10?s*(1-frac)/frac:expect-s;left=Math.round(Math.max(0,left)/5)*5;
+ return ' · 보통 '+waitLabel(expect)+(left>=5?' · 남은 시간 '+waitLabel(left):' · 곧 끝나요')}
 function waitLabel(sec){return sec<60?'약 '+sec+'초':sec%60?'약 '+Math.floor(sec/60)+'분 '+(sec%60)+'초':'약 '+sec/60+'분'}
 /* 화면을 덮는 대기 표시. 돌려주는 함수를 부르면 사라진다. 응답이 늦어도 빠져나갈 수 있게 닫기 버튼을 둔다(작업은 계속된다). */
 function waitOverlay(text){return waitOverlayIn(document.body,text)}
