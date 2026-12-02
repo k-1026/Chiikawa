@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/_common.json",
+  "title": "공통 정의 — 모든 파트 출력 스키마가 참조",
+  "description": "원본: 공통/00_공통규칙.md (P09 2-1·3-3·3-4, 근거규칙 0장)",
+  "$defs": {
+    "label": {
+      "description": "근거 라벨 (공통 3장). 라벨 없는 수치·주장은 쓰지 않음",
+      "enum": ["[확인]", "[해석]", "[가설]", "[추정]", "[가정]", "[가상]", "확인 안 됨"]
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["label", "text"],
+      "properties": {
+        "label": { "$ref": "#/$defs/label" },
+        "text": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "description": "[확인]이면 출처, [가정]이면 가정 파일 경로" },
+        "source_date": { "type": "string", "description": "자료 기준일" },
+        "formula": { "type": "string", "description": "[추정]이면 계산식" },
+        "verification": { "type": "string", "description": "[가설]이면 검증 방법" }
+      },
+      "allOf": [
+        { "if": { "properties": { "label": { "const": "[추정]" } } }, "then": { "required": ["formula"] } },
+        { "if": { "properties": { "label": { "const": "[가설]" } } }, "then": { "required": ["verification"] } },
+        { "if": { "properties": { "label": { "enum": ["[확인]", "[가정]"] } } }, "then": { "required": ["source"] } }
+      ]
+    },
+    "open_issue": {
+      "description": "미확정 사항 4칸 (공통 8장)",
+      "type": "object",
+      "required": ["항목", "이유", "확인 주체", "확인 기한"],
+      "properties": {
+        "항목": { "type": "string" },
+        "이유": { "type": "string" },
+        "확인 주체": { "type": "string" },
+        "확인 기한": { "type": "string" }
+      }
+    },
+    "element_common": {
+      "description": "요소마다 적는 것 (공통 8장, P09 3-3)",
+      "type": "object",
+      "required": ["연도 주제 연결", "기여 목표", "전년 대비"],
+      "properties": {
+        "연도 주제 연결": { "type": "string" },
+        "기여 목표": { "enum": ["체류", "상권", "사투리 정착"] },
+        "전년 대비": { "enum": ["유지", "개선", "실험", "해당 없음(첫해, 기준선 수집)"] },
+        "이유": { "type": "string" }
+      },
+      "if": { "properties": { "전년 대비": { "enum": ["유지", "개선", "실험"] } } },
+      "then": { "required": ["이유"] }
+    }
+  }
+}
