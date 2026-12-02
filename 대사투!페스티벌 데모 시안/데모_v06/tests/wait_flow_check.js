@@ -105,6 +105,22 @@ const tests = {
     assert.ok(moves.length >= 2)
     for (const frames of moves) for (const f of frames) assert.ok(!('opacity' in f), JSON.stringify(f))
   },
+  async ship_swaps_wait_until_the_ship_really_starts_moving() {
+    // 탭이 뒤에 있으면 움직임 시작이 늦어진다. 그림 바꾸기 시계는 움직임이 시작된 뒤에야 건다
+    const w = world()
+    const stage = byClass(w.run("waitBox('x', Date.now(), {expect: 60})"), 'run-stage')[0]
+    let start; const ready = new Promise(r => { start = r })
+    for (const n of byClass(stage, 'run-frames')) n.animate = () => ({})
+    byClass(stage, 'run-ship')[0].animate = () => ({ready})
+    stage.clientWidth = 800; w.ctx.stage = stage
+    const before = w.timers.length
+    w.run("runnerPlace(stage, ['daekimi', 'oejimong'])")
+    assert.ok(w.run('runnerMishap(stage, (() => { const v = [0.9, 0.1]; return () => v.shift() })())').ship)
+    await new Promise(setImmediate)
+    assert.strictEqual(w.timers.length, before)            // 아직 시작 전: 시계 없음
+    start(); await new Promise(setImmediate)
+    assert.ok(w.timers.length >= before + 5)               // 시작한 뒤: 지침·우주선·빈 우주선·끝·정리
+  },
   no_mishaps_when_motion_is_reduced() {
     const w = world()
     w.ctx.matchMedia = () => ({matches: true})
@@ -114,8 +130,10 @@ const tests = {
   },
 }
 
-let failed = 0
-for (const [name, test] of Object.entries(tests)) {
-  try { test(); console.log('ok  ', name) } catch (e) { failed++; console.log('FAIL', name, e.message.split('\n')[0]) }
-}
-process.exit(failed ? 1 : 0)
+;(async () => {
+  let failed = 0
+  for (const [name, test] of Object.entries(tests)) {
+    try { await test(); console.log('ok  ', name) } catch (e) { failed++; console.log('FAIL', name, e.message.split('\n')[0]) }
+  }
+  process.exit(failed ? 1 : 0)
+})()

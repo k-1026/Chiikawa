@@ -132,7 +132,7 @@ function runnerShip(stage,me,them,fromMe,fromThem){
   {transform:`translateX(${land-12}px) translateY(-70px)`,offset:.575,easing:'ease-in'},   // 폴짝
   {transform:`translateX(${land}px) translateY(0)`,offset:.6,easing:'cubic-bezier(.25,.6,.35,1)'},   // 앞에서 착지
   {transform:'translateX(0)',offset:1}],{duration:SHIP_MS});                       // 서서히 처져 대키미와 속도를 맞춘다
- ship.animate([
+ const fly=ship.animate([
   {transform:'translate(-240px,12px)',offset:0},{transform:'translate(-240px,12px)',offset:.36,easing:'cubic-bezier(.12,.85,.3,1)'},
   {transform:`translate(${hover}px,8px) rotate(-6deg)`,offset:.52},             // 쌩 지나쳐 앞에서 멈춤
   {transform:`translate(${hover}px,2px)`,offset:.56},{transform:`translate(${hover}px,8px)`,offset:.6,easing:'ease-in'},
@@ -140,9 +140,12 @@ function runnerShip(stage,me,them,fromMe,fromThem){
  const t0=px(fromThem-B),ahead=px(F-B);   // 대키미: 앞이 비면 앞으로 나갔다가, 외지몽이 앞에 내리면 다시 뒷자리로
  them.animate([{transform:`translateX(${t0}px)`,offset:0},{transform:`translateX(${t0}px)`,offset:.1,easing:'ease-in-out'},
   {transform:`translateX(${ahead}px)`,offset:.4},{transform:`translateX(${ahead}px)`,offset:.6,easing:'ease-in-out'},{transform:'translateX(0)',offset:1}],{duration:SHIP_MS});
- cls(me,'is-tired',true);at(()=>cls(me,'is-tired',false),SHIP_MS*.36);
- at(()=>cls(ship,'is-flying',true),SHIP_MS*.36);at(()=>cls(ship,'is-empty',true),SHIP_MS*.55);at(()=>{cls(ship,'is-flying',false);cls(ship,'is-empty',false)},SHIP_MS*.74);
- at(()=>runnerRecover(stage),SHIP_MS)}
+ cls(me,'is-tired',true);
+ // 그림 바꾸기는 움직임이 실제로 시작된 뒤에 맞춘다(탭이 뒤에 있으면 움직임 시작이 늦어져 '빈 우주선'이 먼저 보이던 문제)
+ const go=f=>((fly&&fly.ready)||Promise.resolve()).then(f,f);
+ go(()=>{at(()=>cls(me,'is-tired',false),SHIP_MS*.36);
+  at(()=>cls(ship,'is-flying',true),SHIP_MS*.36);at(()=>cls(ship,'is-empty',true),SHIP_MS*.55);at(()=>{cls(ship,'is-flying',false);cls(ship,'is-empty',false)},SHIP_MS*.74);
+  at(()=>runnerRecover(stage),SHIP_MS)})}
 function runnerLoop(stage,alive){runnerPlace(stage,['daekimi','oejimong']);const next=()=>setTimeout(()=>{if(!alive())return;runnerMishap(stage);next()},6000+Math.random()*6000);next()}
 function waitBox(text,since=Date.now(),opts={}){
  const stage=runnerStage(),num=el('span',{class:'wait-ring-num'},'0%');
