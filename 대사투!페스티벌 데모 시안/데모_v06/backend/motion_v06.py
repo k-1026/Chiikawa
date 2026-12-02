@@ -21,9 +21,22 @@ TYPES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.mov':
 KINDS = {'image': ('.png', '.jpg'), 'video': ('.mp4', '.mov')}
 MAX_SECONDS = 15
 MAX_IMAGES = 10   # 사진은 여러 장(합계 10MB 까지). 두 캐릭터 함께(Genjutsu)는 사진 속 캐릭터를 모두 쓴다
-# 5초당 크레딧(2026-12-02 힉스필드 견적). kling = 한 캐릭터(motion_control), genjutsu = 사진 속 여러 캐릭터가 함께 춤춤
-MODES = {'kling': {'720p': 10, '1080p': 15}, 'genjutsu': {'480p': 16.25, '720p': 35}}
-GENJUTSU = 'hf_mult_motion_control'
+# 고를 수 있는 모델. rates 는 5초당 크레딧(2026-12-02 힉스필드 견적, estimate_video_cost).
+# kling = 한 캐릭터(motion_control), genjutsu = 사진 속 캐릭터가 함께 춤춤, seedance = 요청사항(글)도 반영
+MODELS = {
+    'genjutsu': {'id': 'hf_mult_motion_control', 'rates': {'480p': 16.25, '720p': 35}},
+    'genjutsu_lite': {'id': 'hf_mult_motion_control_flash', 'rates': {'480p': 5, '720p': 10}},
+    'kling': {'id': None, 'rates': {'720p': 10, '1080p': 15}, 'one_photo': True},
+    'seedance': {'id': 'seedance_2_5', 'rates': {'480p': 18.75, '720p': 42.5}, 'prompt': True},
+    'seedance_flash': {'id': 'seedance_2_5_flash', 'rates': {'480p': 12.5, '720p': 30}, 'prompt': True},
+}
+MODES = {name: spec['rates'] for name, spec in MODELS.items()}
+GENJUTSU = MODELS['genjutsu']['id']
+MAX_PROMPT = 500
+# Seedance 는 길이를 정해 만든다(4~30초). 링크 영상은 길이를 몰라 5초로 만든다
+PROMPT_SECONDS = (4, MAX_SECONDS, 5)
+BASE_PROMPT = ('Recreate the dance from the reference video with the character(s) from the reference image(s) as the dancers. '
+               'Follow the same moves, timing and camera. Keep each character exactly as designed in the images. Vertical 9:16.')
 SCENES = ('video',)   # 결과가 참고 영상의 세로 9:16 비율을 따르게 배경은 참고 영상으로 고정한다
 # 게시물 주소와 그 서비스의 영상 저장소(CDN) 주소
 POST_SITES = ('youtube.com', 'youtu.be', 'instagram.com', 'tiktok.com', 'cdninstagram.com', 'fbcdn.net', 'facebook.com',
@@ -136,8 +149,40 @@ def crop_vertical(src, dst, width, height, runner=None):
     return dst
 
 
+def _duration(seconds):
+    low, high, unknown = PROMPT_SECONDS
+    return unknown if seconds is None else max(low, min(high, math.ceil(seconds)))
+
+
 def estimate(seconds, model, resolution):
-    return None if seconds is None else math.ceil(seconds * MODES[model][resolution] / 5)
+    if seconds is None:
+        return None
+    if MODELS[model].get('prompt'):
+        seconds = _duration(seconds)   # 만드는 길이만큼 든다
+    return math.ceil(seconds * MODES[model][resolution] / 5)
+
+
+def clean_prompt(text):
+    """요청사항. 비었으면 None. 글이 아니거나 너무 길면 거절한다."""
+    if text is None:
+        return None
+    if not isinstance(text, str):
+        raise Error('요청사항은 글로 적어 주세요.')
+    text = ' '.join(''.join(c if c.isprintable() else ' ' for c in text).split())
+    if len(text) > MAX_PROMPT:
+        raise Error('요청사항은 %d자까지 적을 수 있어요.' % MAX_PROMPT)
+    return text or None
+
+
+def _generate(model, resolution, medias, job, prompt):
+    spec = MODELS[model]
+    refs = [*({'role': 'image_references', 'value': m} for m in medias), {'role': 'video_references', 'value': job['video_media']}]
+    if not spec.get('prompt'):
+        return {'params': {'model': spec['id'], 'resolution': resolution, 'medias': refs}}
+    text = BASE_PROMPT + (' Extra request from the user: ' + prompt if prompt else '')
+    return {'params': {'model': spec['id'], 'mode': 'omni_reference', 'resolution': resolution,
+                       'duration': _duration(job.get('seconds')), 'aspect_ratio': '9:16', 'generate_audio': False,
+                       'prompt': text, 'medias': refs}}
 
 
 def http_put(url, path, content_type, runner=subprocess.run):
@@ -317,19 +362,22 @@ def confirm(root, uid, body, call=H.call):
     model, resolution, scene = body.get('model', 'kling'), body.get('resolution'), body.get('scene')
     if not isinstance(model, str) or resolution not in tuple(MODES.get(model, ())) or scene not in SCENES:
         raise Error('방식과 화질을 다시 골라 주세요. 배경은 참고 영상(세로 9:16)만 쓸 수 있어요.')
+    prompt = clean_prompt(body.get('prompt'))
+    if not MODELS[model].get('prompt'):
+        prompt = None   # 요청사항을 받지 않는 모델(화면에서도 알려 준다)
     with _lock:
         jobs = _jobs(root, uid)
         job = _find(jobs, body)
         if job['state'] != 'ready':
             raise Error('이미 보낸 작업이에요. 다시 보내지 않아요. 힉스필드 생성 내역을 확인해 주세요.', 409)
         medias = job.get('image_medias') or [job['image_media']]
-        if model == 'kling' and len(medias) != 1:
+        if MODELS[model].get('one_photo') and len(medias) != 1:
             raise Error('한 캐릭터 방식은 사진 1장만 쓸 수 있어요. 두 캐릭터 함께를 골라 주세요.')
         # 크레딧은 힉스필드 계정 하나에서 나가므로 모든 사용자의 작업을 본다.
         users = [int(p.parent.name) for p in Path(root).glob('*/jobs.json') if p.parent.name.isdigit()]
         if any(other['state'] in BUSY for user in users for other in _jobs(root, user)):
             raise Error('만들고 있는 영상이 있어요. 끝난 뒤에 눌러 주세요.', 409)
-        job.update(state='submitting', model=model, resolution=resolution, scene=scene, sent_at=int(time.time()))
+        job.update(state='submitting', model=model, resolution=resolution, scene=scene, prompt=prompt, sent_at=int(time.time()))
         _save(root, uid, jobs)   # 부르기 전에 남긴다
         key = (str(root), int(uid), job['id'])
         _sending.add(key)
@@ -337,10 +385,8 @@ def confirm(root, uid, body, call=H.call):
     refused = None
     try:
         try:
-            if model == 'genjutsu':
-                answer = call('generate_video', {'params': {'model': GENJUTSU, 'resolution': resolution, 'medias': [
-                    *({'role': 'image_references', 'value': m} for m in medias),
-                    {'role': 'video_references', 'value': job['video_media']}]}})
+            if MODELS[model]['id']:
+                answer = call('generate_video', _generate(model, resolution, medias, job, prompt))
             else:
                 answer = call('motion_control', {'params': {'image_id': job['image_media'], 'motion_video_id': job['video_media'],
                                                             'resolution': resolution, 'scene_control': scene}})

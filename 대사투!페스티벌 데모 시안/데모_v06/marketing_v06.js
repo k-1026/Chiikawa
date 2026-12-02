@@ -43,8 +43,21 @@ async function mktToUpload(job,target='ytvideo'){const m=mktState();if(m.busy){f
  upFill(target,file?[file]:[],fields,file?'':job.video_url);
  feedback(file?'영상을 게시 카드에 넣었어요. 내용을 확인한 뒤 업로드를 눌러 주세요.':'영상을 바로 가져오지 못했어요. 내려받은 뒤 업로드 화면에서 파일을 골라 주세요.',!file)}
 
+/* 생성 모델·화질 고르기(힉스필드 API). 값은 서버가 영상 길이로 계산한 달러 예상치(job.prices). */
+const MKT_MODELS=[['seedance_2_5','Seedance 2.5','품질이 더 좋아요'],['seedance_2_0','Seedance 2.0','더 싸요']];
+function mktPick(job){return mktState().choice?.[job.id]||[job.model||'seedance_2_5',job.resolution||'720p']}
+function mktPrice(job){const [mo,r]=mktPick(job);return job.prices?.[mo]?.[r]??job.usd}
+function mktPicker(job,done){const m=mktState();const [cm,cr]=mktPick(job);const busy=m.busy==='confirm';
+ return el('fieldset',{class:'mo-models'},el('legend',{},'생성 모델·화질'),
+  el('p',{class:'mo-legend'},'$ = 영상 서비스(힉스필드 API)에 내는 달러 금액. 이 영상 길이로 계산한 예상치예요(실제와 다를 수 있어요).'),
+  ...MKT_MODELS.map(([v,name,desc])=>el('div',{class:'mo-model'},el('div',{class:'mo-model-name'},el('strong',{},name),el('small',{},desc)),
+   el('div',{class:'mo-rates'},...Object.keys(job.prices[v]||{}).map(r=>el('label',{class:'mo-rate'},
+    el('input',{type:'radio',name:'mkt-pick-'+job.id,value:v+'|'+r,checked:cm===v&&cr===r,disabled:busy,
+     onchange:e=>{if(!e.target.checked)return;m.choice={...(m.choice||{}),[job.id]:e.target.value.split('|')};done()}}),
+    el('span',{},r),el('span',{class:'mo-cost'},'$'+job.prices[v][r])))))))}
 async function mktConfirm(job,done){const m=mktState();if(m.busy)return;m.busy='confirm';m.error='';done();
- try{const r=await api('/api/marketing/confirm',{id:job.id},100000);mktApply(r.marketing)}
+ const [model,resolution]=mktPick(job);
+ try{const r=await api('/api/marketing/confirm',job.state==='ready'&&job.prices?{id:job.id,model,resolution}:{id:job.id},100000);mktApply(r.marketing)}
  catch(e){m.error=e.message;try{const w=await api('/api/workspace');mktApply(w.marketing)}catch(x){}}
  finally{m.busy=''}
  if(S.mkt===m&&S.w){mktRefresh?.();mktPoll()}}
@@ -53,7 +66,7 @@ async function mktDelete(job,done){const warn={submitting:'접수됐는지 확�
 
 function mktJob(job,done,where='all'){const shorts=where!=='reels',reels=where!=='shorts';const m=mktState();const busy=m.busy==='confirm';const remove=(text='지우기')=>button(text,()=>mktDelete(job,done),'button subtle small',{disabled:busy});
  const card=el('section',{class:'card mkt-job'},el('span',{class:'pill'+(job.state==='completed'?' success':'')},MKT_STATE[job.state]||job.state),el('h2',{},job.festival_name+' · '+mktName(job.character)),el('p',{class:'hint'},job.seconds+'초 · 세로 영상 · 소리 없음 · '+new Date(job.at*1000).toLocaleDateString('ko-KR')+' · ',outsideLink('참고 영상 열기',mktVideo(job.video_id))));
- if(job.state==='ready'){card.append(el('p',{class:'mkt-cost'},job.usd?'예상 비용 약 $'+job.usd:'예상 비용을 확인하지 못했어요. 만들 때마다 비용이 들어요.'),job.may_differ?el('div',{class:'info-box warning'},'빠르거나 복잡한 동작이 있어 원본과 많이 다를 수 있어요.'):'',p('누르면 비용이 드는 영상 생성이 시작돼요. 원본과 똑같은 동작은 보장하지 않아요.','hint'),el('div',{class:'row'},button(busy?'보내는 중…':'이 비용으로 만들기',()=>mktConfirm(job,done),'button',{disabled:busy}),remove('취소')))}
+ if(job.state==='ready'){const usd=mktPrice(job);card.append(job.prices?mktPicker(job,done):'',el('p',{class:'mkt-cost'},usd?'예상 비용 약 $'+usd:'예상 비용을 확인하지 못했어요. 만들 때마다 비용이 들어요.'),job.may_differ?el('div',{class:'info-box warning'},'빠르거나 복잡한 동작이 있어 원본과 많이 다를 수 있어요.'):'',p('누르면 비용이 드는 영상 생성이 시작돼요. 원본과 똑같은 동작은 보장하지 않아요.','hint'),el('div',{class:'row'},button(busy?'보내는 중…':'이 비용으로 만들기',()=>mktConfirm(job,done),'button',{disabled:busy}),remove('취소')))}
  else if(job.state==='submitting'){card.append(el('div',{class:'info-box warning'},'접수됐는지 확인하지 못했어요. ‘다시 확인’은 같은 요청을 다시 보내서 두 번 결제되지 않게 확인해요.'),el('div',{class:'row'},button(busy?'확인하는 중…':'다시 확인',()=>mktConfirm(job,done),'button',{disabled:busy}),remove()))}
  else if(MKT_RUNNING.includes(job.state)){card.append(el('p',{role:'status'},'영상을 만들고 있어요. 몇 분 걸릴 수 있어요. 다른 화면에 다녀와도 이어서 보여요.'))}
  else if(job.state==='completed'){card.append(el('video',{class:'up-preview',src:job.video_url,controls:true,playsinline:true,preload:'metadata',referrerpolicy:'no-referrer'}),el('div',{class:'info-box warning'},'올리기 전에 캐릭터 생김새(더듬이 2개, 귀·몸 색)와 내용을 직접 확인해 주세요. 안무·연출을 써도 되는지도 확인해 주세요.'),p((job.expires_at?'영상 주소는 '+new Date(job.expires_at).toLocaleDateString('ko-KR')+'에 만료돼요. ':'영상 주소는 며칠 뒤 만료돼요. ')+'그 전에 내려받아 두세요.','hint'),reels?p('릴스는 업로드 화면에서 연결된 인스타그램 계정에 게시할 수 있어요. 계정 연결 전이면 영상을 내려받아 인스타그램에서 릴스로 올리고, AI 로 만든 영상이라는 표시를 켜 주세요.','hint'):null,el('div',{class:'row'},shorts?button('쇼츠 업로드하기',()=>mktToUpload(job),'button'):null,reels?button('릴스 업로드하기',()=>mktToUpload(job,'reel'),'button'+(shorts?' secondary':'')):null,el('a',{class:'button'+(shorts?' secondary':''),href:job.video_url,target:'_blank',rel:'noopener noreferrer',download:'daesatu-shorts.mp4'},'영상 내려받기'),reels?button('릴스 게시 글 복사',()=>carCopy(mktReelCaption(job))):null,remove()))}

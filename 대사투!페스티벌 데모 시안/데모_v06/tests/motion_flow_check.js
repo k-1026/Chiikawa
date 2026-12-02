@@ -16,8 +16,11 @@ const text = n => n == null ? '' : typeof n === 'object' ? n.children.map(text).
 const all = (n, pred, out = []) => { if (n && typeof n === 'object') { if (pred(n)) out.push(n); n.children.forEach(c => all(c, pred, out)) } return out }
 const buttons = (n, label) => all(n, x => x.tag === 'button' && text(x).includes(label))
 const click = b => b.attrs.onclick()
+// 모델·화질 고르는 단추(라디오). 값은 'model|res'
+const radios = v => all(v, x => x.tag === 'input' && x.attrs.type === 'radio')
+const choose = async (v, value) => { await radios(v).find(r => r.attrs.value === value).attrs.onchange({target: {value, checked: true}}); await settle() }
 
-const JOB = {id: 'j1', state: 'ready', at: 1, seconds: 6, balance: 1200, resolution: null, scene: null, estimate: {kling: {'720p': 12, '1080p': 18}, genjutsu: {'480p': 20, '720p': 42}}, request_id: null, video_url: null}
+const JOB = {id: 'j1', state: 'ready', at: 1, seconds: 6, balance: 1200, resolution: null, scene: null, estimate: {kling: {'720p': 12, '1080p': 18}, genjutsu: {'480p': 20, '720p': 42}, genjutsu_lite: {'480p': 6, '720p': 12}, seedance: {'480p': 23, '720p': 51}, seedance_flash: {'480p': 15, '720p': 36}}, request_id: null, video_url: null}
 
 function world({role = 'owner', on = true, jobs = [], answer = {}, ok = true} = {}) {
   const log = {api: [], confirms: [], timers: 0}; let photos = 0
@@ -189,19 +192,49 @@ const tests = {
   },
   async several_photos_offer_only_two_character_mode() {
     const w = world({jobs: [{...JOB, images: 2}]}); const v = w.view(); await settle()
-    const [sel] = all(v, x => x.tag === 'select')
-    assert.deepStrictEqual(all(sel, x => x.tag === 'option').map(o => o.attrs.value), ['genjutsu|480p', 'genjutsu|720p'])
+    assert.ok(!radios(v).some(r => r.attrs.value.startsWith('kling|')))
+    assert.strictEqual(radios(v).length, 8)
   },
   async ready_card_shows_balance_and_estimate() {
     const w = world({jobs: [JOB]}); const v = w.view(); await settle()
-    assert.ok(text(v).includes('지금 크레딧 1200 · 예상 약 20 (5초당 두 캐릭터 480p 약 16 · 720p 35, 한 캐릭터 720p 10 · 1080p 15 기준, 실제와 다를 수 있어요)'), text(v))
-    // 기본은 두 캐릭터가 함께 춤추는 Genjutsu 480p
-    const [sel] = all(v, x => x.tag === 'select'); assert.strictEqual(sel.attrs.id, 'f-mo-res-j1')
-    assert.deepStrictEqual(all(sel, x => x.tag === 'option').map(o => o.attrs.value), ['genjutsu|480p', 'genjutsu|720p', 'kling|720p', 'kling|1080p'])
+    assert.ok(text(v).includes('지금 크레딧 1200 · 고른 모델 예상 약 20'), text(v))
+    // 모델마다 화질별 크레딧을 숫자와 힉스필드 크레딧 아이콘으로 보여 준다(기본은 두 캐릭터 함께 480p)
+    same(radios(v).map(r => r.attrs.value), ['genjutsu|480p', 'genjutsu|720p', 'genjutsu_lite|480p', 'genjutsu_lite|720p', 'kling|720p', 'kling|1080p',
+      'seedance|480p', 'seedance|720p', 'seedance_flash|480p', 'seedance_flash|720p'])
+    assert.strictEqual(radios(v).find(r => r.attrs.checked).attrs.value, 'genjutsu|480p')
+    const costs = all(v, x => x.attrs.class === 'mo-cost')
+    same(costs.map(c => text(c).trim()), ['20', '42', '6', '12', '12', '18', '23', '51', '15', '36'])
+    assert.ok(costs.every(c => all(c, x => x.attrs.class === 'hf-credit').length === 1))
+    assert.ok(!/토큰|✨/.test(text(v)))
+    // 고르는 칸 위에 아이콘 설명
+    const [legend] = all(v, x => x.attrs.class === 'mo-legend')
+    assert.ok(all(legend, x => x.attrs.class === 'hf-credit').length === 1 && text(legend).includes('힉스필드 크레딧'), text(legend))
+    for (const name of ['Genjutsu', 'Genjutsu Lite', 'Kling 3.0', 'Seedance 2.5', 'Seedance 2.5 Flash']) assert.ok(text(v).includes(name), name)
     // 9:16 을 지키려고 배경은 참고 영상으로 고정한다(고르는 칸 없음)
-    assert.deepStrictEqual(all(v, x => x.tag === 'option' && x.attrs.value === 'image'), [])
     assert.ok(text(v).includes('세로 9:16'))
     assert.ok(!/\bnull\b|undefined/.test(text(v)), text(v))
+  },
+  async request_box_says_when_the_model_ignores_it() {
+    const w = world({jobs: [JOB]}); const v = w.view(); await settle()
+    const [box] = all(v, x => x.tag === 'textarea'); assert.strictEqual(box.attrs.id, 'f-mo-prompt-j1'); assert.strictEqual(box.attrs.maxlength, 500)
+    assert.ok(text(v).includes('지금 고른 모델은 요청사항을 쓰지 않아요'))
+    await choose(w.view(), 'seedance|480p')
+    assert.ok(!text(w.view()).includes('지금 고른 모델은 요청사항을 쓰지 않아요'))
+  },
+  async seedance_sends_the_request_text() {
+    const w = world({jobs: [JOB], answer: {'/api/motion/confirm': {job: {...JOB, state: 'running', request_id: 'r'}}}}); w.view(); await settle()
+    await choose(w.view(), 'seedance_flash|720p')
+    all(w.view(), x => x.tag === 'textarea')[0].attrs.oninput({target: {value: '밤 축제 배경으로'}})
+    assert.ok(text(w.view()).includes('고른 모델 예상 약 36'))
+    await click(buttons(w.view(), '영상 만들기')[0]); await settle()
+    same(w.log.api.find(x => x.path === '/api/motion/confirm').body, {id: 'j1', model: 'seedance_flash', resolution: '720p', scene: 'video', prompt: '밤 축제 배경으로'})
+    assert.ok(w.log.confirms[0].includes('(Seedance 2.5 Flash) · 720p · 예상 약 36크레딧') && w.log.confirms[0].includes('밤 축제 배경으로'), w.log.confirms[0])
+  },
+  async request_text_is_not_sent_to_models_that_ignore_it() {
+    const w = world({jobs: [JOB], answer: {'/api/motion/confirm': {job: {...JOB, state: 'running', request_id: 'r'}}}}); w.view(); await settle()
+    all(w.view(), x => x.tag === 'textarea')[0].attrs.oninput({target: {value: '밤 배경'}})
+    await click(buttons(w.view(), '영상 만들기')[0]); await settle()
+    same(w.log.api.find(x => x.path === '/api/motion/confirm').body, {id: 'j1', model: 'genjutsu', resolution: '480p', scene: 'video'})
   },
   async cancelling_the_question_sends_nothing() {
     const w = world({jobs: [JOB], ok: false}); w.view(); await settle()
@@ -214,13 +247,13 @@ const tests = {
     await Promise.all([click(make), click(make)]); await settle()
     const sent = w.log.api.filter(x => x.path === '/api/motion/confirm')
     assert.strictEqual(sent.length, 1); same(sent[0].body, {id: 'j1', model: 'genjutsu', resolution: '480p', scene: 'video'})
-    assert.ok(w.log.confirms[0].includes('두 캐릭터 함께 · 480p · 예상 약 20크레딧'), w.log.confirms[0])
+    assert.ok(w.log.confirms[0].includes('두 캐릭터 함께 (Genjutsu) · 480p · 예상 약 20크레딧'), w.log.confirms[0])
     assert.strictEqual(w.run('MO.jobs[0].state'), 'running'); assert.ok(w.log.timers > 0)   // 만드는 중이면 상태를 다시 묻는다
   },
   async choosing_one_character_sends_kling() {
     const w = world({jobs: [JOB], answer: {'/api/motion/confirm': {job: {...JOB, state: 'running', request_id: 'r'}}}}); const v = w.view(); await settle()
-    const [sel] = all(v, x => x.tag === 'select'); await sel.attrs.onchange({target: {value: 'kling|1080p'}}); await settle()
-    assert.ok(text(w.view()).includes('예상 약 18'))
+    await choose(v, 'kling|1080p')
+    assert.ok(text(w.view()).includes('고른 모델 예상 약 18'))
     await click(buttons(w.view(), '영상 만들기')[0]); await settle()
     same(w.log.api.find(x => x.path === '/api/motion/confirm').body, {id: 'j1', model: 'kling', resolution: '1080p', scene: 'video'})
   },

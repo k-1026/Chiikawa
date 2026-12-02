@@ -48,7 +48,7 @@ class Watch:
 
 class Studio:
     def __init__(self, usd='1.77', submit_error=None, reply=None):
-        self.uploads, self.submits, self.polls = [], [], []
+        self.uploads, self.submits, self.polls, self.models = [], [], [], []
         self.usd, self.submit_error = usd, submit_error
         self.reply = reply or {'status': 'in_progress'}
 
@@ -59,7 +59,8 @@ class Studio:
     def estimate(self, body):
         return self.usd
 
-    def submit(self, body, key):
+    def submit(self, body, key, model='seedance_2_5'):
+        self.models.append(model)
         self.submits.append((json.loads(json.dumps(body)), key))
         if self.submit_error:
             raise self.submit_error
@@ -88,8 +89,8 @@ class Base(unittest.TestCase):
     def jobs(self):
         return M.stored(self.store.workspace(self.user['id']))['jobs']
 
-    def confirm(self, job, studio):
-        return M.confirm(self.store, self.user, {'id': job}, self.lock, studio=studio)
+    def confirm(self, job, studio, **choice):
+        return M.confirm(self.store, self.user, dict({'id': job}, **choice), self.lock, studio=studio)
 
 
 class Links(unittest.TestCase):
@@ -235,6 +236,45 @@ class Confirm(Base):
         self.assertEqual(next(j for j in self.jobs() if j['id'] == made[-1])['state'], 'ready')
 
 
+class ModelChoice(Base):
+    """배포 사이트도 생성 모델과 화질을 고른다. 값은 힉스필드 API 의 초당 달러 요금(2026-12-03 공식 페이지)."""
+
+    def test_prepare_offers_each_model_and_quality_with_a_price(self):
+        self.prepare()
+        item = self.jobs()[0]
+        self.assertEqual((item['model'], item['resolution']), ('seedance_2_5', '720p'))
+        self.assertEqual(item['prices'], {'seedance_2_5': {'480p': '1.18', '720p': '2.65', '1080p': '6.52'},
+                                          'seedance_2_0': {'480p': '0.81', '720p': '1.74', '1080p': '4.30'}})
+
+    def test_the_chosen_model_and_quality_are_sent(self):
+        job, studio = self.prepare()
+        self.confirm(job, studio, model='seedance_2_0', resolution='480p')
+        self.assertEqual((studio.models, studio.submits[0][0]['resolution']), (['seedance_2_0'], '480p'))
+        item = self.jobs()[0]
+        self.assertEqual((item['model'], item['resolution'], item['usd']), ('seedance_2_0', '480p', '0.81'))
+
+    def test_without_a_choice_the_default_is_sent(self):
+        job, studio = self.prepare()
+        self.confirm(job, studio)
+        self.assertEqual((studio.models, studio.submits[0][0]['resolution']), (['seedance_2_5'], '720p'))
+
+    def test_a_bad_choice_sends_nothing(self):
+        job, studio = self.prepare()
+        for choice in ({'model': 'kling'}, {'resolution': '4k'}, {'model': 'seedance_2_0', 'resolution': '360p'}):
+            with self.assertRaises(Error, msg=choice):
+                self.confirm(job, studio, **choice)
+        self.assertEqual((studio.submits, self.jobs()[0]['state']), ([], 'ready'))
+
+    def test_a_resend_keeps_the_first_choice(self):
+        job, studio = self.prepare(studio=Studio(submit_error=H.HiggsError()))
+        with self.assertRaises(Error):
+            self.confirm(job, studio, model='seedance_2_0', resolution='480p')
+        studio.submit_error = None
+        self.confirm(job, studio, model='seedance_2_5', resolution='1080p')
+        self.assertEqual((studio.models, studio.submits[0], studio.submits[1][0]['resolution']),
+                         (['seedance_2_0', 'seedance_2_0'], studio.submits[1], '480p'))
+
+
 class Status(Base):
     def started(self, reply):
         job, studio = self.prepare(studio=Studio(reply=reply))
@@ -300,9 +340,11 @@ class Higgs(unittest.TestCase):
         client = H.Client('ID', 'SECRET', opener=opener, uploader=uploader)
         self.assertEqual(client.upload_image(V.images('daekimi')[0]), 'https://cdn.example/a.png')
         self.assertEqual(client.submit({'prompt': 'p'}, 'key-1'), 'r1')
+        self.assertTrue(api[-1].full_url.startswith('https://api.higgsfield.ai/bytedance/seedance-2.5/reference-to-video'))
+        self.assertEqual(client.submit({'prompt': 'p'}, 'key-1', 'seedance_2_0'), 'r1')
+        self.assertEqual(api[-1].full_url, 'https://api.higgsfield.ai/bytedance/seedance-2.0/reference-to-video')
         self.assertEqual(api[-1].get_header('Authorization'), 'Key ID:SECRET')
         self.assertEqual(api[-1].get_header('Idempotency-key'), 'key-1')
-        self.assertTrue(api[-1].full_url.startswith('https://api.higgsfield.ai/bytedance/seedance-2.5/'))
         self.assertIsNone(put[0].get_header('Authorization'))
         self.assertEqual(put[0].get_header('X-amz-tagging'), 'retention=temporary')
 

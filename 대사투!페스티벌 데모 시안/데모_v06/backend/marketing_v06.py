@@ -146,6 +146,7 @@ def prepare(store, user, body, lock, watch=None, studio=None):
     job = {'id': secrets.token_hex(8), 'at': now(), 'state': 'ready', 'video_id': video, 'character': character,
            'festival_name': str(plan.get('festival_name') or '').strip()[:80] or DEFAULT_NAME, 'seconds': seconds,
            'may_differ': timeline['difficulty'] == 'may_differ', 'usd': studio.estimate(request), 'body': request,
+           'model': H.DEFAULT_MODEL, 'resolution': H.DEFAULT_RESOLUTION, 'prices': H.prices(seconds),
            'key': str(uuid.uuid4()), 'sent_at': None, 'request_id': None, 'video_url': None, 'expires_at': None}
 
     def add(m):
@@ -192,6 +193,9 @@ def confirm(store, user, body, lock, studio=None):
     """비용이 드는 생성 요청."""
     studio = _studio(studio)
     job_id = body.get('id')
+    model, resolution = body.get('model', H.DEFAULT_MODEL), body.get('resolution', H.DEFAULT_RESOLUTION)
+    if not isinstance(model, str) or model not in H.MODELS or resolution not in H.MODELS[model][1]:
+        raise Error('생성 모델과 화질을 다시 골라 주세요.')
     taken = {}
 
     def take(m):
@@ -205,7 +209,10 @@ def confirm(store, user, body, lock, studio=None):
                 raise Error('만들고 있는 영상이 있어요. 끝난 뒤에 눌러 주세요.', 409)
             store.limit('video:%d' % user['id'], limit_value('VIDEO_USER_DAILY', 3), 86400)
             store.limit('video:all', limit_value('VIDEO_ALL_DAILY', 10), 86400)
-            job.update(state='submitting', sent_at=now())
+            # 고른 모델·화질은 처음 보낼 때 정해 남긴다. 결과를 모를 때 다시 보내면 같은 내용이 간다.
+            job['body'] = dict(job['body'], resolution=resolution)
+            job.update(state='submitting', sent_at=now(), model=model, resolution=resolution,
+                       usd=H.price(model, resolution, job['seconds']))
         else:
             raise Error('이미 보낸 작업이에요.', 409)
         taken['job'] = dict(job)
@@ -218,7 +225,7 @@ def confirm(store, user, body, lock, studio=None):
         _write(store, user, lock, take)
         job = taken['job']
         try:
-            request_id = studio.submit(job['body'], job['key'])
+            request_id = studio.submit(job['body'], job['key'], job.get('model') or H.DEFAULT_MODEL)
         except H.HiggsError as e:
             store.event(user['id'], 'ai_error', detail='marketing_submit %s' % e.status)
             if e.status in REFUSED and not taken.get('again'):
@@ -229,7 +236,8 @@ def confirm(store, user, body, lock, studio=None):
     finally:
         with _sending_guard:
             _sending.discard(job_id)
-    store.event(user['id'], 'marketing_generate', detail='seconds=%d usd=%s' % (job['seconds'], job['usd']))
+    store.event(user['id'], 'marketing_generate', detail='model=%s %s seconds=%d usd=%s' % (
+        job.get('model'), job['body'].get('resolution'), job['seconds'], job['usd']))
     return {'id': job_id, 'marketing': marketing}
 
 
