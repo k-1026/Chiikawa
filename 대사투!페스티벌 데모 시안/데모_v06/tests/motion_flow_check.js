@@ -169,6 +169,24 @@ const tests = {
     assert.strictEqual(w.run('MO.images.length'), 2)
     assert.ok(text(w.view()).includes('사진 2장 (합계 3.0MB): a.png, b.png'), text(w.view()))
   },
+  async picking_one_photo_at_a_time_adds_them() {
+    const w = world(); w.view(); await settle()
+    const pick = async f => { const [input] = all(w.view(), x => x.attrs && x.attrs.id === 'f-mo-image'); await input.attrs.onchange({target: {files: [f], value: 'x'}}); await settle() }
+    await pick(file('a.png', 1048576)); await pick(file('b.png', 1048576)); await pick(file('a.png', 1048576))   // 같은 사진은 한 번만
+    assert.strictEqual(w.run('MO.images.map(f => f.name).join()'), 'a.png,b.png')
+    await pick(file('big.png', 9 * 1048576))   // 합계가 넘으면 더하지 않고 알려 준다
+    assert.strictEqual(w.run('MO.images.map(f => f.name).join()'), 'a.png,b.png'); assert.ok(w.run('MO.error').includes('합쳐 10MB'))
+    await click(buttons(w.view(), '사진 모두 빼기')[0]); await settle()
+    assert.strictEqual(w.run('MO.images.length'), 0)
+  },
+  async each_photo_has_its_own_remove_button() {
+    const w = world(); w.view(); await settle()
+    w.ctx.a = file('a.png', 1048576); w.ctx.b = file('b.png', 1048576); w.run('moState().images = [a, b]')
+    const x = all(w.view(), n => n.tag === 'button' && n.attrs['aria-label'] === 'a.png 빼기')
+    assert.strictEqual(x.length, 1); assert.strictEqual(text(x[0]), '×')
+    await click(x[0]); await settle()
+    assert.strictEqual(w.run('MO.images.map(f => f.name).join()'), 'b.png')
+  },
   async several_photos_offer_only_two_character_mode() {
     const w = world({jobs: [{...JOB, images: 2}]}); const v = w.view(); await settle()
     const [sel] = all(v, x => x.tag === 'select')

@@ -109,15 +109,22 @@ function moJob(job){const m=moState();const busy=!!m.busy;const remove=()=>butto
 
 function moForm(){const m=moState();const busy=!!m.busy;
  const pick=(kind,accept,label,id)=>{const input=el('input',{id,type:'file',accept,multiple:kind==='image',onchange:async e=>{const f=e.target.files?.[0]||null;m.error='';
-   if(kind==='image'){const files=Array.from(e.target.files||[]);m.error=files.length?moPhotoError(files):'';m.images=m.error?[]:files}else{m.video=f;Object.assign(m,{seconds:null,width:null,height:null});if(f){m.busy='read';moPaint?.();Object.assign(m,await moMeta(f));m.busy=''}}moPaint?.()}});
+   if(kind==='image'){   // 고를 때마다 더한다(같은 사진은 한 번만). 합계가 넘으면 더하지 않고 알려 준다
+    const key=f=>f.name+'|'+f.size;const have=new Set(m.images.map(key));
+    const files=m.images.concat(Array.from(e.target.files||[]).filter(f=>!have.has(key(f))&&have.add(key(f))));
+    m.error=files.length?moPhotoError(files):'';if(!m.error)m.images=files;try{e.target.value=''}catch{}}else{m.video=f;Object.assign(m,{seconds:null,width:null,height:null});if(f){m.busy='read';moPaint?.();Object.assign(m,await moMeta(f));m.busy=''}}moPaint?.()}});
   const chosen=kind==='image'?null:m.video;
-  const photos=kind==='image'&&m.images.length?p('선택한 사진 '+m.images.length+'장 (합계 '+moMB(m.images.reduce((n,f)=>n+f.size,0))+'): '+m.images.map(f=>f.name).join(', '),'hint'):null;
+  // 사진마다 × 로 하나씩 뺄 수 있다(채팅 첨부와 같은 모양)
+  const photos=kind==='image'&&m.images.length?el('div',{},p('선택한 사진 '+m.images.length+'장 (합계 '+moMB(m.images.reduce((n,f)=>n+f.size,0))+'): '+m.images.map(f=>f.name).join(', '),'hint'),
+   el('div',{class:'attachment-list'},...m.images.map(f=>el('div',{class:'attachment-chip'},el('span',{},el('strong',{},f.name),el('small',{},moMB(f.size))),
+    button('×',()=>{m.images=m.images.filter(x=>x!==f);m.error='';moPaint?.()},'attachment-remove',{type:'button','aria-label':f.name+' 빼기',title:'이 사진 빼기',disabled:busy})))),
+   button('사진 모두 빼기',()=>{m.images=[];m.error='';moPaint?.()},'button subtle small',{disabled:busy})):null;
   return el('div',{class:'field'},el('label',{for:id},label),input,photos,chosen?p('선택한 파일: '+chosen.name+(kind==='video'&&m.seconds?' · '+Math.round(m.seconds*10)/10+'초':'')+(kind==='video'&&m.width?' · '+m.width+'×'+m.height+(moVertical(m.width,m.height)?' (세로 9:16)':' · 가운데를 잘라 9:16으로 만들어요'):''),'hint'):null)};
  const link=el('input',{id:'f-mo-link',type:'url',inputmode:'url',maxlength:2000,value:m.link,placeholder:'https://…/dance.mp4',autocomplete:'off',oninput:e=>{m.link=e.target.value;m.width=m.height=null},onchange:async e=>{const url=e.target.value.trim();if(!url||m.video)return;m.busy='read';moPaint?.();const meta=await moMeta(url);if(MO!==m||m.link.trim()!==url){m.busy='';return}Object.assign(m,{width:meta.width,height:meta.height});m.busy='';moPaint?.()}});
  const prep=button(m.busy==='prepare'?'준비하는 중…':'준비하기',moPrepare,'button');prep.disabled=!m.consent||busy;
  const box=el('input',{type:'checkbox',checked:m.consent,onchange:e=>{m.consent=e.target.checked;prep.disabled=!m.consent||!!m.busy}});
  return el('section',{class:'card'},
-  pick('image','image/png,image/jpeg','1. 마스코트 디자인 사진 (PNG·JPG, 여러 장 가능 · 모두 합쳐 10MB 까지)','f-mo-image'),
+  pick('image','image/png,image/jpeg','1. 마스코트 디자인 사진 (PNG·JPG, 한 장씩 골라도 계속 더해져요 · 모두 합쳐 10MB 까지)','f-mo-image'),
   pick('video','video/mp4,video/quicktime','2. 따라 할 영상 파일 (MP4·MOV, 50MB·15초 까지)','f-mo-video'),
   p('가로 영상(예: 16:9)은 가운데를 잘라 세로 9:16으로 만들어 올려요.','hint'),
   el('div',{class:'field'},el('label',{for:'f-mo-link'},'또는 영상 파일 링크 (https 로 시작하고 .mp4·.mov 로 끝나는 주소)'),link,p('YouTube·인스타·틱톡 게시물 주소는 넣을 수 없어요.','hint')),
