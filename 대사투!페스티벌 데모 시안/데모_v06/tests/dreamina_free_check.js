@@ -18,6 +18,7 @@ const box = {
   heading: (a, b) => node('h1', {}, [a, b]),
   outsideLink: (label, href) => node('a', { href }, [label]),
   referenceSearch: () => node('div'),
+  waitBox: (text) => node('div', { class: 'wait-box' }, [text]),   // 공용 기다림 표시(docs_v06.js)
   carCopy: t => copied.push(t),
   feedback() {}, route() {}, render() {},
   api: async (url, body) => { calls.push([url, body]); if (reply instanceof Error) throw reply; return reply; },

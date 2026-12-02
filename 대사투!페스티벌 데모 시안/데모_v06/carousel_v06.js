@@ -73,7 +73,7 @@ function carouselStudio(){const c=carState();const status=el('div',{role:'status
  const inputs=CAR_FIELDS.map(([key,label,hint,max])=>{const attrs={id:'f-car-'+key,maxlength:max,placeholder:hint,value:c.input[key],oninput:e=>{c.input[key]=e.target.value}};const node=key==='extra'?el('textarea',{...attrs,rows:3},c.input[key]):el('input',{type:'text',...attrs});return el('div',{class:'field'},el('label',{for:'f-car-'+key},label),node)});
  const handle=el('input',{id:'f-car-handle',type:'text',maxlength:30,placeholder:'예: daesatu_official (비워도 돼요)',value:c.handle,oninput:e=>{c.handle=e.target.value;changed()}});
  let notes=null,drawButton=null;
- function paintStatus(){make.disabled=c.busy!=='';make.textContent=c.draft?'문구 다시 만들기':'문구 만들기';status.replaceChildren(...(c.busy==='write'?[p('문구를 쓰고 있어요. 1분쯤 걸릴 수 있어요.','hint')]:c.error?[el('div',{class:'form-error',role:'alert'},c.error)]:[]))}
+ function paintStatus(){make.disabled=c.busy!=='';make.textContent=c.draft?'문구 다시 만들기':'문구 만들기';status.replaceChildren(...(c.busy==='write'?[waitBox('캐러셀 문구를 쓰고 있어요.',c.since||Date.now(),{expect:60})]:c.error?[el('div',{class:'form-error',role:'alert'},c.error)]:[]))}
  function check(){if(!notes)return;const found=carProblems(c.draft,c.used);notes.replaceChildren(...(found.length?[el('div',{class:'info-box warning'},el('strong',{},'이미지를 만들기 전에 고쳐 주세요'),el('ul',{},...found.map(t=>el('li',{},t))))]:[]));drawButton.disabled=found.length>0||c.busy!==''}
  function changed(){if(c.files.length){carDropFiles(c);paintOutput()}check()}
  function paintEditor(){notes=null;editor.replaceChildren();if(!c.draft)return;const d=c.draft;
@@ -87,7 +87,7 @@ function carouselStudio(){const c=carState();const status=el('div',{role:'status
    el('div',{class:'row'},button('캐러셀 업로드하기',carToUpload,'button'),button('전부 내려받기',()=>carSaveAll(c.files)),button('게시 글 복사',()=>carCopy(carCaption(c.draft.caption))),button('대체 글 복사',()=>carCopy(c.draft.alt))),
    p('업로드 화면에서 연결된 인스타그램 계정에 게시할 수 있어요. 계정 연결 전이면 내려받아 번호 순서대로 직접 올리고, AI 를 썼다는 표시를 켜 주세요. 이 결과는 저장되지 않아서 새로고침하면 사라져요.','hint')))}
  async function generate(){if(c.busy)return;c.error='';if(c.input.topic.trim().length<2){c.error='알리고 싶은 주제를 2자 이상 적어 주세요.';paintStatus();return}
-  if(c.draft&&!confirm('지금 문구를 버리고 새로 만들까요?'))return;c.busy='write';paintStatus();check();const sent={...c.input};
+  if(c.draft&&!confirm('지금 문구를 버리고 새로 만들까요?'))return;c.busy='write';c.since=Date.now();paintStatus();check();const sent={...c.input};
   try{const r=await api('/api/marketing/carousel',sent,100000);carDropFiles(c);c.draft=r;c.used=sent}catch(e){c.error=e.message}finally{c.busy=''}
   if(!here())return;if(editor.isConnected){paintStatus();paintEditor();paintOutput()}else if(S.page==='insta')render()}
  async function draw(){if(c.busy||carProblems(c.draft,c.used).length)return;c.busy='draw';c.error='';carDropFiles(c);paintOutput();paintStatus();check();const draft=c.draft,before=JSON.stringify([draft,c.handle]);

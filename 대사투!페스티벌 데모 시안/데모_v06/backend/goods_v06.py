@@ -232,10 +232,11 @@ def speech_rule(chars):
     rules.append('사투리 문구 옆에 표준어 뜻풀이를 따로 넣지 않는다. 할매 말투·지역 비하 표현은 쓰지 않는다.')
     return ' '.join(rules)
 
+PHOTO_MARK='첨부한 그림은 마스코트 공식 디자인 시트다'
 def photo_prompt(item,chars,concept,pose_request,variant):
     name,_en,spec=ITEMS[item][0],ITEMS[item][1],ITEMS[item][2]
     pose=str(pose_request or '').strip()[:200] or '컨셉에 어울리는 자연스러운 자세와 표정'
-    return ('첨부한 그림은 마스코트 공식 디자인 시트다(정면·45도·측면·후면). '+' / '.join(LOOKS[c] for c in chars)+'. '
+    return (PHOTO_MARK+'(정면·45도·측면·후면). '+' / '.join(LOOKS[c] for c in chars)+'. '
             '캐릭터의 생김새·색·비율·눈·더듬이·귀·꼬리를 시트와 똑같이 유지하고 새로 디자인하지 않는다. 자세와 표정만 바꾼다.\n'
             '만들 것: 실제로 판매하는 상품처럼 보이는 「%s」 제품 사진 1장 (규격: %s).\n'%(name,spec)+
             '컨셉: %s\n'%concept+
@@ -244,24 +245,47 @@ def photo_prompt(item,chars,concept,pose_request,variant):
             '사진: 실제 소재의 질감과 두께, 자연스러운 조명과 그림자, 상업 제품 촬영처럼 사실적으로. '+
             ('첫 번째 시안이다.' if variant==0 else '앞 시안과 다른 구도·배경으로 만든다.'))
 
-def _create_photos(store,uid,item,concept,count,who,photo,pose_request):
+def _save_photo(store,uid,item,concept,chars,text,raw):
+    did=secrets.token_hex(8)
+    with store.db() as db:
+        db.execute('INSERT INTO goods_designs(id,user_id,item,concept,prompt,image,created_at,who,pose) VALUES(?,?,?,?,?,?,?,?,?)',(did,uid,item,concept,text,_shrink(raw),int(time.time()),chars[0] if len(chars)==1 else 'both',''))
+    return {'id':did,'item':item,'concept':concept,'bg_failed':False}
+
+def _create_photos(store,uid,item,concept,count,who,photo,pose_request,on_done=None):
     """내 ChatGPT 계정 모드: 공식 시트를 참고해 실물 같은 시안을 통째로 그린다(배경+포즈 합성 대신).
-    한 장에 50초 안팎이 걸려 여러 장을 동시에 그린다(2장도 한 장 시간에 끝난다)."""
-    from concurrent.futures import ThreadPoolExecutor
+    한 장에 50초 안팎이 걸려 여러 장을 동시에 그리고, 한 장이 끝날 때마다 on_done(끝난 시안들) 으로 알린다."""
+    from concurrent.futures import ThreadPoolExecutor,as_completed
     jobs=[]
     for i in range(count):
         chars=photo_chars(item,who,i)
         jobs.append((chars,photo_prompt(item,chars,concept,pose_request,i)))
+    saved,finished={},[]
     with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
-        images=list(pool.map(lambda job:photo(job[1],[str(REF_DIR/REFS[c]) for c in job[0]]),jobs))
-    out=[]
-    for (chars,text),raw in zip(jobs,images):
-        img=_shrink(raw)
-        did=secrets.token_hex(8)
-        with store.db() as db:
-            db.execute('INSERT INTO goods_designs(id,user_id,item,concept,prompt,image,created_at,who,pose) VALUES(?,?,?,?,?,?,?,?,?)',(did,uid,item,concept,text,img,int(time.time()),chars[0] if len(chars)==1 else 'both',''))
-        out.append({'id':did,'item':item,'concept':concept,'bg_failed':False})
-    return out
+        futures={pool.submit(photo,text,[str(REF_DIR/REFS[c]) for c in chars]):i for i,(chars,text) in enumerate(jobs)}
+        for fut in as_completed(futures):
+            i=futures[fut];chars,text=jobs[i]
+            saved[i]=_save_photo(store,uid,item,concept,chars,text,fut.result())
+            finished.append(saved[i])
+            if on_done:on_done(list(finished))
+    return [saved[i] for i in range(len(jobs))]
+
+def redo(store,uid,did,image):
+    """실물 시안 한 장만 다시 만든다(같은 품목·캐릭터·컨셉·자세 요청, 다른 구도). 새 시안이 생기면 원래 시안은 지운다."""
+    if getattr(image,'makes_photos',False) is not True:raise GoodsError('다시 만들기는 GPT(내 계정) 실물 시안에서만 쓸 수 있어요.')
+    ensure_table(store)
+    with store.db() as db:
+        row=db.execute('SELECT item,concept,prompt,who FROM goods_designs WHERE id=? AND user_id=?',(did,uid)).fetchone()
+    if not row or not str(row['prompt']).startswith(PHOTO_MARK):raise GoodsError('다시 만들 수 있는 시안을 찾지 못했어요.')
+    chars=['daekimi','oejimong'] if row['who']=='both' else [row['who']]
+    pose=''
+    for line in str(row['prompt']).splitlines():
+        if line.startswith('자세·표정: '):pose=line[len('자세·표정: '):]
+    if pose=='컨셉에 어울리는 자연스러운 자세와 표정':pose=''
+    text=photo_prompt(row['item'],chars,row['concept'],pose,1)
+    new=_save_photo(store,uid,row['item'],row['concept'],chars,text,image.photo(text,[str(REF_DIR/REFS[c]) for c in chars]))
+    with store.db() as db:
+        db.execute('DELETE FROM goods_designs WHERE id=? AND user_id=?',(did,uid))
+    return new
 
 # ───────── 포즈 라이브러리 (공식 표정·자세 시트에서 오린 포즈)
 POSE_FILE=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets_v06','poses','poses.json')
@@ -338,7 +362,7 @@ def get_background(store,prompt,variant,paint=None,source=''):
     except Exception:pass   # 같은 키가 동시에 들어가도 문제없다
     return base64.b64decode(img),True
 
-def create(store,uid,item,concept,count,who='both',year=None,pose_mode='auto',image=None,pose_request=''):
+def create(store,uid,item,concept,count,who='both',year=None,pose_mode='auto',image=None,pose_request='',on_done=None):
     import goods_compose_v06 as C
     if item not in ITEMS:raise GoodsError('지원하지 않는 굿즈 종류입니다.')
     if who not in ('both','daekimi','oejimong'):who='both'
@@ -347,7 +371,7 @@ def create(store,uid,item,concept,count,who='both',year=None,pose_mode='auto',im
     count=max(1,min(3,int(count or 2)))
     ensure_table(store)
     if image is not None and getattr(image,'makes_photos',False) is True:
-        return _create_photos(store,uid,item,concept,count,who,image.photo,pose_request)
+        return _create_photos(store,uid,item,concept,count,who,image.photo,pose_request,on_done)
     prompt=make_prompt(item,concept);out=[]
     used=used_pose_ids(store,uid) if pose_mode=='auto' else set();taken=set()
     for i in range(count):
@@ -372,8 +396,8 @@ def create(store,uid,item,concept,count,who='both',year=None,pose_mode='auto',im
 def list_designs(store,uid):
     ensure_table(store)
     with store.db() as db:
-        rows=db.execute('SELECT id,item,concept,created_at,selected,who,pose FROM goods_designs WHERE user_id=? ORDER BY created_at DESC LIMIT 60',(uid,)).fetchall()
-    return [{'id':r['id'],'item':r['item'],'concept':r['concept'],'created_at':r['created_at'],'selected':bool(r['selected']),'who':r['who'],'pose':r['pose'],'pose_names':pose_names(r['pose']),'item_name':ITEMS.get(r['item'],('굿즈',))[0]} for r in rows]
+        rows=db.execute('SELECT id,item,concept,created_at,selected,who,pose,prompt FROM goods_designs WHERE user_id=? ORDER BY created_at DESC LIMIT 60',(uid,)).fetchall()
+    return [{'photo':str(r['prompt']).startswith(PHOTO_MARK),'id':r['id'],'item':r['item'],'concept':r['concept'],'created_at':r['created_at'],'selected':bool(r['selected']),'who':r['who'],'pose':r['pose'],'pose_names':pose_names(r['pose']),'item_name':ITEMS.get(r['item'],('굿즈',))[0]} for r in rows]
 
 def history_items(store,uid):
     """지금까지 담당자가 선택한 품목(새 후보 추천에서 뺀다)."""

@@ -83,3 +83,32 @@ dialog.goods-dialog{width:min(860px,calc(100% - 24px))}.goods-pdf{width:100%;hei
 .paper-card{padding:12px;display:grid;gap:10px;min-width:0}.paper-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.paper-group{display:flex;gap:6px;align-items:center}.paper-jump{flex:1 1 180px;min-width:0;max-width:320px}.paper-where{min-width:76px;text-align:center;font-size:.85rem;font-variant-numeric:tabular-nums}.paper-scroll{height:78dvh;min-height:420px;overflow:auto;background:#d9d6e2;border-radius:12px;padding:12px;position:relative}.paper-host{display:block;width:max-content;min-width:100%}.paper-scroll>.final-doc{margin:0}#guide.paper-dialog{width:min(1100px,calc(100% - 16px));max-width:none;max-height:96dvh}.paper-card.big{border:0;padding:0}.paper-card.big .paper-scroll{height:max(280px,calc(96dvh - 340px));min-height:280px}
 .motion-studio{margin:0 0 32px;padding:0 0 28px;border-bottom:1px solid var(--line)}.motion-studio>h2{margin-bottom:4px}.motion-studio input[type=file]{padding:9px}.mo-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:14px}.mo-grid>.card{margin:0}.mo-jobs{min-width:0;max-height:calc(100dvh - 150px);overflow:auto;padding-right:4px}.mo-jobs>h3{margin:2px 0 8px;color:var(--purple)}.mo-jobs .mkt-job{margin:0 0 14px;padding:20px}.mo-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mo-options .field{margin-bottom:10px}.mo-jobs .up-preview{max-height:min(460px,55dvh)}@media(max-width:1000px){.mo-grid{grid-template-columns:1fr}.mo-jobs{max-height:none;overflow:visible}}
 .plan-steps.mkt-steps{grid-template-columns:repeat(3,minmax(0,1fr))}.mkt-start{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.goods-progress{margin-top:14px}.goods-steps{list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;padding:0;margin:0 0 6px}.goods-steps li{color:var(--muted)}.goods-steps li.done{color:var(--purple);font-weight:700}
+/* 기다리는 동안 달리는 대키미·외지몽 (공식 옆모습 그림 + CSS 움직임) */
+.run-stage{position:relative;height:132px;margin:0 0 12px;overflow:hidden;border-radius:14px;background:linear-gradient(#efe8fd 0%,#fbf9ff 70%,#f3eefb 70%)}
+.run-sky{position:absolute;inset:0;background:radial-gradient(circle,#fff 0 18px,transparent 19px) 0 18px/180px 60px repeat-x,radial-gradient(circle,#fff 0 12px,transparent 13px) 90px 38px/220px 60px repeat-x;opacity:.9;animation:run-sky 14s linear infinite}
+.run-ground{position:absolute;left:0;right:0;bottom:22px;height:3px;background:repeating-linear-gradient(90deg,#cbbbee 0 26px,transparent 26px 52px);animation:run-ground .8s linear infinite}
+.run-pack{position:absolute;inset:0 0 20px 0;animation:run-drift 4s ease-in-out infinite alternate}
+.run-frames{position:absolute;bottom:0;left:30%;display:block;height:92px;aspect-ratio:var(--ratio);overflow:hidden;transform-origin:70% 100%}.run-daekimi{--ratio:126/200}.run-oejimong{--ratio:119/200}
+.run-frames img{display:block;height:100%;width:auto;max-width:none;animation:run-frames .84s steps(6) infinite}
+.run-oejimong img{animation-delay:-.42s}
+.run-frames.is-tired img{animation-duration:1.5s}.run-frames.is-sprint img{animation-duration:.34s}.run-frames.is-down img{animation-play-state:paused}
+.run-dust{position:absolute;bottom:22px;width:12px;height:12px;border-radius:50%;background:#e2d8f6;opacity:0;animation:run-dust .84s ease-out infinite}
+.run-dust.d1{left:calc(30% - 6px)}.run-dust.d2{left:calc(56% - 6px);animation-delay:-.42s}
+@keyframes run-frames{to{transform:translateX(-100%)}}
+@keyframes run-ground{to{background-position:-52px 0}}
+@keyframes run-sky{to{background-position:-180px 18px,-130px 38px}}
+@keyframes run-drift{from{transform:translateX(-10px)}to{transform:translateX(12px)}}
+@keyframes run-dust{0%{opacity:.8;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(-34px,-8px) scale(1.5)}}
+@media (prefers-reduced-motion:reduce){.run-sky,.run-ground,.run-pack,.run-frames img,.run-dust{animation:none}}
+/* 공용 기다림 표시: 원형 진행률 */
+.wait-box .run-stage{align-self:stretch;margin-bottom:14px}
+.wait-row{display:flex;gap:16px;align-items:center;text-align:left}
+.wait-text{min-width:0}.wait-text .hint{margin:4px 0 0}
+.wait-ring{--p:0;flex:0 0 auto;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--purple) calc(var(--p) * 1%),#e8e0f8 0)}
+.wait-ring::before{content:'';grid-area:1/1;width:52px;height:52px;border-radius:50%;background:#fff}
+.wait-ring-num{grid-area:1/1;position:relative;font-weight:800;font-size:.86rem;color:var(--purple)}
+
+/* 외지몽 우주선(공식 디자인): 뒤처졌던 외지몽이 타고 앞질러 갔다가 내린다 */
+.run-ship{position:absolute;left:0;bottom:0;width:118px;display:none;pointer-events:none}.run-ship.is-flying{display:block}
+.run-ship img{display:block;width:100%;height:auto}.run-ship .empty,.run-ship.is-empty .ride{display:none}.run-ship.is-empty .empty{display:block}

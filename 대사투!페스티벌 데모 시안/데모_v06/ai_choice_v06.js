@@ -2,7 +2,7 @@
 /* AI 선택: 고르지 않으면 기존 API 만 쓴다(기본값). 작업별 두 줄에서 따로 고른다.
    Claude 는 기획 글, GPT 는 마케팅 문구와 굿즈 시안 이미지를 맡고, 고르지 않은 쪽은 기존 API 가 맡는다.
    선택은 저장하지 않는다. 새로고침·로그아웃하면 해제되어 모르는 사이에 유료로 쓰지 않는다. */
-const AIC={picked:[],info:null,loading:null,views:new Set(),open:false,dock:null};
+const AIC={picked:[],info:null,loading:null,views:new Set(),open:false,dock:null,onProgress:null};
 const AI_NAME={claude:'Claude',gpt:'GPT'};
 const AI_ROWS=[{id:'claude',label:'기획 글'},{id:'gpt',label:'마케팅·굿즈 이미지'}];
 const AI_ROUTES=['/api/chat','/api/chat/edit','/api/plan','/api/plan/narrative','/api/marketing/carousel','/api/goods/design'];
@@ -22,6 +22,7 @@ async function aiWait(job,{get=url=>api(url),sleep=ms=>new Promise(r=>setTimeout
  for(;;){await sleep(AI_POLL_MS);let state;
   try{state=await get('/api/jobs/'+job);drops=0}
   catch(e){if([401,403,404].includes(e.status))throw e;if(++drops>=AI_MAX_DROPS)throw new Error('작업 결과를 확인하지 못했어요. 새로고침해 결과가 저장됐는지 확인해 주세요.');continue}
+  if(state.state==='running'&&state.progress)AIC.onProgress?.(state.progress);   // 끝나기 전 진행 상황(예: 먼저 끝난 시안)
   if(state.state==='done')return state.result;
   if(state.state==='error'){const e=new Error(state.error);e.status=state.status;throw e}
   if(now()-started>AI_MAX_MS)throw new Error('작업이 너무 오래 걸려 확인을 멈췄어요. 잠시 후 새로고침해 결과가 저장됐는지 확인해 주세요.')}}

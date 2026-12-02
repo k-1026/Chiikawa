@@ -84,9 +84,9 @@ function videoStudio(where){const m=mktState();const connected=!!S.status?.featu
  const input=el('input',{id:'f-mkt-link',type:'url',inputmode:'url',maxlength:500,value:m.link,placeholder:'https://youtube.com/shorts/…',autocomplete:'off',oninput:e=>{m.link=e.target.value}});
  const chips=el('div',{class:'choice-chips',role:'group','aria-label':'등장 캐릭터'});const paintChips=()=>chips.replaceChildren(...MKT_CHARACTERS.map(([id,text])=>button(text,()=>{m.character=id;paintChips()},'choice-chip',{'aria-pressed':String(m.character===id)})));paintChips();
  const free=button('드리미나에서 직접 만들기',runFree,'button');const make=button('힉스필드로 자동 만들기 (유료)',run,'button secondary');
- function paintStatus(){const waiting=m.busy==='prepare'||m.busy==='free';free.disabled=waiting;make.disabled=!connected||waiting;status.replaceChildren(...(waiting?[p('영상을 보고 동작을 분석하고 있어요. 1~2분쯤 걸려요. 아직 비용은 들지 않아요.','hint')]:m.error?[el('div',{class:'form-error',role:'alert'},m.error)]:[]))}
+ function paintStatus(){const waiting=m.busy==='prepare'||m.busy==='free';free.disabled=waiting;make.disabled=!connected||waiting;status.replaceChildren(...(waiting?[waitBox('영상을 보고 동작을 분석하고 있어요. 아직 비용은 들지 않아요.',m.since||Date.now(),{expect:90})]:m.error?[el('div',{class:'form-error',role:'alert'},m.error)]:[]))}
  function paintCurrent(){const job=mktJobs().find(j=>j.id===m.focus)||mktJobs().find(j=>j.state!=='completed'&&['submitting',...MKT_RUNNING].includes(j.state));current.replaceChildren(...(m.free?[mktFreeCard(m.free,where)]:[]),...(job?[mktJob(job,refresh,where)]:[]))}
- async function runFree(){if(m.busy)return;m.error='';if(!m.link.trim()){m.error='YouTube 영상 링크를 붙여 넣어 주세요.';paintStatus();return}m.busy='free';m.free=null;refresh();let made=false;
+ async function runFree(){if(m.busy)return;m.error='';if(!m.link.trim()){m.error='YouTube 영상 링크를 붙여 넣어 주세요.';paintStatus();return}m.busy='free';m.since=Date.now();m.free=null;refresh();let made=false;
   try{const r=await api('/api/marketing/free',{link:m.link,character:m.character},150000);if(S.mkt!==m||!S.w)return;m.free=r;made=true}
   catch(e){m.error=e.message}
   finally{m.busy=''}
@@ -94,7 +94,7 @@ function videoStudio(where){const m=mktState();const connected=!!S.status?.featu
   if(current.isConnected){refresh();if(made)current.scrollIntoView({block:'start'})}
   else{if(made)feedback('분석이 끝났어요. 영상 만들던 화면에서 이어서 해 주세요.');if(MKT_PAGES.includes(S.page))render()}}
  function refresh(){paintStatus();paintCurrent()}
- async function run(){if(m.busy)return;m.error='';if(!m.link.trim()){m.error='YouTube 영상 링크를 붙여 넣어 주세요.';paintStatus();return}m.busy='prepare';paintStatus();let made=false;
+ async function run(){if(m.busy)return;m.error='';if(!m.link.trim()){m.error='YouTube 영상 링크를 붙여 넣어 주세요.';paintStatus();return}m.busy='prepare';m.since=Date.now();paintStatus();let made=false;
   try{const r=await api('/api/marketing/prepare',{link:m.link,character:m.character},150000);if(S.mkt!==m||!S.w)return;mktApply(r.marketing);m.focus=r.id;m.free=null;made=true}
   catch(e){m.error=e.message}
   finally{m.busy=''}
