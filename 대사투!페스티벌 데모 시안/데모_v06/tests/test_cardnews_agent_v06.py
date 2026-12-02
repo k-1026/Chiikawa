@@ -81,6 +81,12 @@ class CardnewsAgentTests(unittest.TestCase):
         out = CA.create(BODY, runner=FakeAgent(caption=caption), env=self.env())
         self.assertEqual(out['caption'], caption)
 
+    def test_caption_uses_the_copy_block_of_the_report(self):
+        report = ('## 캡션 (Job B)\n\n설명 문단\n\n### 복사용 캡션\n\n```\n10월에 만나요.\n\n#대사투페스티벌\n```\n\n'
+                  '### 영수증\n\n```\nCAPTION READY\n```')
+        out = CA.create(BODY, runner=FakeAgent(caption=report), env=self.env())
+        self.assertEqual(out['caption'], '10월에 만나요.\n\n#대사투페스티벌')
+
     def test_free_gemini_on_server_and_no_paid_or_secret_keys(self):
         agent = FakeAgent()
         CA.create(BODY, runner=agent, env=self.env())

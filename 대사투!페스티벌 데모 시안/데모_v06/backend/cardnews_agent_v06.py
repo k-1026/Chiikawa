@@ -101,6 +101,11 @@ def _caption(root):
         return ''
     body = re.sub(r'^폴더: `.*?`\s*$', '', m.group(1), flags=re.M)
     body = re.sub(r'!\[[^\]]*\]\([^)]*\)', '', body).strip()
+    # 캡션 에이전트는 설명·점검표와 함께 '복사용 캡션'을 코드 블록에 담는다. 게시에는 그 블록만 쓴다
+    block = (re.search(r'복사용 캡션.*?```[a-z]*\n(.*?)```', body, re.S)
+             or re.search(r'```[a-z]*\n(.*?)```', body, re.S))
+    if block:
+        body = block.group(1).strip()
     return body[:2200]
 
 
