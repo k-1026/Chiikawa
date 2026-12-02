@@ -450,7 +450,7 @@ async function upResolve(id) {
 }
 
 // ---- 계정 연결 (최고관리자) ----
-function upSafeAuth(url) { return typeof url === 'string' && (url.startsWith('https://accounts.google.com/o/oauth2/') || url.startsWith('https://www.instagram.com/oauth/')) }
+function upSafeAuth(url) { return typeof url === 'string' && (url.startsWith('https://accounts.google.com/o/oauth2/') || url.startsWith('https://www.instagram.com/oauth/') || url.startsWith('https://www.facebook.com/dialog/oauth?')) }   // 새 Meta 앱(통합 로그인)은 facebook.com 에서 승인
 
 async function upLink(action) {
   const mine = UP

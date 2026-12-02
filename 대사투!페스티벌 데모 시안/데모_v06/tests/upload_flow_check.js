@@ -721,6 +721,18 @@ const tests = {
     const off = await world({owner: true, enabled: false, canPost: false})
     assert.ok(off.buttons('계정 연결').every(b => b.disabled))
   },
+  async instagram_unified_login_opens_the_facebook_dialog() {
+    // 새 Meta 앱은 통합 로그인만 돼서 인스타 연결 창이 facebook.com/dialog/oauth 로 열린다
+    const w = await world({owner: true, instagram: {connected: false, name: '', account_id: ''}})
+    const fb = 'https://www.facebook.com/dialog/oauth?client_id=1&config_id=2&state=S'
+    w.server.connect = () => ({url: fb, state: 'S'}); await w.click('계정 연결', w.nodes(n => n.attrs.id === 'up-account-instagram')[0])
+    assert.deepStrictEqual(w.log.opened, [{url: fb, opener: null}])
+    for (const url of ['http://www.facebook.com/dialog/oauth?x', 'https://www.facebook.com.evil.example/dialog/oauth?x', 'https://www.facebook.com/other?x']) {
+      const v = await world({owner: true}); v.server.connect = () => ({url, state: 'S'})
+      await v.click('계정 연결', v.nodes(n => n.attrs.id === 'up-account-instagram')[0])
+      assert.strictEqual(v.log.opened.length, 0, url)
+    }
+  },
   async connect_never_opens_a_strange_address_and_survives_a_blocked_window() {
     const w = await world({owner: true})
     for (const url of ['http://accounts.google.com/o/oauth2/v2/auth', 'https://evil.example/o/oauth2/', 'javascript:alert(1)']) {
