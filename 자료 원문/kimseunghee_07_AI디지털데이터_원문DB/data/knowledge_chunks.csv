@@ -8,7 +8,7 @@ CHK-K07-A1-004,SRC-K07-AIHUB-119,MD-K07,SEC-K07-AIHUB-119-03,BLK-K07-AIHUB-119-0
 CHK-K07-A1-005,SRC-K07-AIHUB-119,MD-K07,SEC-K07-AIHUB-119-04,BLK-K07-AIHUB-119-04-01,5,fact,경상,10대~60대 일상 대화 수집,"경상도 방언을 사용하는 10대~60대의 일상 대화를 수집하여, 수집된 음성을 문자로 실시간 변환하고, 인공지능 학습이 가능한 JSON 형태의 학습 데이터 셋을 구축",false,text,AI허브 '한국어 방언 발화(경상도)' 내용 — 일상 대화 음성과 텍스트,,,,,구축 2020,데이터 소개,S,verified_in_stored_original,verified,approved,v2,91
 CHK-K07-A1-006,SRC-K07-AIHUB-119,MD-K07,SEC-K07-AIHUB-119-05,BLK-K07-AIHUB-119-05-01,6,fact,경상,참여 기관: 경북대학교산학협력단(데이터 구축 방법론),"수행기관(주관) : 솔트룩스
 경북대학교산학협력단
-· 데이터 구축 방법론 개발",false,lines,"AI허브 '한국어 방언 발화(경상도)' 수행기관 — 주관 솔트룩스, 경북대 산학협력단 참여",,,,,구축 2020,구축 업체 표,S,verified_in_stored_original,verified,approved,v2,42
+· 데이터 구축 방법론 개발",false,lines,"AI허브 '한국어 방언 발화(경상도)' 수행기관 — 주관 솔트룩스, 경북대 산학협력단 참여",,,"주관은 솔트룩스, 경북대는 참여 기관(비투엔·소리자바·코아인포메이션과 함께)",,구축 2020,구축 업체 표,S,verified_in_stored_original,verified,approved,v2,42
 CHK-K07-A1-007,SRC-K07-AIHUB-119,MD-K07,SEC-K07-AIHUB-119-04,BLK-K07-AIHUB-119-04-02,7,condition,경상,수집 지역 표기는 '경상도지역',- 지역 (경상도지역),false,text,AI허브 '한국어 방언 발화(경상도)'의 지역 표기 — 시·도별(대구·경북·부산·경남) 구분이나 비율은 페이지에 없음,,,,,,소개 표 '수집 대상',S,verified_in_stored_original,verified,approved,v2,12
 CHK-K07-A1-008,SRC-K07-AIHUB-119,MD-K07,SEC-K07-AIHUB-119-06,BLK-K07-AIHUB-119-06-01,8,fact,경상,화자 메타 정보: 출생지·주 성장지·현 거주지,"birthplace string Y 출생지
 principal_residence string Y 주 성장지
@@ -26,10 +26,10 @@ CHK-K07-A2-004,SRC-K07-AIHUB-71517,MD-K07,SEC-K07-AIHUB-71517-03,BLK-K07-AIHUB-7
 50대 21% 7%
 60대 51% 26%
 70대 22% 50%
-80대 6% 17%",false,lines,"AI허브 '중·노년층 한국어 방언 데이터(강원도, 경상도)' 연령대 비율(표의 오른쪽 숫자가 경상도)",,,,,구축 2022,데이터 분포 '연령대 비율' 표,S,verified_in_stored_original,verified,approved,v2,56
+80대 6% 17%",false,lines,"AI허브 '중·노년층 한국어 방언 데이터(강원도, 경상도)' 연령대 비율(표의 오른쪽 숫자가 경상도)",,,"중·노년층 방언 데이터(강원·경상, 2022 구축) 화자",,구축 2022,데이터 분포 '연령대 비율' 표,S,verified_in_stored_original,verified,approved,v2,56
 CHK-K07-A2-005,SRC-K07-AIHUB-71517,MD-K07,SEC-K07-AIHUB-71517-03,BLK-K07-AIHUB-71517-03-02,5,figure,경상,"경상도 화자 성별: 남성 21%, 여성 79%","구분 강원도 경상도
 남성 28% 21%
-여성 72% 79%",false,lines,"AI허브 '중·노년층 한국어 방언 데이터(강원도, 경상도)' 성별 비율(오른쪽이 경상도)",,,,,구축 2022,데이터 분포 '성별 비율' 표,S,verified_in_stored_original,verified,approved,v2,32
+여성 72% 79%",false,lines,"AI허브 '중·노년층 한국어 방언 데이터(강원도, 경상도)' 성별 비율(오른쪽이 경상도)",,,"중·노년층 방언 데이터(강원·경상, 2022 구축) 화자",,구축 2022,데이터 분포 '성별 비율' 표,S,verified_in_stored_original,verified,approved,v2,32
 CHK-K07-A2-006,SRC-K07-AIHUB-71517,MD-K07,SEC-K07-AIHUB-71517-04,BLK-K07-AIHUB-71517-04-01,6,figure,강원·경상,음성인식 CER 측정값 6.24%(기준 18%),"번호 측정항목 AI TASK 학습모델 지표명 기준값 점수 측정값 점수
 2 음성인식 Speech Recognition Conformer CER 18 % 6.24 %",false,lines,"AI허브 '중·노년층 한국어 방언 데이터(강원도, 경상도)' 음성인식 글자 오류율(CER) — 강원·경상 전체 데이터 기준",,,,,,데이터 성능 지표 표,S,verified_in_stored_original,verified,approved,v2,90
 CHK-K07-A2-007,SRC-K07-AIHUB-71517,MD-K07,SEC-K07-AIHUB-71517-05,BLK-K07-AIHUB-71517-05-01,7,fact,강원·경상,변경 이력: 1.3 재개방 2025-09-22,"버전 일자 변경내용 비고
@@ -57,9 +57,9 @@ CHK-K07-PO-005,SRC-K07-AIHUB-POLICY,MD-K07,SEC-K07-AIHUB-POLICY-01,BLK-K07-AIHUB
 CHK-K07-MS-001,SRC-K07-MSIT-20210618,MD-K07,SEC-K07-MSIT-20210618-01,BLK-K07-MSIT-20210618-01-01,1,figure,전국,6월 18일부터 인공지능 학습용 데이터 170종(4억 8천만건) 개방,"인공지능 학습용 데이터 170종(4억 8천만건)을
 중심지(aihub.or.kr)를 통해 6월 18일부터 개방한다고 밝혔다.",false,lines,과기정통부·NIA가 2021년 6월 18일부터 AI허브에 170종(4억 8천만 건)을 개방한다고 발표,,,,,2021-06-18,보도자료 1문단,S,verified_in_stored_original,verified,approved,v2,68
 CHK-K07-MS-002,SRC-K07-MSIT-20210618,MD-K07,SEC-K07-MSIT-20210618-01,BLK-K07-MSIT-20210618-01-02,2,fact,전국,방언(경상·전라·충청·강원·제주) 발화 데이터 6월 30일 공개 예정,오는 6월 30일 공개를 앞두고 있는 한국어 방언(경상·전라·충청·강원·제주) 발화 데이터는 표준어에 비해 사투리를 잘 인식하지 못하던 음성 기반 인공지능(AI) 서비스의 문제점을 상당 부분 해결할 수 있을 것이다.,false,text,2021년 과기정통부 보도자료 — 방언 발화 데이터 공개 일정과 기대 효과,,,,,2021-06-30,보도자료 본문,S,verified_in_stored_original,verified,approved,v2,120
-CHK-K07-MS-003,SRC-K07-MSIT-20210618,MD-K07,SEC-K07-MSIT-20210618-01,BLK-K07-MSIT-20210618-01-02,3,figure,전국,활용성 검토: 기존 서비스 인식률 12% 향상,"데이터 개방 전 활용성 검토 결과 “자연스러운 방언이 수집됨”, “기존 서비스의 인식률이 12% 향상됨” 등의 좋은 평가를 받기도 하였다.",false,text,"방언 데이터를 쓴 기업의 평가(보도자료 인용, 어느 기업·어느 방언인지는 없음)",,,,,2021,보도자료 본문,S,verified_in_stored_original,verified,approved,v2,77
-CHK-K07-MS-004,SRC-K07-MSIT-20210618,MD-K07,SEC-K07-MSIT-20210618-01,BLK-K07-MSIT-20210618-01-03,4,procedure,전국,본인인증 한 번으로 데이터 접근·활용,본인인증 한 번만으로 데이터에 대한 접근 및 활용이 가능하도록 회원가입 시스템을 개선하고,false,text,AI허브 이용 절차(2021년 개편) — '무료'라는 표현은 보도자료에 없음,,,,,2021,보도자료 '이용자 친화적 활용환경 조성',S,verified_in_stored_original,verified,approved,v2,49
-CHK-K07-MS-005,SRC-K07-MSIT-20210618,MD-K07,SEC-K07-MSIT-20210618-02,BLK-K07-MSIT-20210618-02-01,5,fact,전국,방언 데이터 구축 참여: 솔트룩스·경북대 산학협력단 등 17개 기관,"솔트룩스, 경북대학교산학협력단, 인피닉, 제주국제자유도시개발센터, 나라지식정보 등 17개 기업·기관",false,text,2020년 한국어 방언 데이터 구축에 참여한 기업·기관(5개 지역 합계),,,,,2020,보도자료 '20년 인공지능 학습용 데이터 구축 예시' 표,S,verified_in_stored_original,verified,approved,v2,55
+CHK-K07-MS-003,SRC-K07-MSIT-20210618,MD-K07,SEC-K07-MSIT-20210618-01,BLK-K07-MSIT-20210618-01-02,3,figure,전국,활용성 검토: 기존 서비스 인식률 12% 향상,"데이터 개방 전 활용성 검토 결과 “자연스러운 방언이 수집됨”, “기존 서비스의 인식률이 12% 향상됨” 등의 좋은 평가를 받기도 하였다.",false,text,"방언 데이터를 쓴 기업의 평가(보도자료 인용, 어느 기업·어느 방언인지는 없음)",,,"한국어 방언(경상·전라·충청·강원·제주) 발화데이터, 개방 전 활용성 검토 참여 기업의 평가",,2021,보도자료 본문,S,verified_in_stored_original,verified,approved,v2,77
+CHK-K07-MS-004,SRC-K07-MSIT-20210618,MD-K07,SEC-K07-MSIT-20210618-01,BLK-K07-MSIT-20210618-01-03,4,procedure,전국,본인인증 한 번으로 데이터 접근·활용,본인인증 한 번만으로 데이터에 대한 접근 및 활용이 가능하도록 회원가입 시스템을 개선하고,false,text,AI허브 이용 절차(2021년 개편) — '무료'라는 표현은 보도자료에 없음,,,2021-06 기준,,2021,보도자료 '이용자 친화적 활용환경 조성',S,verified_in_stored_original,verified,approved,v2,49
+CHK-K07-MS-005,SRC-K07-MSIT-20210618,MD-K07,SEC-K07-MSIT-20210618-02,BLK-K07-MSIT-20210618-02-01,5,fact,전국,방언 데이터 구축 참여: 솔트룩스·경북대 산학협력단 등 17개 기관,"솔트룩스, 경북대학교산학협력단, 인피닉, 제주국제자유도시개발센터, 나라지식정보 등 17개 기업·기관",false,text,2020년 한국어 방언 데이터 구축에 참여한 기업·기관(5개 지역 합계),,,2020 한국어 방언 데이터 전체(5개 권역) 참여 기관,,2020,보도자료 '20년 인공지능 학습용 데이터 구축 예시' 표,S,verified_in_stored_original,verified,approved,v2,55
 CHK-K07-NK-001,SRC-K07-NIKL-CORPUS-2021,MD-K07,SEC-K07-NIKL-CORPUS-2021-01,BLK-K07-NIKL-CORPUS-2021-01-01,1,fact,전국,국립국어원 지역어 말뭉치 2021: 10개 지점 3세대 구술발화,2021년 구술발화 조사결과(10개 지점 각 3세대의 제보자 조사)를 정리한 원시 말뭉치,false,text,모두의 말뭉치의 지역어 말뭉치 — 조사 지점 10곳에 대구는 없음(경북은 경주),,,,,2021,말뭉치 설명 문서 '내용',S,verified_in_stored_original,verified,approved,v2,49
 CHK-K07-NK-002,SRC-K07-NIKL-CORPUS-2021,MD-K07,SEC-K07-NIKL-CORPUS-2021-01,BLK-K07-NIKL-CORPUS-2021-01-02,2,figure,전국,"국립국어원 지역어 말뭉치 2021: 파일 290 쌍, 총 27.4GB","자료명: 국립국어원 지역어 말뭉치 2021
 파일 수 및 크기: 파일 290 쌍(JSON과 음성), 총 27.4GB",false,lines,국립국어원 지역어 말뭉치 2021 규모(JSON+WAV),,,,,2021,말뭉치 설명 문서,S,verified_in_stored_original,verified,approved,v2,63
