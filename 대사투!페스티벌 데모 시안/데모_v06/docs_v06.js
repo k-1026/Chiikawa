@@ -88,19 +88,20 @@ function runnerMove(stage,me,them,event,from,wasFront){
  if(typeof me.animate!=='function')return;
  const W=stage.clientWidth||600,px=pct=>pct*W/100,dx0=px(from-RUN_SLOTS.back),off=-px(RUN_SLOTS.back)-180;
  const at=(f,ms)=>setTimeout(f,ms),cls=(n,c,on)=>n.classList[on?'add':'remove'](c);
- const sprintBack=[{transform:`translateX(${off}px)`,opacity:1,offset:.74,easing:'cubic-bezier(.12,.85,.3,1)'},{transform:'translateX(0)',opacity:1,offset:1}];
+ // 화면 밖(off)에서 잠깐 머물렀다가 빠르게 달려 들어온다. 흐리게 하지 않는다(화면 밖이라 안 보일 뿐).
+ const sprintBack=[{transform:`translateX(${off}px)`,offset:.74,easing:'cubic-bezier(.12,.85,.3,1)'},{transform:'translateX(0)',offset:1}];
  const frames=event==='trip'?[
    {transform:`translateX(${dx0}px)`,offset:0},
    {transform:`translateX(${dx0+6}px) translateY(-8px) rotate(14deg)`,offset:.07},          // 발이 걸려 휘청
    {transform:`translateX(${dx0+16}px) translateY(12px) rotate(82deg)`,offset:.15,easing:'ease-out'},   // 앞으로 꽈당
    {transform:`translateX(${dx0+12}px) translateY(12px) rotate(80deg)`,offset:.3},           // 잠깐 엎어져 있음
    {transform:`translateX(${off}px) translateY(12px) rotate(80deg)`,offset:.6,easing:'ease-in'},   // 바닥이 흘러가 뒤로 밀려남
-   {transform:`translateX(${off}px)`,opacity:0,offset:.61},{transform:`translateX(${off}px)`,opacity:0,offset:.73},...sprintBack]:[
+   ...sprintBack]:[
    {transform:`translateX(${dx0}px)`,offset:0,easing:'ease-in'},
    {transform:`translateX(${dx0-30}px)`,offset:.22,easing:'ease-in'},                         // 다리가 느려지며 서서히 처짐
    {transform:`translateX(${dx0-120}px)`,offset:.42,easing:'ease-in'},
    {transform:`translateX(${off}px)`,offset:.6},                                               // 화면 밖으로
-   {transform:`translateX(${off}px)`,opacity:0,offset:.61},{transform:`translateX(${off}px)`,opacity:0,offset:.73},...sprintBack];
+   ...sprintBack];
  me.animate(frames,{duration:RUN_MS,fill:'none'});
  if(event==='trip'){at(()=>cls(me,'is-down',true),RUN_MS*.07);at(()=>cls(me,'is-down',false),RUN_MS*.73)}else{cls(me,'is-tired',true);at(()=>cls(me,'is-tired',false),RUN_MS*.6)}
  at(()=>cls(me,'is-sprint',true),RUN_MS*.73);at(()=>cls(me,'is-sprint',false),RUN_MS);

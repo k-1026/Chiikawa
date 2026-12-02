@@ -79,6 +79,22 @@ const tests = {
     assert.strictEqual(again.leader, 'oejimong')
     assert.deepStrictEqual([left('daekimi'), left('oejimong')], ['30%', '56%'])
   },
+  runners_never_fade_out() {
+    // 뒤처지거나 넘어져도 흐려지지 않고 진한 채로 밀려났다가 돌아온다(화면 밖으로 나가서 안 보이는 것뿐)
+    const w = world()
+    const stage = byClass(w.run("waitBox('x', Date.now(), {expect: 60})"), 'run-stage')[0]
+    const moves = []
+    for (const n of byClass(stage, 'run-frames')) n.animate = frames => { moves.push(frames); return {} }
+    stage.clientWidth = 800
+    w.ctx.stage = stage
+    for (const v of [[0.9, 0.1], [0.1, 0.9]]) {
+      w.ctx.vals = v
+      assert.ok(w.run('runnerMishap(stage, (() => { const v = [...vals]; return () => v.shift() })())'))
+      w.run('runnerRecover(stage)')
+    }
+    assert.ok(moves.length >= 2)
+    for (const frames of moves) for (const f of frames) assert.ok(!('opacity' in f), JSON.stringify(f))
+  },
   no_mishaps_when_motion_is_reduced() {
     const w = world()
     w.ctx.matchMedia = () => ({matches: true})
