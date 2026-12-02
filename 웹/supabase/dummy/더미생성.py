@@ -292,6 +292,9 @@ alts = [
     ("S5", 2, "웹앱 기능 축소(대기번호·주문만)", -2000, "초과분 일부 상쇄", True)]
 
 # ============================ 12. 운영실적 (가상 2026, 제1회) ============================
+# 참고용: 더미를 만들 때 맞춘 기준값 요약이다. 에이전트 결과(04 운영결과)가 아니며, 에이전트는 이 표 대신
+# 원자료(입구 계수·사후 설문·데이터랩·실제 집행 등)로 2026 결과를 직접 만들어야 한다. note 칸 앞에 REF_NOTE를 붙인다.
+REF_NOTE = "참고용·에이전트 결과 아님(더미 기준값)"
 act = []
 for day, a in (("금", 14200), ("토", 26500), ("일", 17800)):
     act.append(("방문객", day, round(daily(day)), a, "명", "가상 실적"))
@@ -437,6 +440,7 @@ spend_rows.append((len(spend_rows) + 1, "예비비(10%)", "예비비", round(sub
 # 운영실적 요약의 총예산 집행을 실제 집행 합계와 맞춤
 act = [r if r[0] != "총예산 집행" else ("총예산 집행", "전체", plan_total, act_sub, "만원",
        f"가상 실적, 계획 대비 {act_sub / plan_total * 100 - 100:+.1f}% (dummy_spend_actuals 합계)") for r in act]
+act = [r[:5] + (f"{REF_NOTE}. {r[5]}",) for r in act]   # 모든 행에 참고용 표시
 
 # ============================ 15. 2026 사후 온라인 설문 (가상) ============================
 # I04 2-3 ② 사후 온라인 설문 필수 14문항. D+1~D+14 응답. 실적(dummy_actuals)과 맞게:
@@ -995,7 +999,7 @@ DATA = {
 FILES = {
     "dummy_visitor_seed.sql": ("축제 방문객용 웹페이지 (부스·메뉴, 음식 부스 대기, 토론 투표, 사전 설문)",
                                ["dummy_booths", "dummy_queue_snapshots", "dummy_votes", "dummy_survey"]),
-    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적, 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS·숙박 인증·스탬프 북·부대 프로그램·데이터랩)",
+    "dummy_planning_seed.sql": ("축제 기획 웹페이지 (매출, 인원, 인력, 사업비, 민원, 사건, 개최 전 시나리오, 운영실적(참고용), 굿즈 단가, 2026 실제 집행·사후 설문·참가 업소 설문·스탬프 교환 설문·입구 계수·쿠폰북·SNS·숙박 인증·스탬프 북·부대 프로그램·데이터랩)",
                                 ["dummy_booth_sales", "dummy_crowd", "dummy_safety_staff", "dummy_budget_lines", "dummy_incidents",
                                  "dummy_live_events", "dummy_plan_scenarios", "dummy_plan_alternatives", "dummy_actuals",
                                  "dummy_goods_items", "dummy_goods_price_tiers", "dummy_spend_actuals", "dummy_goods_actuals",
