@@ -112,3 +112,13 @@ dialog.goods-dialog{width:min(860px,calc(100% - 24px))}.goods-pdf{width:100%;hei
 /* 외지몽 우주선(공식 디자인): 뒤처졌던 외지몽이 타고 앞질러 갔다가 내린다 */
 .run-ship{position:absolute;left:0;bottom:0;width:118px;display:none;pointer-events:none}.run-ship.is-flying{display:block}
 .run-ship img{display:block;width:100%;height:auto}.run-ship .empty,.run-ship.is-empty .ride{display:none}.run-ship.is-empty .empty{display:block}
+/* 마스코트 챌린지: 생성 모델 고르기. .hf-credit 는 힉스필드 사이트의 크레딧 아이콘(원 안의 반짝이) 모양을 그대로 쓴다 */
+.hf-credit{display:inline-block;width:1em;height:1em;vertical-align:-.15em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2m0 4.849a.73.73 0 0 0-.68.466l-.95 2.472a.75.75 0 0 1-.432.432l-2.471.95a.728.728 0 0 0 0 1.36l2.471.95a.75.75 0 0 1 .432.431l.95 2.472a.728.728 0 0 0 1.36 0l.95-2.472a.75.75 0 0 1 .431-.431l2.472-.95a.728.728 0 0 0 0-1.36l-2.472-.95a.75.75 0 0 1-.431-.432l-.95-2.472A.73.73 0 0 0 12 6.85'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2m0 4.849a.73.73 0 0 0-.68.466l-.95 2.472a.75.75 0 0 1-.432.432l-2.471.95a.728.728 0 0 0 0 1.36l2.471.95a.75.75 0 0 1 .432.431l.95 2.472a.728.728 0 0 0 1.36 0l.95-2.472a.75.75 0 0 1 .431-.431l2.472-.95a.728.728 0 0 0 0-1.36l-2.472-.95a.75.75 0 0 1-.431-.432l-.95-2.472A.73.73 0 0 0 12 6.85'/%3E%3C/svg%3E") center/contain no-repeat}
+.mo-models{display:grid;gap:8px;margin:12px 0}.mo-models legend{font-weight:650;font-size:.88rem;margin-bottom:4px}
+.mo-legend{display:flex;align-items:center;gap:4px;font-size:.82rem;color:var(--ink);background:var(--lavender);border-radius:8px;padding:6px 10px}
+.mo-model{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+.mo-model-name{display:grid;min-width:0}.mo-model-name small{color:var(--muted)}
+.mo-rates{display:flex;gap:6px;flex-wrap:wrap}
+.mo-rate{display:flex;align-items:center;gap:6px;margin:0;font-weight:600;font-size:.84rem;border:1px solid #d8d3e2;border-radius:999px;padding:4px 10px;cursor:pointer}
+.mo-rate input{width:auto;margin:0;accent-color:var(--purple)}.mo-rate:has(input:checked){border-color:var(--purple);background:var(--lavender)}
+.mo-cost{display:inline-flex;align-items:center;gap:2px;color:var(--purple-dark);font-variant-numeric:tabular-nums}

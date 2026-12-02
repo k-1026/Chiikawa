@@ -199,7 +199,10 @@ class PrepareTests(Base):
         address = fixture('media_upload')['uploads'][0]['upload_url']
         self.assertEqual(self.put.sent, [(address, PNG, 'image/png'), (address, MP4, 'video/mp4')])
         self.assertEqual((job['balance'], job['seconds'], job['estimate']), (0, 6, {'kling': {'720p': 12, '1080p': 18},
-                                                                                   'genjutsu': {'480p': 20, '720p': 42}}))
+                                                                                   'genjutsu': {'480p': 20, '720p': 42},
+                                                                                   'genjutsu_lite': {'480p': 6, '720p': 12},
+                                                                                   'seedance': {'480p': 23, '720p': 51},
+                                                                                   'seedance_flash': {'480p': 15, '720p': 36}}))
         self.assertFalse({'raw', 'image_media', 'video_media'} & set(job))
         self.assertEqual((self.stored()[0]['image_media'], self.stored()[0]['video_media']), (IMG, VID))
 
@@ -208,8 +211,7 @@ class PrepareTests(Base):
         job = M.prepare(self.root, 1, body, self.call, self.put)
         self.assertEqual(self.call.params('media_import_url'), [{'url': 'https://cdn.example.com/a.mp4', 'type': 'video'}])
         self.assertEqual(len(self.put.sent), 1)
-        self.assertEqual((job['seconds'], job['estimate']), (None, {'kling': {'720p': None, '1080p': None},
-                                                              'genjutsu': {'480p': None, '720p': None}}))
+        self.assertEqual((job['seconds'], job['estimate']), (None, {m: {r: None for r in rates} for m, rates in M.MODES.items()}))
 
     def test_bad_requests_are_refused_before_any_upload(self):
         link = 'https://cdn.example.com/a.mp4'
@@ -521,3 +523,65 @@ class RefreshTests(Base):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ModelChoiceTests(Base):
+    """모델 고르기와 요청사항. 요청사항은 Seedance 만 쓴다."""
+
+    def test_every_model_has_an_estimate(self):
+        self.assertEqual((M.estimate(5, 'genjutsu_lite', '480p'), M.estimate(5, 'genjutsu_lite', '720p'),
+                          M.estimate(5, 'seedance', '480p'), M.estimate(6, 'seedance', '720p'),
+                          M.estimate(5, 'seedance_flash', '480p'), M.estimate(2, 'seedance_flash', '480p')),
+                         (5, 10, 19, 51, 13, 10))   # Seedance 는 4초보다 짧게 만들지 않는다
+        self.assertEqual(set(self.ready()['estimate']), set(M.MODELS))
+
+    def test_genjutsu_lite_uses_the_flash_model(self):
+        job = self.ready()
+        call = Fake(generate_video={'jobs': [{'job_id': JOB}]})
+        self.confirm(job, call, model='genjutsu_lite', resolution='720p')
+        self.assertEqual(call.log, [('generate_video', {'params': {
+            'model': 'hf_mult_motion_control_flash', 'resolution': '720p',
+            'medias': [{'role': 'image_references', 'value': IMG}, {'role': 'video_references', 'value': VID}]}})])
+
+    def test_seedance_sends_the_request_text(self):
+        job = self.ready()
+        call = Fake(generate_video={'jobs': [{'job_id': JOB}]})
+        done = self.confirm(job, call, model='seedance', resolution='480p', prompt='  배경을 밤으로 해 주세요  ')
+        params = call.params('generate_video')[0]['params']
+        self.assertEqual({k: v for k, v in params.items() if k != 'prompt'}, {
+            'model': 'seedance_2_5', 'mode': 'omni_reference', 'resolution': '480p', 'duration': 6, 'aspect_ratio': '9:16',
+            'generate_audio': False,
+            'medias': [{'role': 'image_references', 'value': IMG}, {'role': 'video_references', 'value': VID}]})
+        self.assertTrue(params['prompt'].endswith('배경을 밤으로 해 주세요'))
+        self.assertEqual((done['model'], done['prompt'], done['state']), ('seedance', '배경을 밤으로 해 주세요', 'running'))
+
+    def test_seedance_flash_without_request_still_has_a_prompt(self):
+        job = self.ready()
+        call = Fake(generate_video={'jobs': [{'job_id': JOB}]})
+        done = self.confirm(job, call, model='seedance_flash', resolution='720p')
+        params = call.params('generate_video')[0]['params']
+        self.assertEqual((params['model'], params['resolution']), ('seedance_2_5_flash', '720p'))
+        self.assertTrue(params['prompt'])
+        self.assertIsNone(done['prompt'])
+
+    def test_link_video_is_made_5_seconds_long(self):
+        self.body = {'image_id': self.image, 'link': 'https://cdn.example.com/dance.mp4', 'width': 1080, 'height': 1920, 'consent': True}
+        job = self.ready()
+        call = Fake(generate_video={'jobs': [{'job_id': JOB}]})
+        self.confirm(job, call, model='seedance', resolution='480p')
+        self.assertEqual(call.params('generate_video')[0]['params']['duration'], 5)
+
+    def test_models_without_request_support_ignore_it(self):
+        job = self.ready()
+        done = self.confirm(job, model='kling', resolution='720p', prompt='밤 배경')
+        self.assertEqual(self.call.params('motion_control')[0], {'params': {'image_id': IMG, 'motion_video_id': VID,
+                                                                           'resolution': '720p', 'scene_control': 'video'}})
+        self.assertIsNone(done['prompt'])
+
+    def test_bad_request_text_sends_nothing(self):
+        job = self.ready()
+        for prompt in ('가' * (M.MAX_PROMPT + 1), 12, ['밤']):
+            with self.assertRaises(Error, msg=prompt):
+                self.confirm(job, model='seedance', resolution='480p', prompt=prompt)
+        self.assertNotIn('generate_video', self.call.tools)
+        self.assertEqual(self.stored()[0]['state'], 'ready')
