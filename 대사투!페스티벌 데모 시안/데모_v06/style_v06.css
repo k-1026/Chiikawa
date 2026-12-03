@@ -159,4 +159,4 @@ strong>.brand-logo{margin-right:6px}
 .opinion-list li p,.opinion-text{margin:6px 0 0;white-space:pre-wrap;word-break:break-word}.opinion-text{max-width:360px}
 .opinion-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.opinion-meta small{color:var(--muted)}
 .pill.opinion-new{background:var(--lavender);color:var(--purple-dark)}.pill.opinion-seen{background:#e7effd;color:#1f4a9c}.pill.opinion-done{background:#e4f4ec;color:var(--green)}
-.opinion-sent{color:var(--green);font-weight:700}.opinion-filter{margin:4px 0 12px}
+.opinion-open{white-space:nowrap}.opinion-sent{color:var(--green);font-weight:700}.opinion-filter{margin:4px 0 12px}
