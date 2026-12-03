@@ -317,7 +317,7 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:raise Error('잘못된 요청입니다.')
             is_upload=path in ('/api/attachments','/api/agency-form')
             if is_upload:STORE.require_access(u)
-            limit=12*1024*1024 if is_upload else 70*1024*1024 if path=='/api/motion/file' else 1200000   # 70MB: 50MB 영상을 base64 로 보낸 크기
+            limit=12*1024*1024 if is_upload else 140*1024*1024 if path=='/api/motion/file' else 1200000   # 140MB: 100MB 영상을 base64 로 보낸 크기
             if not 0<=length<=limit:raise Error('요청이 너무 큽니다.',413)
             try:b=json.loads(self.rfile.read(length) or b'{}')
             except (ValueError,UnicodeError):raise Error('잘못된 요청입니다.')

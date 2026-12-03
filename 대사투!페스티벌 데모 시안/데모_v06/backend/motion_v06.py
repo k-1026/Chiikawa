@@ -16,25 +16,26 @@ from urllib.parse import urlsplit
 import higgs_mcp_v06 as H
 from auth_v06 import Error
 
-LIMITS = {'image': 10 * 1024 * 1024, 'video': 50 * 1024 * 1024}
+LIMITS = {'image': 10 * 1024 * 1024, 'video': 100 * 1024 * 1024}   # 50초 영상이 들어가도록 100MB
 TYPES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.mov': 'video/quicktime'}
 KINDS = {'image': ('.png', '.jpg'), 'video': ('.mp4', '.mov')}
-MAX_SECONDS = 15
+MAX_SECONDS = 50   # 따라 할 영상 길이(첨부). 모델마다 받는 길이·만드는 길이는 아래 MODELS 의 max_in·max_out
 MAX_IMAGES = 10   # 사진은 여러 장(합계 10MB 까지). 두 캐릭터 함께(Genjutsu)는 사진 속 캐릭터를 모두 쓴다
 # 고를 수 있는 모델. rates 는 5초당 크레딧(2026-12-02 힉스필드 견적, estimate_video_cost).
 # kling = 한 캐릭터(motion_control), genjutsu = 사진 속 캐릭터가 함께 춤춤, seedance = 요청사항(글)도 반영
 MODELS = {
     'genjutsu': {'id': 'hf_mult_motion_control', 'rates': {'480p': 16.25, '720p': 35}},
-    'genjutsu_lite': {'id': 'hf_mult_motion_control_flash', 'rates': {'480p': 5, '720p': 10}},
-    'kling': {'id': None, 'rates': {'720p': 10, '1080p': 15}, 'one_photo': True},
-    'seedance': {'id': 'seedance_2_5', 'rates': {'480p': 18.75, '720p': 42.5}, 'prompt': True},
-    'seedance_flash': {'id': 'seedance_2_5_flash', 'rates': {'480p': 12.5, '720p': 30}, 'prompt': True},
+    # 2026-12-03 힉스필드 모델 정보: Genjutsu Lite 는 결과가 15초까지, Seedance 는 4~30초로 만든다, Kling 모션 컨트롤은 참고 영상 30초까지
+    'genjutsu_lite': {'id': 'hf_mult_motion_control_flash', 'rates': {'480p': 5, '720p': 10}, 'max_out': 15},
+    'kling': {'id': None, 'rates': {'720p': 10, '1080p': 15}, 'one_photo': True, 'max_in': 30},
+    'seedance': {'id': 'seedance_2_5', 'rates': {'480p': 18.75, '720p': 42.5}, 'prompt': True, 'max_out': 30},
+    'seedance_flash': {'id': 'seedance_2_5_flash', 'rates': {'480p': 12.5, '720p': 30}, 'prompt': True, 'max_out': 30},
 }
 MODES = {name: spec['rates'] for name, spec in MODELS.items()}
 GENJUTSU = MODELS['genjutsu']['id']
 MAX_PROMPT = 500
 # Seedance 는 길이를 정해 만든다(4~30초). 링크 영상은 길이를 몰라 5초로 만든다
-PROMPT_SECONDS = (4, MAX_SECONDS, 5)
+PROMPT_SECONDS = (4, 30, 5)
 BASE_PROMPT = ('Recreate the dance from the reference video with the character(s) from the reference image(s) as the dancers. '
                'Follow the same moves, timing and camera. Keep each character exactly as designed in the images. Vertical 9:16.')
 SCENES = ('video',)   # 결과가 참고 영상의 세로 9:16 비율을 따르게 배경은 참고 영상으로 고정한다
@@ -159,6 +160,8 @@ def estimate(seconds, model, resolution):
         return None
     if MODELS[model].get('prompt'):
         seconds = _duration(seconds)   # 만드는 길이만큼 든다
+    elif MODELS[model].get('max_out'):
+        seconds = min(seconds, MODELS[model]['max_out'])
     return math.ceil(seconds * MODES[model][resolution] / 5)
 
 
@@ -399,6 +402,9 @@ def confirm(root, uid, body, call=H.call):
         medias = job.get('image_medias') or [job['image_media']]
         if MODELS[model].get('one_photo') and len(medias) != 1:
             raise Error('한 캐릭터 방식은 사진 1장만 쓸 수 있어요. 두 캐릭터 함께를 골라 주세요.')
+        cap = MODELS[model].get('max_in')
+        if cap and (job.get('seconds') or 0) > cap:
+            raise Error('한 캐릭터(Kling) 방식은 따라 할 영상이 %d초까지예요. 다른 방식을 골라 주세요.' % cap)
         # 크레딧은 힉스필드 계정 하나에서 나가므로 모든 사용자의 작업을 본다.
         users = [int(p.parent.name) for p in Path(root).glob('*/jobs.json') if p.parent.name.isdigit()]
         if any(other['state'] in BUSY for user in users for other in _jobs(root, user)):

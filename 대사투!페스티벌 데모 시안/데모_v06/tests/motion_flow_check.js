@@ -100,9 +100,9 @@ const tests = {
   async long_video_sends_nothing() {
     const w = world(); w.view(); await settle(); w.log.api.length = 0
     w.ctx.img = file('m.png'); w.ctx.vid = file('d.mp4')
-    w.run('Object.assign(moState(), {consent: true, images: [img], video: vid, seconds: 15.5, width: 1080, height: 1920})')
+    w.run('Object.assign(moState(), {consent: true, images: [img], video: vid, seconds: 50.5, width: 1080, height: 1920})')
     await w.run('moMake()')
-    assert.deepStrictEqual(w.log.api, []); assert.ok(w.run('MO.error').includes('15초'))
+    assert.deepStrictEqual(w.log.api, []); assert.ok(w.run('MO.error').includes('50초'))
   },
   async one_click_uploads_then_makes() {
     const w = world(); w.view(); await settle(); w.log.api.length = 0
@@ -197,6 +197,13 @@ const tests = {
     const v = w.view()
     assert.ok(!radios(v).some(r => r.attrs.value.startsWith('kling|')))
     assert.strictEqual(radios(v).length, 8)
+  },
+  async long_video_drops_kling_and_explains_lengths() {
+    const w = world(); w.view(); await settle()
+    w.run('moState().seconds = 40')
+    const v = w.view()
+    assert.ok(!radios(v).some(r => r.attrs.value.startsWith('kling|')))
+    assert.ok(text(v).includes('30초보다 길어서')); assert.ok(text(v).includes('Genjutsu Lite)은 15초까지'))
   },
   async form_offers_models_without_credit_numbers() {
     const w = world(); const v = w.view(); await settle()

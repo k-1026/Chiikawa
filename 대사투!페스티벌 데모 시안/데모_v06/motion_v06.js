@@ -1,8 +1,8 @@
 /* 마스코트 챌린지 영상 (쇼츠·릴스 시연, 내 컴퓨터 전용). 마스코트 사진 + 따라 할 세로 9:16 영상 + 모델 고르기 → 영상 만들기 한 번(올리기와 생성 요청을 이어서 한다, 크레딧 씀).
    서버가 켜 둔 곳(LOCAL_MOTION=1, localhost)에서 최고관리자에게만 보인다. 도우미(el, api 등)는 app_v06.js 의 것을 쓴다. */
 const MO_STATE={ready:'보내기 전',submitting:'보내는 중',running:'만드는 중',completed:'완성',failed:'실패',unknown:'접수 확인 필요'};
-const MO_TIMEOUT=300000,MO_POLL_MS=15000,MO_MAX_SECONDS=15;
-const MO_LIMITS={image:10*1024*1024,video:50*1024*1024},MO_MAX_IMAGES=10;   // 사진은 여러 장, 모두 합쳐 10MB
+const MO_TIMEOUT=300000,MO_POLL_MS=15000,MO_MAX_SECONDS=50,MO_KLING_SECONDS=30;   // 따라 할 영상 50초까지. 한 캐릭터(Kling)는 30초까지만 받는다
+const MO_LIMITS={image:10*1024*1024,video:100*1024*1024},MO_MAX_IMAGES=10;   // 사진은 여러 장, 모두 합쳐 10MB
 function moMB(n){return (n/1048576).toFixed(1)+'MB'}
 function moPhotoError(files){if(!files.length)return '마스코트 사진을 첨부해 주세요.';
  if(files.length>MO_MAX_IMAGES)return '사진은 '+MO_MAX_IMAGES+'장까지 넣을 수 있어요.';
@@ -36,9 +36,9 @@ async function moMake(){const m=moState();if(m.busy)return;m.error='';const link
  const bad=moPhotoError(m.images);if(bad)return moFail(bad);
  if(m.video&&link)return moFail('따라 할 영상은 파일과 링크 중 하나만 넣어 주세요.');
  if(!m.video&&!link)return moFail('따라 할 영상을 파일이나 링크로 넣어 주세요.');
- if(m.video){if(m.video.size>MO_LIMITS.video)return moFail('영상은 50MB 까지 넣을 수 있어요.');
+ if(m.video){if(m.video.size>MO_LIMITS.video)return moFail('영상은 100MB 까지 넣을 수 있어요.');
   if(!(m.seconds>0))return moFail('영상 길이를 읽지 못했어요. MP4 파일로 바꿔서 다시 넣어 주세요.');
-  if(m.seconds>MO_MAX_SECONDS)return moFail('영상은 15초까지 넣을 수 있어요. 앞부분만 잘라서 넣어 주세요.');
+  if(m.seconds>MO_MAX_SECONDS)return moFail('영상은 50초까지 넣을 수 있어요. 앞부분만 잘라서 넣어 주세요.');
   if(!m.width||!m.height)return moFail('영상의 화면 크기를 읽지 못했어요. 다른 MP4 파일로 다시 넣어 주세요.')}   // 가로 영상은 서버가 가운데를 잘라 9:16 으로 만든다
  else{if(!m.width||!m.height)return moFail('링크 영상의 화면 크기를 읽지 못했어요. 세로 9:16 영상 링크인지 확인해 주세요.');
   if(!moVertical(m.width,m.height))return moFail('링크 영상은 가운데를 자를 수 없어요. 세로 9:16 영상 링크만 넣거나, 영상 파일로 첨부해 주세요.')}
@@ -74,8 +74,9 @@ async function moConfirm(job){const m=moState();if(m.busy)return;
 
 /* 모델마다 화질 단추. 만들기 전에 입력칸에서 고른다. 사진이 여러 장이면 한 캐릭터(Kling)는 뺀다. */
 function moPicker(job){const m=moState();const busy=!!m.busy;const photos=job?job.images:m.images.length;
- const models=MO_MODELS.filter(([v])=>!(photos>1&&v==='kling'));
- if(photos>1&&m.model==='kling')Object.assign(m,{model:'genjutsu',resolution:'480p'});
+ const secs=(job?job.seconds:m.seconds)||0,long=secs>MO_KLING_SECONDS;
+ const models=MO_MODELS.filter(([v])=>!((photos>1||long)&&v==='kling'));
+ if((photos>1||long)&&m.model==='kling')Object.assign(m,{model:'genjutsu',resolution:'480p'});
  return el('fieldset',{class:'mo-models'},el('legend',{},'3. 생성 모델·화질'),
   ...models.map(([v,title,engine,desc,rates])=>el('div',{class:'mo-model'},
    el('div',{class:'mo-model-name'},el('strong',{},title),el('small',{},engine+' · '+desc)),
@@ -83,7 +84,8 @@ function moPicker(job){const m=moState();const busy=!!m.busy;const photos=job?jo
     el('input',{type:'radio',name:'mo-pick-'+(job?job.id:'new'),value:v+'|'+r,checked:m.model===v&&m.resolution===r,disabled:busy,
      onchange:e=>{if(!e.target.checked)return;[m.model,m.resolution]=e.target.value.split('|');moPaint?.()}}),
     el('span',{},r)))))),
-  photos>1?p('사진이 여러 장이라 한 캐릭터(Kling) 모델은 뺐어요.','hint'):null)}
+  photos>1?p('사진이 여러 장이라 한 캐릭터(Kling) 모델은 뺐어요.','hint'):long?p('따라 할 영상이 '+MO_KLING_SECONDS+'초보다 길어서 한 캐릭터(Kling) 모델은 뺐어요.','hint'):null,
+  secs>15?p('영상 길이 안내: 저렴(Genjutsu Lite)은 15초까지, 요청사항 반영(Seedance)은 30초까지 만들어요. 그보다 긴 부분은 잘려요.','hint'):null)}
 
 function moRequest(job){const m=moState();const id='f-mo-prompt-'+(job?job.id:'new');
  return el('div',{class:'field'},el('label',{for:id},'요청사항 (선택, '+MO_MAX_PROMPT+'자까지)'),
@@ -142,7 +144,7 @@ function moForm(){const m=moState();const busy=!!m.busy;
  const box=el('input',{type:'checkbox',checked:m.consent,onchange:e=>{m.consent=e.target.checked;prep.disabled=!m.consent||!!m.busy}});
  return el('section',{class:'card'},
   pick('image','image/png,image/jpeg','1. 마스코트 디자인 사진 (PNG·JPG, 한 장씩 골라도 계속 더해져요 · 모두 합쳐 10MB 까지)','f-mo-image'),
-  pick('video','video/mp4,video/quicktime','2. 따라 할 영상 파일 (MP4·MOV, 50MB·15초 까지)','f-mo-video'),
+  pick('video','video/mp4,video/quicktime','2. 따라 할 영상 파일 (MP4·MOV, 100MB·50초 까지)','f-mo-video'),
   p('가로 영상(예: 16:9)은 가운데를 잘라 세로 9:16으로 만들어 올려요.','hint'),
   el('div',{class:'field'},el('label',{for:'f-mo-link'},'또는 영상 파일 링크 (https 로 시작하고 .mp4·.mov 로 끝나는 주소)'),link,p('YouTube·인스타·틱톡 게시물 주소는 넣을 수 없어요.','hint')),
   moPicker(null),moRequest(null),
