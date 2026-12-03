@@ -196,6 +196,8 @@ class JobsTest(unittest.TestCase):
     def test_routes_get_their_own_kind(self):
         import server_v06 as SV
         self.assertEqual(SV.job_kind('/api/marketing/make'), 'youtube')
+        self.assertEqual(SV.job_kind('/api/marketing/make', {'where': 'reels'}), 'reels')   # 쇼츠와 릴스는 동시에 돈다
+        self.assertEqual(SV.job_kind('/api/marketing/make', {'where': 'shorts'}), 'youtube')
         self.assertEqual(SV.job_kind('/api/marketing/cardnews-agent'), 'instagram')
         self.assertEqual(SV.job_kind('/api/marketing/carousel'), 'instagram')
         for p in ('/api/chat', '/api/plan', '/api/goods/design'):

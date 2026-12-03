@@ -72,8 +72,10 @@ vm.runInContext(code + '\nthis.T={videoStudio,mktState}', box);
   assert.ok(all(screen, n => n.tag === 'a' && n.attrs.href === 'https://dreamina.capcut.com').length, '드리미나 링크');
   for (const phrase of ['9:16', '10초', 'Seedance', '워터마크', '상업적', '대키미 → 외지몽']) assert.ok(text(screen).includes(phrase), phrase);
 
+  // 쇼츠와 릴스는 따로 돈다: 릴스 화면에는 쇼츠에서 준비한 재료가 섞이지 않는다
+  assert.ok(!text(box.T.videoStudio('reels')).includes('지시문 복사'));
   // 다른 화면에 다녀와도 준비한 재료가 남는다
-  screen = box.T.videoStudio('reels');
+  screen = box.T.videoStudio('shorts');
   assert.ok(text(screen).includes('지시문 복사'));
 
   // 실패하면 서버가 알려 준 말을 보여 준다

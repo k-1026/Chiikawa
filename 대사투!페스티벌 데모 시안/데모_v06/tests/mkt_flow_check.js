@@ -30,8 +30,9 @@ const pickSns = (w, name) => { press(w.run('mktStart()'), name + ' 고르기 →
 
 const tests = {
   youtube_video_is_shown_as_background_work() {
-    assert.ok(code.includes("bgStart('youtube','유튜브 영상 분석',bgPage,'중')"), '무료로 만들기(드리미나)도 뒤에서 만드는 중으로 보인다')
-    assert.ok(code.includes("bgStart('youtube','유튜브 영상',bgPage)") && code.includes("bgEnd('youtube'"), '유튜브 영상 만들기는 뒤에서 만드는 중으로 보인다')
+    assert.ok(code.includes("bgStart(W.bg,W.label+' 분석',bgPage,'중'"), '무료로 만들기(드리미나)도 뒤에서 만드는 중으로 보인다')
+    assert.ok(code.includes("bgStart(W.bg,W.label,bgPage,'만드는 중'") && code.includes("bgEnd(W.bg,"), '영상 만들기는 뒤에서 만드는 중으로 보인다')
+    assert.ok(code.includes("shorts:{bg:'youtube'") && code.includes("reels:{bg:'reels'"), '쇼츠와 릴스는 따로 표시한다')
   },
   async video_status_is_checked_on_other_screens_while_background_chip_runs() {
     // 인스타그램 화면에 있어도 유튜브 영상이 완성되면 '완료' 표시로 바꾼다

@@ -159,6 +159,7 @@ def prepare(store, user, body, lock, watch=None, studio=None):
     plan = store.workspace(user['id']).get('plan') or {}
     job = {'id': secrets.token_hex(8), 'at': now(), 'state': 'ready', 'video_id': video, 'character': character,
            'festival_name': str(plan.get('festival_name') or '').strip()[:80] or DEFAULT_NAME, 'seconds': seconds,
+           'where': where(body),
            'may_differ': timeline['difficulty'] == 'may_differ', 'usd': studio.estimate(request), 'body': request,
            'model': H.DEFAULT_MODEL, 'resolution': H.DEFAULT_RESOLUTION, 'prices': H.prices(seconds),
            'key': str(uuid.uuid4()), 'sent_at': None, 'request_id': None, 'video_url': None, 'expires_at': None}
@@ -173,6 +174,11 @@ def prepare(store, user, body, lock, watch=None, studio=None):
     marketing = _write(store, user, lock, add)
     store.event(user['id'], 'marketing_prepare', detail=character)
     return {'id': job['id'], 'marketing': marketing}
+
+
+def where(job):
+    """쇼츠(유튜브)·릴스(인스타그램) 중 어디에 쓸 영상인가. 예전 작업은 쇼츠."""
+    return 'reels' if isinstance(job, dict) and job.get('where') == 'reels' else 'shorts'
 
 
 def board(name):
@@ -219,8 +225,9 @@ def confirm(store, user, body, lock, studio=None):
                 raise Error('보낸 지 하루가 지나 다시 보내지 않아요. Higgsfield 요청 내역을 확인한 뒤 이 작업을 지워 주세요.', 409)
             taken['again'] = True
         elif job['state'] == 'ready':
-            if any(j is not job and (j['state'] in RUNNING or j['state'] == 'submitting' and now() - j['sent_at'] <= RESEND_SECONDS) for j in m['jobs']):
-                raise Error('만들고 있는 영상이 있어요. 끝난 뒤에 눌러 주세요.', 409)
+            # 쇼츠와 릴스는 따로 돈다. 같은 곳(쇼츠끼리, 릴스끼리)만 한 번에 하나다.
+            if any(j is not job and where(j) == where(job) and (j['state'] in RUNNING or j['state'] == 'submitting' and now() - j['sent_at'] <= RESEND_SECONDS) for j in m['jobs']):
+                raise Error('이곳에서 만들고 있는 영상이 있어요. 끝난 뒤에 눌러 주세요.', 409)
             store.limit('video:%d' % user['id'], limit_value('VIDEO_USER_DAILY', 3), 86400)
             store.limit('video:all', limit_value('VIDEO_ALL_DAILY', 10), 86400)
             # 고른 모델·화질은 처음 보낼 때 정해 남긴다. 결과를 모를 때 다시 보내면 같은 내용이 간다.

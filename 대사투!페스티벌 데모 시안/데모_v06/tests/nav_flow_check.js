@@ -4,7 +4,8 @@ const fs = require('fs'), vm = require('vm'), assert = require('assert')
 const code = fs.readFileSync(__dirname + '/../nav_v06.js', 'utf8')
 
 function node(tag, attrs = {}, ...children) {
-  const n = {tag, attrs: {...attrs}, children: [], append(...c) { this.children.push(...c) }}
+  const n = {tag, attrs: {...attrs}, children: [], isConnected: true, append(...c) { this.children.push(...c) },
+    replaceChildren(...c) { this.children = c.flat(Infinity).filter(x => x != null && x !== false) }}
   n.append(...children.flat(Infinity).filter(x => x != null && x !== false))
   return n
 }
@@ -33,6 +34,7 @@ function world(page, {max = 2, done = false, mktMax = 3, S = {}, narrow = false}
   const stepOf = p => PLAN_STEPS.findIndex(s => s.pages.some(([id]) => id === p)) + 1
   const ctx = {console, matchMedia: q => ({matches: narrow && /max-width/.test(q)}), S: {page, ...S}, el: node, route: p => routes.push(p), $: dom.$, feedback: (...a) => said.push(a), mktFlowStep: () => mktMax,
     button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
+    p: (t, c) => node('p', {class: c}, t), waitEstimate: (s, expect) => expect ? ' · 보통 ' + expect + '초' : '',
     PLAN_STEPS, stepOf, flowStep: () => max, flowDone: () => done, entryPage: () => 'chat', newWork: () => routes.push('NEW'), mktSteps: () => MKT,
     areaOf: p => p === 'admin' ? 'admin' : p === 'home' ? 'home' : p === 'mywork' ? 'mywork' : ['refs', 'upload', 'insta', 'mktmine', 'mktstart', 'motion'].includes(p) ? 'mkt' : 'plan'}
   vm.createContext(ctx); vm.runInContext(code, ctx)
@@ -59,6 +61,21 @@ const tests = {
     assert.strictEqual(w.routes.join(), 'refs', '완료 표시를 누르면 그 화면으로 간다')
     assert.strictEqual(w.dom.bg.hidden, true, '누른 완료 표시는 사라진다')
     w.run("bgStart('youtube', '유튜브 영상 분석', 'refs', '중')"); assert.ok(chips().includes('유튜브 영상 분석 중') && !chips().includes('만드는'), chips())
+  },
+  side_panel_shows_earlier_work_while_making_something_else() {
+    // 쇼츠를 만드는 동안 인스타그램 화면 위쪽에 '옆에서 만들고 있는 작업'으로 진행 상태가 보인다. 지금 화면의 작업은 빼고 보인다.
+    const w = world('insta')
+    const side = w.run("bgSide(['instagram'])")
+    assert.strictEqual(side.hidden, true, '돌고 있는 작업이 없으면 숨긴다')
+    w.run("bgStart('youtube', '유튜브 쇼츠 영상', 'refs', '만드는 중', {expect: 300, detail: () => '순서를 기다리는 중'})"); w.run("bgStart('instagram', '카드뉴스', 'insta')")
+    assert.strictEqual(side.hidden, false)
+    assert.ok(text(side).includes('옆에서 만들고 있는 작업') && text(side).includes('유튜브 쇼츠 영상 만드는 중 · 순서를 기다리는 중'), text(side))
+    assert.ok(/초 지났어요/.test(text(side)) && text(side).includes('보통 300초'), '지난 시간과 보통 걸리는 시간')
+    assert.ok(!text(side).includes('카드뉴스'), '지금 화면에서 크게 보이는 작업은 빼고 보인다')
+    find(side.children.flatMap(c => c.children || []), '그 화면 보기').attrs.onclick()
+    assert.strictEqual(w.routes.join(), 'refs', '누르면 그 작업 화면으로 간다')
+    w.run("bgEnd('youtube', '유튜브 쇼츠 영상이 완성됐어요.', 'refs')")
+    assert.ok(text(side).includes('유튜브 쇼츠 영상 완료'), text(side))
   },
   top_menu_has_only_the_areas() {
     const w = world('chat'); const areas = buttons(w.areas())

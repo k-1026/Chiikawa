@@ -51,9 +51,21 @@ function navCrumb(){const area=areaOf(S.page);if(area!=='plan'&&area!=='mkt')ret
    끝났을 때 그 작업 화면(page)이 아니면 알림으로도 알려 준다. */
 const BG=new Map();
 const BG_STATE={running:['⏳','만드는 중'],done:['✅','완료'],failed:['⚠️','실패']};
-function bgPaint(){const n=$('#bg-work');if(!n)return;n.hidden=!BG.size;
+function bgPaint(){for(const box of BG_SIDES){if(box.isConnected)bgSidePaint(box);else BG_SIDES.delete(box)}const n=$('#bg-work');if(!n)return;n.hidden=!BG.size;
  n.replaceChildren(...[...BG].map(([key,j])=>{const [icon,w]=BG_STATE[j.state],word=j.state==='running'?j.doing:w;
   return button(el('span',{},icon+' '+j.label+' '+word),()=>{if(j.state==='running'){route(j.page);return}BG.delete(key);bgPaint();route(j.page)},'bg-chip is-'+j.state,{title:j.state==='running'?'그 화면 보기':'눌러서 확인하기'})}))}
-function bgStart(key,label,page,doing='만드는 중'){BG.set(key,{label,page,doing,state:'running'});bgPaint()}
+function bgStart(key,label,page,doing='만드는 중',opts={}){BG.set(key,{label,page,doing,state:'running',at:Date.now(),expect:opts.expect||0,detail:opts.detail||null});bgPaint()}
 function bgEnd(key,done,page,ok=true){page=page||BG.get(key)?.page;const j=BG.get(key),here=S.page===page;if(j){j.state=ok?'done':'failed';if(page)j.page=page;if(here)BG.delete(key)}bgPaint();if(done&&!here)feedback(done,!ok)}   // 지금 그 화면이면 결과가 바로 보이니 표시를 치운다
 function bgRunning(key){return BG.get(key)?.state==='running'}
+/* 작업 화면 위쪽 '옆에서 만들고 있는 작업': 먼저 시작해 다른 곳에서 돌고 있는 작업의 진행 상태(지난 시간·남은 시간·서비스 상태)를 보여 준다.
+   skip 은 지금 화면에서 이미 크게 보이는 작업이다. 작업이 끝나면 완료·실패로 바뀌고, 누르면 그 화면으로 간다. */
+const BG_SIDES=new Set();
+function bgSide(skip=[]){const box=el('section',{class:'card bg-side','aria-live':'polite'});box.bgSkip=skip;BG_SIDES.add(box);bgSidePaint(box);
+ let shown=false;const timer=typeof setInterval==='function'&&setInterval(()=>{if(!box.isConnected){if(shown||!BG_SIDES.has(box))clearInterval(timer);return}shown=true;bgSidePaint(box)},1000);return box}   // 1초마다 지난 시간·남은 시간을 고친다
+function bgTime(j){if(j.state!=='running')return '';const s=Math.max(0,Math.floor((Date.now()-j.at)/1000));
+ return (s<60?'':Math.floor(s/60)+'분 ')+(s%60)+'초 지났어요'+(typeof waitEstimate==='function'?waitEstimate(s,j.expect,null):'')}
+function bgSidePaint(box){const skip=box.bgSkip||[];const items=[...BG].filter(([key])=>!skip.includes(key));box.hidden=!items.length;
+ box.replaceChildren(...(items.length?[el('h2',{class:'bg-side-title'},'옆에서 만들고 있는 작업'),p('먼저 시작한 작업은 뒤에서 계속 돌아요. 그동안 여기서 다른 것을 만들어도 돼요.','hint'),
+  ...items.map(([key,j])=>{const [icon,w]=BG_STATE[j.state],word=j.state==='running'?j.doing:w,detail=j.state==='running'&&j.detail?j.detail():'';
+   return el('div',{class:'bg-side-item is-'+j.state},el('div',{class:'bg-side-text'},el('strong',{},icon+' '+j.label+' '+word+(detail?' · '+detail:'')),el('small',{class:'hint'},bgTime(j))),
+    button(j.state==='running'?'그 화면 보기':'확인하기',()=>{if(j.state!=='running')BG.delete(key);bgPaint();route(j.page)},'button small secondary'))})]:[]))}
