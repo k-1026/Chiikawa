@@ -46,9 +46,14 @@ function navCrumb(){const area=areaOf(S.page);if(area!=='plan'&&area!=='mkt')ret
  if(i<0)parts.push(S.page==='myplans'?'내 기획안':S.page==='compare'?'내 기획안 › 버전 비교':S.page==='mktmine'?'내 결과물':'');
  else{const s=steps[i],page=s.pages.find(([id])=>id===S.page)[1];parts.push((i+1)+'단계 '+s.label);if(s.pages.length>1&&page!==s.label)parts.push(page)}
  return el('nav',{class:'crumb','aria-label':'지금 위치'},parts.filter(Boolean).join(' › '))}
-/* 뒤에서 만드는 작업(유튜브 영상·카드뉴스). 다른 화면에 가도 계속 돌고, 화면 아래에 '뒤에서 만드는 중'을 보여 준다.
-   끝났을 때 그 작업 화면(page)이 아니면 알림으로 알려 준다. */
+/* 뒤에서 만드는 작업(유튜브 영상·카드뉴스). 다른 화면에 가도 계속 돌고, 화면 아래에 작게 '만드는 중'을 보여 준다.
+   끝나면 '완료'(또는 '실패')로 바뀌고, 누르면 그 작업 화면으로 가며 표시가 사라진다.
+   끝났을 때 그 작업 화면(page)이 아니면 알림으로도 알려 준다. */
 const BG=new Map();
-function bgPaint(){const n=$('#bg-work');if(!n)return;n.hidden=!BG.size;n.textContent=BG.size?'⏳ 뒤에서 만드는 중: '+[...BG.values()].join(' · '):''}
-function bgStart(key,label){BG.set(key,label);bgPaint()}
-function bgEnd(key,done,page){BG.delete(key);bgPaint();if(done&&S.page!==page)feedback(done)}
+const BG_STATE={running:['⏳','만드는 중'],done:['✅','완료'],failed:['⚠️','실패']};
+function bgPaint(){const n=$('#bg-work');if(!n)return;n.hidden=!BG.size;
+ n.replaceChildren(...[...BG].map(([key,j])=>{const [icon,word]=BG_STATE[j.state];
+  return button(el('span',{},icon+' '+j.label+' '+word),()=>{if(j.state==='running'){route(j.page);return}BG.delete(key);bgPaint();route(j.page)},'bg-chip is-'+j.state,{title:j.state==='running'?'그 화면 보기':'눌러서 확인하기'})}))}
+function bgStart(key,label,page){BG.set(key,{label,page,state:'running'});bgPaint()}
+function bgEnd(key,done,page,ok=true){page=page||BG.get(key)?.page;const j=BG.get(key),here=S.page===page;if(j){j.state=ok?'done':'failed';if(page)j.page=page;if(here)BG.delete(key)}bgPaint();if(done&&!here)feedback(done,!ok)}   // 지금 그 화면이면 결과가 바로 보이니 표시를 치운다
+function bgRunning(key){return BG.get(key)?.state==='running'}
