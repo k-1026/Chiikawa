@@ -9,9 +9,10 @@ const MB = 1024 * 1024
 // 화면 흉내: el() 이 만드는 나무만 있으면 된다
 function el(tag, attrs = {}, ...children) {
   const n = {tag, attrs, children: [], isConnected: false, disabled: !!attrs.disabled, value: attrs.value || '', checked: false,
-    append(...more) { this.children.push(...more.flat(Infinity).filter(c => c != null && c !== false)) },
+    // 진짜 DOM 처럼 append 는 null·false 를 글자('null')로 넣는다. el() 만 빈 값을 건너뛴다.
+    append(...more) { this.children.push(...more.flat(Infinity).map(c => typeof c === 'object' && c !== null ? c : String(c))) },
     replaceChildren(...more) { this.children = []; this.append(...more) }}
-  n.append(...children)
+  n.append(...children.flat(Infinity).filter(c => c != null && c !== false))
   return n
 }
 const button = (text, fn, kind, attrs = {}) => el('button', {onclick: fn, class: kind, ...attrs}, text)
@@ -479,6 +480,7 @@ const tests = {
     assert.ok(shorts.buttons.indexOf('유튜브 쇼츠로 올리기') < shorts.buttons.indexOf('인스타 릴스로 올리기'))
     assert.ok(reels.buttons.indexOf('인스타 릴스로 올리기') < reels.buttons.indexOf('유튜브 쇼츠로 올리기') && reels.buttons.includes('릴스 게시 글 복사'))
     assert.ok(shorts.text.includes('어디에 올릴까요?'))
+    assert.ok(!/\bnull\b/.test(shorts.text), '쇼츠 카드에 빈 값이 글자(null)로 보이지 않는다')
     assert.ok(reels.text.includes('올리기 화면에서 연결된 인스타그램 계정에 게시') && reels.text.includes('연결 전이면'))
     const [go] = all(reels.card, n => n.tag === 'button' && textOf(n) === '인스타 릴스로 올리기'); w.leave(); await go.attrs.onclick(); await flush()
     assert.strictEqual(w.card('reel').items.length, 1); assert.strictEqual(w.run('UP.tab'), 'reels')
