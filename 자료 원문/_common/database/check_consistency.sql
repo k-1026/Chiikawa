@@ -3,7 +3,7 @@
 -- 사전 점검(validate_package.py)의 일관성 경고와 같은 내용을 DB 기준으로 본다.
 -- 사용: psql "$SUPABASE_DB_URL" -f _common/database/check_consistency.sql
 --
---  1  같은 본문인데 다른 원문(패키지)끼리 지역·적용 범위·기준 시점·승인 상태가 다름  → 같은 값으로 맞출 것
+--  1  같은 본문인데 다른 원문(패키지)끼리 지역·적용 범위·기준 시점이 다름  → 같은 값으로 맞출 것
 --  2  같은 원문 주소가 여러 source_id 로 등록됨                                        → 한 자료는 한 번만 등록
 --  3  원문 제목의 지역과 청크 지역이 다른데 적용 범위가 비어 있음                      → 왜 다른지 적을 것
 --  4  수치(figure) 청크에 기준 시점이 없음                                              → period_text 채울 것
@@ -20,7 +20,7 @@ same_text as (
   group by text_key
   having count(distinct source_id) > 1
      and (count(distinct coalesce(region, '')) > 1 or count(distinct coalesce(applies_to, '')) > 1
-          or count(distinct coalesce(period_text, '')) > 1 or count(distinct approval_status) > 1)
+          or count(distinct coalesce(period_text, '')) > 1)
 ),
 src as (
   select source_id, official_url,
@@ -31,10 +31,10 @@ src as (
 region_word(w) as (
   values ('대구'), ('경북'), ('경남'), ('경상'), ('부산'), ('울산'), ('제주'), ('전북'), ('전남'), ('강원'), ('충청'), ('서울'), ('영남'), ('군위')
 )
-select 1 as ord, '같은 본문인데 지역·적용 범위·기준 시점·승인 상태가 다름' as check_name,
+select 1 as ord, '같은 본문인데 지역·적용 범위·기준 시점이 다름' as check_name,
        string_agg(c.chunk_id, ', ' order by c.chunk_id) as items,
-       string_agg(distinct format('%s/%s/%s/%s', coalesce(c.region, '-'), coalesce(c.applies_to, '-'),
-                                  coalesce(c.period_text, '-'), c.approval_status), ' | ') as detail
+       string_agg(distinct format('%s/%s/%s', coalesce(c.region, '-'), coalesce(c.applies_to, '-'),
+                                  coalesce(c.period_text, '-')), ' | ') as detail
 from chunk c join same_text t using (text_key)
 group by c.text_key
 union all

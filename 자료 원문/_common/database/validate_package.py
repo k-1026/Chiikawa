@@ -19,7 +19,7 @@
     · 원문 제목의 지역과 청크 지역 칸이 다른데 적용 범위(applies_to)가 비어 있음
     · 수치(figure) 청크에 기준 시점(period_text)이 없음
     · 다른 패키지에 같은 원문(주소·제목)이 이미 있음 — 한 자료는 한 번만 등록
-    · 다른 패키지에 본문이 같은 청크가 있는데 지역·적용 범위·기준 시점·승인 상태가 다름
+    · 다른 패키지에 본문이 같은 청크가 있는데 지역·적용 범위·기준 시점이 다름
 
 사용(자료 원문/ 에서):  python -I _common/database/validate_package.py --all
                         python -I _common/database/validate_package.py <패키지 폴더>
@@ -45,8 +45,8 @@ SECRET_PATTERNS = [r"eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}", r"sk_(live|test
 MOBILE = r"(?<!placeholder=\")01[016789]-\d{3,4}-\d{4}"
 META_ONLY = r"(?s)\s*(\[?시행[^\]]*\]?\s*\[[^\]]*\]|.{0,40}\n(저자|발행일|저널명|권|페이지|펴낸).*)\s*"
 REGION_WORDS = ["대구", "경북", "경남", "경상", "부산", "울산", "제주", "전북", "전남", "강원", "충청", "서울", "영남", "군위"]
-# 본문이 같은 사본끼리 같아야 하는 칸
-SAME_TEXT_FIELDS = ("region", "applies_to", "period_text", "approval_status")
+# 본문이 같은 사본끼리 같아야 하는 칸 (승인 상태는 원문 등급을 따르므로 보도자료=승인, 옮긴 기사=참고만이 정상)
+SAME_TEXT_FIELDS = ("region", "applies_to", "period_text")
 _PUNCT = re.compile(r"[\s'\"`‘’“”·…,.!?<>《》〈〉「」『』\[\]\-]")
 
 
