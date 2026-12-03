@@ -473,12 +473,23 @@ const tests = {
     const w = await world(); w.ctx.job = mascot()
     const labels = where => { w.ctx.where = where; const card = w.run('mktJob(job, () => {}, where)'); return {card, text: textOf(card), buttons: all(card, n => n.tag === 'button').map(textOf)} }
     const shorts = labels('shorts'), reels = labels('reels'), both = labels('all')
-    assert.ok(shorts.buttons.includes('쇼츠 올리기') && !shorts.buttons.includes('릴스 올리기'))
-    assert.ok(reels.buttons.includes('릴스 올리기') && !reels.buttons.includes('쇼츠 올리기') && reels.buttons.includes('릴스 게시 글 복사'))
-    assert.ok(both.buttons.includes('쇼츠 올리기') && both.buttons.includes('릴스 올리기'))
+    // 쇼츠와 릴스는 둘 다 세로 영상이라 어디서 만들었든 올릴 곳을 고를 수 있다. 만든 곳의 플랫폼이 앞(주 단추)에 온다
+    const places = ['유튜브 쇼츠로 올리기', '인스타 릴스로 올리기', '둘 다 올리기']
+    for (const x of [shorts, reels, both]) assert.ok(places.every(t => x.buttons.includes(t)), x.buttons.join())
+    assert.ok(shorts.buttons.indexOf('유튜브 쇼츠로 올리기') < shorts.buttons.indexOf('인스타 릴스로 올리기'))
+    assert.ok(reels.buttons.indexOf('인스타 릴스로 올리기') < reels.buttons.indexOf('유튜브 쇼츠로 올리기') && reels.buttons.includes('릴스 게시 글 복사'))
+    assert.ok(shorts.text.includes('어디에 올릴까요?'))
     assert.ok(reels.text.includes('올리기 화면에서 연결된 인스타그램 계정에 게시') && reels.text.includes('연결 전이면'))
-    const [go] = all(reels.card, n => n.tag === 'button' && textOf(n) === '릴스 올리기'); w.leave(); await go.attrs.onclick(); await flush()
+    const [go] = all(reels.card, n => n.tag === 'button' && textOf(n) === '인스타 릴스로 올리기'); w.leave(); await go.attrs.onclick(); await flush()
     assert.strictEqual(w.card('reel').items.length, 1); assert.strictEqual(w.run('UP.tab'), 'reels')
+  },
+  // 쇼츠 화면에서 만든 영상도 인스타 릴스로, 또는 둘 다 한 번에 넣을 수 있다
+  async shorts_video_can_go_to_reels_or_both() {
+    const w = await world(); w.ctx.job = mascot(); w.ctx.where = 'shorts'
+    const card = w.run('mktJob(job, () => {}, where)')
+    const [both] = all(card, n => n.tag === 'button' && textOf(n) === '둘 다 올리기'); w.leave(); await both.attrs.onclick(); await flush()
+    assert.strictEqual(w.card('ytvideo').items.length, 1, '유튜브 쇼츠 카드'); assert.strictEqual(w.card('reel').items.length, 1, '인스타 릴스 카드')
+    assert.ok(w.log.feedback.at(-1).text.includes('모두 넣었어요') && !w.log.feedback.at(-1).bad, JSON.stringify(w.log.feedback.at(-1)))
   },
   // ---- 만든 캐러셀을 게시 카드로 ----
   async generated_carousel_images_go_into_the_card_in_order_as_jpeg() {

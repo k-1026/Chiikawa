@@ -60,7 +60,17 @@ async function mktToUpload(job,target='ytvideo'){const m=mktState();if(m.busy){f
  const text=mktReelCaption(job);
  const fields=target==='reel'?{caption:text}:{title:Array.from(job.festival_name.replace(/[<>]/g,'')).slice(0,100).join(''),desc:text.replace(/[<>]/g,''),descFilled:true};
  upFill(target,file?[file]:[],fields,file?'':job.video_url);
- feedback(file?'영상을 게시 카드에 넣었어요. 내용을 확인한 뒤 올리기 단추를 눌러 주세요.':'영상을 바로 가져오지 못했어요. 내려받은 뒤 올리기 화면에서 파일을 골라 주세요.',!file)}
+ feedback(file?'영상을 게시 카드에 넣었어요. 내용을 확인한 뒤 올리기 단추를 눌러 주세요.':'영상을 바로 가져오지 못했어요. 내려받은 뒤 올리기 화면에서 파일을 골라 주세요.',!file);return !!file}
+
+/* 쇼츠와 릴스는 둘 다 세로 9:16 영상이라, 어디서 만들었든 완성 영상을 유튜브 쇼츠·인스타 릴스 중 골라(또는 둘 다) 올리기 카드에 넣는다.
+   put(target) 은 그 카드에 넣고 성공하면 true. first 는 앞에 둘 곳(만든 화면의 플랫폼). */
+const VID_PLACES={ytvideo:'유튜브 쇼츠로 올리기',reel:'인스타 릴스로 올리기'};
+function vidPick(put,first='ytvideo',busy=false,label=''){const order=first==='reel'?['reel','ytvideo']:['ytvideo','reel'];
+ return [p('어디에 올릴까요? 쇼츠와 릴스는 둘 다 세로 영상이라 같은 영상을 그대로 올릴 수 있어요.','hint vid-pick-hint'),
+  el('div',{class:'row vid-pick',role:'group','aria-label':'올릴 곳 고르기'},...order.map((t,i)=>button(label||VID_PLACES[t],()=>put(t),'button'+(i?' secondary':''),{disabled:busy})),button(label||'둘 다 올리기',()=>vidBoth(put),'button secondary',{disabled:busy}))]}
+async function vidBoth(put){const yt=await put('ytvideo'),reel=await put('reel');   // 하나씩 차례로 넣는다(가져오는 중에 겹치지 않게)
+ if(yt&&reel)feedback('유튜브 쇼츠와 인스타 릴스 게시 카드에 모두 넣었어요. 올리기 화면에서 각각 확인한 뒤 올리기 단추를 눌러 주세요.');
+ else if(yt||reel)feedback((yt?'유튜브 쇼츠':'인스타 릴스')+' 카드에는 넣었지만 '+(yt?'인스타 릴스':'유튜브 쇼츠')+' 카드에는 넣지 못했어요. '+(yt?'인스타 릴스로':'유튜브 쇼츠로')+' 올리기를 다시 눌러 주세요.',true)}
 
 /* 생성 모델·화질 고르기(힉스필드 API). 만들기 전에 입력칸 아래에서 고르고, 누르면 분석부터 생성까지 한 번에 간다. 비용 숫자는 보여 주지 않는다. */
 const MKT_MODELS=[['seedance_2_5','Seedance 2.5','품질이 더 좋아요'],['seedance_2_0','Seedance 2.0','더 빠르고 가벼워요']],MKT_RATES=['480p','720p','1080p'];
@@ -86,7 +96,7 @@ function mktJob(job,done,where='all'){const shorts=where!=='reels',reels=where!=
  if(job.state==='ready'){card.append(p('분석은 끝났는데 영상 서비스에 보내지 못했어요. 다시 분석하지 않고 바로 다시 보낼 수 있어요.','hint'),mktPicker(job,done),job.may_differ?el('div',{class:'info-box warning'},'빠르거나 복잡한 동작이 있어 원본과 많이 다를 수 있어요.'):'',el('div',{class:'row'},button(busy?'보내는 중…':'영상 만들기',()=>mktConfirm(job,done),'button',{disabled:busy}),remove('취소')))}
  else if(job.state==='submitting'){card.append(el('div',{class:'info-box warning'},'접수됐는지 확인하지 못했어요. ‘다시 확인’은 같은 요청을 다시 보내서 두 번 결제되지 않게 확인해요.'),el('div',{class:'row'},button(busy?'확인하는 중…':'다시 확인',()=>mktConfirm(job,done),'button',{disabled:busy}),remove()))}
  else if(MKT_RUNNING.includes(job.state)){const c=mktClock(job);card.append(waitBox('영상을 만들고 있어요. 다른 화면에 다녀와도 이어서 보여요.',c.since,{expect:c.expect}))}
- else if(job.state==='completed'){card.append(el('video',{class:'up-preview',src:job.video_url,controls:true,playsinline:true,preload:'metadata',referrerpolicy:'no-referrer'}),el('div',{class:'info-box warning'},'올리기 전에 캐릭터 생김새(더듬이 2개, 귀·몸 색)와 내용을 직접 확인해 주세요. 안무·연출을 써도 되는지도 확인해 주세요.'),p((job.expires_at?'영상 주소는 '+new Date(job.expires_at).toLocaleDateString('ko-KR')+'에 만료돼요. ':'영상 주소는 며칠 뒤 만료돼요. ')+'그 전에 내려받아 두세요.','hint'),reels?p('릴스는 올리기 화면에서 연결된 인스타그램 계정에 게시할 수 있어요. 계정 연결 전이면 영상을 내려받아 인스타그램에서 릴스로 올리고, AI 로 만든 영상이라는 표시를 켜 주세요.','hint'):null,el('div',{class:'row'},shorts?button('쇼츠 올리기',()=>mktToUpload(job),'button'):null,reels?button('릴스 올리기',()=>mktToUpload(job,'reel'),'button'+(shorts?' secondary':'')):null,el('a',{class:'button'+(shorts?' secondary':''),href:job.video_url,target:'_blank',rel:'noopener noreferrer',download:'daesatu-shorts.mp4'},'영상 내려받기'),reels?button('릴스 게시 글 복사',()=>carCopy(mktReelCaption(job))):null,remove()))}
+ else if(job.state==='completed'){card.append(el('video',{class:'up-preview',src:job.video_url,controls:true,playsinline:true,preload:'metadata',referrerpolicy:'no-referrer'}),el('div',{class:'info-box warning'},'올리기 전에 캐릭터 생김새(더듬이 2개, 귀·몸 색)와 내용을 직접 확인해 주세요. 안무·연출을 써도 되는지도 확인해 주세요.'),p((job.expires_at?'영상 주소는 '+new Date(job.expires_at).toLocaleDateString('ko-KR')+'에 만료돼요. ':'영상 주소는 며칠 뒤 만료돼요. ')+'그 전에 내려받아 두세요.','hint'),reels?p('릴스는 올리기 화면에서 연결된 인스타그램 계정에 게시할 수 있어요. 계정 연결 전이면 영상을 내려받아 인스타그램에서 릴스로 올리고, AI 로 만든 영상이라는 표시를 켜 주세요.','hint'):null,...vidPick(t=>mktToUpload(job,t),shorts?'ytvideo':'reel'),el('div',{class:'row'},el('a',{class:'button secondary',href:job.video_url,target:'_blank',rel:'noopener noreferrer',download:'daesatu-shorts.mp4'},'영상 내려받기'),reels?button('릴스 게시 글 복사',()=>carCopy(mktReelCaption(job))):null,remove()))}
  else{card.append(videoFailBox(job.state,job.reason,job.state==='nsfw'||job.state==='failed'?'안내상 이 경우는 비용이 들지 않아요.':''),el('div',{class:'row'},remove()))}
  return card}
 

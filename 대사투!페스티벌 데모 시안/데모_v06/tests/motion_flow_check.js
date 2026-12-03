@@ -2,6 +2,8 @@
 // 화면 도우미(el, button, p, api …)는 app_v06.js 대신 아래의 작은 가짜를 쓴다.
 const fs = require('fs'), vm = require('vm'), assert = require('assert')
 const code = fs.readFileSync(__dirname + '/../motion_v06.js', 'utf8')
+// 완성 영상의 '올릴 곳 고르기'는 marketing_v06.js 의 것을 함께 쓴다
+const PICK = (fs.readFileSync(__dirname + '/../marketing_v06.js', 'utf8').match(/const VID_PLACES=[\s\S]*?\n\n/) || [''])[0]
 
 function node(tag, attrs = {}, ...children) {
   const n = {tag, attrs: {...attrs}, children: [], isConnected: true, disabled: !!attrs.disabled, value: attrs.value ?? '', checked: !!attrs.checked,
@@ -40,7 +42,7 @@ function world({role = 'owner', on = true, jobs = [], answer = {}, ok = true} = 
       return answer[path] || {job: {...JOB}}
     },
   }
-  vm.createContext(ctx); vm.runInContext(code, ctx)
+  vm.createContext(ctx); vm.runInContext(PICK + code, ctx)
   const run = c => vm.runInContext(c, ctx)
   return {log, run, ctx, view: () => run('motionSection()')}
 }
@@ -57,6 +59,17 @@ const uploadStubs = (calls, {file, why = ''}) => ({
 })
 
 const tests = {
+  // 세로 영상이라 인스타 릴스 카드로도 넣을 수 있다. 유튜브 연결 확인은 하지 않는다
+  async finished_video_can_go_into_reels_card() {
+    const w = world(), calls = []
+    Object.assign(w.ctx, uploadStubs(calls, {file: {name: 'daesatu-mascot-challenge.mp4'}}))
+    w.ctx.upYoutubeBlocked = async () => { calls.push(['ytcheck']); return true }
+    const ok = await w.run('moToUpload({video_url: "https://example.test/v.mp4"}, "reel")')
+    const filled = calls.filter(c => c[0] === 'upFill')
+    assert.strictEqual(ok, true); assert.strictEqual(filled.length, 1); assert.strictEqual(filled[0][1], 'reel')
+    same(filled[0][3], {caption: '대사투 마스코트 챌린지\n\n#대구 #대사투 #대키미 #외지몽'})
+    assert.ok(!calls.some(c => c[0] === 'ytcheck'))
+  },
   // 완성 영상은 새 업로드 화면의 '유튜브 쇼츠' 게시 카드에 넣는다 (upload_v06.js 의 upHold·upFill)
   async finished_video_goes_into_shorts_card() {
     const w = world(), calls = []
@@ -269,7 +282,8 @@ const tests = {
     const url = 'https://cdn.example.com/out.mp4'
     const w = world({jobs: [{...JOB, state: 'completed', video_url: url}]}); w.view(); await settle()
     const [video] = all(w.view(), x => x.tag === 'video'); assert.strictEqual(video.attrs.src, url)
-    assert.strictEqual(buttons(w.view(), '유튜브에 올리기').length, 1)
+    assert.strictEqual(buttons(w.view(), '유튜브 쇼츠로 올리기').length, 1); assert.strictEqual(buttons(w.view(), '인스타 릴스로 올리기').length, 1)
+    assert.strictEqual(buttons(w.view(), '둘 다 올리기').length, 1)
   },
   async error_is_shown_and_list_reloaded() {
     const w = world({answer: {'/api/motion/make': new Error('만들고 있는 영상이 있어요.')}}); w.view(); await settle()
