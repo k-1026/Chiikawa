@@ -96,7 +96,7 @@ function instagramStudio(){const m=mktState();const kinds=[['reels','릴스 (세
 function videoStudio(where){const m=mktState();const connected=!!S.status?.features?.video;const status=el('div',{role:'status'});const current=el('div',{});
  const input=el('input',{id:'f-mkt-link',type:'url',inputmode:'url',maxlength:500,value:m.link,placeholder:'https://youtube.com/shorts/…',autocomplete:'off',oninput:e=>{m.link=e.target.value}});
  const chips=el('div',{class:'choice-chips',role:'group','aria-label':'등장 캐릭터'});const paintChips=()=>chips.replaceChildren(...MKT_CHARACTERS.map(([id,text])=>button(text,()=>{m.character=id;paintChips()},'choice-chip',{'aria-pressed':String(m.character===id)})));paintChips();
- const free=button('드리미나에서 직접 만들기',runFree,'button');const make=button('힉스필드로 자동 만들기 (유료)',run,'button secondary');
+ const free=button('무료로 만들기 (드리미나에서 직접)',runFree,'button');const make=button(connected?'자동으로 만들기 (유료)':'자동으로 만들기 (유료 · 준비 중)',run,'button secondary');
  function paintStatus(){const waiting=m.busy==='prepare'||m.busy==='free';free.disabled=waiting;make.disabled=!connected||waiting;status.replaceChildren(...(waiting?[waitBox('영상을 보고 동작을 분석하고 있어요. 아직 비용은 들지 않아요.',m.since||Date.now(),{expect:90})]:m.error?[el('div',{class:'form-error',role:'alert'},m.error)]:[]))}
  function paintCurrent(){const job=mktJobs().find(j=>j.id===m.focus)||mktJobs().find(j=>j.state!=='completed'&&['submitting',...MKT_RUNNING].includes(j.state));current.replaceChildren(...(m.free?[mktFreeCard(m.free,where)]:[]),...(job?[mktJob(job,refresh,where)]:[]))}
  async function runFree(){if(m.busy)return;m.error='';if(!m.link.trim()){m.error='YouTube 영상 링크를 붙여 넣어 주세요.';paintStatus();return}m.busy='free';m.since=Date.now();m.free=null;refresh();let made=false;
@@ -115,12 +115,15 @@ function videoStudio(where){const m=mktState();const connected=!!S.status?.featu
   if(current.isConnected){refresh();if(made)current.scrollIntoView({block:'start'})}
   else{if(made)feedback('분석이 끝났어요. 영상 만들던 화면에서 비용을 확인해 주세요.');if(MKT_PAGES.includes(S.page))render()}}
  mktRefresh=refresh;
- const form=el('section',{class:'card'},connected?null:el('div',{class:'info-box warning'},'힉스필드 자동 생성은 연결 전이라 꺼져 있어요. 운영자가 Higgsfield 키를 서버에 넣으면 켜져요. 드리미나에서 직접 만들기는 지금 쓸 수 있어요.'),
-  el('div',{class:'field'},el('label',{for:'f-mkt-link'},'1. 트렌드 영상 링크 붙여넣기'),input),el('div',{class:'field'},el('label',{},'2. 캐릭터'),chips),el('div',{class:'row'},free,make),status,
-  el('div',{class:'info-box mkt-guide'},el('strong',{},'만들기 전에 알아 두세요'),p('‘드리미나에서 직접 만들기’는 영상 주소를 AI(Google Gemini)에 보내 동작을 분석하고, 지시문과 마스코트 이미지를 준비해요. 영상은 드리미나에서 직접 만들고, 이 사이트에서는 결제되지 않아요.','hint'),
-  p('‘힉스필드로 자동 만들기’는 영상 주소를 AI(Google Gemini)에 보내 동작을 분석하고, 고른 캐릭터 자료를 영상 서비스(Higgsfield)에 올려 예상 비용을 확인해요. 영상 생성은 비용을 확인한 뒤에 시작해요. 앞 15초의 흐름과 동작만 참고하고, 원본 영상·음원은 가져오지 않아요.','hint')));
+ const ownerNote=!connected&&S.user?.role==='owner'?el('div',{class:'info-box warning'},'최고관리자만 보는 안내: 자동으로 만들기(힉스필드)는 아직 연결 전이에요. 서버에 Higgsfield 키를 넣으면 켜져요. 무료로 만들기는 지금 쓸 수 있어요.'):null;
+ const guide=el('details',{class:'info-box mkt-guide'},el('summary',{},'두 방법은 어떻게 다른가요?'),
+  p('무료로 만들기: AI가 영상의 흐름과 동작을 분석해 지시문과 마스코트 그림을 준비해 줘요. 영상은 드리미나 사이트에서 직접 만들고, 이 사이트에서는 결제되지 않아요.','hint'),
+  p('자동으로 만들기(유료): 분석한 뒤 영상 서비스(힉스필드)의 예상 비용을 먼저 보여 줘요. 비용을 확인해야 만들기 시작해요.','hint'),
+  p('두 방법 모두 영상 주소를 분석하려고 AI(Google Gemini)에 보내요. 앞 15초의 흐름과 동작만 참고하고, 원본 영상·음원은 가져오지 않아요.','hint'));
+ const form=el('section',{class:'card'},ownerNote,
+  el('div',{class:'field'},el('label',{for:'f-mkt-link'},'2. 영상 링크 (위에서 고르면 자동으로 들어가요)'),input),el('div',{class:'field'},el('label',{},'3. 캐릭터'),chips),el('div',{class:'row'},free,make),status,guide);
  refresh();mktPoll();
- return el('div',{},where==='reels'?heading('인스타 릴스 만들기','트렌드 영상의 흐름과 동작을 대키미·외지몽 릴스로 만들어요. 유튜브 쇼츠와 같은 세로 영상이에요.'):heading('유튜브 쇼츠 만들기','트렌드 영상의 흐름과 동작을 대키미·외지몽 쇼츠로 만들어요.'),form,current,referenceSearch(v=>{m.link=v.url;input.value=v.url;m.error='';paintStatus();form.scrollIntoView({block:'start'});feedback('링크를 넣었어요.')}))}
+ return el('div',{},where==='reels'?heading('릴스 영상 만들기','트렌드 영상을 찾아 고르면, 그 흐름과 동작으로 대키미·외지몽 릴스를 만들어요.'):heading('쇼츠 영상 만들기','트렌드 영상을 찾아 고르면, 그 흐름과 동작으로 대키미·외지몽 쇼츠를 만들어요.'),referenceSearch(v=>{m.link=v.url;input.value=v.url;m.error='';paintStatus();form.scrollIntoView({block:'start'});feedback('링크를 넣었어요.')}),form,current)}
 
 /* 포스터: 홍보 포스터 한 장. 만드는 에이전트는 팀원이 만들어 연결할 예정이라, 지금은 만들 내용을 적어 두는 창과 잠긴 [포스터 만들기] 단추만 있다.
    적은 내용은 mktState().poster 에 남아 다른 화면에 다녀와도 그대로다. 에이전트를 연결하면 make 단추를 켜고 결과를 poster-result 에 그린다. */

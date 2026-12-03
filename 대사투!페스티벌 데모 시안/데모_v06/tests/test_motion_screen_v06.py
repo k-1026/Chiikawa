@@ -43,6 +43,10 @@ class MotionScreenTests(unittest.TestCase):
         done = subprocess.run(['node', str(ROOT / 'tests' / 'wait_flow_check.js')], capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    def test_video_maker_screen(self):
+        done = subprocess.run(['node', str(ROOT / 'tests' / 'dreamina_free_check.js')], capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_opinion_flow(self):
         done = subprocess.run(['node', str(ROOT / 'tests' / 'opinion_flow_check.js')], capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
