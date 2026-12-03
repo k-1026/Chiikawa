@@ -90,9 +90,11 @@ function mktFreeCard(made,where){const order=made.images.map(i=>i.name).join(' �
 
 function marketingStudio(){return videoStudio('shorts')}
 /* 인스타그램은 릴스와 캐러셀(카드뉴스) 가운데 골라서 만든다. 한 장짜리 포스터는 따로 '포스터' 화면에서 만든다. */
-function instagramStudio(){const m=mktState();const kinds=[['reels','릴스 (세로 영상)'],['carousel','캐러셀 (카드뉴스)']];
- const chooser=el('div',{class:'ig-kinds',role:'group','aria-label':'인스타그램 게시물 종류'},...kinds.map(([id,text])=>button(text,()=>{if(m.insta!==id){m.insta=id;render()}},'button'+(m.insta===id?'':' secondary'),{'aria-pressed':String(m.insta===id)})));
- return el('div',{},chooser,m.insta==='carousel'?carouselStudio():videoStudio('reels'))}
+/* 인스타그램: 1단계에서 릴스/카드뉴스를 이미 골랐으므로, 바꾸는 단추는 제목 바로 아래에 작게 둔다. */
+function instagramStudio(){const m=mktState();const kinds=[['reels','릴스 영상'],['carousel','카드뉴스']];
+ const chooser=el('div',{class:'row ig-switch'},el('small',{class:'muted'},'다른 것 만들기'),el('div',{class:'ig-kinds',role:'group','aria-label':'인스타그램 게시물 종류'},...kinds.map(([id,text])=>button(text,()=>{if(m.insta!==id){m.insta=id;render()}},'button small'+(m.insta===id?'':' secondary'),{'aria-pressed':String(m.insta===id)}))));
+ const studio=m.insta==='carousel'?carouselStudio():videoStudio('reels');const [head,...rest]=[...studio.children];
+ return el('div',{},head,chooser,...rest)}
 function videoStudio(where){const m=mktState();const connected=!!S.status?.features?.video;const status=el('div',{role:'status'});const current=el('div',{});
  const input=el('input',{id:'f-mkt-link',type:'url',inputmode:'url',maxlength:500,value:m.link,placeholder:'https://youtube.com/shorts/…',autocomplete:'off',oninput:e=>{m.link=e.target.value}});
  const chips=el('div',{class:'choice-chips',role:'group','aria-label':'등장 캐릭터'});const paintChips=()=>chips.replaceChildren(...MKT_CHARACTERS.map(([id,text])=>button(text,()=>{m.character=id;paintChips()},'choice-chip',{'aria-pressed':String(m.character===id)})));paintChips();

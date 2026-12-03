@@ -114,5 +114,5 @@ function carouselStudio(){const c=carState();const status=el('div',{role:'status
  paintStatus();paintEditor();paintOutput();
  const sendNote=el('p',{class:'hint'});
  aiWatch(sendNote,()=>{sendNote.textContent='누르면 위에 적은 내용을 AI('+aiNames()+')에 보내요. 공개하면 안 되는 정보는 적지 마세요. 계정 이름은 보내지 않아요.'});
- return el('div',{},heading('인스타 캐러셀 만들기','넘겨 보는 게시물의 문구를 AI 가 쓰고, 번호가 붙은 이미지로 만들어요.'),
+ return el('div',{},heading('카드뉴스 만들기','넘겨 보는 게시물의 문구를 AI 가 쓰고, 번호가 붙은 이미지로 만들어요.'),
   el('section',{class:'card'},el('h2',{},'1. 알릴 내용'),...inputs,el('div',{class:'field'},el('label',{for:'f-car-handle'},'계정 이름 (이미지 아래에 표시)'),handle),el('div',{class:'row'},make,agentMake),p(carAgentLocal()?'Claude 가 문구·구성을, GPT 가 캐릭터를 그려 고정 양식 카드뉴스와 게시 글까지 만들어요. 보통 약 1분 40초 걸려요.':'이미지 에이전트가 문구부터 디자인과 게시 글까지 자동으로 만들어요. 무료 AI 라 보통 약 13분 걸려요.','hint'),status,sendNote),editor,output)}
