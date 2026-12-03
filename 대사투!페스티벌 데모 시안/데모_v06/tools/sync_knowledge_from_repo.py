@@ -17,6 +17,8 @@ import rgh  # 조각내기·임베딩 규칙을 기존 것과 똑같이 쓴다
 EXTS = {'.md'}  # csv 는 표·좌표 원자료라 검색에 방해가 되어 뺀다
 # 이름에 이 글자가 있으면 뺀다: 합본(내용 중복), 빈 양식, 작업 메모
 SKIP = ('통합본', '묶음본', '_양식.md', '_품목시트_양식', '인수인계', 'README', '수정이력')
+# 이 이름의 폴더 안은 통째로 뺀다: 정리 전 원본·변경 전 문서 같은 옛 사본(지금 문서와 같은 내용이 겹쳐 검색됨)
+SKIP_DIRS = ('_정리관리',)
 DEFAULT_DIRS = ['세부지침안', '대사투']
 
 
@@ -45,6 +47,8 @@ def collect(repo, dirs):
             if any(k in name for k in SKIP):
                 continue
             parts = [nfc(x) for x in p.relative_to(base).parts[:-1]]
+            if any(x in SKIP_DIRS for x in parts):
+                continue
             src = '/'.join([nfc(d)] + parts) if d != '세부지침안' else ('/'.join(parts) or '(루트)')
             out.append((src, name, nfc(p.relative_to(repo).as_posix()), nfc(p.read_text(encoding='utf-8'))))
     return out
