@@ -121,7 +121,7 @@ function moJob(job){const m=moState();const busy=!!m.busy;const remove=()=>butto
   el('div',{class:'info-box warning'},'올리기 전에 마스코트 생김새와 동작을 직접 확인해 주세요. 참고 영상의 안무·연출을 써도 되는지도 확인해 주세요.'),
   el('div',{class:'row'},button(m.busy==='upload'?'가져오는 중…':'유튜브에 올리기',()=>moToUpload(job),'button',{disabled:busy}),el('a',{class:'button secondary',href:job.video_url,target:'_blank',rel:'noopener noreferrer'},'새 창에서 열기·내려받기'),remove()))
  else if(job.state==='unknown')card.append(el('div',{class:'info-box warning'},MO_UNKNOWN),el('div',{class:'row'},remove()))
- else card.append(p('영상을 만들지 못했어요. 힉스필드의 생성 내역에서 이유를 확인해 주세요.'),el('div',{class:'row'},remove()))
+ else card.append(videoFailBox(job.fail,job.reason),el('div',{class:'row'},remove()))
  return card}
 
 function moForm(){const m=moState();const busy=!!m.busy;

@@ -291,8 +291,34 @@ def _find(jobs, body):
     raise Error('작업을 찾지 못했어요.', 404)
 
 
+def fail_reason(item):
+    """힉스필드가 알려 준 실패 이유(글자만, 짧게). 주소가 섞인 글은 보여 주지 않는다."""
+    for key in ('error', 'message', 'reason'):
+        value = item.get(key)
+        if isinstance(value, dict):
+            value = value.get('message')
+        if isinstance(value, str):
+            text = ' '.join(value.split())[:160]
+            if text and '://' not in text:
+                return text
+    return ''
+
+
+def _past_failure(job):
+    """이유를 저장하기 전에 실패한 작업: 그때 받은 힉스필드 응답(raw)에서 상태와 이유를 다시 읽는다."""
+    request_id = job.get('request_id')
+    for item in _dicts(job.get('raw'), INPUT_KEYS):
+        status = _text(item.get('status'))
+        if status and status.lower() in FAILED and request_id in (item.get('job_id'), item.get('id')):
+            return {'fail': status.lower(), 'reason': fail_reason(item)}
+    return {}
+
+
 def _public(job):
-    return {k: v for k, v in job.items() if k not in PRIVATE}
+    out = {k: v for k, v in job.items() if k not in PRIVATE}
+    if out.get('state') == 'failed' and 'fail' not in out:
+        out.update(_past_failure(job))
+    return out
 
 
 def listing(root, uid):
@@ -452,7 +478,7 @@ def refresh(root, uid, body, call=H.call):
             # 완성인데 결과 주소를 못 찾으면 running 에 두지 않는다(새 생성·삭제가 막힌다). 힉스필드에서 직접 확인하게 한다.
             changes.update(state='completed', video_url=url) if url else changes.update(state='unknown')
         elif status.lower() in FAILED:
-            changes['state'] = 'failed'
+            changes.update(state='failed', fail=status.lower(), reason=fail_reason(item))
         break
     if 'state' not in changes and time.time() - job.get('sent_at', time.time()) > STALE_SECONDS:
         changes['state'] = 'unknown'

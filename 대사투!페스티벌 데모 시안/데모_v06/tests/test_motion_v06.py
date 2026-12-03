@@ -481,6 +481,22 @@ class RefreshTests(Base):
             job = self.running()
             done, _ = self.refresh(job, {'jobs': [{'job_id': JOB, 'status': status}]})
             self.assertEqual(done['state'], 'failed', status)
+            self.assertEqual(done['fail'], status)
+
+    def test_failure_reason_is_kept_for_the_screen(self):
+        done, _ = self.refresh(self.running(), {'jobs': [{'job_id': JOB, 'status': 'ip_detected', 'error': '저작권 제한으로 인해 거부되었어요.'}]})
+        self.assertEqual((done['state'], done['fail'], done['reason']), ('failed', 'ip_detected', '저작권 제한으로 인해 거부되었어요.'))
+        done, _ = self.refresh(self.running(), {'jobs': [{'job_id': JOB, 'status': 'failed', 'error': 'see https://x.example/log'}]})
+        self.assertEqual(done['reason'], '')   # 주소가 섞인 안내는 보여 주지 않는다
+
+    def test_old_failed_job_reads_reason_from_saved_answer(self):
+        job = self.running()
+        jobs = M._jobs(self.root, 1)
+        jobs[0].update(state='failed', raw={'jobs': [{'job_id': JOB, 'status': 'ip_detected', 'error': '저작권 제한으로 인해 거부되었어요.'}]})
+        M._save(self.root, 1, jobs)
+        seen = M.listing(self.root, 1)[0]
+        self.assertEqual((seen['fail'], seen['reason']), ('ip_detected', '저작권 제한으로 인해 거부되었어요.'))
+        self.assertNotIn('raw', seen)
 
     def test_refresh_error_keeps_running(self):
         job = self.running()

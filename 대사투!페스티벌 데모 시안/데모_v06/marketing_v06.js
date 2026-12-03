@@ -2,7 +2,13 @@
 const MKT_CHARACTERS=[['daekimi','대키미'],['oejimong','외지몽'],['both','둘 다']];
 const MKT_RUNNING=['queued','in_progress'];
 const MKT_POLL_MS=8000;
-const MKT_STATE={ready:'보내기 전',submitting:'접수 확인 필요',queued:'순서를 기다리는 중',in_progress:'만드는 중',completed:'완성',failed:'실패',nsfw:'검수에서 거절',canceled:'취소됨'};
+const MKT_STATE={ready:'보내기 전',submitting:'접수 확인 필요',queued:'순서를 기다리는 중',in_progress:'만드는 중',completed:'완성',failed:'실패',nsfw:'검수에서 거절',ip_detected:'저작권 제한',canceled:'취소됨'};
+// 영상이 실패한 이유. code 는 영상 서비스의 상태(failed·nsfw·ip_detected·canceled), reason 은 서비스가 보낸 안내 글.
+const VIDEO_FAIL={ip_detected:'저작권 제한으로 거부됐어요. 따라 할 영상에 다른 사람의 영상·음악·캐릭터가 들어 있으면 이렇게 될 수 있어요. 직접 찍은 영상이나 저작권 걱정이 없는 영상으로 다시 만들어 주세요.',
+ nsfw:'영상 서비스 검수에서 거절됐어요. 다른 영상이나 사진으로 다시 만들어 주세요.',
+ failed:'영상 서비스에서 만들지 못했어요. 잠시 뒤 다시 만들어 주세요.',canceled:'취소된 작업이에요.'};
+function videoFailBox(code,reason,extra){return el('div',{class:'info-box warning'},el('strong',{},'실패 이유'),p(VIDEO_FAIL[code]||'영상을 만들지 못했어요. 힉스필드의 생성 내역에서 이유를 확인해 주세요.'),
+ reason?el('p',{class:'hint'},'영상 서비스 안내: '+reason):null,extra?el('p',{class:'hint'},extra):null)}
 const MKT_PAGES=['refs','insta','mktmine'];
 const mktReelCaption=job=>job.festival_name+'\n\n#대구 #대구사투리 #대키미 #외지몽';
 const mktName=id=>(MKT_CHARACTERS.find(x=>x[0]===id)||[id,id])[1];
@@ -69,7 +75,7 @@ function mktJob(job,done,where='all'){const shorts=where!=='reels',reels=where!=
  else if(job.state==='submitting'){card.append(el('div',{class:'info-box warning'},'접수됐는지 확인하지 못했어요. ‘다시 확인’은 같은 요청을 다시 보내서 두 번 결제되지 않게 확인해요.'),el('div',{class:'row'},button(busy?'확인하는 중…':'다시 확인',()=>mktConfirm(job,done),'button',{disabled:busy}),remove()))}
  else if(MKT_RUNNING.includes(job.state)){card.append(el('p',{role:'status'},'영상을 만들고 있어요. 몇 분 걸릴 수 있어요. 다른 화면에 다녀와도 이어서 보여요.'))}
  else if(job.state==='completed'){card.append(el('video',{class:'up-preview',src:job.video_url,controls:true,playsinline:true,preload:'metadata',referrerpolicy:'no-referrer'}),el('div',{class:'info-box warning'},'올리기 전에 캐릭터 생김새(더듬이 2개, 귀·몸 색)와 내용을 직접 확인해 주세요. 안무·연출을 써도 되는지도 확인해 주세요.'),p((job.expires_at?'영상 주소는 '+new Date(job.expires_at).toLocaleDateString('ko-KR')+'에 만료돼요. ':'영상 주소는 며칠 뒤 만료돼요. ')+'그 전에 내려받아 두세요.','hint'),reels?p('릴스는 올리기 화면에서 연결된 인스타그램 계정에 게시할 수 있어요. 계정 연결 전이면 영상을 내려받아 인스타그램에서 릴스로 올리고, AI 로 만든 영상이라는 표시를 켜 주세요.','hint'):null,el('div',{class:'row'},shorts?button('쇼츠 올리기',()=>mktToUpload(job),'button'):null,reels?button('릴스 올리기',()=>mktToUpload(job,'reel'),'button'+(shorts?' secondary':'')):null,el('a',{class:'button'+(shorts?' secondary':''),href:job.video_url,target:'_blank',rel:'noopener noreferrer',download:'daesatu-shorts.mp4'},'영상 내려받기'),reels?button('릴스 게시 글 복사',()=>carCopy(mktReelCaption(job))):null,remove()))}
- else{card.append(p(job.state==='nsfw'?'영상 서비스 검수에서 거절됐어요. 다른 영상으로 만들어 주세요. 안내상 이 경우는 비용이 들지 않아요.':job.state==='failed'?'영상을 만들지 못했어요. 다시 만들어 주세요. 안내상 실패는 비용이 들지 않아요.':'취소된 작업이에요.'),el('div',{class:'row'},remove()))}
+ else{card.append(videoFailBox(job.state,job.reason,job.state==='nsfw'||job.state==='failed'?'안내상 이 경우는 비용이 들지 않아요.':''),el('div',{class:'row'},remove()))}
  return card}
 
 /* 드리미나에서 직접 만들기: 사이트는 지시문과 캐릭터 자료를 준비하고, 영상은 담당자가 드리미나에서 만든다. 사이트가 드리미나에 접속하지 않는다. */
@@ -157,7 +163,7 @@ function marketingResults(){const box=el('div',{},heading('내 결과물','SNS �
  const motionPart=()=>motion.length?[el('h2',{},'마스코트 챌린지 영상 (내 컴퓨터)'),...motion.slice().sort((a,b)=>(b.at||0)-(a.at||0)).map(mktMotionCard),el('div',{class:'row'},button('챌린지 영상 화면으로',()=>route('motion')))]:[];
  const paint=()=>list.replaceChildren(...(mktJobs().length||motion.length?[...mktJobs().map(j=>mktJob(j,paint)),...motionPart()]:[el('section',{class:'card empty-state'},el('h2',{},'아직 만든 영상이 없어요'),p('트렌드 영상 링크를 붙여 넣어 만들어 보세요.'),button('유튜브 쇼츠 만들기',()=>mktChoose('refs'),'button'),button('인스타그램 만들기',()=>mktChoose('insta')))]));
  if(mktMotionOn())api('/api/motion/list',{}).then(d=>{motion=d.jobs||[];if(list.isConnected!==false)paint()}).catch(()=>{});
- mktRefresh=()=>{paint();const e=mktState().error;if(e)feedback(e,true)};paint();mktPoll();box.append(list);return box}
+ mktRefresh=()=>{paint();const e=mktState().error;if(e)feedback(e,true)};paint();mktPoll();box.append(list,snsPostedCard());return box}
 
 /* SNS 마케팅 AI 의 단계. 축제 기획 AI 처럼 번호로 보여 주고, 차례대로 열린다.
    1 만들 것 고르기 → (고르면) 2 만들기 → (영상·카드뉴스를 만들었거나 게시 카드에 넣었으면) 3 올리기. */

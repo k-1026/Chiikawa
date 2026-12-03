@@ -326,12 +326,17 @@ class Status(Base):
         self.assertEqual(len(studio.polls), 1)
 
     def test_failures_and_odd_replies(self):
-        for reply, state in [({'status': 'failed'}, 'failed'), ({'status': 'nsfw'}, 'nsfw'), ({'hello': 1}, 'queued'),
+        for reply, state in [({'status': 'failed'}, 'failed'), ({'status': 'nsfw'}, 'nsfw'), ({'status': 'ip_detected'}, 'ip_detected'), ({'hello': 1}, 'queued'),
                              ({'status': 'completed', 'video': {'url': 'javascript:alert(1)'}}, 'queued')]:
             with self.subTest(reply=reply):
                 self.tearDown(); self.setUp()
                 self.started(reply)
                 self.assertEqual(self.jobs()[0]['state'], state)
+
+    def test_failure_reason_is_kept(self):
+        self.started({'status': 'ip_detected', 'error': '저작권 제한으로 인해 거부되었어요.'})
+        item = self.jobs()[0]
+        self.assertEqual((item['state'], item['reason']), ('ip_detected', '저작권 제한으로 인해 거부되었어요.'))
 
     def test_running_video_cannot_be_deleted(self):
         job, _studio = self.started({'status': 'in_progress'})

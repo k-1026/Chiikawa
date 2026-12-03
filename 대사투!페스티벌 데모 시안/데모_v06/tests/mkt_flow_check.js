@@ -15,7 +15,7 @@ const buttons = n => all(n, x => x.tag === 'button')
 
 function world({local = false, role = 'owner', jobs, car, up, motion = []} = {}) {
   const routes = [], said = []
-  const ctx = {console, setTimeout, clearTimeout, S: {user: {id: 1, role}, status: {features: {local_motion: local}}, w: jobs ? {marketing: {jobs}} : {}, ...(car ? {car: {user: 1, files: car}} : {})},
+  const ctx = {console, setTimeout, clearTimeout, snsPostedCard: () => null, S: {user: {id: 1, role}, status: {features: {local_motion: local}}, w: jobs ? {marketing: {jobs}} : {}, ...(car ? {car: {user: 1, files: car}} : {})},
     ...(up ? {UP: {cards: {ytvideo: {items: up}, reel: {items: []}, carousel: {items: []}}}} : {}),
     el: node, p: (t, c = '') => node('p', {class: c}, t), heading: (t, d) => node('div', {class: 'page-heading'}, node('h1', {}, t), node('p', {}, d)),
     button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
