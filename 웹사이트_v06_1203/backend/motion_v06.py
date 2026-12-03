@@ -412,6 +412,21 @@ def confirm(root, uid, body, call=H.call):
     return _public(job)
 
 
+def make(root, uid, body, call=H.call, put=http_put):
+    """한 번 눌러 파일을 올리고 바로 생성 요청을 보낸다. 모델·화질은 미리 골라 온다.
+    고른 값이 틀리면 아무것도 올리지 않는다. 생성 요청이 거절되면 올린 작업은 'ready' 로 남는다."""
+    model, resolution = body.get('model', 'genjutsu'), body.get('resolution')
+    if not isinstance(model, str) or resolution not in tuple(MODES.get(model, ())):
+        raise Error('생성 모델과 화질을 다시 골라 주세요.')
+    ids = body['image_ids'] if 'image_ids' in body else [body.get('image_id')]
+    if MODELS[model].get('one_photo') and isinstance(ids, list) and len(ids) != 1:
+        raise Error('한 캐릭터 방식은 사진 1장만 쓸 수 있어요. 두 캐릭터 함께를 골라 주세요.')
+    clean_prompt(body.get('prompt'))
+    job = prepare(root, uid, body, call, put)
+    return confirm(root, uid, {'id': job['id'], 'model': model, 'resolution': resolution, 'scene': 'video',
+                               'prompt': body.get('prompt')}, call)
+
+
 def _result_url(item):
     for found in _dicts(item, INPUT_KEYS):
         for value in found.values():

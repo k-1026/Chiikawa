@@ -585,3 +585,26 @@ class ModelChoiceTests(Base):
                 self.confirm(job, model='seedance', resolution='480p', prompt=prompt)
         self.assertNotIn('generate_video', self.call.tools)
         self.assertEqual(self.stored()[0]['state'], 'ready')
+
+
+class MakeTests(Base):
+    """한 번 눌러 올리기와 생성 요청을 이어서 한다."""
+    def test_one_click_uploads_then_generates_once(self):
+        call = Fake(motion_control={'results': [{'id': JOB}]})
+        job = M.make(self.root, 1, dict(self.body, model='kling', resolution='720p'), call, self.put)
+        self.assertEqual(call.tools, ['media_upload', 'media_confirm', 'media_upload', 'media_confirm', 'balance', 'motion_control'])
+        self.assertEqual((job['state'], job['model'], job['resolution']), ('running', 'kling', '720p'))
+        self.assertEqual(len(self.stored()), 1)
+
+    def test_a_bad_choice_uploads_nothing(self):
+        for bad in [{'model': 'nope', 'resolution': '720p'}, {'model': 'kling', 'resolution': '480p'}, {'model': 'genjutsu'}]:
+            self.refused(400, M.make, self.root, 1, dict(self.body, **bad), self.call, self.put)
+        self.assertEqual((self.call.tools, self.put.sent), ([], []))
+
+    def test_one_character_mode_with_two_photos_uploads_nothing(self):
+        other = M.save_file(self.root, 1, 'image', PNG)
+        body = dict(self.body, image_ids=[self.image, other], model='kling', resolution='720p')
+        body.pop('image_id')
+        self.refused(400, M.make, self.root, 1, body, self.call, self.put)
+        self.assertEqual(self.put.sent, [])
+

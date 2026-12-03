@@ -38,6 +38,15 @@ class PlanStorageTests(unittest.TestCase):
         w,_=P.open_version(self.store,self.a,s1['version_id'],self.store.workspace(self.a['id']))
         self.assertEqual(w['conditions']['concept'],'세대 공감')  # v1 은 그대로
 
+    def test_view_reads_a_version_without_touching_the_work(self):
+        self.work(self.a);_,s1=self.save(self.a,'saved')
+        w=self.store.workspace(self.a['id']);w['plan']={'festival_name':'바뀐 이름'};self.store.save_workspace(self.a['id'],w)
+        out=P.view(self.store,self.a,s1['version_id'])
+        self.assertEqual((out['number'],out['plan']['festival_name']),(1,'대사투 2028'))
+        self.assertEqual(self.store.workspace(self.a['id'])['plan']['festival_name'],'바뀐 이름')
+        self.assertEqual(P.view(self.store,self.b,s1['version_id'])['number'],1)   # 같은 기관은 저장본을 볼 수 있다
+        with self.assertRaises(Error):P.view(self.store,self.x,s1['version_id'])
+
     def test_save_requires_year_and_plan(self):
         with self.assertRaises(Error):self.save(self.a,'draft')
         self.work(self.a,plan=False)

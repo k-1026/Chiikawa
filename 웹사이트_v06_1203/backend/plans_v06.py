@@ -151,6 +151,15 @@ def listing(store, u):
     return result
 
 
+def view(store, u, version_id):
+    """버전 내용을 읽기만 한다(작업 화면은 바꾸지 않는다). 버전 나란히 비교에 쓴다."""
+    from plan_schema_v06 import normalize_plan
+    plan, v = _version(store, u, version_id)
+    snap = json.loads(v['data'])
+    return {'plan_id': plan['id'], 'version_id': v['id'], 'number': v['number'], 'state': v['state'],
+            'note': v['change_note'], 'updated_at': v['updated_at'], 'plan': normalize_plan(snap.get('plan')) if snap.get('plan') else None}
+
+
 def open_version(store, u, version_id, current):
     """버전을 작업 화면으로 가져온다. 담당자면 이어서 작성, 아니면 복사본(새 기획안)이 된다."""
     plan, v = _version(store, u, version_id)

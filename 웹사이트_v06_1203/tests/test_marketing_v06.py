@@ -275,6 +275,42 @@ class ModelChoice(Base):
                          (['seedance_2_0', 'seedance_2_0'], studio.submits[1], '480p'))
 
 
+class Make(Base):
+    """한 번 눌러 분석과 생성 요청을 이어서 한다. 비용 확인 단계가 없다."""
+    def make(self, studio, watch=None, **body):
+        return M.make(self.store, self.user, dict({'link': LINK, 'character': 'both'}, **body), self.lock, watch=watch or Watch(), studio=studio)
+
+    def test_one_click_watches_once_and_sends_the_chosen_model(self):
+        studio, watch = Studio(), Watch()
+        out = self.make(studio, watch, model='seedance_2_0', resolution='480p')
+        self.assertEqual(len(watch.calls), 1)
+        self.assertEqual((len(studio.submits), studio.models), (1, ['seedance_2_0']))
+        self.assertEqual(studio.submits[0][0]['resolution'], '480p')
+        job = self.jobs()[0]
+        self.assertEqual((out['id'], job['state'], job['model']), (job['id'], 'queued', 'seedance_2_0'))
+
+    def test_without_a_choice_the_default_is_sent(self):
+        studio = Studio()
+        self.make(studio)
+        self.assertEqual(studio.models, [H.DEFAULT_MODEL])
+
+    def test_a_bad_choice_does_not_call_the_ai(self):
+        studio, watch = Studio(), Watch()
+        for bad in [{'model': 'nope'}, {'model': 'seedance_2_5', 'resolution': '4k'}, {'model': ['x']}]:
+            with self.assertRaises(Error):
+                self.make(studio, watch, **bad)
+        self.assertEqual((watch.calls, studio.uploads, studio.submits), ([], [], []))
+
+    def test_a_refused_send_keeps_the_analysis_to_send_again(self):
+        studio, watch = Studio(submit_error=H.HiggsError(403)), Watch()
+        with self.assertRaises(Error):
+            self.make(studio, watch)
+        self.assertEqual(self.jobs()[0]['state'], 'ready')
+        studio.submit_error = None
+        self.confirm(self.jobs()[0]['id'], studio)
+        self.assertEqual((len(watch.calls), self.jobs()[0]['state']), (1, 'queued'))
+
+
 class Status(Base):
     def started(self, reply):
         job, studio = self.prepare(studio=Studio(reply=reply))
