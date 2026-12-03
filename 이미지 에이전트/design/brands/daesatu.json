@@ -13,7 +13,12 @@
     "font_hand": "Gaegu"
   },
   "logotype": "대사투 페스티벌",
-  "title_aliases": ["대사투", "대 사 투"],
+  "title_aliases": [
+    "대사투",
+    "대 사 투"
+  ],
+  "logo": "design/brands/daesatu_logo.png",
+  "logo_note": "대사투 기본 로고(2026-12-03 사용자 제공, '대사투! FESTIVAL' + 83타워·산). 표지·포스터 제목은 기본으로 이 로고 그림을 쓴다 — AI 제목 레터링·코드 제목은 로고가 없을 때만.",
   "fullname": "대구 사투리 페스티벌",
   "message": "표현이 달라도, 친구가 된다.",
   "footer": {

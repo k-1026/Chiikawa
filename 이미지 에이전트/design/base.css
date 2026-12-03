@@ -658,3 +658,9 @@ body { font-family: var(--font); color: var(--ink); }
 .lay-art .kv-bubble-text.r { transform: translateY(10%); font-size: calc(var(--u)*3.2); }
 .lay-art .kv-bubble-text { font-family: var(--font-hand, var(--font-title)); font-size: calc(var(--u)*4); color: #fff;
   text-shadow: 0 0 calc(var(--u)*1) rgba(10,12,40,.8); }
+
+/* ── 브랜드 기본 로고 (제목 자리) ─────────────── */
+.brand-logo { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; margin: 0 auto;
+  filter: drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.2) rgba(0,0,0,.25)); }
+.title.has-logo { -webkit-text-stroke: 0; text-shadow: none; line-height: 0; }
+.title.has-logo .brand-logo { max-height: calc(var(--u)*34); max-width: 92%; }

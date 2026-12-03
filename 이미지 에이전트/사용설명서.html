@@ -185,6 +185,7 @@ pip install -r requirements.txt<button class="copy">복사</button></div>
   <h2><span class="n">✦</span>디자인 2차 업그레이드: 살아 있는 캐릭터 · 손맛 · 검수</h2>
   <div class="grid2">
     <div class="box"><b>자세 라이브러리 (28개)</b>D파트 자세 시트에서 잘라 낸 외지몽 12 + 대키미 12 + 처음 받은 4포즈. 자세마다 감정 태그(환영·신남·놀람·삐짐·졸림…)가 있어서 장면에 맞는 자세를 골라 써요. 시트가 바뀌면 <code>python agent.py build-poses</code>로 다시 만들어요. 대키미 시트는 v01(미확정 표기)이에요.</div>
+    <div class="box"><b>새 자세 만들기</b>시트에 없는 자세가 필요하면 <code>python agent.py new-pose 대키미 "두 손으로 별을 들고 웃음"</code>. D파트 시트 고정값과 승인 기준 그림으로 그린 뒤 안테나 2개·귀·리본·배 무늬·패드·손가락·글자를 점검해서, 틀리면 이유를 붙여 다시 그려요. 통과한 자세만 라이브러리에 들어가고, 쓰기 전에 사람이 한 번 확인해요. <code>--dry-run</code>은 요금 없이 확인만.</div>
     <div class="box"><b>캐릭터 연출</b>표지는 둘이 크게(마주 보게 좌우 반전), 속지는 한 명이 리액션, 마지막 장은 둘이 함께. 기울기는 ±10도까지, 화면 아래 모서리에서 <b>빼꼼</b> 등장도 돼요. 빼꼼은 몸 아래쪽만 최대 30% 잘리고 <b>머리·더듬이 2개는 항상 다 보여요</b>(D01 규칙).</div>
     <div class="box"><b>손맛 그래픽 · 글꼴</b>손글씨 사투리 말풍선·메모, 마스킹테이프, 원형 도장, 찢은 종이, 기울인 스티커 칩, 둥근 뱃지형 프로그램. 글꼴은 Google Fonts OFL 6종(제목 Black Han Sans · Do Hyeon · Jua / 손글씨 Gaegu · Nanum Pen · Poor Story)을 <code>design/fonts/</code>에 넣었어요.</div>
     <div class="box"><b>대사투 브랜드 팩</b>요청에 "대사투"가 있으면 자동으로 켜져요. 주색 2개(파랑·초록), 제목 글꼴(Black Han Sans, 입체), 손글씨 글꼴(Gaegu), 바닥글(주최 대구얼라들 + 해시태그)은 고정, 배경·장식·보조색·레이아웃은 콘셉트마다 바뀌어요. 파일: <code>design/brands/daesatu.json</code></div>

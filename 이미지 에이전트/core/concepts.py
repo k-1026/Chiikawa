@@ -6,7 +6,7 @@ scene/props 는 나노 바나나에게 넘길 영어 설명 — 캐릭터는 그
 """
 from __future__ import annotations
 
-CONCEPTS = [   # 키비주얼 구조(위 특대 두 줄 제목 · 가운데 빛나는 빈 말풍선 둘 · 아래 마스코트 둘)는 같고, 장면·시간·분위기가 다르다
+CONCEPTS = [   # 예시 컨셉 (keyvisual 결). 에이전트는 구도·그림체를 바꿔 쓰거나 새 컨셉을 지어내도 된다
     {"id": "starry_duryu", "name": "두류공원 별밤",
      "story": "별이 쏟아지는 밤, 두류공원 언덕에서 대키미와 외지몽이 처음 만나 손을 흔든다. 하늘엔 두 사람의 말풍선이 빛난다.",
      "composition": "keyvisual", "style": "anime_night",

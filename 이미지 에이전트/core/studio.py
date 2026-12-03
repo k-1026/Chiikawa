@@ -57,20 +57,22 @@ BRAND_HINTS = {"daesatu": ("대사투", "대구 사투리 페스티벌")}
 
 def _poster_rules() -> str:
     from .concepts import catalog_text
-    return ("\n\n[홍보 포스터 규칙 — 키비주얼, 카드뉴스와 다르다] 사용자가 준 목표 포스터(inputs/references/target_*.webp)의 구성·디자인을 따른다. "
-            "그림 한 장이 곧 포스터: 장면·별 궤적·빛나는 빈 말풍선은 아트 판(AI)이, 캐릭터는 우리 원본 PNG 를 코드가 얹는다.\n"
-            "- 구성: 위 30% 특대 두 줄 제목 '대사투 / 페스티벌'(별똥별 궤적이 감쌈) · 가운데 빛나는 빈 말풍선 둘(하늘색·초록, 글 없음) · "
-            "아래 절반에 대키미·외지몽 크게 나란히(서로 보며 손 흔들기·걷기) · 정보는 '날짜 · 장소' 한 줄만 작게(코드가 자동).\n"
-            "- 사투리: content.art.dialect_art = {\"text\": 대키미 사투리 한마디(2~6글자, J 사전 자동 사용 단어), \"ids\": [J ID]} 를 넣으면 "
-            "가운데 하늘색 빛 말풍선 안에 들어간다. art.bubble_reply 에 외지몽 표준어 반응(짧게, 선택)은 초록 말풍선에.\n"
-            "- 넣지 않는 것: 머리말(kicker), 문구 띠(message), 프로그램(chips)·정보판·아이콘·글자 받침, 캐릭터 옆 말풍선, 바닥글·해시태그.\n"
-            "- make_art: composition 은 keyvisual(정보 맨 아래) 또는 keyvisual_top(정보 제목 바로 아래), "
-            "style 은 anime_night / anime_sunset / storybook_pastel 중(또는 같은 결의 영어 설명), scene·object 는 아래 컨셉 그대로 또는 같은 결로, "
-            "title 에 행사 이름, title_look 은 'huge rounded heavy cream-white Korean letters, second line warm yellow, soft shadow' 같은 결, "
-            "cast_mode 는 duo(기본) 또는 solo.\n"
-            "- 안마다 컨셉(장면·시간·분위기)을 다르게: content.art.concept 에 id. 구성은 같아도 하늘·풍경·빛이 달라야 고를 의미가 있다.\n"
-            "- 캐릭터: art.cast 2명(duo), 자세 라이브러리에서 서로 보는 자세(한쪽 flip), scale 1.0~1.2 로 크게. 말풍선 없음.\n"
-            "[컨셉 목록]\n" + catalog_text())
+    return ("\n\n[홍보 포스터 규칙 — 한눈에 보는 그림 한 장, 카드뉴스와 다르다]\n"
+            "- 레퍼런스(inputs/references/target_*.webp, 팀이 만든 대사투 밤하늘 키비주얼)는 '이런 디자인도 있다'는 참고일 뿐 따라 할 틀이 아니다. "
+            "세 안 중 많아야 한 안만 그 결(keyvisual·keyvisual_top + 밤하늘 애니)을 쓰고, 나머지는 전혀 다른 방향으로 간다.\n"
+            "- 세 안은 구도·그림체·색·컨셉·캐릭터 연출이 모두 달라야 한다. composition 은 keyvisual / keyvisual_top / sky_sign / giant_object / "
+            "diagonal / stage / side_column / window 중에서, style 은 anime_night / anime_sunset / storybook_pastel / clay3d / flat_vector / "
+            "paper_cut / risograph / watercolor / retro_comic / night_neon 또는 새 영어 설명으로 — 세 안이 서로 겹치지 않게. "
+            "밤하늘만 반복하지 말고 낮·노을·실내·추상 그래픽 등 시간과 분위기도 바꾼다.\n"
+            "- 공통: 포스터는 한눈에 — 행사 이름이 가장 크고, 정보는 날짜·장소 위주로 짧게. 프로그램 목록·해시태그 같은 긴 설명은 카드뉴스 몫. "
+            "캐릭터는 우리 원본 PNG 를 코드가 얹는다.\n"
+            "- keyvisual 계열을 쓰는 안만: content.art.dialect_art = {\"text\": 대키미 사투리 한마디(2~6글자, J 사전 자동 사용 단어), \"ids\": [J ID]} 를 넣으면 "
+            "가운데 하늘색 빛 말풍선 안에 들어가고, art.bubble_reply 에 외지몽 표준어 반응(선택)은 초록 말풍선에 들어간다.\n"
+            "- 제목: 브랜드 팩에 기본 로고(logo)가 있으면(대사투: '대사투! FESTIVAL' 로고) 제목 자리에 그 로고가 자동으로 들어간다 — "
+            "content.title 은 행사 이름 그대로 두고 title_img 는 넣지 않는다. 로고가 잘 보이게 제목 자리 배경은 차분하게.\n"
+            "- make_art: title 에 행사 이름(로고가 있으면 AI 제목 레터링은 건너뜀), title_look 은 안의 그림체에 맞게(안마다 다르게), cast_mode 도 안마다 다르게.\n"
+            "- 안마다 컨셉(장면·시간·분위기)을 다르게: content.art.concept 에 id 또는 새 컨셉 이름. 아래 목록은 예시일 뿐 새로 지어내도 된다.\n"
+            "[컨셉 예시]\n" + catalog_text())
 
 
 def detect_brand(request: str) -> str | None:

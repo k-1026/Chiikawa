@@ -322,8 +322,16 @@ def t_make_art(ctx, composition: str, style: str, scene: str, object: str = "", 
         msg.append("포스터 구도: content.chips 는 넣지 않는다(프로그램은 카드뉴스 몫). content.art.dialect_art = "
                    "{\"text\": 사투리 한마디, \"ids\": [J 사전 ID], \"mode\": \"sculpture|motif\"} 를 꼭 넣는다 — "
                    "코드가 렌더 전에 그림체 글자로 만들어 hero 자리에 크게 얹는다. 날짜·시간·장소는 정보 한 줄로 작게 자동 배치.")
-    if title and ctx.brand:   # 브랜드 팩 정식 제목으로 (대사투 → 대사투 페스티벌)
-        title = dsn.brand_title(title, dsn.load_brand(ctx.brand))
+    logo_used = False
+    if title and ctx.brand:   # 브랜드 팩 정식 제목으로 (대사투 → 대사투 페스티벌). 기본 로고가 있으면 AI 제목은 안 그림
+        b = dsn.load_brand(ctx.brand)
+        if dsn.brand_logo(title, b):
+            logo_used, title = True, ""
+            ctx.ai_images -= 1   # 제목 몫으로 센 AI 그림 1장 돌려줌
+        else:
+            title = dsn.brand_title(title, b)
+    if logo_used:
+        msg.append("제목: 브랜드 기본 로고(대사투! FESTIVAL)가 제목 자리에 자동으로 들어간다 — content.title 은 행사 이름 그대로, title_img 는 넣지 않는다.")
     if title:
         timg, why = artplate.make_title(ctx.run_dir, title, title_look, style, title_colors, ctx.image_stage, f"{name}_title",
                                         two_lines=artplate.is_minimal(composition))
@@ -351,8 +359,36 @@ def t_make_icons(ctx, items: list, style: str = "", palette: str = "", name: str
             else f"아이콘 없음: {info} (icon 없이 진행)")
 
 
+def t_make_pose(ctx, character: str, pose: str, props: str = "", tags: list | None = None, name: str = ""):
+    """라이브러리에 없는 자세를 D파트 시트 고정값으로 그려 점검 후 자세 라이브러리에 추가한다."""
+    from . import newpose
+    limit = config.MAX_AI_IMAGES if ctx.max_images is None else ctx.max_images
+    tries = 3
+    if ctx.ai_images + 1 > limit:
+        raise ToolError(f"AI 그림은 이번 실행에서 {limit}장까지입니다(지금 {ctx.ai_images}장). 라이브러리 자세 중 가장 가까운 것을 쓰세요.")
+    tries = max(1, min(tries, limit - ctx.ai_images))
+    try:
+        res = newpose.make(character, pose, props, [str(t) for t in (tags or [])], name, tries=tries)
+    except newpose.PoseError as e:
+        raise ToolError(str(e))
+    ctx.ai_images += len(res["attempts"])
+    if res["ok"]:
+        it = res["item"]
+        return (f"새 자세 저장: id={it['id']} ({it['character']} '{it['name']}') → mascots[].pose 에 이 id 를 쓰세요. "
+                "상태: AI 생성 — 사람 확인 필요")
+    return (f"새 자세 {len(res['attempts'])}번 그렸지만 시트 점검을 통과하지 못함: {', '.join(res.get('fails', []))}. "
+            "라이브러리 자세 중 가장 가까운 것을 쓰세요.")
+
+
 # ---------------------------------------------------------------- 도구 목록
 TOOLS = {
+    "make_pose": (
+        "새 자세 만들기: 자세 라이브러리에 맞는 자세가 정말 없을 때만. D파트 시트 고정값(색·비율·귀·안테나 2개·리본/배 무늬·패드)과 "
+        "승인 기준 그림으로 흰 배경 단독 전신을 그리고, 시트 체크리스트로 점검해 틀리면 다시 그린 뒤(최대 3번) 라이브러리에 추가. "
+        "결과 id 를 mascots[].pose 에 쓴다. 한 실행에 1~2개만(요금). character: 대키미/외지몽, pose: 자세·표정 설명(한국어 가능), "
+        "props: 손에 든 소품(선택, 작게)",
+        {"character": "str", "pose": "str", "props": "str (선택)", "tags": "list (선택, 감정 태그)", "name": "str (선택, 짧은 이름)"},
+        t_make_pose),
     "web_search": ("인터넷 검색(무료). 결과: 제목·주소·요약 목록", {"query": "str", "max_results": "int (선택, 기본 8)"}, t_web_search),
     "page_meta": ("웹페이지의 제목·설명·대표 이미지(og:image) 읽기", {"url": "str"}, t_page_meta),
     "make_art": (
@@ -430,7 +466,7 @@ SKILL_TOOLS = {
     "ig-audit": COMMON + ["hookscore"],
     "poster": ["read_file", "list_files", "write_file", "render_poster", "make_background"],
     "research": ["web_search", "page_meta", "write_file"],
-    "designer": ["read_file", "list_files", "write_file", "render_design", "make_background", "make_art", "make_icons"],
+    "designer": ["read_file", "list_files", "write_file", "render_design", "make_background", "make_art", "make_icons", "make_pose"],
 }
 
 

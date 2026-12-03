@@ -63,6 +63,18 @@ def load_brand(name: str | None) -> dict | None:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def brand_logo(title, brand: dict | None) -> str:
+    """제목이 브랜드 이름(정식·옛 이름)이고 브랜드 팩에 기본 로고가 있으면 그 로고의 data URI, 아니면 ""."""
+    if not brand or not brand.get("logo") or not title:
+        return ""
+    names = {str(a).replace(" ", "") for a in [brand.get("logotype"), *(brand.get("title_aliases") or [])] if a}
+    f = config.ROOT / brand["logo"]
+    if str(title).replace(" ", "") not in names or not f.is_file():
+        return ""
+    from .render import _data_uri
+    return _data_uri(f)
+
+
 def brand_title(title, brand: dict | None):
     """브랜드 팩의 옛 제목(예: '대사투')이면 정식 제목(logotype, 예: '대사투 페스티벌')으로 바꾼다."""
     if not brand or not brand.get("logotype") or not title:
@@ -272,6 +284,8 @@ TITLE_COLORS = ["var(--pop)", "var(--accent)", "var(--secondary)", "var(--primar
 def block_title(c, t=None):
     if not c.get("title"):
         return ""
+    if c.get("_logo"):
+        return f"<div class='title has-logo'><img class='brand-logo' src=\"{c['_logo']}\" alt=\"{esc(c['title'])}\"></div>"
     title = str(c["title"])
     per_char = (t and t["title_style"] == "rainbow") or c.get("title_arch")
     if not per_char:
@@ -512,7 +526,9 @@ def block_art(c, t):
     comp = COMPOSITIONS.get(art.get("composition") or "")
     if not comp:
         raise DesignError("art.composition 은 " + ", ".join(sorted(COMPOSITIONS)) + " 중 하나")
-    if art.get("title_img"):
+    if c.get("_logo"):   # 브랜드 기본 로고가 AI 제목 레터링보다 우선
+        title = f"<img class='art-title-img brand-logo' src=\"{c['_logo']}\" alt=\"{esc(c.get('title'))}\">"
+    elif art.get("title_img"):
         title = f"<img class='art-title-img' src=\"{art['title_img']}\" alt=\"{esc(c.get('title'))}\">"
     else:
         title = block_title(c, t)
@@ -594,7 +610,9 @@ def _block_keyvisual(c, t, art, comp):
     """키비주얼 포스터: 특대 두 줄 제목 + 정보 한 줄만. 장면·별 궤적·빈 말풍선은 아트 판이, 캐릭터는 원본 PNG 가 맡는다.
     머리말·문구 띠·받침·바닥글·해시태그는 넣지 않는다 (레퍼런스 target_*.webp)."""
     from .artplate import kv_info_line
-    if art.get("title_img"):
+    if c.get("_logo"):   # 브랜드 기본 로고가 AI 제목 레터링보다 우선
+        title = f"<img class='art-title-img brand-logo' src=\"{c['_logo']}\" alt=\"{esc(c.get('title'))}\">"
+    elif art.get("title_img"):
         title = f"<img class='art-title-img' src=\"{art['title_img']}\" alt=\"{esc(c.get('title'))}\">"
     else:
         words = str(c.get("title") or "").split()
@@ -661,6 +679,7 @@ def compose(layout: str, theme: dict, content: dict, page: dict, seed: int = 7,
     t = normalize_theme(theme, brand)
     c = dict(content or {})
     if c.get("title"):                         # 브랜드 팩 정식 제목 고정 (대사투 → 대사투 페스티벌)
+        c["_logo"] = brand_logo(c["title"], brand)   # 기본 로고가 있으면 제목 자리는 로고 그림
         c["title"] = brand_title(c["title"], brand)
     if brand and brand.get("footer"):          # 브랜드 팩 바닥글 형식 고정
         c.setdefault("footer_left", brand["footer"].get("left", ""))

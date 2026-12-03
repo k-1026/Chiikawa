@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이미지 기본지침</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 팀이 옆에 두고 보는 규칙 카드 — 짧고 단정하게
+   IDEA: 축제 포스터 제작 현장에 붙여 두는 체크 시트
+   PICTURE: 대키미(하늘색)·외지몽(초록) 말풍선 두 개가 마주 보는 머리 그림
+   COLOUR/TYPE: 밤하늘 남색 바탕 띠 + 하늘색·초록·노랑 포인트, 제목 Jua, 본문 Noto Sans KR
+   LAYOUT: 머리 띠 → 한눈 요약 → 주제별 표 6개 → 점검 기준 */
+:root{color-scheme:light dark;--bg:light-dark(#f7f8fb,#0f1424);--card:light-dark(#fff,#171e33);--ink:light-dark(#18203a,#e9ecf6);--mute:light-dark(#5b6480,#a3abc6);--line:light-dark(#e2e6ef,#2a3352);--night:#1b2350;--sky:#6cc6ff;--leaf:#5fd08a;--star:#ffd84d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+header{background:var(--night);color:#fff}
+header .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:center}
+h1{font:400 clamp(32px,5vw,48px)/1.1 Jua,sans-serif;margin:0 0 12px;text-wrap:balance}
+header p{margin:0;color:#c9cff0;max-width:60ch}
+.pic svg{width:100%;height:auto;display:block}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:-28px}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.sum b{display:block;font:400 22px/1.2 Jua,sans-serif;margin-bottom:4px}
+.sum span{color:var(--mute);font-size:14px}
+h2{font:400 28px/1.2 Jua,sans-serif;margin:40px 0 12px;display:flex;gap:10px;align-items:center}
+h2 i{width:14px;height:14px;border-radius:50%;flex:none}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:700;background:light-dark(#f0f3f9,#1d2540)}
+td:first-child{font-weight:700;white-space:nowrap;width:9.5em}
+tr:last-child td{border-bottom:0}
+.no{color:#e0566b;font-weight:700}
+.note{color:var(--mute);font-size:14px;margin-top:28px}
+@media(max-width:700px){header .wrap{grid-template-columns:1fr}.pic{max-width:360px}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:7.5em;white-space:normal;width:auto}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7em;color:var(--mute);font-weight:700}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header class="band"><div class="wrap">
+<div><h1>이미지 에이전트 기본지침</h1>
+<p>대사투 홍보물(포스터·카드뉴스)을 뽑을 때 에이전트가 항상 지키는 규칙이에요. 코드가 자동으로 막는 것과 디자이너 AI가 따르는 것을 함께 정리했어요.</p></div>
+<div class="pic" aria-hidden="true"><svg viewBox="0 0 360 200">
+<g fill="#ffd84d"><circle cx="40" cy="30" r="2.5"/><circle cx="120" cy="18" r="2"/><circle cx="300" cy="26" r="2.5"/><circle cx="220" cy="12" r="1.8"/><circle cx="340" cy="80" r="2"/></g>
+<path d="M0 180 Q90 140 180 168 T360 160 V200 H0Z" fill="#2c3a7a"/>
+<rect x="20" y="52" width="150" height="62" rx="20" fill="#6cc6ff"/><path d="M60 112 l-6 22 24-22z" fill="#6cc6ff"/>
+<text x="95" y="90" text-anchor="middle" font-family="Jua,sans-serif" font-size="20" fill="#13204a">억수로 반갑데이~</text>
+<rect x="190" y="78" width="150" height="62" rx="20" fill="#5fd08a"/><path d="M300 138 l6 22 -24-22z" fill="#5fd08a"/>
+<text x="265" y="115" text-anchor="middle" font-family="Jua,sans-serif" font-size="19" fill="#0f2a1a">억수로가 뭐야?</text>
+<text x="95" y="44" text-anchor="middle" font-size="12" fill="#c9cff0">대키미 · 사투리</text>
+<text x="265" y="70" text-anchor="middle" font-size="12" fill="#c9cff0">외지몽 · 표준어</text>
+</svg></div></div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+<div class="sum">
+<div><b>사실만</b><span>받은 정보 글자 그대로, 지어내기 금지</span></div>
+<div><b>원본 캐릭터만</b><span>자세 라이브러리 그림, 비율·색 그대로</span></div>
+<div><b>사투리는 대키미만</b><span>J 사전 단어만, 외지몽은 표준어</span></div>
+<div><b>3안 → 고르기 → 1장</b><span>고화질 그림은 최종본 한 장만</span></div>
+</div>
+
+<h2><i style="background:var(--star)"></i>내용·글자</h2>
+<table class="stack"><thead><tr><th>항목</th><th>지침</th><th>안 되는 것</th></tr></thead><tbody>
+<tr><td>정보</td><td>요청에서 받은 사실만 쓴다. 핵심 메시지·행사 이름은 글자 그대로</td><td class="no">가격·연락처·URL·로고·수치 지어내기</td></tr>
+<tr><td>행사 이름</td><td>브랜드 팩 로고타입 그대로(대사투 → '대사투 페스티벌'), 모든 글자 같은 크기·무게</td><td class="no">한 글자만 키우기, 색·모양 따로 강조</td></tr>
+<tr><td>제목 레터링</td><td>AI가 그린 제목은 글자를 다시 읽어 맞을 때만 사용, 틀리면 코드 글자로 자동 대체</td><td class="no">틀린 글자 그대로 싣기</td></tr>
+<tr><td>날짜</td><td>숫자 사이에서 줄이 끊기지 않게 묶고, 요일은 작은 (금) 글씨</td><td>—</td></tr>
+</tbody></table>
+
+<h2><i style="background:var(--sky)"></i>캐릭터 (가장 중요)</h2>
+<table class="stack"><thead><tr><th>항목</th><th>지침</th><th>안 되는 것</th></tr></thead><tbody>
+<tr><td>그림</td><td>원본 자세 라이브러리(대키미·외지몽 각 12종 + 직접 넣은 그림)만, pose 에 id 를 쓴다</td><td class="no">AI가 캐릭터 새로 그리기, 비율·색 바꾸기</td></tr>
+<tr><td>얼굴</td><td>머리와 더듬이 2개가 항상 다 보여야 함, 얼굴 위에 글자·말풍선 금지</td><td class="no">얼굴 가림(점검에서 자동 적발)</td></tr>
+<tr><td>연출</td><td>둘이 마주 보며 반응(flip), 기울기 ±10도, 크기 0.6~1.3배, 한 안에 같은 자세 반복 안 함</td><td class="no">같은 크기 캐릭터 빼곡히 반복</td></tr>
+<tr><td>3안 차이</td><td>solo(외지몽 주인공) / duo(대키미 주인공) / troupe(4~5명) 로 연출을 모두 다르게</td><td>—</td></tr>
+</tbody></table>
+
+<h2><i style="background:var(--leaf)"></i>사투리</h2>
+<table class="stack"><thead><tr><th>항목</th><th>지침</th><th>안 되는 것</th></tr></thead><tbody>
+<tr><td>누가</td><td>사투리는 대키미(대구 토박이)만, 외지몽은 표준어로 묻고 반응</td><td class="no">외지몽 사투리(코드가 '사용 불가'로 되돌림)</td></tr>
+<tr><td>어디서</td><td>J 사투리 사전(1,227개) 단어만, 쓴 단어 ID 기록</td><td class="no">사전에 없는 사투리 지어내기</td></tr>
+<tr><td>주의 단어</td><td>"-노" 말끝·⚠️ 단어는 꼭 필요한 곳 1개만, 보드에 '사람 확인 필요' 표시</td><td class="no">조롱·과장·"할매 말투" 흉내</td></tr>
+<tr><td>말풍선 수</td><td>한 장에 2개까지</td><td>—</td></tr>
+</tbody></table>
+
+<h2><i style="background:#c08cff"></i>구성·형식</h2>
+<table class="stack"><thead><tr><th>형식</th><th>지침</th><th>넣지 않는 것</th></tr></thead><tbody>
+<tr><td>홍보 포스터</td><td>한눈에 보는 그림 한 장: 행사 이름이 가장 크고 정보는 날짜·장소 위주로 짧게. 구도·그림체는 안마다 자유롭게</td><td>프로그램 목록·해시태그 (설명은 카드뉴스 몫)</td></tr>
+<tr><td>카드뉴스</td><td>설명을 담는 쪽: 표지 → 소개 → 프로그램 한 장에 하나 → 일정·장소 → 정리 → 마지막 장, 모든 장 같은 테마</td><td>장별 문구에 없는 시간표·가격·링크</td></tr>
+<tr><td>3안 차이</td><td>안마다 구도·그림체·빈 물건·컨셉(별밤, 노을 언덕, 불꽃놀이 등)이 모두 달라야 함</td><td>같은 구도·같은 그림체</td></tr>
+<tr><td>레퍼런스</td><td>팀이 준 밤하늘 포스터도 "이런 디자인도 있다"는 참고일 뿐 — 그 결은 세 안 중 많아야 한 안, 나머지는 낮·노을·실내·추상 등 다양하게</td><td class="no">다른 작품의 구도·그림·문구 옮기기</td></tr>
+</tbody></table>
+
+<h2><i style="background:#ff8a5c"></i>만드는 순서·모델</h2>
+<table class="stack"><thead><tr><th>단계</th><th>하는 일</th><th>그림 모델</th></tr></thead><tbody>
+<tr><td>1. 시안 3개</td><td>안마다 따로 만들고 앞 안과 겹치지 않게, 한 안당 렌더 6번까지</td><td>나노 바나나 2 Lite 저해상도(0.5K) → 실패 시 무료 pollinations</td></tr>
+<tr><td>2. 검수</td><td>코드 점검(겹침·잘림·얼굴 가림) + AI 눈 검수, 미달이면 그 안만 최대 2번 다시 고침</td><td>—</td></tr>
+<tr><td>3. 고르기</td><td>board.html 보고 사람이 번호 선택 (<code>python agent.py pick latest 2</code>), 토큰 추가 없음</td><td>—</td></tr>
+<tr><td>4. 최종본</td><td>고른 안의 같은 장면을 고화질로 다시 그려 한 장 완성</td><td>나노 바나나 2 (2K) → 한도 시 다음 모델</td></tr>
+</tbody></table>
+
+<h2><i style="background:#9aa3c2"></i>통과 기준</h2>
+<table class="stack"><thead><tr><th>점검</th><th>기준</th></tr></thead><tbody>
+<tr><td>코드 점검</td><td>"문제 없음" — 글자 넘침·겹침·화면 밖·얼굴 가림이 하나도 없어야 함</td></tr>
+<tr><td>AI 눈 검수</td><td>평균 3.6점 이상이면 통과 (같은 그림도 ±0.4점 정도 흔들림)</td></tr>
+<tr><td>사투리 점검</td><td>'사용 불가' 0개</td></tr>
+</tbody></table>
+
+<p class="note">기준 파일: 이미지 에이전트/skills_local/designer/SKILL.md, core/config.py (2026-12-03 기준). 지침이 바뀌면 이 표도 함께 고쳐야 해요.</p>
+</div></main>
+</body></html>

@@ -1,0 +1,97 @@
+{
+ "_about": "새 자세 만들기(core/newpose.py)가 쓰는 캐릭터 고정값. 출처: D파트 Mascot — 성체 디자인 스펙시트 v04(대키미 젤리패드 통합·꼬리리본 턴어라운드, 외지몽 패드·측면폭 통합 v02), 재현조정값 v04(전체 높이 100 기준), 이미지생성 금지사항과 오류방지, 성체 표정자세 디자인시트 v01(대키미)·확정본 v01(외지몽). 최신 승인값이 옛 값보다 우선. 수치는 기준 그림을 읽기 위한 비율이며 그림이 글보다 우선.",
+ "_updated": "2026-12-03",
+ "common": {
+  "identity": "Reproduce the SAME existing mascot shown in the attached reference images. Do NOT redesign it, do NOT make a new or baby version, do NOT copy earlier AI drafts. The attached reference photos are the visual truth; the numbers below are proportions read from them (total height 100 = top of antenna balls to the soles).",
+  "body": "Big wide head, short chubby body, no visible neck, natural shoulders. Arms and legs are SHORT and ROUND and keep their original length in every pose (raising arms, sitting, jumping or stretching never lengthens limbs). Hands and feet are soft rounded blobs; only a tiny thumb bump may show when the pose needs gripping. NO fingers, NO toes, NO claws or nails, NO shoes, NO ankle rings, NO separated ball-joint shoulders. Sitting changes only the joints: the torso keeps its full width and volume and the feet stay small.",
+  "antennae": "EXACTLY TWO antenna stalks, each ending in ONE round ball. They may tilt with the head but never merge, never disappear, never grow longer, never become a third one, never become pointed.",
+  "eyes": "Big glossy BLACK eyes, a rounded-triangle outline that narrows at the lower inner corner toward the nose (not perfect circles, not buttons). When an eye is fully open it has EXACTLY 3 highlights: one big bright white four-point star, one small grey sparkle, one tiny grey-white diamond. Closed or half-closed eyes are soft curved lids that hide the highlights (never put stars on a closed lid). No eyebrows, no eyelashes, no eyeliner, no knife-shaped black eyes.",
+  "mouth": "Small mouth that can change with the emotion (small smile, O mouth, little tongue). Never a human mouth or lips, never a giant mouth across the face. Teeth/fangs are NOT shown unless the pose rule below explicitly allows them.",
+  "blush": "No default blush. A light temporary pink cheek blush only if the requested emotion is shy/cute (aegyo); never a permanent cheek pattern.",
+  "skin": "Uniform clean matte / low-gloss soft 3D vinyl-toy skin with broad smooth studio shading. NO blotches, cloud or marble patterns, wavy reflections, bright streaks, random white spots, clay grain, fuzz/fur, strong plastic shine. Keep real 3D volume (do not flatten to one flat color). Shadows only where parts touch (under chin, arm on body, feet on ground).",
+  "pads": "Jelly pads are on the 4 PALMS and SOLES only (never on the back of hands, top of feet, wrists, knees or tail). They are small, almost flat, with generous body-colored margin, rotate and foreshorten with the hand/foot, and hidden pads stay hidden (never twist the pose to show all four, never enlarge hands/feet to show them).",
+  "mixing": "Never swap features between the two mascots (ears, nose, muzzle, tail, pads, colors).",
+  "effects": "Allowed only if they fit the pose: a few tiny emotion marks next to the head (small zzz, small heart, tiny sparkle lines). No text, no letters, no speech bubbles, no logos."
+ },
+ "output": {
+  "single": "OUTPUT: exactly ONE character, full body (head-to-toe including both antenna balls and the whole tail must be inside the frame with margin), centered, on a plain pure WHITE (#FFFFFF) seamless background, soft even studio light, only a faint contact shadow under the feet. No props, no scenery, no floor line, no frame, no text, no watermark, no second character, no reference-sheet labels.",
+  "with_props": "OUTPUT: exactly ONE character, full body with margin, on a plain pure WHITE (#FFFFFF) background. Only the props the request names, small and held naturally with the blob hands (no fingers). No scenery, no text, no second character."
+ },
+ "characters": {
+  "대키미": {
+   "key": "daekimi",
+   "height_cm": 103,
+   "speech": "사투리 화자 (말풍선은 그림에 넣지 않음)",
+   "summary": "Daekimi: a SKY-BLUE CAT alien mascot.",
+   "colors": "Body brand color #6DCFF5, rendered as soft light blues under light (forehead ~#A2E4FE, face mid-tone ~#88D4FC, belly front ~#7ECDF7) — never a flat saturated paint. Inner ears, jelly pads and the tail ribbon are pink #FDB6C1. The whole face INCLUDING the area around nose and mouth is sky blue: NO white or cream muzzle, NO belly patch, NO white chin.",
+   "proportions": "Head width 68 x height 48 (wide, head about 1.40:1, soft cheeks and jaw, not a perfect ball, cheeks not puffed). Torso width 29 x height 24 (short). Each eye 18.4 wide x 20 tall, eye centers 34 apart (eyes about 27% of head width — do not enlarge them to 31%). Nose tiny and flat 3 x 1.8, black. Mouth small 5 x 5, cat-shaped, right under the nose.",
+   "ears": "Two upright TRIANGLE cat ears, about 15 wide x 22 tall, sharp-ish tips converging to a point, thin outer rim, pink #FDB6C1 inside. Never droopy dog ears, never thick blunt rounded ears.",
+   "antennae": "Antenna balls diameter 10.5, ball centers 22 apart, stalks about 13 long, same sky blue.",
+   "tail": "One LONG cat tail from the lower back, length ~40, thickness ~8.5, curling upward at the end (curl radius ~8). Smooth, no fur. Never a short stubby dog tail.",
+   "ribbon": "A pink #FDB6C1 ribbon is ALWAYS tied on the tail just below where the tail tip starts to curl: 1 center knot, 2 loops, 2 long tails. One loop+tail pair falls in front of the tail, the other pair goes slightly behind it (part of the back loop still readable). Thin sheer hanbok-silk: overlaps a bit deeper pink, thin parts let the blue tail show through faintly; soft restrained sheen, no strong satin/metal/plastic highlight. NOT a stiff symmetric bow; it hangs with gravity and follows tail motion; ribbon tails do not touch the ground in a normal standing pose. The ribbon is small (does not overpower the face). No extra patterns, gold or tassels.",
+   "pads": "Pink #FDB6C1 pads on each palm and sole: ONE soft rounded-triangle big pad (round top, wider bottom) + FOUR small ovals in a gentle fan above it (1+4). Low, almost flat, sky-blue margin around them. No extra wrist pad.",
+   "fangs_allowed_when": ["하악", "hiss", "위협", "저리가"],
+   "fluff_allowed_when": ["깜짝 꼬리펑", "꼬리펑"],
+   "pose_notes": "Fangs: two tiny upper fangs ONLY for a hiss/threat pose. Startled 'tail poof' may make the tail 1.4–1.6x thicker with a few short soft fur tufts (no raccoon tail, no stripes). Blush only for aegyo.",
+   "refs": [
+    {"file": "refs/daekimi_front_ribbon.jpg", "role": "APPROVED FRONT (v04 with tail ribbon) — main identity: face, eyes, ears, antennae, body, color, ribbon."},
+    {"file": "refs/daekimi_turnaround.jpg", "role": "TURNAROUND front / 45° / side / back — use for turned or side views. Ignore the text labels."},
+    {"file": "refs/daekimi_pads_ref.jpg", "role": "JELLY PAD reference ONLY (pad shape, size, low volume, pink). Do NOT copy its sitting body proportions (torso looks too small there)."},
+    {"file": "refs/daekimi_pose_sheet.jpg", "role": "Expression & pose sheet (12 poses) — how this exact character emotes. Same character, same scale."}
+   ],
+   "checks": [
+    {"id": "ears", "q": "Are BOTH ears upright pointed triangle CAT ears with pink inside (not droopy dog ears, not rounded blobs)?", "ko": "귀가 분홍 안쪽의 세모 고양이 귀"},
+    {"id": "no_muzzle", "q": "Is the area around the nose and mouth the SAME sky blue as the face (no white/cream muzzle or chin patch, no white belly patch)?", "ko": "흰 주둥이·배 무늬 없음"},
+    {"id": "nose", "q": "Is the nose a tiny flat black shape (not a big rounded triangle dog nose)?", "ko": "코가 작고 납작함"},
+    {"id": "ribbon", "q": "Is there a pink ribbon tied on the tail (1 knot, 2 loops, 2 long hanging tails), attached to the tail and not floating? (If the tail is fully hidden by the pose, answer true.)", "ko": "꼬리 분홍 리본(매듭1·고리2·자락2)"},
+    {"id": "tail", "q": "Is there exactly ONE long curling cat tail (not a short stubby dog tail)? (If hidden by the pose, answer true.)", "ko": "긴 말린 고양이 꼬리 1개"},
+    {"id": "pads", "q": "Wherever palms or soles are visible, are the pads PINK with 1 big rounded-triangle pad + 4 small ovals, small and flat, and are there NO pads on the back of hands/top of feet? (If no palm/sole is visible, answer true.)", "ko": "분홍 패드 1+4, 손등·발등엔 없음"},
+    {"id": "color", "q": "Is the body sky blue (around #6DCFF5) with clean uniform skin, without blotches, marble, wavy reflections or fur?", "ko": "하늘색 몸·깨끗한 피부"}
+   ]
+  },
+  "외지몽": {
+   "key": "oejimong",
+   "height_cm": 105,
+   "speech": "표준어만 (사투리 금지)",
+   "summary": "Oejimong: a GREEN PUPPY (dog) alien mascot.",
+   "colors": "Body brand color #008C3A, rendered as soft greens under light (forehead ~#8DE29E, face mid-tone ~#65C77B, belly front ~#51B96A) — never flat saturated paint. Cream #F8F0E4 for: the muzzle around nose and mouth, the visible inner ears, ONE belly patch, the jelly pads, and the small tail tip. Cream is warm off-white, never pure white, never pink.",
+   "proportions": "Head width 60 x height 49 (round forehead, cheeks and jaw; head about 1.14:1 — NOT as wide as Daekimi's). Torso width 30 x height 25 (short, wide enough). Each eye 17.4 wide x 20 tall, eye centers 32 apart. Nose 4.8 x 3: a BLACK ROUNDED INVERTED TRIANGLE (bigger than Daekimi's). Mouth 8 x 6.5, curved line under the nose, default smile shows a small tongue. Cream muzzle about 19 x 16, a shallow natural volume attached to the face (not a big white ball).",
+   "ears": "Two long DROOPING round puppy ears hanging beside the head, about 17 wide x 32 tall, outer side green, tips stay ABOVE the jaw line. Never upright cat ears, never spread like wings, never flipped inside-out (only a thin cream edge of the inner ear may show when they move).",
+   "antennae": "Antenna balls diameter 11 (only slightly bigger than Daekimi's, never balloons), ball centers 24 apart, stalks about 10 long, green.",
+   "tail": "ONE chubby smooth puppy tail from the lower back, length ~28, thickness ~9, comes out sideways then curves gently upward, ROUNDED tip. Green root and middle, then a long soft gradient into a SMALL cream #F8F0E4 tip — no hard border, no white cap, no stripe, no big white blob. Never a long cat spiral tail, never a pointed fox tip, never a tiny dot. No helicopter motion trails, never multiple tails.",
+   "belly": "ONE cream #F8F0E4 patch in the middle of the belly: almost round, very slightly taller than wide (about 1:1.03), about half the belly width, flat color region of the skin (not a badge, ball, sewn patch, heart or star), smooth edge, green margin around it.",
+   "pads": "Cream #F8F0E4 pads on each palm and sole: ONE big soft rounded-triangle pad (narrower top, wider bottom, shallow notch at bottom center) + THREE small ovals in a gentle fan (middle one a bit higher) — 1+3. The whole pad group is about 55% of the palm/sole width, almost flat, green margin around. Never pink, never 1+4.",
+   "no_ribbon": "Oejimong has NO ribbon and no accessories by default.",
+   "fangs_allowed_when": ["으르렁", "growl", "경계"],
+   "fluff_allowed_when": ["으르렁", "growl", "경계"],
+   "pose_notes": "Fangs: two tiny upper fangs ONLY for a growl pose (then tail may have a few short soft fur tufts). Surprised: only the ear ROOTS lift a little, tips still droop, a thin cream inner edge may show — never rabbit-upright ears. Sad: antennae keep their length and ball size, only tilt slightly; one small tear at most. Sniffing: nose close to the ground without stretching the muzzle. Happy waving tail: short wag marks only, no circular helicopter trail.",
+   "refs": [
+    {"file": "refs/oejimong_front_v04.jpg", "role": "APPROVED FRONT (v04) — main identity: face, eyes, muzzle, ears, antennae, body, belly patch, tail tip, color."},
+    {"file": "refs/oejimong_side_v04.jpg", "role": "APPROVED front / 45° / SIDE — head front-to-back depth and side silhouette for turned views. Ignore text labels."},
+    {"file": "refs/oejimong_pads_sit_v04.jpg", "role": "APPROVED jelly pads (1 big + 3 small, cream) and approved SITTING body proportions."},
+    {"file": "refs/oejimong_pose_sheet.jpg", "role": "Confirmed expression & pose sheet (12 poses) — how this exact character emotes. Same character, same scale."}
+   ],
+   "checks": [
+    {"id": "ears", "q": "Are BOTH ears long DROOPING rounded puppy ears hanging beside the head (not upright, not pointed, not spread like wings)?", "ko": "늘어진 강아지 귀"},
+    {"id": "muzzle", "q": "Is there a cream/off-white muzzle around the nose and mouth, and is the nose a black rounded inverted triangle?", "ko": "크림 주둥이·둥근 역삼각 코"},
+    {"id": "belly", "q": "Is there ONE nearly round cream patch on the belly, flat and smooth (not a heart/star/badge)? (If the belly is hidden by the pose, answer true.)", "ko": "배 가운데 크림 무늬 1개"},
+    {"id": "tail", "q": "Is there exactly ONE chubby puppy tail with a rounded tip that fades softly from green to a SMALL cream tip (no hard white cap, no cat spiral, no motion-trail copies)? (If hidden, answer true.)", "ko": "통통한 꼬리 1개·작은 크림 끝"},
+    {"id": "no_ribbon", "q": "Is there NO ribbon, bow or accessory on the character?", "ko": "리본 없음"},
+    {"id": "pads", "q": "Wherever palms or soles are visible, are the pads CREAM with 1 big pad + 3 small ovals (not pink, not 4 small), and are there NO pads on the back of hands/top of feet? (If no palm/sole is visible, answer true.)", "ko": "크림 패드 1+3, 손등·발등엔 없음"},
+    {"id": "color", "q": "Is the body green (around #008C3A) with clean uniform skin, without blotches, marble, wavy reflections or fur (fur only allowed on a growling tail)?", "ko": "초록 몸·깨끗한 피부"}
+   ]
+  }
+ },
+ "common_checks": [
+  {"id": "one_char", "q": "Is there exactly ONE character in the image, shown full body (both antenna balls, both feet and the tail inside the frame)?", "ko": "캐릭터 한 명·전신"},
+  {"id": "antennae", "q": "Count the antennae: are there EXACTLY TWO stalks, each with exactly ONE round ball, not merged, not stretched long?", "ko": "안테나 정확히 2개·구슬 2개"},
+  {"id": "limbs", "q": "Are there exactly two arms and two legs, short and round, with blob hands/feet and NO fingers, toes, claws or nails?", "ko": "팔2·다리2, 손가락·발가락 없음"},
+  {"id": "eyes", "q": "Are the eyes glossy black rounded-triangle eyes; if an eye is fully open does it have about 3 highlights (one big four-point star + 2 small sparkles), and closed eyes have NO stars? No eyebrows or eyelashes?", "ko": "검정 별빛 눈(뜬 눈 하이라이트 3개)"},
+  {"id": "teeth", "q": "Are there NO teeth or fangs visible? (Answer true if no teeth are visible.)", "ko": "이빨 없음(허용 자세 제외)", "skip_if_fangs_allowed": true},
+  {"id": "no_text", "q": "Is the image free of any text, letters, labels, speech bubbles, logos or watermark?", "ko": "글자·말풍선 없음"},
+  {"id": "background", "q": "Is the background plain white/very light with no scenery, floor pattern or frame?", "ko": "흰 배경"},
+  {"id": "proportion", "q": "Does the character keep a big head with a short chubby body and short limbs (no long neck, no long legs, no slim waist, no tiny head)?", "ko": "큰 머리·짧은 몸 비율"},
+  {"id": "pose", "q": "Does the character's pose and expression match this request: \"{pose}\"?", "ko": "요청한 자세·표정"},
+  {"id": "same_character", "q": "Compared with the FIRST attached reference image, is this clearly the SAME character design (same face, eye shape, ears, colors), not a redesign?", "ko": "기준 그림과 같은 캐릭터"}
+ ]
+}

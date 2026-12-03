@@ -149,15 +149,20 @@ def build() -> list[dict]:
     return items
 
 
+CUSTOM_JSON = LIB_DIR / "custom.json"     # new-pose 로 만든 자세 (build-poses 로 다시 만들어도 지워지지 않음)
+
+
 def load() -> list[dict]:
-    if not LIB_JSON.exists():
-        return []
-    return json.loads(LIB_JSON.read_text(encoding="utf-8"))
+    items = json.loads(LIB_JSON.read_text(encoding="utf-8")) if LIB_JSON.exists() else []
+    if CUSTOM_JSON.exists():
+        items += json.loads(CUSTOM_JSON.read_text(encoding="utf-8"))
+    return items
 
 
 def catalog_text() -> str:
     """에이전트에게 줄 자세 목록 (한 줄에 하나)."""
-    rows = [f"- {x['id']} | {x['character']} '{x['name']}' | 태그: {', '.join(x['tags'])}" for x in load()]
+    rows = [f"- {x['id']} | {x['character']} '{x['name']}' | 태그: {', '.join(x['tags'])}"
+            + (" | AI 생성(시트 고정값)" if x["id"].split("_")[1:2] == ["new"] else "") for x in load()]
     return "\n".join(rows) if rows else "(자세 라이브러리 없음 — python agent.py build-poses)"
 
 

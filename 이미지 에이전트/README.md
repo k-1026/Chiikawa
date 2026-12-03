@@ -77,6 +77,10 @@ python agent.py pick latest 2 "색은 1안처럼"
 ### 2차 업그레이드 (2026-12-01)
 
 - **자세 라이브러리**(`design/assets/mascots/`, `core/library.py`): D파트 자세 시트에서 24자세를 잘라 감정 태그를 붙였어요. `python agent.py build-poses`로 다시 만들 수 있어요.
+- **새 자세 만들기**(`core/newpose.py`, `design/mascot_spec/`): 시트에 없는 자세는 `python agent.py new-pose 대키미 "두 손으로 별을 들고 웃음"`.
+  D파트 성체 스펙시트 v04·재현조정값·금지사항·표정자세 시트의 고정값(`character_lock.json`)과 승인 기준 그림 4장(`mascot_spec/refs/`)으로 그리고,
+  코드 점검(흰 배경·전신·한 명) + AI 눈 점검(안테나 2개·귀·주둥이/리본·배 무늬·패드 개수와 색·손가락·이빨·글자)을 통과할 때까지 이유를 붙여 다시 그려요(기본 3번).
+  통과하면 `design/assets/mascots/custom.json`에 `daekimi_new_NN` 식으로 추가(상태: AI 생성 — 사람 확인 필요). `--dry-run`은 요금 없이 프롬프트만 보여 줘요.
 - **캐릭터 연출**: `role`(hero·reaction·peek), `flip`, `tilt`(±10도), `scale`을 쓸 수 있어요. 빼꼼(peek)은 아래쪽만 최대 30% 잘리고 머리와 더듬이는 항상 보여요(D01).
 - **손맛 그래픽**: 손글씨 메모·말풍선, 테이프, 도장, 찢은 종이, 스티커 칩, 뱃지·흩뿌림형 프로그램이 있어요.
 - **글꼴**: Google Fonts OFL 6종을 `design/fonts/`에 넣었어요(라이선스 파일 포함).

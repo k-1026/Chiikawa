@@ -286,6 +286,17 @@ def main() -> None:
     p.add_argument("--copy-from", default="", help="이전 카드뉴스 폴더의 문구를 다시 씀 (문구·캡션 단계 건너뜀)")
     p.add_argument("--notes", default="", help="디자이너에게 줄 추가 요청")
     sub.add_parser("build-poses", help="D파트 자세 시트로 자세 라이브러리 다시 만들기")
+    p = sub.add_parser("new-pose", help="시트에 없는 새 자세를 D파트 시트 고정값으로 그려 점검 후 라이브러리에 추가")
+    p.add_argument("character", help="대키미 / 외지몽")
+    p.add_argument("pose", help="자세·표정 설명 (예: \"두 손으로 큰 별을 머리 위로 들고 활짝 웃음\")")
+    p.add_argument("--props", default="", help="손에 든 소품 (선택, 작게)")
+    p.add_argument("--tags", default="", help="감정 태그, 쉼표 구분 (예: 축하,신남)")
+    p.add_argument("--name", default="", help="짧은 자세 이름 (선택)")
+    p.add_argument("--tries", type=int, default=3, help="점검 실패 시 다시 그리는 최대 횟수 (기본 3)")
+    p.add_argument("--ratio", default="3:4", help="그림 비율 (서기 3:4, 눕기·엎드림 4:3)")
+    p.add_argument("--draft", action="store_true", help="싼 시안 모델로 (점검은 같음)")
+    p.add_argument("--dry-run", action="store_true", help="그리지 않고 프롬프트·첨부 그림·점검 항목만 보기 (요금 없음)")
+    p.add_argument("--no-save", action="store_true", help="통과해도 라이브러리에 넣지 않기")
     p = sub.add_parser("improve", help="최종본을 AI 채점 → 고치기 반복으로 자동 개선")
     p.add_argument("run", help="보드 폴더 이름 (최근 것은 latest)")
     p.add_argument("choice", type=int)
@@ -298,6 +309,27 @@ def main() -> None:
         from core import library
         items = library.build()
         print(f"자세 {len(items)}개 → {library.LIB_JSON}")
+        return
+
+    if a.cmd == "new-pose":
+        from core import newpose
+        try:
+            if a.dry_run:
+                print(newpose.dry_run(a.character, a.pose, a.props))
+                return
+            res = newpose.make(a.character, a.pose, a.props, [t.strip() for t in a.tags.split(",") if t.strip()],
+                               a.name, tries=a.tries, stage="draft" if a.draft else "final", ratio=a.ratio,
+                               save=not a.no_save)
+        except newpose.PoseError as e:
+            sys.exit(f"새 자세 실패: {e}")
+        if res["ok"]:
+            it = res["item"]
+            print(f"\n통과! " + (f"라이브러리 id = {it['id']} → {it['file']}" if it else f"그림: {res['best']}"))
+            print("상태: AI 생성 — 쓰기 전에 사람이 D01 기준으로 한 번 확인하세요.")
+        else:
+            print(f"\n{len(res['attempts'])}번 그렸지만 시트 점검을 통과하지 못했어요: {', '.join(res.get('fails', []))}")
+            print(f"가장 나은 시도: {res['best']}  (라이브러리에는 넣지 않음)")
+        print(f"시도 기록: {res['folder']}")
         return
 
     if a.cmd == "setup":
