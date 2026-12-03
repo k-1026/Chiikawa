@@ -96,6 +96,7 @@ def job_kind(path):
     """뒤에서 도는 작업의 종류. 종류가 다르면 동시에 돌 수 있다(유튜브 영상 만드는 동안 인스타그램 만들기)."""
     if path=='/api/marketing/make':return 'youtube'
     if path in ('/api/marketing/cardnews-agent','/api/marketing/carousel'):return 'instagram'
+    if path=='/api/marketing/poster-agent':return 'poster'   # 포스터는 카드뉴스와도 따로 돈다
     return 'ai'
 
 def user_lock(uid):
@@ -419,6 +420,15 @@ class Handler(BaseHTTPRequestHandler):
                     STORE.limit('cardnews:'+str(u['id']),10,3600)
                     return self.output({'job':JOBS.start(u['id'],self.job_work(p,b,u),job_kind(p))},202)
                 return self.output(CA.create(b,report=jobs_v06.report))
+            if p=='/api/marketing/poster-agent':
+                # 포스터 디자인 스튜디오(이미지 에이전트). 몇 분 걸려서 늘 뒤에서 돌린다. 그림은 추가 비용 없이(poster_agent_v06)
+                if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다.',503)
+                import poster_agent_v06 as PA
+                if not getattr(self,'in_job',False):
+                    PA.clean_input(b);PA.agent_env()   # 입력·연결이 잘못됐으면 바로 알린다
+                    STORE.limit('poster:'+str(u['id']),10,3600)
+                    return self.output({'job':JOBS.start(u['id'],self.job_work(p,b,u),job_kind(p))},202)
+                return self.output(PA.create(b,report=jobs_v06.report))
             if p=='/api/marketing/carousel':
                 if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다.',503)
                 STORE.limit('ai:'+str(u['id']),30,3600)

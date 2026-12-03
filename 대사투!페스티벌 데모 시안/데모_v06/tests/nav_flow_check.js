@@ -58,6 +58,7 @@ const tests = {
     const done = w.dom.bg.children.find(c => text(c).includes('유튜브')); done.attrs.onclick()
     assert.strictEqual(w.routes.join(), 'refs', '완료 표시를 누르면 그 화면으로 간다')
     assert.strictEqual(w.dom.bg.hidden, true, '누른 완료 표시는 사라진다')
+    w.run("bgStart('youtube', '유튜브 영상 분석', 'refs', '중')"); assert.ok(chips().includes('유튜브 영상 분석 중') && !chips().includes('만드는'), chips())
   },
   top_menu_has_only_the_areas() {
     const w = world('chat'); const areas = buttons(w.areas())

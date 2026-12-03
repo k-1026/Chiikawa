@@ -22,7 +22,7 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr.reconfigure(encoding="utf-8")
 
-from core import config, llm, tools  # noqa: E402
+from core import config, llm, render, tools  # noqa: E402
 from core.loop import Agent, log, new_run_dir  # noqa: E402
 
 
@@ -41,10 +41,41 @@ COPY_ONLY = """
 
 [이번 실행 규칙 — 문구만]
 이번에는 슬라이드 **문구만** 쓴다. 이미지 렌더링은 다음 단계(디자인 스튜디오)가 한다.
-SKILL 의 문구 규칙(표지 6단어 이내, 장당 제목 3~7단어 + 25단어 이내, 정리 장, 행동 유도 장 1개)을 지킨다.
+카드뉴스는 홍보 포스터와 역할이 다르다: 포스터는 한눈에 시선(이름·마스코트·핵심 문구)만, **설명은 카드뉴스가 담는다.**
+그래서 이 카드뉴스는 축제·행사의 내용을 충실히 전한다 — 컨셉(왜 이 행사인지, 세계관·메시지), 프로그램 하나하나, 일정·장소.
+
+장 구성 (7~10장, 요청에 있는 내용만큼):
+1. COVER   — 표지. 6단어 이내 + 약속 한 줄.
+2. INTRO   — 행사 컨셉 소개: 무슨 행사인지, 핵심 메시지, (마스코트가 있으면) 마스코트 세계관을 2~3문장으로.
+3~. PROGRAM — 프로그램 한 장에 하나씩. headline 에 프로그램 이름, body 에 무엇을 하는지 1~2문장,
+             points 에 요청에 적힌 사실(무엇을·언제·어디서·누가·참여 방법)을 2~4개 짧은 항목으로.
+             icon 에 그 프로그램을 나타낼 그림 설명(영어, 구체적으로).
+N. INFO    — 일정·장소·운영시간·오시는 길: info 에 [{"label": "일시", "value": "..."}, ...] 로.
+N+1. RECAP — 한눈에 정리(저장용) 목록.
+LAST. CTA  — 행동 하나(저장·공유·방문 등).
+- 장당 headline 3~10단어, body 45단어 이내, points 항목은 20자 안팎. 문단이 길어지면 장을 나눈다.
+- **요청에 없는 사실(시간표·가격·신청 링크·인원 등)을 지어내지 않는다.** 모르면 그 항목을 빼고, notes 에 "확인 필요"로 적는다.
+- 사투리를 쓸 수 있으면(대사투 등) 장마다 dialect 에 대키미가 할 짧은 사투리 한마디와 ids(J 사전 ID)를 넣어도 된다(말풍선용, 선택).
+  외지몽은 표준어만.
 final 에는 아래 JSON 을 문자열로 그대로 넣는다:
-{"slides": [{"no": 1, "role": "COVER", "headline": "...", "body": "..."}, ...], "handle": "@계정(받았으면)", "notes": "가정"}
-role 은 COVER / STAKE / POINT / RECAP / CTA 중 하나."""
+{"slides": [{"no": 1, "role": "COVER", "headline": "...", "body": "...", "points": ["..."], "info": [{"label": "...", "value": "..."}],
+  "icon": "...", "dialect": {"text": "...", "ids": ["..."]}}, ...], "handle": "@계정(받았으면)", "notes": "가정·확인 필요"}
+role 은 COVER / INTRO / PROGRAM / INFO / STAKE / POINT / RECAP / CTA 중 하나. 없는 필드는 빼도 된다."""
+
+
+def _slide_line(s: dict) -> str:
+    """장별 문구 한 장 → 디자이너에게 넘길 글 (항목·정보·아이콘·사투리까지)."""
+    out = f"{s.get('no')}. [{s.get('role')}] {s.get('headline', '')}" + (f" — {s['body']}" if s.get("body") else "")
+    if s.get("points"):
+        out += "\n   · 항목: " + " / ".join(str(x) for x in s["points"])
+    if s.get("info"):
+        out += "\n   · 정보: " + " / ".join(f"{x.get('label')}: {x.get('value')}" for x in s["info"] if isinstance(x, dict))
+    if s.get("icon"):
+        out += f"\n   · 아이콘: {s['icon']}"
+    d = s.get("dialect") if isinstance(s.get("dialect"), dict) else None
+    if d and d.get("text"):
+        out += f"\n   · 대키미 사투리: {d['text']} (ids {d.get('ids') or []})"
+    return out
 
 
 def cmd_cardnews(request: str, auto: bool = False, like: list | None = None, copy_from: str = "",
@@ -73,8 +104,7 @@ def cmd_cardnews(request: str, auto: bool = False, like: list | None = None, cop
     if not slides:
         log("pipeline", "문구를 받지 못해 중단합니다. 1_copy/transcript.jsonl 을 확인하세요.")
         return
-    copy_text = "\n".join(f"{s.get('no')}. [{s.get('role')}] {s.get('headline', '')}"
-                          + (f" — {s['body']}" if s.get("body") else "") for s in slides)
+    copy_text = "\n".join(_slide_line(s) for s in slides)
     if copy.get("handle"):
         copy_text += f"\n(계정: {copy['handle']})"
     (root / "slides_copy.md").write_text(copy_text, encoding="utf-8")
@@ -199,6 +229,19 @@ def cmd_setup() -> None:
     print(f"\n저장 완료: {env}")
     print(f"이제 글은 무료 Gemini({model})로 써요.")
 
+    img_model = config.GEMINI_IMAGE_MODEL
+    try:
+        from google import genai
+        genai.Client(api_key=key).models.get(model=img_model)
+        set_env_value(env, "GEMINI_IMAGE_MODEL", img_model)
+        set_env_value(env, "AI_IMAGE_PROVIDER", "gemini")
+        print(f"배경 그림은 나노 바나나 2({img_model})로 만들어요.")
+        print("  ※ 이미지 모델은 무료 등급이 없어요. 키에 결제가 연결돼 있어야 하고, 1K 한 장에 약 $0.067 이에요.")
+        print("    결제가 안 돼 있으면 그때그때 무료 그림(Pollinations)으로 대신 만들어요.")
+    except Exception as e:
+        print(f"이미지 모델({img_model})을 이 키로 찾지 못했어요: {str(e)[:150]}")
+        print("배경 그림 설정은 그대로 둡니다.")
+
     print("\n[선택] Pollinations 키 (AI 배경 그림 무료 생성의 대기·워터마크를 없애요)")
     print("https://enter.pollinations.ai 에서 무료 가입 후 받을 수 있어요. 없으면 Enter.")
     pkey = input("Pollinations 키 (없으면 Enter): ").strip()
@@ -243,6 +286,17 @@ def main() -> None:
     p.add_argument("--copy-from", default="", help="이전 카드뉴스 폴더의 문구를 다시 씀 (문구·캡션 단계 건너뜀)")
     p.add_argument("--notes", default="", help="디자이너에게 줄 추가 요청")
     sub.add_parser("build-poses", help="D파트 자세 시트로 자세 라이브러리 다시 만들기")
+    p = sub.add_parser("new-pose", help="시트에 없는 새 자세를 D파트 시트 고정값으로 그려 점검 후 라이브러리에 추가")
+    p.add_argument("character", help="대키미 / 외지몽")
+    p.add_argument("pose", help="자세·표정 설명 (예: \"두 손으로 큰 별을 머리 위로 들고 활짝 웃음\")")
+    p.add_argument("--props", default="", help="손에 든 소품 (선택, 작게)")
+    p.add_argument("--tags", default="", help="감정 태그, 쉼표 구분 (예: 축하,신남)")
+    p.add_argument("--name", default="", help="짧은 자세 이름 (선택)")
+    p.add_argument("--tries", type=int, default=3, help="점검 실패 시 다시 그리는 최대 횟수 (기본 3)")
+    p.add_argument("--ratio", default="3:4", help="그림 비율 (서기 3:4, 눕기·엎드림 4:3)")
+    p.add_argument("--draft", action="store_true", help="싼 시안 모델로 (점검은 같음)")
+    p.add_argument("--dry-run", action="store_true", help="그리지 않고 프롬프트·첨부 그림·점검 항목만 보기 (요금 없음)")
+    p.add_argument("--no-save", action="store_true", help="통과해도 라이브러리에 넣지 않기")
     p = sub.add_parser("improve", help="최종본을 AI 채점 → 고치기 반복으로 자동 개선")
     p.add_argument("run", help="보드 폴더 이름 (최근 것은 latest)")
     p.add_argument("choice", type=int)
@@ -257,6 +311,27 @@ def main() -> None:
         print(f"자세 {len(items)}개 → {library.LIB_JSON}")
         return
 
+    if a.cmd == "new-pose":
+        from core import newpose
+        try:
+            if a.dry_run:
+                print(newpose.dry_run(a.character, a.pose, a.props))
+                return
+            res = newpose.make(a.character, a.pose, a.props, [t.strip() for t in a.tags.split(",") if t.strip()],
+                               a.name, tries=a.tries, stage="draft" if a.draft else "final", ratio=a.ratio,
+                               save=not a.no_save)
+        except newpose.PoseError as e:
+            sys.exit(f"새 자세 실패: {e}")
+        if res["ok"]:
+            it = res["item"]
+            print(f"\n통과! " + (f"라이브러리 id = {it['id']} → {it['file']}" if it else f"그림: {res['best']}"))
+            print("상태: AI 생성 — 쓰기 전에 사람이 D01 기준으로 한 번 확인하세요.")
+        else:
+            print(f"\n{len(res['attempts'])}번 그렸지만 시트 점검을 통과하지 못했어요: {', '.join(res.get('fails', []))}")
+            print(f"가장 나은 시도: {res['best']}  (라이브러리에는 넣지 않음)")
+        print(f"시도 기록: {res['folder']}")
+        return
+
     if a.cmd == "setup":
         cmd_setup()
         return
@@ -265,9 +340,10 @@ def main() -> None:
         b = config.resolve_backend()
         model = {"gemini": config.GEMINI_MODEL, "openai": config.OPENAI_MODEL, "claude_cli": config.CLAUDE_MODEL}[b]
         print(f"LLM 백엔드: {b} ({model})  (키 등록: python agent.py setup)")
-        print(f"AI 배경: {config.resolve_image_provider() or '꺼짐'}"
-              + (" (키 있음)" if config.POLLINATIONS_API_KEY else " (키 없음: 45초 1장·워터마크)"
-                 if config.resolve_image_provider() == "pollinations" else ""))
+        order = config.image_providers()
+        print("AI 배경 순서: " + (" → ".join(render.IMAGE_NAMES.get(p, p) for p in order) if order else "꺼짐")
+              + (" (Pollinations 키 있음)" if config.POLLINATIONS_API_KEY else " (Pollinations 키 없음: 45초 1장·워터마크)"
+                 if "pollinations" in order else ""))
         for s, ts in tools.SKILL_TOOLS.items():
             print(f"  {s:13s} 도구: {', '.join(ts)}")
         return

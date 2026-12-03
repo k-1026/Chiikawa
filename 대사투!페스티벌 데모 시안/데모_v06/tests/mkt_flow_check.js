@@ -30,6 +30,7 @@ const pickSns = (w, name) => { press(w.run('mktStart()'), name + ' 고르기 →
 
 const tests = {
   youtube_video_is_shown_as_background_work() {
+    assert.ok(code.includes("bgStart('youtube','유튜브 영상 분석',bgPage,'중')"), '무료로 만들기(드리미나)도 뒤에서 만드는 중으로 보인다')
     assert.ok(code.includes("bgStart('youtube','유튜브 영상',bgPage)") && code.includes("bgEnd('youtube'"), '유튜브 영상 만들기는 뒤에서 만드는 중으로 보인다')
   },
   async video_status_is_checked_on_other_screens_while_background_chip_runs() {
@@ -89,26 +90,26 @@ const tests = {
   },
   making_step_shows_its_pages() {
     const w = world(); const parts = w.run('mktHeader("insta")')
-    assert.deepStrictEqual(buttons(parts[2]).map(text), ['쇼츠·릴스 영상', '인스타그램', '포스터'])
+    assert.deepStrictEqual(buttons(parts[2]).map(text), ['쇼츠·릴스 영상', '인스타그램'])
     assert.strictEqual(w.run('mktHeader("mktstart")').length, 2)   // 고르기 단계에는 아래 줄이 없다
   },
   steps_follow_the_chosen_sns() {
     const plain = v => JSON.parse(JSON.stringify(v)), hints = w => plain(w.run('mktSteps()').map(x => x.hint)), pages = w => plain(w.run('mktSteps()')[1].pages.map(([id, label]) => id + ':' + label))
     const none = world()
-    assert.deepStrictEqual(pages(none), ['refs:쇼츠·릴스 영상', 'insta:인스타그램', 'poster:포스터'], '고르기 전에는 모두')
+    assert.deepStrictEqual(pages(none), ['refs:쇼츠·릴스 영상', 'insta:인스타그램'], '고르기 전에는 모두(포스터는 인스타그램 안)')
     assert.strictEqual(hints(none)[2], '올리기 · 내려받기')
     const yt = world(); pickSns(yt, 'YouTube')
     assert.deepStrictEqual(pages(yt), ['refs:쇼츠 영상'])
     assert.deepStrictEqual(hints(yt), ['YouTube 고름', '트렌드 분석 · AI 제작', 'YouTube에 올리기 · 내려받기'])
     const ig = world(); pickSns(ig, 'Instagram')
-    assert.deepStrictEqual(pages(ig), ['insta:릴스·카드뉴스', 'poster:포스터'])
+    assert.deepStrictEqual(pages(ig), ['insta:릴스·카드뉴스·포스터'])
     assert.deepStrictEqual(hints(ig), ['Instagram 고름', '트렌드 분석 · AI 제작', 'Instagram에 올리기 · 내려받기'])
     const local = world({local: true}); pickSns(local, 'YouTube')
     assert.deepStrictEqual(pages(local), ['refs:쇼츠 영상', 'motion:마스코트 챌린지 영상'])
     assert.strictEqual(ig.run('mktStepOf("refs")'), 2, '다른 SNS 의 만드는 화면도 여전히 2단계로 잠겨요')
     assert.ok(plain(buttons(ig.run('mktHeader("refs")')[2]).map(text)).includes('쇼츠·릴스 영상'), '그 화면에 들어가 있으면 모두 보여요')
     const bar = buttons(ig.run('mktHeader("insta")')[2]).map(text)
-    assert.deepStrictEqual(bar, ['릴스·카드뉴스', '포스터'], '본문 위 작은 줄도 같아요')
+    assert.deepStrictEqual(bar, ['릴스·카드뉴스·포스터'], '본문 위 작은 줄도 같아요')
   },
   results_page_has_no_step_bar() {
     const w = world(); assert.strictEqual(w.run('mktHeader("mktmine")').length, 1)
@@ -145,8 +146,8 @@ const tests = {
     assert.ok(!labels.includes('쇼츠 영상 만들기 →'), labels)
     press(view, '릴스 영상 만들기 →'); assert.strictEqual(w.run('mktState().insta'), 'reels')
     press(view, '카드뉴스(캐러셀) 만들기 →'); assert.strictEqual(w.run('mktState().insta'), 'carousel')
-    press(view, '포스터 만들기 →')
-    assert.deepStrictEqual(w.routes, ['insta', 'insta', 'poster'])
+    press(view, '포스터 만들기 →'); assert.strictEqual(w.run('mktState().insta'), 'poster')
+    assert.deepStrictEqual(w.routes, ['insta', 'insta', 'insta'], '포스터도 인스타그램 화면 안에서 만든다')
   },
   back_to_sns_choice() {
     const w = world(); press(pickSns(w, 'YouTube'), '← SNS 다시 고르기')
@@ -163,23 +164,44 @@ const tests = {
     const w = world({local: true}); press(pickSns(w, 'YouTube'), '챌린지 영상 만들기 →')
     assert.deepStrictEqual(w.routes, ['motion'])
   },
-  instagram_chooser_names_card_news() {
-    const w = world(); w.run('carouselStudio = () => el("div", {}, el("h1", {}, "카드뉴스 만들기"), el("section", {}, "본문")); videoStudio = () => el("div", {}, el("h1", {}, "릴스 영상 만들기"), el("section", {}, "본문"))')
+  instagram_chooser_names_reels_card_news_poster() {
+    const w = world(); w.run('carouselStudio = () => el("div", {}, el("h1", {}, "카드뉴스 만들기"), el("section", {}, "본문")); videoStudio = () => el("div", {}, el("h1", {}, "릴스 영상 만들기"), el("section", {}, "본문")); posterStudio = () => el("div", {}, el("h1", {}, "포스터 만들기"), el("section", {}, "본문"))')
     const view = w.run('instagramStudio()')
-    assert.deepStrictEqual(buttons(view).map(b => text(b).trim()), ['릴스 영상', '카드뉴스'])
+    assert.deepStrictEqual(buttons(view).map(b => text(b).trim()), ['릴스 영상', '카드뉴스', '포스터'])
     assert.strictEqual(view.children[0].tag, 'h1', '제목이 맨 위')
     assert.ok(text(view.children[1]).includes('다른 것 만들기'), '바꾸기 단추는 제목 바로 아래, 작게')
+    w.run('mktState().insta = "poster"'); assert.strictEqual(text(w.run('instagramStudio()').children[0]), '포스터 만들기')
   },
-  poster_studio_is_ready_but_waits_for_the_agent() {
-    const w = world(); const v = w.run('posterStudio()')
-    assert.ok(text(v).includes('포스터 만들기') && text(v).includes('준비 중'))
-    const make = buttons(v).find(b => text(b).startsWith('포스터 만들기'))
-    assert.ok(make && make.attrs.disabled, '에이전트가 오기 전에는 만들기 단추가 잠겨 있다')
-    const title = all(v, x => x.attrs.id === 'f-poster-title')[0]; title.attrs.oninput({target: {value: '대구 치맥 페스티벌'}})
-    assert.strictEqual(w.run('mktState().poster.title'), '대구 치맥 페스티벌', '적은 내용은 다른 화면에 다녀와도 남는다')
-    const sizes = buttons(v).filter(b => 'aria-pressed' in b.attrs && b.attrs.class.includes('poster-size'))
-    assert.deepStrictEqual(sizes.map(text), ['인스타그램 4:5', '스토리·릴스 9:16', '인쇄용 A2 세로'])
-    click(sizes[2]); assert.strictEqual(w.run('mktState().poster.size'), 'a2')
+  async poster_studio_makes_a_poster_in_the_background() {
+    const w = world(), calls = [], bg = []
+    w.ctx.bgStart = (...a) => bg.push(['start', ...a]); w.ctx.bgEnd = (...a) => bg.push(['end', ...a])
+    let finish; w.ctx.api = (path, body, ms, opts) => { calls.push({path, body: JSON.parse(JSON.stringify(body)), opts}); return new Promise(r => { finish = r }) }
+    const v = w.run('posterStudio()')
+    assert.ok(!text(v).includes('준비 중'), '이제 바로 만들 수 있다')
+    const make = buttons(v).find(b => text(b).trim() === '포스터 만들기'); assert.ok(make && !make.attrs.disabled)
+    click(make); assert.strictEqual(calls.length, 0, '내용이 없으면 보내지 않는다')
+    assert.ok(text(w.run('posterStudio()')).includes('알리고 싶은 내용'), '무엇을 적을지 알려 준다')
+    const field = id => all(w.run('posterStudio()'), x => x.attrs.id === id)[0]
+    field('f-poster-topic').attrs.oninput({target: {value: '사투리 퀴즈 무대'}}); field('f-poster-date').attrs.oninput({target: {value: '10월 3일'}})
+    assert.strictEqual(w.run('mktState().poster.topic'), '사투리 퀴즈 무대', '적은 내용은 다른 화면에 다녀와도 남는다')
+    click(buttons(w.run('posterStudio()')).find(b => text(b).trim() === '포스터 만들기'))
+    assert.strictEqual(calls[0].path, '/api/marketing/poster-agent')
+    assert.strictEqual(calls[0].body.topic, '사투리 퀴즈 무대'); assert.strictEqual(calls[0].body.date, '10월 3일')
+    assert.strictEqual(typeof calls[0].opts.onProgress, 'function', '진행 단계를 받는다')
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(bg[0])), ['start', 'poster', '포스터', 'insta'], '다른 화면에 가도 뒤에서 만드는 중으로 보인다')
+    calls[0].opts.onProgress({done: 3, total: 5}); assert.ok(text(w.run('posterStudio()')).includes('3/5'))
+    finish({poster: {name: 'daesatu-poster.png', data: 'QUJD'}}); await new Promise(r => setTimeout(r, 0))
+    const done = w.run('posterStudio()')
+    assert.ok(all(done, n => n.tag === 'img' && n.attrs.src === 'data:image/png;base64,QUJD').length === 1, '만든 포스터를 보여 준다')
+    assert.ok(all(done, n => n.tag === 'a' && 'download' in n.attrs && text(n).includes('내려받기')).length === 1, '내려받기')
+    assert.strictEqual(bg[1][0], 'end'); assert.strictEqual(bg[1][4], true)
+  },
+  async poster_error_is_shown() {
+    const w = world(), bg = []; w.ctx.bgStart = () => {}; w.ctx.bgEnd = (...a) => bg.push(a)
+    w.ctx.api = () => Promise.reject(new Error('포스터를 만들지 못했어요.'))
+    w.run('mktState().poster = {topic: "축제"}'); click(buttons(w.run('posterStudio()')).find(b => text(b).trim() === '포스터 만들기'))
+    await new Promise(r => setTimeout(r, 0))
+    assert.ok(text(w.run('posterStudio()')).includes('포스터를 만들지 못했어요.')); assert.strictEqual(bg[0][3], false)
   },
   motion_page_falls_back_when_off() {
     assert.ok(text(world({local: true}).run('mktMotionPage()')).includes('쇼츠·릴스 시연'))

@@ -3,6 +3,7 @@
 """
 import base64
 import html
+import io
 import json
 import os
 import re
@@ -121,7 +122,7 @@ window.addEventListener('load', () => {
 # 글자 맞춤: 상자(두루마리·패널·티켓·정보 카드) 안의 한 줄 글자가 상자 안쪽 폭보다 넓으면 글자 크기를 줄여 맞춘다.
 FIT_JS = r"""
 window.addEventListener('load', () => {
-  const boxes = '.scroll, .panel, .ticket, .info, .bottom, .page';
+  const boxes = '.scroll, .panel, .ticket, .info, .bottom, .art-info, .art-title-box, .art-msg, .art-line, .kv-info, .page';
   for (const el of document.querySelectorAll('.date-big, .ribbon-place, .kicker, .message, .title, .date-sub, .sign, .headline')) {
     const box = el.parentElement.closest(boxes);
     if (!box) continue;
@@ -129,6 +130,15 @@ window.addEventListener('load', () => {
     const inner = box.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     let fs = parseFloat(getComputedStyle(el).fontSize), guard = 0;
     while (el.getBoundingClientRect().width > inner && guard++ < 40) { fs *= 0.95; el.style.fontSize = fs + 'px'; }
+  }
+  // art 정보 상자: 안쪽 내용을 통째로 같은 비율로 줄여 상자에 맞춘다 (모양·비율 유지)
+  for (const box of document.querySelectorAll('.art-info')) {
+    const inner = box.querySelector('.art-inner'); if (!inner) continue;
+    const cs = getComputedStyle(box);
+    const bw = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const bh = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const k = Math.min(1, bw / inner.scrollWidth, bh / inner.scrollHeight);
+    if (k < 1) inner.style.zoom = k;
   }
 });
 """
@@ -187,7 +197,7 @@ window.addEventListener('load', () => {
       if (q.left < b.left - 2 || q.right > b.right + 2) { issues.push('상자 밖으로 삐져나옴: "' + name(el) + '"'); break; }
     }
   }
-  for (const el of document.querySelectorAll('.scroll > *, .panel > *, .ticket > *')) {
+  for (const el of document.querySelectorAll('.scroll > *, .panel > *, .ticket > *, .art-info > *')) {
     const box = el.parentElement.getBoundingClientRect(), r = el.getBoundingClientRect();
     if (r.width && (r.left < box.left - 2 || r.right > box.right + 2)) issues.push('상자 밖으로 삐져나옴: "' + name(el) + '"');
   }
@@ -264,7 +274,7 @@ window.addEventListener('load', () => {
       }
     }
   }
-  const imgs = [...document.querySelectorAll('.content img')].filter(im => !im.closest('.crowd')).map(im => [im, im.getBoundingClientRect()]);
+  const imgs = [...document.querySelectorAll('.content img')].filter(im => !im.closest('.crowd') && !im.classList.contains('hb')).map(im => [im, im.getBoundingClientRect()]);
   for (const [im, ri] of imgs) {
     const label = im.getAttribute('alt') || 'img';
     if (!im.complete || !im.naturalWidth) issues.push('그림을 못 불러옴: ' + label);
@@ -301,13 +311,6 @@ def build_html(body: str, css: str, bg: Path | None, title: str, page: dict | No
     )
 
 
-def _container_flags() -> list[str]:
-    """사이트 서버(Docker, root)에서는 Chromium 이 샌드박스 없이만 뜨고 공유 메모리가 작다. (대사투 사이트 연결 때 추가)"""
-    if os.name != "nt" and hasattr(os, "geteuid") and os.geteuid() == 0:
-        return ["--no-sandbox", "--disable-dev-shm-usage"]
-    return []
-
-
 def _chrome(html_path: Path, extra: list[str], page: dict | None = None) -> subprocess.CompletedProcess:
     page = page or PAGES["slide"]
     profile = tempfile.mkdtemp(prefix="imgagent_chrome_")  # 켜져 있는 Chrome 과 분리
@@ -316,7 +319,7 @@ def _chrome(html_path: Path, extra: list[str], page: dict | None = None) -> subp
         f"--force-device-scale-factor={page['scale']}", "--no-first-run", "--no-default-browser-check",
         "--allow-file-access-from-files", f"--user-data-dir={profile}",
         f"--window-size={page['w']},{page['h']}",
-        "--virtual-time-budget=3000", *_container_flags(), *extra,
+        "--virtual-time-budget=3000", *extra,
         html_path.resolve().as_uri(),
     ]
     try:
@@ -446,9 +449,45 @@ _pollinations_lock = threading.Lock()
 _pollinations_last = 0.0
 
 
+# ── 대사투 사이트 연결 때 추가: 그림 스위치(ART_MODE) ─────────────────────────────
+# off = AI 그림을 아예 그리지 않음(배포 사이트, 추가 비용 0). 유료 나노 바나나·워터마크 폴리네이션스 모두 막는다.
+# gpt = 내 ChatGPT 구독(Codex)으로만 그림(내 컴퓨터 시뮬레이션). 나노 바나나 자리를 GPT 가 대신한다.
+# 값이 없으면 원래(king 브랜치) 동작.
+def art_mode() -> str:
+    return os.environ.get("ART_MODE", "").strip().lower()
+
+
+def _codex_image(prompt: str, refs=()) -> str:
+    """사이트의 ai_v06 에 있는 Codex 그림 함수(내 ChatGPT 구독). base64 JPEG 를 돌려준다."""
+    import sys
+    ai = Path(__file__).resolve().parents[2] / "ai_v06"
+    if str(ai) not in sys.path:
+        sys.path.append(str(ai))
+    from agent_core import models
+    return models.codex_image(prompt, refs=refs)
+
+
+def _gpt_generate(prompt: str, ratio: str, images: list[bytes] | None) -> bytes:
+    from PIL import Image
+    with tempfile.TemporaryDirectory() as folder:
+        refs = []
+        for i, im in enumerate(images or []):
+            f = Path(folder) / f"ref{i}.png"
+            f.write_bytes(im)
+            refs.append(str(f))
+        note = ("\n\nAspect ratio " + ratio + ". The first attached image(s) are layout guides: follow their composition "
+                "but do not copy the guide boxes or any guide text.") if refs else "\n\nAspect ratio " + ratio + "."
+        data = base64.b64decode(_codex_image(prompt + note, refs=refs))
+    buf = io.BytesIO()
+    Image.open(io.BytesIO(data)).convert("RGB").save(buf, "PNG")
+    return buf.getvalue()
+
+
 def _pollinations(prompt: str) -> bytes:
     """Pollinations 무료 이미지 생성. 키 없이 동작(45초에 1장, 작은 크기, 워터마크).
     POLLINATIONS_API_KEY(무료 가입)가 있으면 제한·워터마크 없이 1080x1350."""
+    if art_mode() in ("off", "gpt"):
+        raise RuntimeError("무료 워터마크 그림은 쓰지 않아요(ART_MODE=" + art_mode() + ").")
     global _pollinations_last
     key = config.POLLINATIONS_API_KEY
     params = {"width": config.SLIDE_W, "height": config.SLIDE_H, "seed": random.randint(1, 10**9)}
@@ -491,47 +530,127 @@ def _pollinations(prompt: str) -> bytes:
     raise RuntimeError("Pollinations 무료 한도 때문에 이미지를 받지 못했습니다.")
 
 
-def make_background(run_dir: Path, prompt: str, filename: str, fmt: str = "poster") -> str:
-    """AI 로 글자 없는 배경 이미지를 만든다 (무료 Pollinations / Gemini / OpenAI)."""
-    provider = config.resolve_image_provider()
-    full = prompt + "\nNo text, no letters, no logos in the image. Portrait background for a 4:5 card."
-    if provider == "canva":   # 캔바(백그라운드 Claude Code 경유) — 실패하면 무료 Pollinations 로
-        from . import canva_bg
-        try:
-            path = canva_bg.generate(prompt, run_dir / "backgrounds" / (Path(filename).stem + ".png"), fmt)
-            return str(path.relative_to(run_dir))
-        except canva_bg.CanvaError as e:
-            print(f"  (캔바 배경 실패 → 무료 그림으로 대신: {e})", flush=True)
-            provider = "pollinations"
-    if provider == "pollinations":
-        data = _pollinations(full)
-        name = Path(filename).stem + ".jpg"
-        return _save_bg(run_dir, name, data)
-    if provider == "openai":
-        from openai import OpenAI
-        client = OpenAI(api_key=config.OPENAI_API_KEY, timeout=config.LLM_TIMEOUT)
-        resp = client.images.generate(
-            model=config.OPENAI_IMAGE_MODEL, prompt=full, size="1024x1536", n=1,
-        )
-        b64 = resp.data[0].b64_json if resp.data else None
-        if not b64:
-            raise RuntimeError("이미지 모델이 이미지를 돌려주지 않았습니다.")
-        return _save_bg(run_dir, filename, base64.b64decode(b64))
-    if provider == "gemini":
-        from google import genai
-        from google.genai import types
-        client = genai.Client(api_key=config.GEMINI_API_KEY)
-        resp = client.models.generate_content(
-            model=config.GEMINI_IMAGE_MODEL,
-            contents=full,
-            config=types.GenerateContentConfig(
-                response_modalities=["IMAGE"],
-                image_config=types.ImageConfig(aspect_ratio="4:5", image_size=config.GEMINI_IMAGE_SIZE),
-            ),
-        )
+GEMINI_RATIOS = {"poster": "2:3", "a3": "2:3", "card": "4:5", "story": "9:16", "square": "1:1", "slide": "16:9"}
+
+
+def gemini_models(stage: str = "final") -> tuple[list[str], str]:
+    """단계별 Gemini 이미지 모델 순서와 크기. 시안(draft) = 2 Lite 저해상도, 최종(final) = 나노 바나나 2 고화질."""
+    if stage == "draft":
+        return list(dict.fromkeys(config.GEMINI_IMAGE_DRAFT_MODELS)), config.GEMINI_IMAGE_DRAFT_SIZE
+    return list(dict.fromkeys([config.GEMINI_IMAGE_MODEL] + config.GEMINI_IMAGE_FALLBACK_MODELS)), config.GEMINI_IMAGE_SIZE
+
+
+def gemini_generate(prompt: str, ratio: str, stage: str = "final", images: list[bytes] | None = None) -> tuple[bytes, str]:
+    """Gemini 이미지 모델로 한 장. images 를 주면(구도 가이드 등) 함께 보낸다.
+    한도를 다 쓴 모델은 이번 실행에서 건너뛰고 다음 모델로. 모두 다 쓰면 '한도(quota)' 오류. 반환: (그림, 쓴 모델)"""
+    if art_mode() == "off":
+        raise RuntimeError("AI 그림이 꺼져 있어요. CSS 로 그려 주세요.")
+    if art_mode() == "gpt":
+        return _gpt_generate(prompt, ratio, images), "gpt"
+    from google import genai
+    from google.genai import types
+    client = genai.Client(api_key=config.GEMINI_API_KEY)
+    models, size = gemini_models(stage)
+    contents = [types.Part.from_bytes(data=im, mime_type="image/png") for im in (images or [])] + [prompt]
+    errors = []
+    for model in models:
+        with _exhausted_lock:
+            if "gemini:" + model in _exhausted:
+                continue
+        resp = None
+        for img_cfg in (types.ImageConfig(aspect_ratio=ratio, image_size=size), types.ImageConfig(aspect_ratio=ratio)):
+            try:
+                resp = client.models.generate_content(
+                    model=model, contents=contents,
+                    config=types.GenerateContentConfig(response_modalities=["IMAGE"], image_config=img_cfg))
+                break
+            except Exception as e:
+                msg = str(e)[:200]
+                low = msg.lower()
+                if any(w in low for w in _QUOTA_WORDS) or "404" in msg or "not_found" in low:
+                    with _exhausted_lock:
+                        _exhausted.add("gemini:" + model)
+                    errors.append(f"{model}: {msg[:80]}")
+                    print(f"  ({model} 한도 초과·사용 불가 → 다음 Gemini 이미지 모델로)", flush=True)
+                    resp = None
+                    break
+                if img_cfg.image_size and ("image_size" in low or "invalid" in low):
+                    continue        # 이 모델이 크기 지정을 못 받으면 크기 없이 한 번 더
+                raise
+        if resp is None:
+            continue
         for cand in resp.candidates or []:
             for part in (cand.content.parts if cand.content else []) or []:
                 if getattr(part, "inline_data", None) and part.inline_data.data:
-                    return _save_bg(run_dir, filename, part.inline_data.data)
-        raise RuntimeError("이미지 모델이 이미지를 돌려주지 않았습니다.")
-    raise RuntimeError("AI 배경이 꺼져 있습니다. CSS 그라데이션·도형으로 배경을 대신 만드세요.")
+                    if model != models[0]:
+                        print(f"  (그림은 {model} 로 만들었어요)", flush=True)
+                    return part.inline_data.data, model
+        raise RuntimeError(f"{model} 이 이미지를 돌려주지 않았습니다.")
+    raise RuntimeError("Gemini 이미지 모델 한도 초과(quota) — " + " / ".join(errors))
+
+
+def _gemini_image(prompt: str, fmt: str = "poster", stage: str = "final") -> bytes:
+    """글자·캐릭터 없는 배경 한 장."""
+    ratio = GEMINI_RATIOS.get((fmt or "poster").lower(), "4:5")
+    data, _ = gemini_generate(prompt + f"\nNo text, no letters, no logos, no characters or mascots. Full-bleed {ratio} background scene.",
+                              ratio, stage)
+    return data
+
+
+IMAGE_NAMES = {"gemini": "나노 바나나(Gemini)", "canva": "캔바", "openai": "OpenAI 이미지", "pollinations": "무료 Pollinations"}
+_exhausted: set[str] = set()   # 이번 실행에서 한도를 다 쓴 모델 — 다음 장부터 바로 건너뜀
+_exhausted_lock = threading.Lock()
+_QUOTA_WORDS = ("429", "resource_exhausted", "quota", "rate limit", "billing", "insufficient", "한도")
+
+
+def _make_one(provider: str, run_dir: Path, prompt: str, full: str, filename: str, fmt: str, stage: str = "final") -> str:
+    stem = Path(filename).stem
+    if provider == "gemini":
+        return _save_bg(run_dir, stem + ".png", _gemini_image(prompt, fmt, stage))
+    if provider == "canva":
+        from . import canva_bg
+        path = canva_bg.generate(prompt, run_dir / "backgrounds" / (stem + ".png"), fmt)
+        return str(path.relative_to(run_dir))
+    if provider == "openai":
+        from openai import OpenAI
+        client = OpenAI(api_key=config.OPENAI_API_KEY, timeout=config.LLM_TIMEOUT)
+        resp = client.images.generate(model=config.OPENAI_IMAGE_MODEL, prompt=full, size="1024x1536", n=1)
+        b64 = resp.data[0].b64_json if resp.data else None
+        if not b64:
+            raise RuntimeError("이미지 모델이 이미지를 돌려주지 않았습니다.")
+        return _save_bg(run_dir, stem + ".png", base64.b64decode(b64))
+    if provider == "pollinations":
+        return _save_bg(run_dir, stem + ".jpg", _pollinations(full))
+    raise RuntimeError(f"모르는 이미지 모델: {provider}")
+
+
+def make_background(run_dir: Path, prompt: str, filename: str, fmt: str = "poster", stage: str = "final") -> str:
+    """AI 로 글자 없는 배경 이미지를 만든다. config.AI_IMAGE_ORDER 순서대로 시도하고,
+    실패하면 다음 모델로 넘어간다 (기본: 나노 바나나 2 → 캔바 → OpenAI → 무료 Pollinations)."""
+    order = config.image_providers(stage)
+    if not order:
+        raise RuntimeError("AI 배경이 꺼져 있습니다. CSS 그라데이션·도형으로 배경을 대신 만드세요.")
+    full = prompt + "\nNo text, no letters, no logos in the image. Portrait background for a 4:5 card."
+    with _exhausted_lock:
+        todo = [p for p in order if f"{p}:{stage}" not in _exhausted] or order[-1:]
+    errors = []
+    for i, provider in enumerate(todo):
+        try:
+            rel = _make_one(provider, run_dir, prompt, full, filename, fmt, stage)
+            try:   # 어떤 장면을 그렸는지 남김 — 최종본에서 같은 장면을 고화질로 다시 그릴 때 씀
+                (run_dir / rel).with_suffix(".json").write_text(json.dumps(
+                    {"prompt": prompt, "format": fmt, "provider": provider, "stage": stage}, ensure_ascii=False), encoding="utf-8")
+            except OSError:
+                pass
+            return rel
+        except Exception as e:
+            msg = str(e)[:200]
+            errors.append(f"{IMAGE_NAMES.get(provider, provider)}: {msg}")
+            if any(w in msg.lower() for w in _QUOTA_WORDS):
+                with _exhausted_lock:
+                    _exhausted.add(f"{provider}:{stage}")
+                msg = "한도 초과 — 이번 실행에서는 더 쓰지 않음"
+            nxt = IMAGE_NAMES.get(todo[i + 1], todo[i + 1]) if i + 1 < len(todo) else None
+            print(f"  ({IMAGE_NAMES.get(provider, provider)} 배경 실패: {msg}"
+                  + (f" → {nxt}(으)로 넘어감)" if nxt else ")"), flush=True)
+    raise RuntimeError("모든 이미지 모델이 실패했습니다: " + " / ".join(errors))

@@ -7,10 +7,18 @@
 import re
 from functools import lru_cache
 
+from pathlib import Path
+
 from . import config
 
-JDIR = config.ROOT.parent / "세부지침안_main_20261201" / "J파트"
-CORPUS = JDIR / "사투리 사전 전체자료" / "J사투리사전_자료집.md"
+_NAME = Path("사투리 사전 전체자료") / "J사투리사전_자료집.md"
+_CANDIDATES = [   # J파트 최신 원본이 있으면 그것을, 없으면(팀원 컴퓨터) 에이전트에 함께 넣은 사본을 씀
+    config.ROOT.parent / "세부지침안_main_20261201" / "J파트" / _NAME,
+    config.ROOT.parent / "세부지침안" / "J파트" / _NAME,
+    config.ROOT / "design" / "dialect" / "J사투리사전_자료집.md",
+]
+CORPUS = next((c for c in _CANDIDATES if c.exists()), _CANDIDATES[0])
+JDIR = CORPUS.parent.parent
 PRIORITY = {"생활자료(많이)": 0, "현장조사(적당히)": 1, "사전만(적게)": 2}
 
 

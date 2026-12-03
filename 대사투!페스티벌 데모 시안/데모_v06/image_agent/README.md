@@ -25,7 +25,8 @@ pip install -r requirements.txt
 - **Gemini 키(무료)**: [Google AI Studio](https://aistudio.google.com/apikey)에서 키를 받은 뒤 **`API키_등록.bat`을 더블클릭**하세요(`python agent.py setup`과 같아요). 키를 확인하고 `.env`에 저장해요. 글은 무료 모델 `gemini-3.8-flash`로 쓰고, 그 모델을 못 쓰면 다른 무료 모델로 알아서 바꿔요.
 - **OpenAI 키(선택, 유료)**: `OPENAI_API_KEY`를 넣어도 돼요. 두 키가 다 있으면 OpenAI가 우선이에요.
 - 이미지는 이 PC의 Chrome(없으면 Edge)으로 HTML을 PNG로 바꿔서 만들어요. 따로 설치할 건 없어요.
-- AI 배경 그림은 무료 [Pollinations](https://pollinations.ai)로 만들어요(기본값). 키 없이 45초에 1장이 만들어지고 워터마크가 들어가요. enter.pollinations.ai에서 무료로 가입한 뒤 `POLLINATIONS_API_KEY`를 넣으면 이 제한이 풀려요. 유료 나노 바나나 2는 `AI_IMAGE_PROVIDER=gemini`로 바꾸면 써요. `inputs/`에 직접 넣은 그림도 배경으로 써요.
+- **아트 판(art) 방식 (기본)**: 나노 바나나가 구도 가이드대로 장면·그림체·글자 없는 빈 간판까지 그린 '틀'을 만들고, 코드가 그 위 정해진 자리에 정보 글자와 원본 캐릭터 PNG를 얹어요. 시안 3개는 구도(sky_sign·giant_object·diagonal·stage·side_column·window)와 그림체(clay3d·flat_vector·paper_cut·risograph·watercolor·retro_comic·night_neon)가 모두 다르게 나와요. 제목 '대사투 페스티벌'만 AI 레터링으로 그리고, 다시 읽어서 틀리면 코드 제목으로 바꿔요. 시안은 나노 바나나 2 Lite 저해상도, 고른 안은 **시안 그림을 참고로 같은 구도 그대로** 나노 바나나 2 고화질(2K)로 다시 그려요. 레퍼런스 조사는 기본으로 꺼져 있어요(`USE_REFERENCES=on`으로 켬).
+- AI 배경 그림: (art 가 아닌 레이아웃) 추천 시안 배경은 나노 바나나 2 Lite → 무료 그림 순으로 빠르게 만들고(`AI_IMAGE_ORDER_DRAFT`), 시안을 고르면 **최종본 한 장만 같은 장면을 나노 바나나 2(유료)로 고화질로 다시 그려요**. 나노 바나나 2 한도를 다 쓰면 나노 바나나 2.1 → 2 Lite → 1세대(`GEMINI_IMAGE_FALLBACK_MODELS`) → 캔바 → OpenAI 이미지 → 무료 [Pollinations](https://pollinations.ai) 순서로 넘어가요(`AI_IMAGE_ORDER`로 순서 변경, 키 없는 모델은 건너뜀). 자동 개선(improve)은 배경을 다시 그리지 않아요. Pollinations는 키 없이 45초에 1장·워터마크이고, enter.pollinations.ai에서 무료로 가입한 뒤 `POLLINATIONS_API_KEY`를 넣으면 이 제한이 풀려요. `inputs/`에 직접 넣은 그림도 배경으로 써요.
 
 ## 실행
 
@@ -76,6 +77,10 @@ python agent.py pick latest 2 "색은 1안처럼"
 ### 2차 업그레이드 (2026-12-01)
 
 - **자세 라이브러리**(`design/assets/mascots/`, `core/library.py`): D파트 자세 시트에서 24자세를 잘라 감정 태그를 붙였어요. `python agent.py build-poses`로 다시 만들 수 있어요.
+- **새 자세 만들기**(`core/newpose.py`, `design/mascot_spec/`): 시트에 없는 자세는 `python agent.py new-pose 대키미 "두 손으로 별을 들고 웃음"`.
+  D파트 성체 스펙시트 v04·재현조정값·금지사항·표정자세 시트의 고정값(`character_lock.json`)과 승인 기준 그림 4장(`mascot_spec/refs/`)으로 그리고,
+  코드 점검(흰 배경·전신·한 명) + AI 눈 점검(안테나 2개·귀·주둥이/리본·배 무늬·패드 개수와 색·손가락·이빨·글자)을 통과할 때까지 이유를 붙여 다시 그려요(기본 3번).
+  통과하면 `design/assets/mascots/custom.json`에 `daekimi_new_NN` 식으로 추가(상태: AI 생성 — 사람 확인 필요). `--dry-run`은 요금 없이 프롬프트만 보여 줘요.
 - **캐릭터 연출**: `role`(hero·reaction·peek), `flip`, `tilt`(±10도), `scale`을 쓸 수 있어요. 빼꼼(peek)은 아래쪽만 최대 30% 잘리고 머리와 더듬이는 항상 보여요(D01).
 - **손맛 그래픽**: 손글씨 메모·말풍선, 테이프, 도장, 찢은 종이, 스티커 칩, 뱃지·흩뿌림형 프로그램이 있어요.
 - **글꼴**: Google Fonts OFL 6종을 `design/fonts/`에 넣었어요(라이선스 파일 포함).

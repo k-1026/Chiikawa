@@ -55,6 +55,26 @@ def _mascot_list() -> str:
 BRAND_HINTS = {"daesatu": ("대사투", "대구 사투리 페스티벌")}
 
 
+def _poster_rules() -> str:
+    from .concepts import catalog_text
+    return ("\n\n[홍보 포스터 규칙 — 한눈에 보는 그림 한 장, 카드뉴스와 다르다]\n"
+            "- 레퍼런스(inputs/references/target_*.webp, 팀이 만든 대사투 밤하늘 키비주얼)는 '이런 디자인도 있다'는 참고일 뿐 따라 할 틀이 아니다. "
+            "세 안 중 많아야 한 안만 그 결(keyvisual·keyvisual_top + 밤하늘 애니)을 쓰고, 나머지는 전혀 다른 방향으로 간다.\n"
+            "- 세 안은 구도·그림체·색·컨셉·캐릭터 연출이 모두 달라야 한다. composition 은 keyvisual / keyvisual_top / sky_sign / giant_object / "
+            "diagonal / stage / side_column / window 중에서, style 은 anime_night / anime_sunset / storybook_pastel / clay3d / flat_vector / "
+            "paper_cut / risograph / watercolor / retro_comic / night_neon 또는 새 영어 설명으로 — 세 안이 서로 겹치지 않게. "
+            "밤하늘만 반복하지 말고 낮·노을·실내·추상 그래픽 등 시간과 분위기도 바꾼다.\n"
+            "- 공통: 포스터는 한눈에 — 행사 이름이 가장 크고, 정보는 날짜·장소 위주로 짧게. 프로그램 목록·해시태그 같은 긴 설명은 카드뉴스 몫. "
+            "캐릭터는 우리 원본 PNG 를 코드가 얹는다.\n"
+            "- keyvisual 계열을 쓰는 안만: content.art.dialect_art = {\"text\": 대키미 사투리 한마디(2~6글자, J 사전 자동 사용 단어), \"ids\": [J ID]} 를 넣으면 "
+            "가운데 하늘색 빛 말풍선 안에 들어가고, art.bubble_reply 에 외지몽 표준어 반응(선택)은 초록 말풍선에 들어간다.\n"
+            "- 제목: 브랜드 팩에 기본 로고(logo)가 있으면(대사투: '대사투! FESTIVAL' 로고) 제목 자리에 그 로고가 자동으로 들어간다 — "
+            "content.title 은 행사 이름 그대로 두고 title_img 는 넣지 않는다. 로고가 잘 보이게 제목 자리 배경은 차분하게.\n"
+            "- make_art: title 에 행사 이름(로고가 있으면 AI 제목 레터링은 건너뜀), title_look 은 안의 그림체에 맞게(안마다 다르게), cast_mode 도 안마다 다르게.\n"
+            "- 안마다 컨셉(장면·시간·분위기)을 다르게: content.art.concept 에 id 또는 새 컨셉 이름. 아래 목록은 예시일 뿐 새로 지어내도 된다.\n"
+            "[컨셉 예시]\n" + catalog_text())
+
+
 def detect_brand(request: str) -> str | None:
     for key, words in BRAND_HINTS.items():
         if any(w in request for w in words):
@@ -96,7 +116,7 @@ def context_block(brand: str | None) -> str:
     parts = [f"[자세 라이브러리 — mascots[].pose 에 id 를 쓴다]\n{library.catalog_text()}",
              f"[사투리 자동 사용 단어 — ID 를 bubble_ids / notes[].ids 에 적는다]\n{dialect.catalog_text(140)}",
              f"[inputs 그림 (장면·배경용)]\n{_mascot_list()}",
-             reference_brief()]
+             reference_brief() if config.USE_REFERENCES else ""]
     if brand:
         b = design.load_brand(brand)
         parts.insert(0, "[브랜드 팩 — 고정값은 코드가 덮어씀]\n" + json.dumps(b, ensure_ascii=False, indent=1))
@@ -112,8 +132,11 @@ def start(request: str, fmt: str, auto: bool = False, brand: str | None = None, 
     log("studio", f"시작 → {root}" + (f" (브랜드 팩: {brand})" if brand else ""))
 
     # 1) 레퍼런스 조사 (검색어 → 검색·페이지 정보 수집 → 고르기)
-    research = collect_references(request, fmt, root / "1_research")
-    refs = pinned_refs() + (research.get("references") or [])   # 사용자 고정 레퍼런스를 맨 앞에
+    if config.USE_REFERENCES:
+        research = collect_references(request, fmt, root / "1_research")
+        refs = pinned_refs() + (research.get("references") or [])   # 사용자 고정 레퍼런스를 맨 앞에
+    else:   # 레퍼런스 끔 (기본) — 조사 없이 바로 시안
+        research, refs = {"references": [], "insights": []}, []
     research["references"] = refs
     for i, ref in enumerate(refs):
         ref["id"] = i
@@ -122,22 +145,71 @@ def start(request: str, fmt: str, auto: bool = False, brand: str | None = None, 
 
     # 2) 추천안 3개
     ref_text = "\n".join(f"[{r['id']}] {r.get('title', '')} ({r.get('site', '')}) — {r.get('why', '')}" for r in refs)
-    designer = Agent("designer", root / "2_proposals")
-    designer.ctx.brand = brand
     copy_block = f"\n\n[장별 문구 — 카드뉴스 표지는 1번 장 문구를 쓴다]\n{copy}" if copy else ""
-    r2 = designer.run(
-        f"[모드] proposals (추천안 3개)\n[형식] format = {fmt}\n[요청]\n{request}{copy_block}\n\n"
-        f"[레퍼런스 경향]\n" + "\n".join(f"- {x}" for x in research.get("insights") or []) +
-        f"\n\n[레퍼런스 목록 (ref_ids 에 번호를 쓴다)]\n{ref_text or '(없음)'}\n\n{context_block(brand)}")
-    data = extract_json(r2["final"]) or {}
-    proposals = [p for p in (data.get("proposals") or []) if isinstance(p, dict)][:3]
+    POSTER_RULES = _poster_rules() if fmt == "poster" else ""
+    base = (f"[형식] format = {fmt}\n[요청]\n{request}{copy_block}\n\n"
+            f"[레퍼런스 경향]\n" + "\n".join(f"- {x}" for x in research.get("insights") or []) +
+            f"\n\n[레퍼런스 목록 (ref_ids 에 번호를 쓴다)]\n{ref_text or '(없음)'}"
+            + (POSTER_RULES if fmt == "poster" and config.GEMINI_API_KEY else "")
+            + ("\n\n[이번 시안 규칙] layout \"art\" 로 만든다. make_art 를 한 번 불러 "
+               "composition·style·object(빈 간판 종류)·scene 을 정한다(앞 안과 같은 구도·같은 그림체 금지, make_art 에 cast_mode 를 넘김). "
+               "title 에 행사 이름을 넘겨 AI 제목 레터링도 받고, chips(프로그램)가 있으면 icons 에 프로그램마다 구체적인 그림 설명(영어)을 "
+               "넘겨 그림체에 맞는 AI 아이콘을 받아 content.art.icons 에 넣는다. 글자 받침(holders)도 받아 content.art.holders 에 넣는다. content.art.style 에 make_art 의 style 값을 적는다. "
+               "캐릭터는 art.cast 로 원본 자세 라이브러리를 구도 자리에 얹는다(pose 에는 자세 라이브러리의 id 를 그대로 쓴다). "
+               "troupe 는 두 캐릭터를 서로 다른 자세로 4~5명(같은 캐릭터 다른 자세 허용), 큰 자리에 주인공·작은 자리에 반응하는 자세. "
+               "말풍선은 2개까지."
+               if config.GEMINI_API_KEY and fmt != "poster" else "")
+            + f"\n\n{context_block(brand)}")
+    # 시안 3개를 따로 만든다 — 각자 자기 기록만 다시 읽어서 토큰이 적고, 앞 안 요약을 받아 겹치지 않게 한다
+    modes = ([("duo", "두 캐릭터", ""), ("duo", "대키미", ""), ("solo", "외지몽", "")] if fmt == "poster"
+             else [("solo", "외지몽", "motif"), ("duo", "대키미", "sculpture"), ("troupe", "두 캐릭터", "sculpture")])
+    designers: dict = {}
+    proposals = []
+    for i in (1, 2, 3):
+        d = Agent("designer", root / "2_proposals")
+        d.ctx.brand = brand
+        d.ctx.image_stage = "draft"   # 시안 그림은 나노 바나나 2 Lite 저해상도 (고화질은 최종본에만)
+        d.ctx.max_images = 5          # 아트 판 + 제목 레터링 + 아이콘 + 글자 받침 + 여유 1
+        designers[i] = d
+        done = "\n".join(
+            f"- {q.get('id')}안 '{q.get('name', '')}': layout={q.get('layout')}, "
+            f"art={json.dumps({k: ((q.get('content') or {}).get('art') or {}).get(k) for k in ('concept', 'composition', 'style', 'cast_mode', 'dialect_art')}, ensure_ascii=False)}, "
+            f"자세={[c.get('pose') for c in (((q.get('content') or {}).get('art') or {}).get('cast') or []) if isinstance(c, dict)]}"
+            for q in proposals) or "(아직 없음)"
+        mode, hero, da_mode = modes[i - 1]
+        r = d.run(f"[모드] proposals — 이번에는 {i}안 하나만 만든다 (render_design name = proposal_{i}).\n"
+                  f"final 은 {{\"proposals\": [ {{\"id\": {i}, ...}} ]}} 처럼 이 안 하나만 담는다.\n"
+                  + (f"[이 안의 연출] cast_mode = {mode}, 주인공 = {hero}"
+                     + ".\n" if config.GEMINI_API_KEY else "")
+                  + f"[이미 만든 안 — 구도·그림체·연출·자세 id 를 겹치지 않게]\n{done}\n\n" + base)
+        got = [x for x in ((extract_json(r["final"]) or {}).get("proposals") or []) if isinstance(x, dict)][:1]
+        for x in got:
+            x["id"] = i
+            proposals.append(x)
+        log("studio", f"{i}안 " + ("완료" if got else "실패"))
     if not proposals:
         log("studio", "추천안을 받지 못했어요. 2_proposals/transcript.jsonl 을 확인하세요.")
         return root
 
+    # 정보 글자(머리말·메시지·날짜·시간·장소)도 그림체 레터링으로 (시안 단계 모델, 틀리면 받침+코드 글자).
+    # 디자이너가 고쳐 다시 내면 art 가 새로 오므로 렌더 전마다 채운다 (같은 글은 캐시로 재사용).
+    letter_cache: dict = {}
+
+    def add_letters(props):
+        if not config.GEMINI_API_KEY:
+            return
+        from . import artplate
+        for p in props:
+            if p.get("layout") == "art" and isinstance(p.get("content"), dict):
+                for d in artplate.make_letters(root / "2_proposals", p["content"], p.get("theme") or {}, "draft",
+                                               f"proposal_{p.get('id', 0)}_letter", cache=letter_cache):
+                    log("studio", f"{p.get('id')}안 {d}")
+
     # 코드 점검 + AI 눈 검수 → 문제가 있으면 디자이너에게 되돌려 고치게 한다 (최대 2번)
     (root / "board").mkdir(exist_ok=True)
     for round_ in range(3):
+        add_letters(proposals)
+        _copy_backgrounds(root / "2_proposals", root)   # 시안 그림은 2_proposals 에 저장됨 → 보드 렌더 위치로
         render_proposals(root, proposals, fmt, brand, review_it=True, brief=request[:300])
         def blocked(p):  # 사용 불가 사투리 (반려 단어, 외지몽 사투리 등)
             return [f"'{d['text']}' — {'; '.join(d['notes'])}" for d in p.get("dialect") or [] if d["status"] == "block"]
@@ -150,13 +222,20 @@ def start(request: str, fmt: str, auto: bool = False, brand: str | None = None, 
             f"- {p['id']}안: " + ("; ".join(p.get("issues") or []) or "코드 점검 통과")
             + ((" | 사투리 사용 불가: " + " / ".join(blocked(p))) if blocked(p) else "")
             + (" | 눈 검수: " + review_summary(p)) for p in bad)
-        rr = designer.run(
-            "[검수 결과] 아래 지적을 반영해서 proposals JSON 전체(3안 모두)를 다시 final 로 내라. "
-            "통과한 안은 그대로 두고, 미달인 안만 고친다. 캐릭터 연출 점수가 낮으면 pose·role·flip·tilt 를 바꾸고, "
-            "템플릿 티가 나면 chips_style·hand·notes 로 리듬을 준다.\n" + fb)
-        fixed = [x for x in ((extract_json(rr["final"]) or {}).get("proposals") or []) if isinstance(x, dict)][:3]
-        if len(fixed) == len(proposals):
-            proposals = fixed
+        for p in bad:   # 미달인 안만, 그 안을 만든 디자이너에게 되돌린다 (자기 기록만 다시 읽음)
+            d = designers.get(p.get("id"))
+            if not d:
+                continue
+            d.ctx.renders.clear()
+            mine = "\n".join(x for x in fb.splitlines() if x.startswith(f"- {p['id']}안"))
+            rr = d.run(
+                f"[검수 결과] 아래 지적을 반영해서 {p['id']}안을 고쳐 proposals JSON(이 안 하나)을 다시 final 로 내라. "
+                "캐릭터 연출 점수가 낮으면 pose·role·flip·tilt 를 바꾸고, "
+                "템플릿 티가 나면 chips_style·hand·notes 로 리듬을 준다.\n" + mine)
+            fixed = [x for x in ((extract_json(rr["final"]) or {}).get("proposals") or []) if isinstance(x, dict)][:1]
+            if fixed:
+                fixed[0]["id"] = p["id"]
+                proposals = [fixed[0] if q.get("id") == p["id"] else q for q in proposals]
     state = {"request": request, "format": fmt, "brand": brand, "copy": copy,
              "proposals": proposals, "research": research}
     (root / "state.json").write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -190,7 +269,8 @@ def render_proposals(root: Path, proposals: list, fmt: str, brand: str | None = 
             p["dialect"] = design.dialect_report(p.get("content") or {})
             design.thumbnail(root / png, root / "board" / f"proposal_{i}.jpg", 900)
             if review_it and not issues:
-                p["review"] = review.review(root / png, f"{p.get('name', '')}: {p.get('oneliner', '')}\n{brief}")
+                p["review"] = review.review(root / png, f"{p.get('name', '')}: {p.get('oneliner', '')}\n{brief}",
+                                            kind="poster" if fmt == "poster" else "")
                 log("studio", f"{i}안 눈 검수: {review.summary(p['review'])[:90]}")
         except Exception as e:  # 한 안이 깨져도 나머지는 보여 준다
             p["png"], p["issues"] = "", [f"렌더링 실패: {e}"]
@@ -427,6 +507,36 @@ def find_run(name: str) -> Path:
     return p
 
 
+def _copy_backgrounds(src_dir: Path, dst_dir: Path) -> None:
+    if (src_dir / "backgrounds").is_dir():
+        shutil.copytree(src_dir / "backgrounds", dst_dir / "backgrounds", dirs_exist_ok=True)
+
+
+def _upgrade_background(root: Path, run_dir: Path, content: dict, fmt: str) -> str:
+    """고른 시안의 무료 배경을 같은 장면 설명으로 고화질 모델(나노 바나나 2 우선)에서 한 장 다시 그린다.
+    성공하면 content["background"] 를 새 경로로 바꾸고 그 경로를, 아니면 "" 를 돌려준다."""
+    bg = str(content.get("background") or "").replace("\\", "/")
+    if not bg or bg.startswith("inputs/"):
+        return ""
+    src = next((c for c in (root / "2_proposals" / bg, run_dir / bg) if c.is_file()), None)
+    meta = src.with_suffix(".json") if src else None
+    if not meta or not meta.is_file():
+        return ""
+    info = json.loads(meta.read_text(encoding="utf-8"))
+    if info.get("stage") == "final":
+        return ""
+    try:
+        rel = render.make_background(run_dir, info["prompt"], Path(bg).stem + "_final.png",
+                                     info.get("format") or fmt, stage="final").replace("\\", "/")
+    except Exception as e:
+        log("studio", f"고화질 배경을 못 만들어 시안 배경을 그대로 써요: {str(e)[:150]}")
+        return ""
+    used = json.loads((run_dir / rel).with_suffix(".json").read_text(encoding="utf-8")).get("provider")
+    log("studio", f"최종본 배경을 고화질로 다시 그림 → {rel} ({render.IMAGE_NAMES.get(used, used)})")
+    content["background"] = rel
+    return rel
+
+
 def finish(root: Path, choice: int, notes: str) -> list[str]:
     state = json.loads((root / "state.json").read_text(encoding="utf-8"))
     chosen = next((p for p in state["proposals"] if p.get("id") == choice), None)
@@ -434,19 +544,36 @@ def finish(root: Path, choice: int, notes: str) -> list[str]:
         raise SystemExit(f"{choice}안이 없어요. 있는 안: {[p['id'] for p in state['proposals']]}")
     fmt = chosen.get("format", state["format"])
     run_dir = root / f"3_final_{choice}안"
-    spec = {k: chosen[k] for k in ("name", "layout", "theme", "content") if k in chosen}
+    spec = json.loads(json.dumps({k: chosen[k] for k in ("name", "layout", "theme", "content") if k in chosen}))
     brand = state.get("brand")
+    _copy_backgrounds(root / "2_proposals", run_dir)
+    if spec.get("layout") == "art":
+        from . import artplate
+        done = artplate.upgrade(root, run_dir, spec.setdefault("content", {}), spec.get("theme") or {})
+        for d in done:
+            log("studio", f"최종 고화질: {d}")
+        upgraded = spec["content"].get("background", "") if done else ""
+    else:
+        upgraded = _upgrade_background(root, run_dir, spec.get("content") or {}, fmt)
     agent = Agent("designer", run_dir)
     agent.ctx.brand = brand
+    agent.ctx.max_images = (0 if upgraded else 1) + (1 if fmt == "card" else 0)   # 고화질 배경 한 장 + 카드뉴스 아이콘 세트 한 장
+    bg_rule = (f"\n\n[배경] 시안 그림을 같은 설정의 고화질 그림({upgraded})으로 바꿔 두었다(제목 레터링 포함). "
+               "content.background·content.art(title_img·letters·icons·holders 포함)와 글 문구는 위 [고른 안] 값 그대로 쓰고 make_background·make_art 는 부르지 않는다."
+               if upgraded else
+               "\n\n[배경] 그림 배경이 필요하면 make_background 를 딱 한 번만 불러 고화질 배경을 만든다.")
     copy_block = f"\n\n[장별 문구 — 이 문구를 그대로 쓴다]\n{state['copy']}" if state.get("copy") else ""
+    if fmt == "card" and state.get("copy"):
+        copy_block += ("\n\n[카드뉴스 속지] 장별 문구의 역할(INTRO·PROGRAM·INFO·RECAP·CTA)대로 장을 만든다. PROGRAM 장의 아이콘 설명을 모아 "
+                       "make_icons 를 딱 한 번 불러(style 은 표지 그림체) 장마다 content.icon 에 넣는다. 항목은 points, 일정·장소는 info.")
     r = agent.run(
         f"[모드] final (최종본)\n[형식] format = {fmt}\n[원래 요청]\n{state['request']}{copy_block}\n\n"
         f"[고른 안 — {choice}안]\n{json.dumps(spec, ensure_ascii=False, indent=1)}\n\n"
-        f"[사용자 추가 요청]\n{notes or '(없음) — 고른 안을 다듬어 완성도만 높여라'}\n\n{context_block(brand)}")
+        f"[사용자 추가 요청]\n{notes or '(없음) — 고른 안을 다듬어 완성도만 높여라'}{bg_rule}\n\n{context_block(brand)}")
     pngs = sorted(str(p.relative_to(root)).replace("\\", "/") for p in (run_dir / "design").glob("final*.png")
                   if re.fullmatch(r"final(_\d+)?", p.stem))
     if not pngs:  # 에이전트가 최종 렌더를 못 했으면 고른 안 그대로라도 최종본으로
-        png, _ = design.render_design(run_dir, fmt, chosen["layout"], chosen.get("theme"), chosen.get("content"), "final",
+        png, _ = design.render_design(run_dir, fmt, spec["layout"], spec.get("theme"), spec.get("content"), "final",
                                       brand=brand)
         pngs = [str((run_dir / png).relative_to(root)).replace("\\", "/")]
     from . import review
@@ -502,8 +629,11 @@ def improve(root: Path, choice: int, rounds: int = 5, target: float = 4.6, notes
     history = [{"round": 0, "avg": best_rev.get("avg"), "issues": len(iss0), "kept": True}]
     log("improve", f"시작 점수: {review.summary(best_rev)[:100]}")
 
+    if (run_dir / "backgrounds").is_dir():   # 개선 시도도 최종본과 같은 배경을 쓰게 복사
+        shutil.copytree(run_dir / "backgrounds", work / "backgrounds", dirs_exist_ok=True)
     agent = Agent("designer", work)
     agent.ctx.brand = brand
+    agent.ctx.max_images = 0   # 자동 개선은 배치만 고침 — 유료 배경을 다시 그리지 않음
     stale = 0
     for rnd in range(1, rounds + 1):
         if best_key[0] == 1 and best_key[1] >= target:

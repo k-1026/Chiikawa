@@ -188,8 +188,8 @@ def create(body, runner=None, report=None, env=None):
         _LOCK.release()
 
 
-def _run(cmd, env, report=None):
-    """에이전트를 실행하고 출력(로그)을 돌려준다. 진행 단계는 report 로 알린다."""
+def _run(cmd, env, report=None, progress=None):
+    """에이전트를 실행하고 출력(로그)을 돌려준다. 진행 단계는 report 로 알린다(progress: 로그 → 단계, 포스터도 함께 씀)."""
     lines = []
     try:
         proc = subprocess.Popen(cmd, cwd=str(AGENT_DIR), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -202,7 +202,7 @@ def _run(cmd, env, report=None):
         for line in proc.stdout:
             lines.append(line)
             if report:
-                report(_progress(''.join(lines)))
+                report((progress or _progress)(''.join(lines)))
         proc.wait()
     finally:
         timer.cancel()

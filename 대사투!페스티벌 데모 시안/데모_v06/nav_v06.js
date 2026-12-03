@@ -52,8 +52,8 @@ function navCrumb(){const area=areaOf(S.page);if(area!=='plan'&&area!=='mkt')ret
 const BG=new Map();
 const BG_STATE={running:['⏳','만드는 중'],done:['✅','완료'],failed:['⚠️','실패']};
 function bgPaint(){const n=$('#bg-work');if(!n)return;n.hidden=!BG.size;
- n.replaceChildren(...[...BG].map(([key,j])=>{const [icon,word]=BG_STATE[j.state];
+ n.replaceChildren(...[...BG].map(([key,j])=>{const [icon,w]=BG_STATE[j.state],word=j.state==='running'?j.doing:w;
   return button(el('span',{},icon+' '+j.label+' '+word),()=>{if(j.state==='running'){route(j.page);return}BG.delete(key);bgPaint();route(j.page)},'bg-chip is-'+j.state,{title:j.state==='running'?'그 화면 보기':'눌러서 확인하기'})}))}
-function bgStart(key,label,page){BG.set(key,{label,page,state:'running'});bgPaint()}
+function bgStart(key,label,page,doing='만드는 중'){BG.set(key,{label,page,doing,state:'running'});bgPaint()}
 function bgEnd(key,done,page,ok=true){page=page||BG.get(key)?.page;const j=BG.get(key),here=S.page===page;if(j){j.state=ok?'done':'failed';if(page)j.page=page;if(here)BG.delete(key)}bgPaint();if(done&&!here)feedback(done,!ok)}   // 지금 그 화면이면 결과가 바로 보이니 표시를 치운다
 function bgRunning(key){return BG.get(key)?.state==='running'}

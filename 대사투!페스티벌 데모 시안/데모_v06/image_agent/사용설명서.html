@@ -115,7 +115,7 @@ pip install -r requirements.txt<button class="copy">복사</button></div>
     <li><b>캔바 AI 사용량</b>: 배경 1장에 그림 생성 + 디자인 생성으로 2번 쓰여요. 무료 플랜은 월 사용량이 적고, Pro·교육용은 10배예요.</li>
     <li><b>캔바 계정에 디자인이 쌓여요</b>: 배경마다 디자인 1개가 만들어져요. 가끔 정리해 주세요.</li>
     <li><b>배경만 그려요</b>: 캐릭터·사람·글자는 그리지 않게 막아 두었고, 마스코트는 자세 라이브러리에서 얹어요.</li>
-    <li>캔바가 실패하면 자동으로 무료 그림(Pollinations)으로 대신해요. <code>.env</code>의 <code>AI_IMAGE_PROVIDER</code>로 바꿀 수 있어요(canva / pollinations / off).</li>
+    <li>배경 그림: <b>추천 시안 3개는 무료 그림(Pollinations)</b>으로 만들고, 시안을 고르면 <b>최종본 한 장만 같은 장면을 나노 바나나 2로 고화질로 다시 그려요</b>. 나노 바나나 2 한도를 다 쓰면 나노 바나나 2.1 → 2 Lite → 1세대 → 캔바 → OpenAI 이미지 → 무료 그림 순서로 자동으로 넘어가요. <code>.env</code>의 <code>AI_IMAGE_ORDER</code>로 순서를 바꾸고, <code>AI_IMAGE_PROVIDER=off</code>면 꺼요.</li>
   </ul>
   <h3>AI 배경 그림 (무료 대안)</h3>
   <p>Gemini API에는 지금 무료 이미지 모델이 없어요(나노 바나나 2 등은 모두 유료). 그래서 배경 그림은 무료 서비스를 따로 써요. 에이전트가 필요하다고 판단하면 <b>Pollinations</b>(무료 AI 이미지 서비스)로 배경 그림을 직접 만들어 깔아요. 키도 결제도 필요 없어요. 실행 한 번에 최대 3장까지 만들어요.</p>
@@ -185,6 +185,7 @@ pip install -r requirements.txt<button class="copy">복사</button></div>
   <h2><span class="n">✦</span>디자인 2차 업그레이드: 살아 있는 캐릭터 · 손맛 · 검수</h2>
   <div class="grid2">
     <div class="box"><b>자세 라이브러리 (28개)</b>D파트 자세 시트에서 잘라 낸 외지몽 12 + 대키미 12 + 처음 받은 4포즈. 자세마다 감정 태그(환영·신남·놀람·삐짐·졸림…)가 있어서 장면에 맞는 자세를 골라 써요. 시트가 바뀌면 <code>python agent.py build-poses</code>로 다시 만들어요. 대키미 시트는 v01(미확정 표기)이에요.</div>
+    <div class="box"><b>새 자세 만들기</b>시트에 없는 자세가 필요하면 <code>python agent.py new-pose 대키미 "두 손으로 별을 들고 웃음"</code>. D파트 시트 고정값과 승인 기준 그림으로 그린 뒤 안테나 2개·귀·리본·배 무늬·패드·손가락·글자를 점검해서, 틀리면 이유를 붙여 다시 그려요. 통과한 자세만 라이브러리에 들어가고, 쓰기 전에 사람이 한 번 확인해요. <code>--dry-run</code>은 요금 없이 확인만.</div>
     <div class="box"><b>캐릭터 연출</b>표지는 둘이 크게(마주 보게 좌우 반전), 속지는 한 명이 리액션, 마지막 장은 둘이 함께. 기울기는 ±10도까지, 화면 아래 모서리에서 <b>빼꼼</b> 등장도 돼요. 빼꼼은 몸 아래쪽만 최대 30% 잘리고 <b>머리·더듬이 2개는 항상 다 보여요</b>(D01 규칙).</div>
     <div class="box"><b>손맛 그래픽 · 글꼴</b>손글씨 사투리 말풍선·메모, 마스킹테이프, 원형 도장, 찢은 종이, 기울인 스티커 칩, 둥근 뱃지형 프로그램. 글꼴은 Google Fonts OFL 6종(제목 Black Han Sans · Do Hyeon · Jua / 손글씨 Gaegu · Nanum Pen · Poor Story)을 <code>design/fonts/</code>에 넣었어요.</div>
     <div class="box"><b>대사투 브랜드 팩</b>요청에 "대사투"가 있으면 자동으로 켜져요. 주색 2개(파랑·초록), 제목 글꼴(Black Han Sans, 입체), 손글씨 글꼴(Gaegu), 바닥글(주최 대구얼라들 + 해시태그)은 고정, 배경·장식·보조색·레이아웃은 콘셉트마다 바뀌어요. 파일: <code>design/brands/daesatu.json</code></div>
@@ -264,9 +265,12 @@ pip install -r requirements.txt<button class="copy">복사</button></div>
     <tr><td>GEMINI_API_KEY</td><td>(비어 있음)</td><td>Gemini 키. 넣으면 AI 배경 이미지도 켜져요.</td></tr>
     <tr><td>GEMINI_MODEL</td><td>gemini-3.8-flash</td><td>Gemini 글 쓰는 모델 (무료)</td></tr>
     <tr><td>GEMINI_FALLBACK_MODELS</td><td>3.6-flash, 3.5-flash-lite, 3.1-flash-lite</td><td>기본 모델을 못 쓸 때 차례로 쓰는 무료 모델</td></tr>
-    <tr><td>GEMINI_IMAGE_MODEL</td><td>gemini-3.1-flash-image</td><td>AI_IMAGE_PROVIDER=gemini일 때 모델 (나노 바나나 2, 유료)</td></tr>
+    <tr><td>GEMINI_IMAGE_MODEL</td><td>gemini-3.1-flash-image</td><td>나노 바나나 2 모델 이름 (유료)</td></tr>
     <tr><td>GEMINI_IMAGE_SIZE</td><td>1K</td><td>배경 해상도 0.5K / 1K / 2K / 4K (클수록 비쌈)</td></tr>
-    <tr><td>AI_IMAGE_PROVIDER</td><td>pollinations</td><td>AI 배경을 만드는 곳. <code>pollinations</code>(무료) / <code>gemini</code>(나노 바나나 2, 유료) / <code>openai</code>(유료) / <code>off</code>(끔)</td></tr>
+    <tr><td>AI_IMAGE_ORDER_DRAFT</td><td>pollinations</td><td>추천 시안(초안) 배경을 만드는 순서. 기본은 무료만</td></tr>
+    <tr><td>GEMINI_IMAGE_FALLBACK_MODELS</td><td>gemini-nano-banana-2.1,gemini-3.1-flash-lite-image,gemini-2.5-flash-image</td><td>나노 바나나 2 한도를 다 쓰면 차례로 넘어갈 Gemini 이미지 모델</td></tr>
+    <tr><td>AI_IMAGE_ORDER</td><td>gemini,canva,openai,pollinations</td><td>AI 배경을 시도하는 순서. 앞 모델이 실패·한도 초과면 다음으로 넘어감. <code>gemini</code>(나노 바나나 2, 유료) / <code>canva</code> / <code>openai</code>(유료) / <code>pollinations</code>(무료). 키 없는 모델은 건너뜀</td></tr>
+    <tr><td>AI_IMAGE_PROVIDER</td><td>gemini</td><td><code>off</code>면 AI 배경을 끔</td></tr>
     <tr><td>POLLINATIONS_API_KEY</td><td>(비어 있음)</td><td>무료 가입 키. 넣으면 대기·워터마크 없이 큰 그림</td></tr>
     <tr><td>MAX_AI_IMAGES</td><td>3</td><td>실행 한 번에 만드는 AI 배경 최대 장수 (0이면 끔)</td></tr>
     <tr><td>OPENAI_API_KEY</td><td>(비어 있음)</td><td>OpenAI 키(선택, 유료)</td></tr>
