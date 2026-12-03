@@ -38,6 +38,27 @@ function cmpRows(a,b){const tables=S.template.tables||{};const keys=S.template.s
  const narr=[...NARR_BASE,...[a,b].flatMap(x=>(x?.form?.sections||[]).filter(s=>s.custom).map(s=>[s.custom,s.title]))].filter((c,i,all)=>all.findIndex(d=>d[0]===c[0])===i);
  return [...keys.map(k=>({key:k,label:LABELS[k]||k,table:!!tables[k],left:cmpText(a?.[k]),right:cmpText(b?.[k])})),
   ...narr.map(([k,t])=>({key:'narr.'+k,narr:k,label:'설명 글 · '+t,left:cmpText(a?.narr?.[k]),right:cmpText(b?.narr?.[k])}))]}
+/* 다른 곳 찾기: 글을 문장(줄) 단위로 나눠('!' 는 '대사투!' 이름에 들어가서 문장 끝으로 보지 않는다) 같은 문장은 같다고 보고, 빠진 문장(del)·새 문장(add)을 찾는다. */
+function cmpParts(text){const out=[];for(const line of String(text||'').split(/\n+/)){const ss=line.split(/(?<=[.?。])\s+/).map(x=>x.trim()).filter(Boolean);ss.forEach((x,i)=>out.push({s:x,nl:i===ss.length-1}))}return out}
+function cmpDiff(a,b){const A=cmpParts(a),B=cmpParts(b),n=A.length,m=B.length;const L=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i].s===B[j].s?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ const ops=[];let i=0,j=0;while(i<n&&j<m){if(A[i].s===B[j].s){ops.push({t:'same',s:B[j].s,nl:B[j].nl});i++;j++}else if(L[i+1][j]>=L[i][j+1])ops.push({t:'del',...A[i++]});else ops.push({t:'add',...B[j++]})}
+ while(i<n)ops.push({t:'del',...A[i++]});while(j<m)ops.push({t:'add',...B[j++]});return ops}
+const cmpClip=(t,n)=>{t=String(t).replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t};
+/* 한 줄 요약: 짧은 칸은 '이전 → 이후', 긴 글은 바뀐·새·빠진 문장 수와 처음 바뀐 곳. */
+function cmpBrief(r){if(!r.left)return '오른쪽에만 있어요: '+cmpClip(r.right,50);if(!r.right)return '왼쪽에만 있어요: '+cmpClip(r.left,50);
+ if(r.left.length<=40&&r.right.length<=40&&cmpParts(r.left).length<=1&&cmpParts(r.right).length<=1)return r.left+' → '+r.right;
+ const ops=cmpDiff(r.left,r.right);let changed=0,added=0,removed=0,d=0,a=0;const flush=()=>{const c=Math.min(d,a);changed+=c;added+=a-c;removed+=d-c;d=a=0};
+ for(const o of ops){if(o.t==='same')flush();else if(o.t==='del')d++;else a++}flush();
+ const first=ops.find(o=>o.t==='add')||ops.find(o=>o.t==='del');
+ const counts=[changed&&'바뀐 문장 '+changed,added&&'새 문장 '+added,removed&&'빠진 문장 '+removed].filter(Boolean).join(' · ')||'띄어쓰기·줄바꿈만 달라요';
+ return counts+(first?' — '+(first.t==='del'&&!ops.some(o=>o.t==='add')?'빠짐: ':'')+cmpClip(first.s,40):'')}
+/* 칸 안 표시: 한쪽(side)에서 보이는 문장만 그리고, 다른 문장은 색으로, 같은 문장이 4개 넘게 이어지면 가운데를 접는다. */
+function cmpMarked(ops,side){const mine=ops.filter(o=>o.t==='same'||o.t===(side==='left'?'del':'add'));const box=el('div',{class:'cmp-text'});const out=[];
+ const piece=o=>[el('span',{class:o.t==='same'?'':o.t==='del'?'cmp-del':'cmp-add'},o.s),o.nl?'\n':' '];
+ for(let k=0;k<mine.length;){if(mine[k].t!=='same'){out.push(...piece(mine[k]));k++;continue}let e=k;while(e<mine.length&&mine[e].t==='same')e++;const run=mine.slice(k,e);
+  if(run.length>=4){const hidden=run.slice(1,-1);const fold=button('… 같은 문장 '+hidden.length+'개 …',()=>fold.replaceWith(...hidden.flatMap(piece)),'cmp-fold');out.push(...piece(run[0]),fold,' ',...piece(run[run.length-1]))}else out.push(...run.flatMap(piece));k=e}
+ box.append(...out);return box}
 async function cmpLoad(id){const c=S.compare;if(id===CMP_WORK)return S.w.plan;if(!c.cache[id])c.cache[id]=(await api('/api/plans/view',{version_id:id})).plan;return c.cache[id]}
 function cmpName(id){const v=S.compare.plan.versions.find(x=>x.id===id);return id===CMP_WORK?'지금 작업 중인 내용':v?'v'+v.number+(v.state==='saved'?' 저장':' 임시저장')+(v.final?' ★':''):'버전'}
 async function cmpSave(box){const plan=JSON.parse(JSON.stringify(S.w.plan||{}));plan.narr=plan.narr||{};
@@ -54,12 +75,18 @@ function compareView(){const c=S.compare;if(!c)return el('div',{},heading('버�
  (async()=>{try{const [a,b]=await Promise.all([cmpLoad(c.left),cmpLoad(c.right)]);if(!body.isConnected)return;
   const rows=cmpRows(a,b),shown=rows.filter(r=>!c.only||r.left!==r.right),diff=rows.filter(r=>r.left!==r.right).length;
   const cell=(text)=>text?el('div',{class:'cmp-text'},text):el('div',{class:'cmp-text is-empty'},'비어 있음');
-  body.replaceChildren(p(diff?'달라진 칸 '+diff+'개 · 전체 '+rows.length+'칸':'두 버전의 내용이 같아요.','hint cmp-count'),
+  const changedRows=rows.filter(r=>r.left!==r.right);
+  const summary=changedRows.length?el('nav',{class:'card cmp-summary','aria-label':'다른 곳 요약'},el('h2',{},'다른 곳 '+changedRows.length+'군데'),p('누르면 그 칸으로 가요. 왼쪽에만 있는 문장은 빨강, 오른쪽에만 있는 문장은 초록으로 표시해요.','hint'),
+   el('ol',{},...changedRows.map(r=>el('li',{},button([el('b',{},r.label),' ',el('span',{},cmpBrief(r))],()=>document.getElementById('cmp-row-'+r.key)?.scrollIntoView({block:'start',behavior:'smooth'}),'cmp-jump'))))):null;
+  body.replaceChildren(p(diff?'달라진 칸 '+diff+'개 · 전체 '+rows.length+'칸':'두 버전의 내용이 같아요.','hint cmp-count'),summary,
    el('div',{class:'cmp-grid cmp-head'},el('strong',{},'왼쪽 · '+cmpName(c.left)),el('strong',{},'오른쪽 · '+cmpName(c.right)+(editable?' (고칠 수 있어요)':''))),
-   ...shown.map(r=>{const changed=r.left!==r.right;const edit=editable&&!r.table;
-    const box=edit?el('textarea',{'data-cmp':r.narr?'narr.'+r.narr:r.key,'aria-label':r.label+' 고치기',rows:r.narr?10:3,maxlength:r.narr?7000:4000,value:r.right}):cell(r.right);
-    return el('section',{class:'cmp-row'+(changed?' is-changed':'')},el('div',{class:'cmp-label'},el('b',{},r.label),changed?el('span',{class:'pill warn'},'달라짐'):null,r.table&&editable?el('small',{class:'muted'},' 표는 「내용 고치기」에서 고쳐요'):null),
-     el('div',{class:'cmp-grid'},cell(r.left),el('div',{},box,edit&&changed?button('← 왼쪽 내용으로 바꾸기',()=>{box.value=r.left;box.focus()},'button subtle small'):null)))}),
+   ...shown.map(r=>{const changed=r.left!==r.right;const edit=editable&&!r.table;const ops=changed&&r.left&&r.right?cmpDiff(r.left,r.right):null;
+    const box=edit?el('textarea',{'data-cmp':r.narr?'narr.'+r.narr:r.key,'aria-label':r.label+' 고치기',rows:r.narr?10:3,maxlength:r.narr?7000:4000,value:r.right}):ops?cmpMarked(ops,'right'):cell(r.right);
+    const back=edit&&changed?button('← 왼쪽 내용으로 바꾸기',()=>{box.value=r.left;box.focus()},'button subtle small'):null;
+    /* 고칠 수 있는 칸도 달라진 곳은 먼저 색 표시로 보여 주고, [이 칸 고치기]를 누르면 고치는 칸이 열린다 */
+    const right=edit&&ops?el('div',{},cmpMarked(ops,'right'),button('이 칸 고치기',()=>{right.replaceChildren(box,back);box.focus()},'button subtle small cmp-edit')):el('div',{},box,back);
+    return el('section',{class:'cmp-row'+(changed?' is-changed':''),id:'cmp-row-'+r.key},el('div',{class:'cmp-label'},el('b',{},r.label),changed?el('span',{class:'pill warn'},'달라짐'):null,r.table&&editable?el('small',{class:'muted'},' 표는 「내용 고치기」에서 고쳐요'):null),
+     el('div',{class:'cmp-grid'},ops?cmpMarked(ops,'left'):cell(r.left),right))}),
    editable?el('div',{class:'plan-actions'},el('span',{class:'save-status'},'오른쪽에서 고친 내용은 지금 작업에 저장돼요.'),el('div',{class:'row'},button('고친 내용 저장',()=>cmpSave(body),'button'),button('임시저장(새 버전)',()=>saveVersion('draft'),'button secondary small'),button('저장(새 버전)',()=>saveVersion('saved'),'button secondary small'))):
    el('div',{class:'info-box'},working?'오른쪽에서 「지금 작업 중인 내용」을 고르면 그 자리에서 바로 고칠 수 있어요.':'바로 고치려면 오른쪽 버전을 작업 화면에 열어 주세요. ',!working&&c.right!==CMP_WORK?button(cmpName(c.right)+' 열어서 고치기',async()=>{const v=c.plan.versions.find(x=>x.id===c.right);if(!v)return;await openVersion(v,c.plan.mine);if(S.w.source?.plan_id===c.plan.id){c.right=CMP_WORK;route('compare')}},'button small'):null))}
   catch(e){if(body.isConnected)body.replaceChildren(el('div',{class:'form-error',role:'alert'},e.message))}})();

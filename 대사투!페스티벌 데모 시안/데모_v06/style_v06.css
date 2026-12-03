@@ -550,6 +550,17 @@ input[type=checkbox]:checked{background-color:rgba(var(--t2),.75)!important}
 .cmp-label{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .cmp-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.7;background:#f7fbfa;border:1px solid var(--line);border-radius:8px;padding:10px 12px;max-height:360px;overflow:auto}
 .cmp-text.is-empty{color:var(--muted);font-style:italic}
+.cmp-summary{margin:12px 0 4px}
+.cmp-summary h2{font-size:16px;margin:0 0 4px}
+.cmp-summary ol{margin:8px 0 0;padding-left:22px;display:grid;gap:4px}
+.cmp-jump{all:unset;cursor:pointer;display:block;font-size:14px;line-height:1.5;padding:3px 6px;border-radius:6px;overflow-wrap:anywhere}
+.cmp-jump:hover,.cmp-jump:focus-visible{background:#eef7f4;outline:2px solid transparent}
+.cmp-jump b{margin-right:4px}
+.cmp-row{scroll-margin-top:150px}
+.cmp-del{background:#ffd9d9;border-radius:3px;text-decoration:line-through;text-decoration-color:#c0505080}
+.cmp-add{background:#c9f0d2;border-radius:3px}
+.cmp-fold{all:unset;cursor:pointer;color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:6px;padding:0 6px}
+.cmp-fold:hover{color:inherit;background:#f0f4f3}
 .plan-compare{margin-top:10px}
 @media (max-width:760px){.cmp-grid{grid-template-columns:1fr}.cmp-head{position:static}}
 .agency-result{margin-top:18px}

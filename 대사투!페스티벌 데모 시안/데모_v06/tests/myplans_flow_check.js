@@ -4,7 +4,7 @@ const fs = require('fs'), vm = require('vm'), assert = require('assert')
 const code = fs.readFileSync(__dirname + '/../myplans_v06.js', 'utf8')
 
 function node(tag, attrs = {}, ...children) {
-  const n = {tag, attrs: {...attrs}, children: [], value: attrs.value, append(...c) { this.children.push(...c.flat(Infinity).filter(x => x != null && x !== false)) }, replaceChildren(...c) { this.children = []; this.append(...c) }, isConnected: true}
+  const n = {tag, attrs: {...attrs}, children: [], value: attrs.value, append(...c) { this.children.push(...c.flat(Infinity).filter(x => x != null && x !== false)) }, replaceChildren(...c) { this.children = []; this.append(...c) }, isConnected: true, focus() {}}
   n.append(...children)
   return n
 }
@@ -76,6 +76,54 @@ const tests = {
     assert.deepStrictEqual(all(v, x => x.tag === 'h2').map(text).filter(t => t !== '지금 작업 중인 내용'), ['대구시청', '진흥원'])
   },
 }
+
+// 버전 나란히 비교: 어디가 어떻게 다른지 위에 짧게 모아 보여 주고, 칸 안에서는 다른 문장만 색으로 표시한다
+const plain = v => JSON.parse(JSON.stringify(v))
+Object.assign(tests, {
+  compare_diff_finds_changed_sentences() {
+    const w = world()
+    const ops = plain(w.ctx.cmpDiff('가는 좋다. 나는 크다. 다는 작다.', '가는 좋다. 라는 새롭다. 다는 작다. 마는 끝.'))
+    assert.deepStrictEqual(ops.map(o => o.t + ':' + o.s), ['same:가는 좋다.', 'del:나는 크다.', 'add:라는 새롭다.', 'same:다는 작다.', 'add:마는 끝.'])
+  },
+  compare_brief_is_short_and_says_what_changed() {
+    const w = world(), brief = r => w.ctx.cmpBrief({label: '칸', ...r})
+    assert.strictEqual(brief({left: '10월 3일', right: '10월 4~5일'}), '10월 3일 → 10월 4~5일', '짧은 칸은 바뀐 값 그대로')
+    assert.ok(brief({left: '', right: '새 내용'}).startsWith('오른쪽에만 있어요'))
+    assert.ok(brief({left: '옛 내용', right: ''}).startsWith('왼쪽에만 있어요'))
+    const long = brief({left: '가는 좋다. 나는 크다. 다는 작다. 사는 길다.', right: '가는 좋다. 라는 새롭다. 다는 작다. 사는 길다. 마는 끝.'})
+    assert.ok(long.includes('바뀐 문장 1') && long.includes('새 문장 1'), long)
+    assert.ok(long.includes('라는 새롭다'), '처음 바뀐 곳을 짧게 보여 준다: ' + long)
+    assert.ok(brief({left: 'x'.repeat(300), right: 'y'.repeat(300)}).length < 140, '길어도 한 줄로 줄인다')
+    assert.strictEqual(w.ctx.cmpParts('2026 대사투! 페스티벌 개요. 둘째.').length, 2, "'대사투!' 에서 문장을 자르지 않는다")
+  },
+  async compare_view_lists_differences_on_top_and_marks_them_inside() {
+    const v1 = {period: '10월 3일', venue: '두류공원', narr: {intro: '가는 좋다. 하나. 둘. 셋. 넷. 나는 크다.'}}
+    const v2 = {period: '10월 4~5일', venue: '두류공원', narr: {intro: '가는 좋다. 하나. 둘. 셋. 넷. 라는 새롭다.'}}
+    const w = world(); Object.assign(w.ctx, {LABELS: {period: '축제 기간', venue: '장소'}, NARR_BASE: [['intro', '개요']], planDate: () => '', render: () => {}, route: () => {}})
+    w.ctx.api = (url, body) => Promise.resolve({plan: body.version_id === 'v1' ? v1 : v2})
+    w.run(`S.template = {tables: {}, sections: [{fields: ['period', 'venue']}]}; S.compare = {plan: {id: 'p', title: '기획', versions: [{id: 'v1', number: 1, state: 'saved'}, {id: 'v2', number: 2, state: 'saved'}]}, left: 'v1', right: 'v2', only: false, cache: {}}`)
+    const view = w.run('compareView()'); await settle(); await settle()
+    const summary = all(view, x => cls(x, 'cmp-summary'))[0]; assert.ok(summary, '위에 다른 곳 요약')
+    const items = all(summary, x => x.tag === 'button').map(text)
+    assert.strictEqual(items.length, 2, '달라진 칸만: ' + items)
+    assert.ok(items[0].includes('축제 기간') && items[0].includes('10월 3일 → 10월 4~5일'), items[0])
+    assert.ok(items[1].includes('개요'), items[1])
+    const del = all(view, x => cls(x, 'cmp-del')).map(text), add = all(view, x => cls(x, 'cmp-add')).map(text)
+    assert.ok(del.includes('나는 크다.') && add.includes('라는 새롭다.'), '칸 안에서 다른 문장을 표시: ' + del + ' / ' + add)
+    assert.ok(all(view, x => cls(x, 'cmp-fold')).some(x => text(x).includes('같은 문장 3개')), '같은 문장이 길게 이어지면 줄인다')
+    w.run('S.w = {source: {plan_id: "p"}, plan: {}}; S.compare.right = "work"; S.w.plan = ' + JSON.stringify(v2))
+    const ed = w.run('compareView()'); await settle(); await settle()
+    assert.ok(all(ed, x => cls(x, 'cmp-add')).map(text).includes('라는 새롭다.'), '고칠 수 있을 때도 먼저 색 표시')
+    const open = all(ed, x => x.tag === 'button' && text(x) === '이 칸 고치기'); assert.strictEqual(open.length, 2)
+    const holder = all(ed, x => x.children.includes(open[0]))[0], ta = () => all(holder, x => x.tag === 'textarea')
+    assert.strictEqual(ta().length, 0)
+    open[0].attrs.onclick()
+    assert.strictEqual(ta().length, 1, '누르면 고치는 칸이 열린다')
+    let scrolled = 0; const row = all(view, x => x.attrs.id === 'cmp-row-period')[0]; row.scrollIntoView = () => scrolled++
+    w.ctx.document = {getElementById: id => all(view, x => x.attrs.id === id)[0]}
+    all(summary, x => x.tag === 'button')[0].attrs.onclick(); assert.strictEqual(scrolled, 1, '요약을 누르면 그 칸으로 간다')
+  },
+})
 
 ;(async () => {
   let failed = 0
