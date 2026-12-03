@@ -21,16 +21,22 @@ const MKT = [{label: '만들 것 고르기', hint: '영상 · 캐러셀', pages:
   {label: '만들기', hint: '트렌드 분석 · AI 제작', pages: [['refs', '쇼츠·릴스 영상'], ['insta', '인스타그램']]},
   {label: '올리기', hint: '유튜브 업로드 · 내려받기', pages: [['upload', '업로드']]}]
 
-function world(page, {max = 2, done = false} = {}) {
-  const routes = []
+// 접기 단추가 바꾸는 바깥 틀(#layout)과 왼쪽 메뉴의 단추 가짜
+function fakeDom() {
+  const classes = new Set(), toggle = {attrs: {}, textContent: '', setAttribute(k, v) { this.attrs[k] = v }}
+  const layout = {classList: {toggle(c, on) { on ? classes.add(c) : classes.delete(c) }, contains: c => classes.has(c)}}
+  return {layout, toggle, $: sel => sel === '#layout' ? layout : sel === '#lnb .lnb-toggle' ? toggle : null}
+}
+function world(page, {max = 2, done = false, mktMax = 3, S = {}} = {}) {
+  const routes = [], said = [], dom = fakeDom()
   const stepOf = p => PLAN_STEPS.findIndex(s => s.pages.some(([id]) => id === p)) + 1
-  const ctx = {console, S: {page}, el: node, route: p => routes.push(p),
+  const ctx = {console, S: {page, ...S}, el: node, route: p => routes.push(p), $: dom.$, feedback: (...a) => said.push(a), mktFlowStep: () => mktMax,
     button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
     PLAN_STEPS, stepOf, flowStep: () => max, flowDone: () => done, entryPage: () => 'chat', mktSteps: () => MKT,
     areaOf: p => p === 'admin' ? 'admin' : p === 'home' ? 'home' : p === 'mywork' ? 'mywork' : ['refs', 'upload', 'insta', 'mktmine', 'mktstart', 'motion'].includes(p) ? 'mkt' : 'plan'}
   vm.createContext(ctx); vm.runInContext(code, ctx)
   const run = c => vm.runInContext(c, ctx)
-  return {routes, areas: () => run('navAreas()'), local: () => run('navLocal()'), crumb: () => run('navCrumb()')}
+  return {routes, said, dom, run, ctx, areas: () => run('navAreas()'), local: () => run('navLocal()'), crumb: () => run('navCrumb()')}
 }
 const click = b => b.attrs.onclick()
 const find = (list, label) => buttons(list).find(b => text(b).includes(label))
@@ -61,9 +67,57 @@ const tests = {
     const [one, two, three] = steps
     assert.ok(text(one).includes('✓'), '끝낸 단계는 ✓')
     assert.strictEqual(two.attrs['aria-current'], 'step')
-    assert.strictEqual(three.attrs.disabled, true)
+    assert.strictEqual(three.attrs['aria-disabled'], 'true', '잠긴 단계도 누를 수는 있어야 안내가 뜬다')
+    assert.ok(!three.attrs.disabled)
     assert.ok(text(three).includes('앞 단계를 마치면 열려요'))
     click(one); assert.deepStrictEqual(w.routes, ['template'])
+  },
+  skipping_a_planning_step_shows_a_short_red_notice() {
+    const w = world('chat', {max: 2}); const three = buttons(w.local()).filter(b => cls(b, 'nav-step') && !cls(b, 'nav-sub'))[2]
+    click(three)
+    assert.deepStrictEqual(w.routes, [], '잠긴 단계로는 가지 않는다')
+    assert.strictEqual(w.said.length, 1)
+    const [msg, bad, ms, small] = w.said[0]
+    assert.strictEqual(msg, '2단계 ‘조건·기획봇’부터 마쳐 주세요.')
+    assert.strictEqual(bad, true, '붉은 안내'); assert.ok(ms >= 1000 && ms <= 2000, '1~2초 뒤에 사라진다'); assert.strictEqual(small, true, '작은 안내')
+  },
+  marketing_steps_open_one_after_another() {
+    const steps = w => buttons(w.local()).filter(b => cls(b, 'nav-step') && !cls(b, 'nav-sub'))
+    const first = world('mktstart', {mktMax: 1})
+    assert.deepStrictEqual(steps(first).map(b => b.attrs['aria-disabled'] || 'false'), ['false', 'true', 'true'])
+    click(steps(first)[1]); click(find(first.local(), '인스타그램')); click(steps(first)[2])
+    assert.deepStrictEqual(first.routes, [], '만들 것을 고르기 전에는 만들기·올리기로 못 간다')
+    assert.deepStrictEqual(first.said.map(a => a[0]), Array(3).fill('1단계에서 만들 것을 먼저 골라 주세요.'), '아직 할 차례인 단계를 알려 준다')
+    assert.ok(first.said.every(a => a[1] === true && a[2] <= 2000))
+    const making = world('refs', {mktMax: 2})
+    assert.deepStrictEqual(steps(making).map(b => b.attrs['aria-disabled'] || 'false'), ['false', 'false', 'true'])
+    click(find(making.local(), '인스타그램')); assert.deepStrictEqual(making.routes, ['insta'])
+    assert.deepStrictEqual(steps(world('upload', {mktMax: 3})).map(b => b.attrs['aria-disabled'] || 'false'), ['false', 'false', 'false'])
+  },
+  skipped_page_is_sent_back_with_a_notice() {
+    assert.strictEqual(world('chat', {max: 2}).run('stepGate("chat")'), null)
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(world('final', {max: 2}).run('stepGate("final")'))), {page: 'chat', msg: '2단계 ‘조건·기획봇’부터 마쳐 주세요.'})
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(world('upload', {mktMax: 1}).run('stepGate("upload")'))), {page: 'mktstart', msg: '1단계에서 만들 것을 먼저 골라 주세요.'})
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(world('upload', {mktMax: 2}).run('stepGate("upload")'))), {page: 'refs', msg: '2단계에서 먼저 만들어 주세요.'})
+    assert.strictEqual(world('mktmine', {mktMax: 1}).run('stepGate("mktmine")'), null, '내 결과물은 언제나 볼 수 있다')
+    assert.strictEqual(world('home').run('stepGate("home")'), null)
+  },
+  left_menu_can_fold_with_an_arrow() {
+    const w = world('chat'); const t = buttons(w.local()).find(b => cls(b, 'lnb-toggle'))
+    assert.ok(t, '왼쪽 메뉴에 접기 단추가 있다')
+    assert.strictEqual(t.attrs['aria-expanded'], 'true', '처음에는 펴져 있다')
+    assert.strictEqual(t.attrs['aria-label'], '왼쪽 메뉴 접기')
+    click(t)
+    assert.ok(w.dom.layout.classList.contains('lnb-closed'))
+    assert.strictEqual(w.dom.toggle.attrs['aria-expanded'], 'false'); assert.strictEqual(w.dom.toggle.attrs['aria-label'], '왼쪽 메뉴 펴기')
+    assert.strictEqual(w.run('S.lnbClosed'), true)
+    click(t); assert.ok(!w.dom.layout.classList.contains('lnb-closed')); assert.strictEqual(w.dom.toggle.attrs['aria-expanded'], 'true')
+  },
+  left_menu_opens_again_when_you_come_in() {
+    const w = world('chat', {S: {lnbClosed: true, lnbArea: 'plan'}})
+    assert.strictEqual(w.run('navLnbClosed()'), true, '같은 영역 안에서는 접은 그대로')
+    w.run('S.page="refs"'); assert.strictEqual(w.run('navLnbClosed()'), false, '다른 영역으로 들어오면 다시 펴진다')
+    const fresh = world('chat'); assert.strictEqual(fresh.run('navLnbClosed()'), false, '처음 들어오면 펴져 있다')
   },
   left_menu_shows_marketing_steps_and_making_pages() {
     const w = world('insta'); const local = w.local()

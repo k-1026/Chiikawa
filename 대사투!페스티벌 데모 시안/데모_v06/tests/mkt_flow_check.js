@@ -2,6 +2,7 @@
 // 화면 도우미는 app_v06.js 대신 작은 가짜를 쓴다. (tests/test_motion_screen_v06.py 가 node 로 실행한다)
 const fs = require('fs'), vm = require('vm'), assert = require('assert')
 const code = fs.readFileSync(__dirname + '/../marketing_v06.js', 'utf8')
+const navCode = fs.readFileSync(__dirname + '/../nav_v06.js', 'utf8')   // 잠금 안내(stepGo 등)는 메뉴와 같은 것을 쓴다
 
 function node(tag, attrs = {}, ...children) {
   const n = {tag, attrs: {...attrs}, children: [], append(...c) { this.children.push(...c) }, replaceChildren(...c) { this.children = c.flat(Infinity).filter(x => x != null && x !== false) }}
@@ -12,19 +13,39 @@ const text = n => n == null ? '' : typeof n === 'object' ? n.children.map(text).
 const all = (n, pred, out = []) => { if (n && typeof n === 'object') { if (pred(n)) out.push(n); n.children.forEach(c => all(c, pred, out)) } return out }
 const buttons = n => all(n, x => x.tag === 'button')
 
-function world({local = false, role = 'owner'} = {}) {
-  const routes = []
-  const ctx = {console, S: {user: {id: 1, role}, status: {features: {local_motion: local}}, w: {}},
+function world({local = false, role = 'owner', jobs, car, up} = {}) {
+  const routes = [], said = []
+  const ctx = {console, S: {user: {id: 1, role}, status: {features: {local_motion: local}}, w: jobs ? {marketing: {jobs}} : {}, ...(car ? {car: {user: 1, files: car}} : {})},
+    ...(up ? {UP: {cards: {ytvideo: {items: up}, reel: {items: []}, carousel: {items: []}}}} : {}),
     el: node, p: (t, c = '') => node('p', {class: c}, t), heading: (t, d) => node('div', {class: 'page-heading'}, node('h1', {}, t), node('p', {}, d)),
     button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
     areaTabs: (label, items) => node('div', {class: 'area-tabs', 'aria-label': label}, ...items.map(([t, on, target]) => node('button', {'aria-selected': String(on), onclick: () => routes.push(target)}, t))),
-    route: page => routes.push(page), feedback() {}, motionSection: () => node('div', {class: 'motion-studio'}, '마스코트 챌린지 영상 (쇼츠·릴스 시연)')}
-  vm.createContext(ctx); vm.runInContext(code, ctx)
-  return {routes, run: c => vm.runInContext(c, ctx)}
+    route: page => routes.push(page), feedback: (...a) => said.push(a), motionSection: () => node('div', {class: 'motion-studio'}, '마스코트 챌린지 영상 (쇼츠·릴스 시연)')}
+  vm.createContext(ctx); vm.runInContext(code, ctx); vm.runInContext(navCode, ctx)
+  return {routes, said, run: c => vm.runInContext(c, ctx)}
 }
 const click = b => b.attrs.onclick()
 
 const tests = {
+  steps_open_one_after_another() {
+    const w = world(); assert.strictEqual(w.run('mktFlowStep()'), 1, '처음에는 1단계만')
+    click(buttons(w.run('mktStart()')).find(b => text(b) === '영상 만들기 →'))
+    assert.deepStrictEqual(w.routes, ['refs']); assert.strictEqual(w.run('mktFlowStep()'), 2, '만들 것을 고르면 만들기가 열린다')
+    assert.strictEqual(world({jobs: [{id: 'a', state: 'in_progress'}]}).run('mktFlowStep()'), 2, '만드는 중인 영상이 있으면 2단계')
+    assert.strictEqual(world({jobs: [{id: 'a', state: 'completed'}]}).run('mktFlowStep()'), 3, '완성한 영상이 있으면 올리기가 열린다')
+    assert.strictEqual(world({car: [{name: '1.jpg'}]}).run('mktFlowStep()'), 3, '만든 카드뉴스가 있으면 올리기가 열린다')
+    assert.strictEqual(world({up: [{key: 'x'}]}).run('mktFlowStep()'), 3, '게시 카드에 넣은 것이 있으면 올리기가 열린다')
+  },
+  locked_steps_show_a_short_red_notice() {
+    const w = world(); const [, bar] = w.run('mktHeader("mktstart")'); const steps = buttons(bar)
+    assert.deepStrictEqual(steps.map(b => b.attrs['aria-disabled'] || 'false'), ['false', 'true', 'true'])
+    click(steps[1]); click(steps[2])
+    assert.deepStrictEqual(w.routes, [])
+    assert.deepStrictEqual(w.said.map(a => a[0]), ['1단계에서 만들 것을 먼저 골라 주세요.', '1단계에서 만들 것을 먼저 골라 주세요.'])
+    assert.ok(w.said.every(([, bad, ms, small]) => bad === true && ms <= 2000 && small === true))
+    const made = world({jobs: [{id: 'a', state: 'completed'}]}); click(buttons(made.run('mktHeader("refs")')[1])[2])
+    assert.deepStrictEqual(made.routes, ['upload'])
+  },
   name_is_sns_marketing_ai() {
     const w = world(); const [tabs] = w.run('mktHeader("mktstart")')
     assert.strictEqual(tabs.attrs['aria-label'], 'SNS 마케팅 AI')
