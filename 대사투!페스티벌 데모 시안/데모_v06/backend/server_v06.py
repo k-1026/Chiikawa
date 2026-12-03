@@ -418,7 +418,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.output({'job':JOBS.start(u['id'],self.job_work(p,b,u),job_kind(p,b))},202)
             if p in ['/api/marketing/confirm','/api/marketing/status','/api/marketing/delete']:
                 if p.endswith('status'):STORE.limit('vstat:'+str(u['id']),600,3600)
-                return self.output(getattr(M,p.rsplit('/',1)[1])(STORE,u,b,user_lock(u['id'])))
+                return self.output(getattr(M,p.rsplit('/',1)[1])(STORE,u,b,STORE.marketing_lock(u['id'])))
             if p=='/api/marketing/cardnews-agent':
                 # 이미지 에이전트(카드뉴스 디자인 스튜디오). 몇 분 걸려서 늘 뒤에서 돌린다
                 if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다.',503)
@@ -454,8 +454,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not _SEM.acquire(blocking=False):raise Error('다른 기획 작업을 처리 중입니다. 잠시 후 다시 시도해 주세요.',429)
                 try:
                     if p.endswith('/free'):return self.output(M.prepare_free(STORE,u,b))
-                    if p.endswith('/make'):return self.output(M.make(STORE,u,b,user_lock(u['id'])))   # 분석·생성 요청을 한 번에
-                    return self.output(M.prepare(STORE,u,b,user_lock(u['id'])))
+                    if p.endswith('/make'):return self.output(M.make(STORE,u,b,STORE.marketing_lock(u['id'])))   # 분석·생성 요청을 한 번에
+                    return self.output(M.prepare(STORE,u,b,STORE.marketing_lock(u['id'])))
                 finally:_SEM.release()
         if p.startswith('/api/admin/'):
             STORE.require_owner(u)

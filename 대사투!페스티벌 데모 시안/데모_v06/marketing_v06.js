@@ -21,6 +21,9 @@ function mktState(){if(!S.mkt||S.mkt.user!==S.user.id)S.mkt={user:S.user.id,inst
 const MKT_WHERE={shorts:{bg:'youtube',label:'유튜브 쇼츠 영상',page:'refs'},reels:{bg:'reels',label:'인스타 릴스 영상',page:'insta'}};
 const mktWhere=job=>job?.where==='reels'?'reels':'shorts';
 function mktRun(where){const m=mktState();m.runs||={};return m.runs[where]||={busy:'',error:'',since:0,free:null,focus:null}}
+/* 진행률(%)의 기준. 이 화면에서 만들기를 누른 때(분석+만들기) 또는 보낸 때(만들기만). 아래 '만드는 중' 표시와 같은 숫자를 보인다. */
+const MKT_SEND_EXPECT=70,MKT_MAKE_EXPECT=230;
+function mktClock(job){const t=mktState().started?.[job.id];return t?{since:t,expect:MKT_SEND_EXPECT+MKT_MAKE_EXPECT}:{since:(job.sent_at||job.at||Date.now()/1000)*1000,expect:MKT_MAKE_EXPECT}}
 function mktApply(marketing){if(S.w)S.w.marketing=marketing}
 
 /* 만드는 중인 영상이 있으면 마케팅 화면에 있는 동안 상태를 물어본다.
@@ -82,7 +85,7 @@ function mktJob(job,done,where='all'){const shorts=where!=='reels',reels=where!=
  const card=el('section',{class:'card mkt-job'},el('span',{class:'pill'+(job.state==='completed'?' success':'')},MKT_STATE[job.state]||job.state),el('h2',{},job.festival_name+' · '+mktName(job.character)),el('p',{class:'hint'},job.seconds+'초 · 세로 영상 · 소리 없음 · '+new Date(job.at*1000).toLocaleDateString('ko-KR')+' · ',outsideLink('참고 영상 열기',mktVideo(job.video_id))));
  if(job.state==='ready'){card.append(p('분석은 끝났는데 영상 서비스에 보내지 못했어요. 다시 분석하지 않고 바로 다시 보낼 수 있어요.','hint'),mktPicker(job,done),job.may_differ?el('div',{class:'info-box warning'},'빠르거나 복잡한 동작이 있어 원본과 많이 다를 수 있어요.'):'',el('div',{class:'row'},button(busy?'보내는 중…':'영상 만들기',()=>mktConfirm(job,done),'button',{disabled:busy}),remove('취소')))}
  else if(job.state==='submitting'){card.append(el('div',{class:'info-box warning'},'접수됐는지 확인하지 못했어요. ‘다시 확인’은 같은 요청을 다시 보내서 두 번 결제되지 않게 확인해요.'),el('div',{class:'row'},button(busy?'확인하는 중…':'다시 확인',()=>mktConfirm(job,done),'button',{disabled:busy}),remove()))}
- else if(MKT_RUNNING.includes(job.state)){card.append(el('p',{role:'status'},'영상을 만들고 있어요. 몇 분 걸릴 수 있어요. 다른 화면에 다녀와도 이어서 보여요.'))}
+ else if(MKT_RUNNING.includes(job.state)){const c=mktClock(job);card.append(waitBox('영상을 만들고 있어요. 다른 화면에 다녀와도 이어서 보여요.',c.since,{expect:c.expect}))}
  else if(job.state==='completed'){card.append(el('video',{class:'up-preview',src:job.video_url,controls:true,playsinline:true,preload:'metadata',referrerpolicy:'no-referrer'}),el('div',{class:'info-box warning'},'올리기 전에 캐릭터 생김새(더듬이 2개, 귀·몸 색)와 내용을 직접 확인해 주세요. 안무·연출을 써도 되는지도 확인해 주세요.'),p((job.expires_at?'영상 주소는 '+new Date(job.expires_at).toLocaleDateString('ko-KR')+'에 만료돼요. ':'영상 주소는 며칠 뒤 만료돼요. ')+'그 전에 내려받아 두세요.','hint'),reels?p('릴스는 올리기 화면에서 연결된 인스타그램 계정에 게시할 수 있어요. 계정 연결 전이면 영상을 내려받아 인스타그램에서 릴스로 올리고, AI 로 만든 영상이라는 표시를 켜 주세요.','hint'):null,el('div',{class:'row'},shorts?button('쇼츠 올리기',()=>mktToUpload(job),'button'):null,reels?button('릴스 올리기',()=>mktToUpload(job,'reel'),'button'+(shorts?' secondary':'')):null,el('a',{class:'button'+(shorts?' secondary':''),href:job.video_url,target:'_blank',rel:'noopener noreferrer',download:'daesatu-shorts.mp4'},'영상 내려받기'),reels?button('릴스 게시 글 복사',()=>carCopy(mktReelCaption(job))):null,remove()))}
  else{card.append(videoFailBox(job.state,job.reason,job.state==='nsfw'||job.state==='failed'?'안내상 이 경우는 비용이 들지 않아요.':''),el('div',{class:'row'},remove()))}
  return card}
@@ -125,9 +128,9 @@ function videoStudio(where){const m=mktState(),r=mktRun(where),W=MKT_WHERE[where
   if(current.isConnected){refresh();if(made)current.scrollIntoView({block:'start'})}
   else{if(made)feedback('분석이 끝났어요. 영상 만들던 화면에서 이어서 해 주세요.');if(MKT_PAGES.includes(S.page))render()}}
  function refresh(){paintStatus();paintCurrent()}
- async function run(){if(r.busy)return;r.error='';if(!m.link.trim()){r.error='YouTube 영상 링크를 붙여 넣어 주세요.';paintStatus();return}r.busy='prepare';r.since=Date.now();paintStatus();let made=false;const bgOn=typeof bgStart==='function',bgPage=S.page;if(bgOn)bgStart(W.bg,W.label,bgPage,'만드는 중',{expect:300,detail:()=>mktBgDetail(where)});
+ async function run(){if(r.busy)return;r.error='';if(!m.link.trim()){r.error='YouTube 영상 링크를 붙여 넣어 주세요.';paintStatus();return}r.busy='prepare';r.since=Date.now();paintStatus();let made=false;const bgOn=typeof bgStart==='function',bgPage=S.page;if(bgOn)bgStart(W.bg,W.label,bgPage,'만드는 중',{expect:MKT_SEND_EXPECT+MKT_MAKE_EXPECT,since:r.since,detail:()=>mktBgDetail(where)});
   const [model,resolution]=mktPick();
-  try{const res=await api('/api/marketing/make',{link:m.link,character:m.character,model,resolution,where},250000);if(S.mkt!==m||!S.w)return;mktApply(res.marketing);r.focus=res.id;r.free=null;made=true}
+  try{const res=await api('/api/marketing/make',{link:m.link,character:m.character,model,resolution,where},250000);if(S.mkt!==m||!S.w)return;mktApply(res.marketing);(m.started||={})[res.id]=r.since;r.focus=res.id;r.free=null;made=true}
   catch(e){r.error=e.message}
   finally{r.busy='';if(bgOn&&!made)bgEnd(W.bg,W.label+'을 만들지 못했어요. 영상 화면에서 확인해 주세요.',bgPage,false)}   // 보냈으면 영상이 완성될 때까지 '만드는 중'으로 둔다(mktPoll 이 완료로 바꾼다)
   if(made)mktPoll();
@@ -166,7 +169,7 @@ function posterStudio(){const ps=posterState();const status=el('div',{role:'stat
  async function run(){if(ps.busy)return;ps.error='';if(!(ps.topic.trim()||ps.name.trim())){ps.error='알리고 싶은 내용이나 행사 이름을 적어 주세요.';paintStatus();return}
   if(ps.result&&typeof confirm==='function'&&!confirm('지금 포스터를 버리고 새로 만들까요?'))return;
   const sent={};for(const [k] of POSTER_FIELDS)sent[k]=ps[k];ps.busy=true;ps.progress=null;paintStatus();
-  if(typeof bgStart==='function')bgStart('poster','포스터','insta');
+  if(typeof bgStart==='function')bgStart('poster','포스터','insta','만드는 중',{since:Date.now(),progress:()=>ps.progress});
   try{const r=await api('/api/marketing/poster-agent',sent,100000,{onProgress:pr=>{ps.progress=pr;if(status.isConnected!==false)paintStatus()}});
    if(!r?.poster?.data)throw new Error('포스터 그림을 받지 못했어요. 다시 눌러 주세요.');ps.result=r.poster}
   catch(e){ps.error=e.message}finally{ps.busy=false;ps.progress=null;if(typeof bgEnd==='function')bgEnd('poster',ps.error?'포스터를 만들지 못했어요: '+ps.error:'포스터가 다 됐어요. 인스타그램 화면에서 확인해 주세요.','insta',!ps.error)}

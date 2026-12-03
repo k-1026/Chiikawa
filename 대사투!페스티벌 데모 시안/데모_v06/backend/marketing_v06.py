@@ -99,7 +99,7 @@ def _write(store, user, lock, change):
         marketing = stored(w)
         change(marketing)
         w['marketing'] = marketing
-        return store.save_workspace(user['id'], w)['marketing']
+        return store.save_workspace(user['id'], w, own_marketing=True)['marketing']
 
 
 def _find(marketing, job_id):

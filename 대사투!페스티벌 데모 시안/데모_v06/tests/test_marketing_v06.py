@@ -171,7 +171,7 @@ class Prepare(Base):
         w = self.store.workspace(self.user['id'])
         for item in w['marketing']['jobs']:
             item['state'] = 'completed'
-        self.store.save_workspace(self.user['id'], w)
+        self.store.save_workspace(self.user['id'], w, own_marketing=True)   # 영상 기록은 마케팅 쪽만 고친다
         with self.assertRaises(Error):
             self.prepare()
 
