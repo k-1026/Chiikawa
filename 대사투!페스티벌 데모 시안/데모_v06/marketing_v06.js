@@ -65,6 +65,12 @@ async function mktToUpload(job,target='ytvideo'){const m=mktState();if(m.busy){f
 /* 쇼츠와 릴스는 둘 다 세로 9:16 영상이라, 어디서 만들었든 완성 영상을 유튜브 쇼츠·인스타 릴스 중 골라(또는 둘 다) 올리기 카드에 넣는다.
    put(target) 은 그 카드에 넣고 성공하면 true. first 는 앞에 둘 곳(만든 화면의 플랫폼). */
 const VID_PLACES={ytvideo:'유튜브 쇼츠로 올리기',reel:'인스타 릴스로 올리기'};
+/* 내 결과물: 영상 바로 밑의 유튜브·인스타그램 단추. 누르면 그 SNS 의 게시 카드에 영상을 넣고 올리기 화면(그 SNS 탭)으로 간다.
+   실제 게시는 올리기 화면에서 내용을 확인한 뒤 누른다. */
+function vidSns(put,busy=false){const logo=k=>typeof upLogo==='function'?upLogo(k):null;
+ return el('div',{class:'row vid-sns',role:'group','aria-label':'이 영상을 올릴 SNS'},
+  button([logo('youtube'),'YouTube Shorts에 올리기'],()=>put('ytvideo'),'button vid-sns-btn',{disabled:busy}),
+  button([logo('instagram'),'Instagram Reels에 올리기'],()=>put('reel'),'button vid-sns-btn',{disabled:busy}))}
 function vidPick(put,first='ytvideo',busy=false,label=''){const order=first==='reel'?['reel','ytvideo']:['ytvideo','reel'];
  return [p('어디에 올릴까요? 쇼츠와 릴스는 둘 다 세로 영상이라 같은 영상을 그대로 올릴 수 있어요.','hint vid-pick-hint'),
   el('div',{class:'row vid-pick',role:'group','aria-label':'올릴 곳 고르기'},...order.map((t,i)=>button(label||VID_PLACES[t],()=>put(t),'button'+(i?' secondary':''),{disabled:busy})),button(label||'둘 다 올리기',()=>vidBoth(put),'button secondary',{disabled:busy}))]}
@@ -96,7 +102,7 @@ function mktJob(job,done,where='all'){const shorts=where!=='reels',reels=where!=
  if(job.state==='ready'){card.append(p('분석은 끝났는데 영상 서비스에 보내지 못했어요. 다시 분석하지 않고 바로 다시 보낼 수 있어요.','hint'),mktPicker(job,done),job.may_differ?el('div',{class:'info-box warning'},'빠르거나 복잡한 동작이 있어 원본과 많이 다를 수 있어요.'):'',el('div',{class:'row'},button(busy?'보내는 중…':'영상 만들기',()=>mktConfirm(job,done),'button',{disabled:busy}),remove('취소')))}
  else if(job.state==='submitting'){card.append(el('div',{class:'info-box warning'},'접수됐는지 확인하지 못했어요. ‘다시 확인’은 같은 요청을 다시 보내서 두 번 결제되지 않게 확인해요.'),el('div',{class:'row'},button(busy?'확인하는 중…':'다시 확인',()=>mktConfirm(job,done),'button',{disabled:busy}),remove()))}
  else if(MKT_RUNNING.includes(job.state)){const c=mktClock(job);card.append(waitBox('영상을 만들고 있어요. 다른 화면에 다녀와도 이어서 보여요.',c.since,{expect:c.expect}))}
- else if(job.state==='completed'){card.append(el('video',{class:'up-preview',src:job.video_url,controls:true,playsinline:true,preload:'metadata',referrerpolicy:'no-referrer'}),el('div',{class:'info-box warning'},'올리기 전에 캐릭터 생김새(더듬이 2개, 귀·몸 색)와 내용을 직접 확인해 주세요. 안무·연출을 써도 되는지도 확인해 주세요.'),p((job.expires_at?'영상 주소는 '+new Date(job.expires_at).toLocaleDateString('ko-KR')+'에 만료돼요. ':'영상 주소는 며칠 뒤 만료돼요. ')+'그 전에 내려받아 두세요.','hint'),...(reels?[p('릴스는 올리기 화면에서 연결된 인스타그램 계정에 게시할 수 있어요. 계정 연결 전이면 영상을 내려받아 인스타그램에서 릴스로 올리고, AI 로 만든 영상이라는 표시를 켜 주세요.','hint')]:[]),...vidPick(t=>mktToUpload(job,t),shorts?'ytvideo':'reel'),el('div',{class:'row'},el('a',{class:'button secondary',href:job.video_url,target:'_blank',rel:'noopener noreferrer',download:'daesatu-shorts.mp4'},'영상 내려받기'),reels?button('릴스 게시 글 복사',()=>carCopy(mktReelCaption(job))):null,remove()))}
+ else if(job.state==='completed'){card.append(el('video',{class:'up-preview',src:job.video_url,controls:true,playsinline:true,preload:'metadata',referrerpolicy:'no-referrer'}),...(where==='all'?[vidSns(t=>mktToUpload(job,t))]:[]),el('div',{class:'info-box warning'},'올리기 전에 캐릭터 생김새(더듬이 2개, 귀·몸 색)와 내용을 직접 확인해 주세요. 안무·연출을 써도 되는지도 확인해 주세요.'),p((job.expires_at?'영상 주소는 '+new Date(job.expires_at).toLocaleDateString('ko-KR')+'에 만료돼요. ':'영상 주소는 며칠 뒤 만료돼요. ')+'그 전에 내려받아 두세요.','hint'),...(reels?[p('릴스는 올리기 화면에서 연결된 인스타그램 계정에 게시할 수 있어요. 계정 연결 전이면 영상을 내려받아 인스타그램에서 릴스로 올리고, AI 로 만든 영상이라는 표시를 켜 주세요.','hint')]:[]),...(where==='all'?[]:vidPick(t=>mktToUpload(job,t),shorts?'ytvideo':'reel')),el('div',{class:'row'},el('a',{class:'button secondary',href:job.video_url,target:'_blank',rel:'noopener noreferrer',download:'daesatu-shorts.mp4'},'영상 내려받기'),reels?button('릴스 게시 글 복사',()=>carCopy(mktReelCaption(job))):null,remove()))}
  else{card.append(videoFailBox(job.state,job.reason,job.state==='nsfw'||job.state==='failed'?'안내상 이 경우는 비용이 들지 않아요.':''),el('div',{class:'row'},remove()))}
  return card}
 
@@ -194,7 +200,7 @@ function posterStudio(){const ps=posterState();const status=el('div',{role:'stat
 const MOTION_STATE={ready:'만들기 전',submitting:'보내는 중',running:'만드는 중',completed:'완성',failed:'만들지 못함',unknown:'접수 확인 필요'};
 function mktMotionCard(j){const done=j.state==='completed'&&j.video_url,day=j.at?new Date(j.at*1000).toLocaleDateString('ko-KR',{month:'long',day:'numeric'}):'';
  return el('section',{class:'card'},el('h2',{},'마스코트 챌린지 영상'),p([MOTION_STATE[j.state]||j.state,day,'내 컴퓨터에서 만든 영상'].filter(Boolean).join(' · '),'hint'),
-  ...(done?[el('video',{src:j.video_url,controls:'',playsinline:'',preload:'metadata',style:'max-width:100%;max-height:420px'}),el('div',{class:'row'},el('a',{class:'button secondary small',href:j.video_url,target:'_blank',rel:'noopener',download:''},'내려받기'))]:[]))}
+  ...(done?[el('video',{src:j.video_url,controls:'',playsinline:'',preload:'metadata',style:'max-width:100%;max-height:420px'}),...(typeof moToUpload==='function'?[vidSns(t=>moToUpload(j,t))]:[]),el('div',{class:'row'},el('a',{class:'button secondary small',href:j.video_url,target:'_blank',rel:'noopener',download:''},'내려받기'))]:[]))}
 function marketingResults(){const box=el('div',{},heading('내 결과물','SNS 마케팅 AI 로 만든 영상이에요. 쇼츠와 릴스에 같은 영상을 쓸 수 있어요. 캐러셀은 저장되지 않아요.'));const list=el('div',{});let motion=[];
  const motionPart=()=>motion.length?[el('h2',{},'마스코트 챌린지 영상 (내 컴퓨터)'),...motion.slice().sort((a,b)=>(b.at||0)-(a.at||0)).map(mktMotionCard),el('div',{class:'row'},button('챌린지 영상 화면으로',()=>route('motion')))]:[];
  const paint=()=>list.replaceChildren(...(mktJobs().length||motion.length?[...mktJobs().map(j=>mktJob(j,paint)),...motionPart()]:[el('section',{class:'card empty-state'},el('h2',{},'아직 만든 영상이 없어요'),p('트렌드 영상 링크를 붙여 넣어 만들어 보세요.'),button('유튜브 쇼츠 만들기',()=>mktChoose('refs'),'button'),button('인스타그램 만들기',()=>mktChoose('insta')))]));

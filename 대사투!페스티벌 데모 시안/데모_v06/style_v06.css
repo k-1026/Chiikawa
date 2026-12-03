@@ -636,3 +636,6 @@ input[type=checkbox]:checked{background-color:rgba(var(--t2),.75)!important}
 .run-win.is-on{opacity:1;transform:translate(-50%,0) scale(1)}
 @media (prefers-reduced-motion:reduce){.run-tape-line,.run-win,.run-stage.run-finish{transition:none}}
 
+
+/* 내 결과물: 영상 밑 유튜브·인스타그램 올리기 단추(로고 + 글) */
+.vid-sns{margin:10px 0 12px;gap:8px;flex-wrap:wrap}.vid-sns .vid-sns-btn{display:inline-flex;align-items:center;gap:8px}
