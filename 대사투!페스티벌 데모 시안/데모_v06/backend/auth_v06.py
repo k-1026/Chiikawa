@@ -29,6 +29,18 @@ class Error(Exception):
     def __init__(self,message,status=400): self.status=status; super().__init__(message)
 
 def now(): return int(time.time())
+KST=__import__('datetime').timezone(__import__('datetime').timedelta(hours=9))
+INVITE_DAYS=7
+INVITE_GONE='초대 링크가 만료되었거나 이미 사용되었어요. 기관 담당자에게 새 링크를 요청해 주세요.'
+def day_end(text):
+    """'YYYY-MM-DD' → 그날 한국 시간 끝(23:59:59)의 시각."""
+    import datetime as D
+    try:d=D.datetime.strptime(str(text or '')[:10],'%Y-%m-%d')
+    except ValueError:raise Error('계약 종료일을 날짜로 입력해 주세요.') from None
+    return int((d.replace(tzinfo=KST)+D.timedelta(days=1)).timestamp())-1
+def day_text(t):
+    import datetime as D
+    return D.datetime.fromtimestamp(int(t),KST).strftime('%Y-%m-%d') if t else ''
 def digest(s): return hashlib.sha256(s.encode()).hexdigest()
 def password_hash(password,salt=None,min_length=12):
     if not isinstance(password,str) or not min_length<=len(password)<=128: raise Error(f'비밀번호는 {min_length}~128자로 입력해 주세요.')
@@ -84,6 +96,7 @@ class Store:
             CREATE INDEX IF NOT EXISTS rates_key ON rates(key,created_at);
             CREATE TABLE IF NOT EXISTS plans(id TEXT PRIMARY KEY,org_id TEXT NOT NULL,year INTEGER NOT NULL,title TEXT NOT NULL,author_id INTEGER NOT NULL,owner_id INTEGER NOT NULL,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS plan_versions(id TEXT PRIMARY KEY,plan_id TEXT NOT NULL REFERENCES plans(id) ON DELETE RESTRICT,number INTEGER NOT NULL,state TEXT NOT NULL CHECK(state IN ('draft','saved')),data TEXT NOT NULL,parent_id TEXT,change_note TEXT NOT NULL DEFAULT '',created_by INTEGER NOT NULL,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,UNIQUE(plan_id,number));
+            CREATE TABLE IF NOT EXISTS invites(code TEXT PRIMARY KEY,org_id TEXT NOT NULL,agency TEXT NOT NULL,access_until INTEGER NOT NULL,created_by INTEGER NOT NULL,created_at INTEGER NOT NULL,expires_at INTEGER NOT NULL,used_by INTEGER NOT NULL DEFAULT 0);
             CREATE TABLE IF NOT EXISTS plan_finals(org_id TEXT NOT NULL,year INTEGER NOT NULL,version_id TEXT NOT NULL REFERENCES plan_versions(id) ON DELETE RESTRICT,set_by INTEGER NOT NULL,set_at INTEGER NOT NULL,PRIMARY KEY(org_id,year));
             ''')
             if 'scope' not in [r[1] for r in db.execute('PRAGMA table_info(sessions)')]:
@@ -92,6 +105,9 @@ class Store:
                 db.execute("ALTER TABLE users ADD COLUMN role_label TEXT NOT NULL DEFAULT ''")
             if 'direct_login' not in [r[1] for r in db.execute('PRAGMA table_info(users)')]:
                 db.execute('ALTER TABLE users ADD COLUMN direct_login INTEGER NOT NULL DEFAULT 0')
+            for col,kind in [('agency',"TEXT NOT NULL DEFAULT ''"),('access_until','INTEGER NOT NULL DEFAULT 0'),('invited_by','INTEGER NOT NULL DEFAULT 0')]:
+                if col not in [r[1] for r in db.execute('PRAGMA table_info(users)')]:db.execute('ALTER TABLE users ADD COLUMN %s %s'%(col,kind))
+            if 'delegated_by' not in [r[1] for r in db.execute('PRAGMA table_info(plans)')]:db.execute('ALTER TABLE plans ADD COLUMN delegated_by INTEGER NOT NULL DEFAULT 0')
             db.executemany('INSERT OR IGNORE INTO orgs(id,name) VALUES(?,?)',list(ORGS)+[TEST_ORG,PAID_ORG])
         if not self.pg and self.path.exists():os.chmod(self.path,0o600)
         self.bootstrap=self.path.parent/'owner_setup_token.txt'
@@ -152,7 +168,9 @@ class Store:
     def public(self,u):
         if not u:return None
         org_name=(u.get('role_label') if u['role']=='manager' else '') or {'owner':'최고 관리자','manager':'일반 관리자'}.get(u['role'],dict(ORGS).get(u['org_id'],u['org_id']))
-        return {k:u[k] for k in ['id','org_id','employee_id','name','role','status','method','contact','verified','reason','created_at','affiliation_note']}|{'org_name':org_name}
+        agency=u.get('agency') or ''
+        if agency:org_name='외주 · %s (%s)'%(agency,dict(ORGS).get(u['org_id'],u['org_id']))
+        return {k:u[k] for k in ['id','org_id','employee_id','name','role','status','method','contact','verified','reason','created_at','affiliation_note']}|{'org_name':org_name,'agency':agency,'access_until':day_text(u.get('access_until') or 0) if agency else ''}
 
     def session(self,raw):
         if not raw:return None
@@ -179,19 +197,33 @@ class Store:
         with self.db() as db:db.execute('DELETE FROM sessions WHERE token=?',(digest(raw),))
 
     def register(self,b):
-        org=str(b.get('org_id','')); eid=unicodedata.normalize('NFKC',str(b.get('employee_id','')).strip()).upper(); name=unicodedata.normalize('NFC',str(b.get('name','')).strip())
-        method=b.get('method'); contact=str(b.get('contact','')).strip()
+        if b.get('invite'):return self.register_invited(b)
+        org=str(b.get('org_id',''))
         if org not in dict(ORGS): raise Error('소속 기관을 선택해 주세요.')
+        eid,name,method,contact,hashed=self._applicant(b)
+        if eid.startswith('AG-'):raise Error('AG- 로 시작하는 사원번호는 외주업체 아이디용이라 쓸 수 없어요.')
+        by_test=False
+        if method=='email':
+            with self.db() as db:domains=json.loads(db.execute('SELECT domains FROM orgs WHERE id=?',(org,)).fetchone()[0])
+            host=contact.rsplit('@',1)[1];testing=self.test_domains();by_test=host not in domains and host in testing
+            if not domains and not testing:raise Error('기관 이메일 도메인 확인이 필요합니다. 운영자에게 문의해 주세요.')
+            if host not in domains and not by_test:raise Error('선택한 기관에서 승인한 이메일 도메인이 아닙니다.')
+        try:
+            with self.db() as db:
+                cur=db.execute('INSERT INTO users(org_id,employee_id,name,password,method,contact,consent_at,created_at) VALUES(?,?,?,?,?,?,?,?)',(org,eid,name,hashed,method,contact,now(),now()));uid=cur.lastrowid
+        except sqlite3.IntegrityError: raise Error('이미 등록된 기관·사원번호입니다. 로그인해 주세요.',409)
+        self.event(uid,'registration',uid,'운영자 열람·처리 안내 동의'+(' · 메일 테스트 도메인으로 신청' if by_test else ''));return self.user(uid)
+
+    def _applicant(self,b,agency=False):
+        """가입 신청서의 공통 항목을 검사한다. 기관 메일 도메인 확인은 부르는 쪽에서 한다."""
+        eid=unicodedata.normalize('NFKC',str(b.get('employee_id','')).strip()).upper(); name=unicodedata.normalize('NFC',str(b.get('name','')).strip())
+        method=b.get('method'); contact=str(b.get('contact','')).strip()
         if not re.fullmatch(r'[A-Z0-9][A-Z0-9_-]{1,39}',eid):raise Error('사원번호는 영문·숫자·밑줄·하이픈 2~40자로 입력해 주세요.')
         if not re.fullmatch(r'[가-힣A-Za-zÀ-ž·. -]{2,50}',name) or name.casefold() in {'테스트','홍길동','관리자','test','admin','익명','아무개'}: raise Error('실제 사원 이름을 입력해 주세요.')
         if b.get('consent') is not True: raise Error('운영자 열람 및 개인정보 처리 안내를 확인해 주세요.')
         if method=='email':
             contact=contact.lower()
             if not re.fullmatch(r'[^\s@]{1,64}@(?:[a-z0-9-]+\.)+[a-z]{2,63}',contact):raise Error('올바른 기관 이메일 주소를 입력해 주세요.')
-            with self.db() as db:domains=json.loads(db.execute('SELECT domains FROM orgs WHERE id=?',(org,)).fetchone()[0])
-            host=contact.rsplit('@',1)[1];testing=self.test_domains();by_test=host not in domains and host in testing
-            if not domains and not testing:raise Error('기관 이메일 도메인 확인이 필요합니다. 운영자에게 문의해 주세요.')
-            if host not in domains and not by_test:raise Error('선택한 기관에서 승인한 이메일 도메인이 아닙니다.')
         elif method=='phone':
             contact=re.sub(r'[\s()-]','',contact)
             if contact.startswith('010'):contact='+82'+contact[1:]
@@ -199,11 +231,86 @@ class Store:
         else:raise Error('이메일 또는 휴대폰 인증을 선택해 주세요.')
         hashed=password_hash(b.get('password'))
         if str(b.get('password')).casefold() in {eid.casefold(),contact.casefold(),name.casefold()}:raise Error('사원정보와 다른 비밀번호를 사용해 주세요.')
+        if agency:eid='AG-'+eid[:37]   # 외주 아이디는 직원 사원번호와 겹치지 않게 AG- 를 붙인다
+        return eid,name,method,contact,hashed
+
+    # ---- 외주업체: 기관 직원이 초대하고, 연락처 인증을 마치면 바로 쓸 수 있다. 계약 종료일이 지나면 막힌다 ----
+    def require_staff(self,u):
+        """기관 직원(최고관리자 포함)만. 외주업체 계정은 안 된다."""
+        self.require_access(u)
+        if u.get('agency'):raise Error('기관 담당자만 할 수 있어요.',403)
+        return u
+
+    def create_invite(self,u,b):
+        self.require_staff(u)
+        if u['role']=='manager':raise Error('외주업체 초대는 기관 담당자나 최고관리자가 해요.',403)
+        if u['role']=='owner':
+            org=str(b.get('org_id',''))
+            if org not in dict(ORGS):raise Error('외주업체를 맡길 기관을 선택해 주세요.')
+        else:
+            org=u['org_id']
+            if org not in dict(ORGS):raise Error('기관 소속 계정만 외주업체를 초대할 수 있어요.',403)
+        agency=unicodedata.normalize('NFC',str(b.get('agency','')).strip())
+        if not re.fullmatch(r'[^\x00-\x1f<>"\'`]{2,60}',agency) or not agency.strip():raise Error('외주업체 이름을 2~60자로 입력해 주세요.')
+        until=day_end(b.get('access_until'))
+        if until<=now():raise Error('계약 종료일은 오늘 이후로 입력해 주세요.')
+        if until>now()+366*86400:raise Error('이용 기간은 최대 1년까지 정할 수 있어요. 계약이 길면 나중에 다시 초대해 주세요.')
+        self.limit('invite:%d'%u['id'],20,86400)
+        code=secrets.token_urlsafe(24);t=now()
+        with self.db() as db:
+            db.execute('INSERT INTO invites(code,org_id,agency,access_until,created_by,created_at,expires_at) VALUES(?,?,?,?,?,?,?)',(digest(code),org,agency,until,u['id'],t,t+INVITE_DAYS*86400))
+        self.event(u['id'],'agency_invite',detail='%s · %s · ~%s'%(org,agency,day_text(until)))
+        return {'code':code,'org_name':dict(ORGS)[org],'agency':agency,'access_until':day_text(until),'expires_in_days':INVITE_DAYS}
+
+    def _invite(self,db,code):
+        code=str(code or '')
+        if not re.fullmatch(r'[A-Za-z0-9_-]{20,64}',code):return None
+        r=db.execute('SELECT * FROM invites WHERE code=? AND used_by=0 AND expires_at>?',(digest(code),now())).fetchone()
+        return dict(r) if r and r['access_until']>now() else None
+
+    def invite_info(self,code):
+        with self.db() as db:inv=self._invite(db,code)
+        if not inv:raise Error(INVITE_GONE,404)
+        return {'org_name':dict(ORGS).get(inv['org_id'],inv['org_id']),'agency':inv['agency'],'access_until':day_text(inv['access_until'])}
+
+    def register_invited(self,b):
+        eid,name,method,contact,hashed=self._applicant(b,agency=True)
         try:
             with self.db() as db:
-                cur=db.execute('INSERT INTO users(org_id,employee_id,name,password,method,contact,consent_at,created_at) VALUES(?,?,?,?,?,?,?,?)',(org,eid,name,hashed,method,contact,now(),now()));uid=cur.lastrowid
-        except sqlite3.IntegrityError: raise Error('이미 등록된 기관·사원번호입니다. 로그인해 주세요.',409)
-        self.event(uid,'registration',uid,'운영자 열람·처리 안내 동의'+(' · 메일 테스트 도메인으로 신청' if method=='email' and by_test else ''));return self.user(uid)
+                db.execute('BEGIN IMMEDIATE')
+                inv=self._invite(db,b.get('invite'))
+                if not inv:raise Error(INVITE_GONE,404)
+                uid=db.execute('INSERT INTO users(org_id,employee_id,name,password,method,contact,consent_at,created_at,agency,access_until,invited_by) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                               (inv['org_id'],eid,name,hashed,method,contact,now(),now(),inv['agency'],inv['access_until'],inv['created_by'])).lastrowid
+                db.execute('UPDATE invites SET used_by=? WHERE code=?',(uid,inv['code']))
+        except sqlite3.IntegrityError: raise Error('이 아이디는 쓸 수 없어요. 다른 아이디를 입력해 주세요.',409)
+        self.event(uid,'registration',uid,'외주 초대로 가입 · 운영자 열람·처리 안내 동의');return self.user(uid)
+
+    def _approve_invited(self,u):
+        """초대받은 외주 계정은 연락처 인증을 마치면 승인한다. 초대한 사람이 그사이 막혔으면 최고관리자 승인을 기다린다."""
+        if not u.get('agency') or u['status']!='pending' or not u.get('invited_by'):return
+        inviter=self.user(u['invited_by'])
+        if not inviter or inviter.get('agency') or not inviter['verified'] or inviter['status']!='approved':return
+        note='초대: %s(%s) · 외주 %s · 이용 ~%s'%(inviter['name'],dict(ORGS).get(u['org_id'],u['org_id']),u['agency'],day_text(u['access_until']))
+        with self.db() as db:db.execute("UPDATE users SET status='approved',affiliation_note=? WHERE id=? AND status='pending'",(note,u['id']))
+        self.event(inviter['id'],'agency_approved',u['id'],note)
+
+    def agency_members(self,u):
+        self.require_staff(u)
+        everything=u['role']=='owner'
+        with self.db() as db:
+            rows=[dict(r) for r in db.execute("SELECT * FROM users WHERE agency<>''"+('' if everything else ' AND org_id=?')+' ORDER BY created_at DESC',() if everything else (u['org_id'],)).fetchall()]
+            names={r['id']:r['name'] for r in db.execute('SELECT id,name FROM users').fetchall()}
+        return [{'id':r['id'],'name':r['name'],'agency':r['agency'],'org_id':r['org_id'],'org_name':dict(ORGS).get(r['org_id'],r['org_id']),'status':r['status'],'verified':r['verified'],
+                 'access_until':day_text(r['access_until']),'active':r['status']=='approved' and bool(r['verified']) and r['access_until']>now(),'invited_by':names.get(r['invited_by'],'')} for r in rows]
+
+    def end_agency(self,u,target):
+        self.require_staff(u);t=self.user(target)
+        if not t or not t.get('agency') or (u['role']!='owner' and t['org_id']!=u['org_id']):raise Error('같은 기관의 외주 계정만 정리할 수 있어요.',404)
+        with self.db() as db:
+            db.execute("UPDATE users SET status='suspended',reason=? WHERE id=?",('기관 담당자가 이용을 끝냈어요.',t['id']))
+            db.execute('DELETE FROM sessions WHERE user_id=?',(t['id'],))
+        self.event(u['id'],'agency_ended',t['id'],t['agency'])
 
     def login(self,b,ip):
         self.limit('login:'+ip,12,900)
@@ -368,11 +475,12 @@ class Store:
             if ok:
                 db.execute('UPDATE users SET verified=1 WHERE id=?',(u['id'],));db.execute('DELETE FROM challenges WHERE user_id=?',(u['id'],))
         if not ok:raise Error('인증번호가 일치하지 않습니다.')
-        self.event(u['id'],'contact_verified');return self.user(u['id'])
+        self.event(u['id'],'contact_verified');self._approve_invited(self.user(u['id']));return self.user(u['id'])
 
     def require_access(self,u):
         if not u:raise Error('로그인이 필요합니다.',401)
         if not u['verified'] or u['status']!='approved':raise Error('연락처 인증과 소속 확인·승인이 필요합니다.',403)
+        if u.get('agency') and (u.get('access_until') or 0)<=now():raise Error('외주 이용 기간이 끝났어요. 기관 담당자에게 연장을 요청해 주세요.',403)
         return u
 
     def require_owner(self,u):

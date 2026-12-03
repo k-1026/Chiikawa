@@ -23,6 +23,7 @@ function world(data = {plans: PLANS}) {
     button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
     p: (t, c) => node('p', {class: c}, t), heading: (t, d) => node('header', {}, node('h1', {}, t), node('p', {}, d)),
     planCard: pl => node('section', {class: 'card plan-card', 'data-id': pl.id}, pl.title), saveVersion: () => {}, newWork: () => {}, feedback: () => {},
+    isAgency: () => !!data.agency, agencyPanel: () => node('section', {class: 'card agency-panel'}, '외주업체 초대'),
     api: url => url === '/api/plans' ? Promise.resolve(data) : Promise.reject(new Error(url))}
   vm.createContext(ctx); vm.runInContext(code, ctx)
   return {ctx, run: c => vm.runInContext(c, ctx)}

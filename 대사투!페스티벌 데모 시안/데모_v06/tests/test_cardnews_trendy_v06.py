@@ -97,6 +97,37 @@ class TrendyTests(unittest.TestCase):
         self.assertEqual(T._fit('짧다', 120), 120)
         self.assertLess(T._fit('아주아주긴제목입니다요오오', 120), 80)
 
+    def test_preview_with_official_poses_comes_before_gpt_art(self):
+        import threading
+        gate, reports = threading.Event(), []
+        small = io.BytesIO(); Image.new('RGB', (1080, 1350), 'white').save(small, 'PNG'); png = small.getvalue()
+
+        def painter(prompt, refs=()):
+            gate.wait(2)                                   # GPT 는 미리보기가 나간 뒤에 끝난다
+            return jpeg(900, 600) if '말풍선' in prompt else jpeg()
+
+        def report(p):
+            reports.append(p)
+            if p.get('preview'):
+                gate.set()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(T, 'STICKER_CACHE', Path(tmp)), \
+                patch.object(T, 'shoot', lambda html, folder, name: png):
+            out = T.create({'name': '대사투'}, Model(), painter=painter, report=report)
+        previews = [r['preview'] for r in reports if r.get('preview')]
+        self.assertTrue(previews)
+        self.assertEqual(len(previews[0]), 5)
+        thumb = Image.open(io.BytesIO(base64.b64decode(previews[0][0])))
+        self.assertLessEqual(thumb.width, 360)             # 화면에 자주 보내므로 작게
+        self.assertEqual(out['art'], 'gpt')
+        self.assertTrue(gate.is_set())
+
+    def test_no_preview_without_gpt(self):
+        reports, shots = [], []
+        with patch.object(T, 'shoot', lambda html, folder, name: shots.append(1) or b'PNG'):
+            T.create({'name': '대사투'}, Model(), painter=None, report=reports.append)
+        self.assertFalse([r for r in reports if r.get('preview')])
+        self.assertEqual(len(shots), 5)                    # 미리보기를 따로 찍지 않는다
+
     def test_create_end_to_end_with_fakes(self):
         shots = []
         with patch.object(T, 'shoot', lambda html, folder, name: shots.append(html) or b'PNG'):

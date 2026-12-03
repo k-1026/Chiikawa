@@ -120,6 +120,97 @@ class GoodsPhotoTests(unittest.TestCase):
             self.assertFalse(getattr(G.gpt_image(), 'makes_photos', False))   # 기관 API 키 방식은 예전처럼 배경+공식 포즈 합성
 
 
+
+class QuickDraftTests(unittest.TestCase):
+    """시뮬레이션: GPT 실물 시안을 그리는 동안 Cloudflare 빠른 시안을 먼저 보여 주고, GPT 그림이 오면 같은 자리를 바꾼다."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.store = Store(Path(tmp.name) / 'db.sqlite3')
+        self.quick_calls = []
+
+    def quick(self, fail=False):
+        def draw(store, item, concept, chars, year, prompt, variant, used, taken):
+            self.quick_calls.append((item, tuple(chars), variant))
+            if fail:
+                raise G.GoodsError('Cloudflare 실패')
+            return 'QUICK%d' % variant, chars[0] if len(chars) == 1 else 'both', {}, False
+        return draw
+
+    def run_create(self, painter, quick=True, on_done=None, draw=None):
+        with patch.object(G, '_shrink', lambda b64: b64), patch.object(G, '_quick_design', draw or self.quick()):
+            return G.create(self.store, 1, 'keyring', '사투리', 2, 'both', 2027, 'auto', image=painter, on_done=on_done, quick=quick)
+
+    def images(self):
+        with self.store.db() as db:
+            return {r['id']: r['image'] for r in db.execute('SELECT id, image FROM goods_designs')}
+
+    def test_quick_draft_first_then_gpt_photo_takes_its_place(self):
+        import threading
+        gate, seen = threading.Event(), []
+
+        class Waiting(Photo):
+            def photo(self, prompt, refs):
+                gate.wait(2)                     # GPT 는 빠른 시안 두 장이 보인 뒤에 끝난다
+                return super().photo(prompt, refs)
+
+        def done(designs, step=0):
+            seen.append(([d['id'] for d in designs], [d.get('quick') for d in designs], step, dict(self.images())))
+            if len(designs) == 2 and all(d.get('quick') for d in designs):
+                gate.set()
+        out = self.run_create(Waiting(), on_done=done)
+        quick_seen = [s for s in seen if s[1] and all(s[1])]
+        self.assertTrue(quick_seen)                                         # 빠른 시안이 먼저 보였다
+        self.assertTrue(all(img.startswith('QUICK') for img in quick_seen[-1][3].values()))
+        self.assertEqual(sorted(quick_seen[-1][0]), sorted(d['id'] for d in out))   # 같은 자리(같은 id)를 바꾼다
+        self.assertEqual(set(self.images().values()), {JPEG_B64})             # 끝나면 모두 GPT 그림
+        self.assertEqual([d['quick'] for d in G.list_designs(self.store, 1)], [False, False])
+        steps = [s[2] for s in seen]
+        self.assertEqual(steps, sorted(steps)); self.assertEqual(len(set(steps)), len(steps))   # 바뀔 때마다 화면이 다시 읽도록 번호가 오른다
+
+    def test_gpt_failure_keeps_quick_draft(self):
+        class Broken(Photo):
+            def photo(self, prompt, refs):
+                raise G.GoodsError('GPT 한도')
+        out = self.run_create(Broken())
+        self.assertEqual(len(out), 2)
+        self.assertTrue(all(d['quick'] for d in out))
+        self.assertEqual([d['quick'] for d in G.list_designs(self.store, 1)], [True, True])
+
+    def test_both_failing_still_reports_the_gpt_error(self):
+        class Broken(Photo):
+            def photo(self, prompt, refs):
+                raise G.GoodsError('GPT 한도')
+        with self.assertRaises(G.GoodsError):
+            self.run_create(Broken(), draw=self.quick(fail=True))
+
+    def test_quick_draft_arriving_after_gpt_is_dropped(self):
+        import threading
+        gpt_done = threading.Event()
+
+        class Fast(Photo):
+            def photo(self, prompt, refs):
+                out = super().photo(prompt, refs)
+                return out
+
+        def late(store, item, concept, chars, year, prompt, variant, used, taken):
+            gpt_done.wait(0.3)
+            return 'QUICK', 'both', {}, False
+        out = self.run_create(Fast(), draw=late)
+        self.assertEqual(len(self.images()), 2)
+        self.assertEqual(set(self.images().values()), {JPEG_B64})
+        self.assertFalse(any(d['quick'] for d in out))
+
+    def test_quick_uses_same_characters_as_each_gpt_design(self):
+        with patch.object(G, '_shrink', lambda b64: b64), patch.object(G, '_quick_design', self.quick()):
+            G.create(self.store, 1, 'magnet', '사투리', 2, 'both', 2027, 'auto', image=Photo(), quick=True)
+        self.assertEqual(sorted(c[1] for c in self.quick_calls), [('daekimi',), ('oejimong',)])
+
+    def test_without_quick_nothing_changes(self):
+        self.run_create(Photo(), quick=False)
+        self.assertEqual(self.quick_calls, [])
+
 class ProgressTests(unittest.TestCase):
     """먼저 끝난 시안부터 보여 주기, 한 장만 다시 만들기."""
 

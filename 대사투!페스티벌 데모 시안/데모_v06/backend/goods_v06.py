@@ -1,5 +1,5 @@
 """굿즈 시안 이미지(기본 Cloudflare Workers AI · FLUX, 화면에서 GPT 를 고르면 OpenAI)와 시안에 맞춘 제작 계획서(md)."""
-import base64,functools,hashlib,io,json,os,secrets,ssl,sys,time,urllib.error,urllib.request
+import base64,functools,hashlib,io,json,os,secrets,ssl,sys,threading,time,urllib.error,urllib.request
 from pathlib import Path
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'vendor'))
 
@@ -251,23 +251,76 @@ def _save_photo(store,uid,item,concept,chars,text,raw):
         db.execute('INSERT INTO goods_designs(id,user_id,item,concept,prompt,image,created_at,who,pose) VALUES(?,?,?,?,?,?,?,?,?)',(did,uid,item,concept,text,_shrink(raw),int(time.time()),chars[0] if len(chars)==1 else 'both',''))
     return {'id':did,'item':item,'concept':concept,'bg_failed':False}
 
-def _create_photos(store,uid,item,concept,count,who,photo,pose_request,on_done=None):
+QUICK_MARK='(빠른 시안 · Cloudflare 배경 + 공식 포즈) '
+_COMPOSE_LOCK=threading.Lock()   # goods_compose 의 last_used() 는 모듈 상태라 한 번에 하나씩 합성한다
+
+def _quick_design(store,item,concept,chars,year,prompt,variant,used,taken):
+    """빠른 시안 한 장: 무료 Cloudflare 배경 + 공식 포즈 합성(몇 초). 반환 (그림 base64, 그린 캐릭터, 포즈, 배경 실패 여부)."""
+    import goods_compose_v06 as C
+    who=chars[0] if len(chars)==1 else 'both'
+    raw=None;bg_failed=False
+    if prompt:
+        try:raw,_new=get_background(store,prompt,variant)
+        except GoodsError:
+            if item in NEEDS_BG:raise
+            bg_failed=True
+    with _COMPOSE_LOCK:
+        poses=choose_poses(who,item,year or time.localtime().tm_year,variant,used,taken)
+        taken.update(poses.values())
+        img=C.compose(item,who,raw,variant,poses)
+        drawn=C.last_used()
+    shown=drawn[0] if len(drawn)==1 else who
+    return img,shown,{k:v for k,v in poses.items() if not drawn or k in drawn},bg_failed
+
+def _create_photos(store,uid,item,concept,count,who,photo,pose_request,on_done=None,quick=False,year=None):
     """내 ChatGPT 계정 모드: 공식 시트를 참고해 실물 같은 시안을 통째로 그린다(배경+포즈 합성 대신).
-    한 장에 50초 안팎이 걸려 여러 장을 동시에 그리고, 한 장이 끝날 때마다 on_done(끝난 시안들) 으로 알린다."""
+    한 장에 50초 안팎이 걸려 여러 장을 동시에 그리고, 한 장이 끝날 때마다 on_done(끝난 시안들) 으로 알린다.
+    quick 이면(시뮬레이션) 같은 시간에 무료 빠른 시안도 함께 만들어 먼저 보여 주고, GPT 그림이 오면 같은 자리(같은 id)를 바꾼다.
+    GPT 가 실패한 자리는 빠른 시안을 그대로 둔다. 이때 on_done(끝난 시안들, 바뀐 횟수) 으로 알린다."""
     from concurrent.futures import ThreadPoolExecutor,as_completed
     jobs=[]
     for i in range(count):
         chars=photo_chars(item,who,i)
         jobs.append((chars,photo_prompt(item,chars,concept,pose_request,i)))
-    saved,finished={},[]
-    with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
-        futures={pool.submit(photo,text,[str(REF_DIR/REFS[c]) for c in chars]):i for i,(chars,text) in enumerate(jobs)}
+    saved,finished,errors=[None]*len(jobs),[],[]
+    step=[0]
+    def tell():
+        if not on_done:return
+        if quick:
+            step[0]+=1;on_done([dict(d) for d in finished],step[0])
+        else:on_done(list(finished))
+    used=used_pose_ids(store,uid) if quick else set();taken=set();bg_prompt=make_prompt(item,concept) if quick else None
+    with ThreadPoolExecutor(max_workers=len(jobs)*(2 if quick else 1)) as pool:
+        futures={pool.submit(photo,text,[str(REF_DIR/REFS[c]) for c in chars]):('gpt',i) for i,(chars,text) in enumerate(jobs)}
+        if quick:
+            futures.update({pool.submit(_quick_design,store,item,concept,chars,year,bg_prompt,i,used,taken):('quick',i) for i,(chars,_t) in enumerate(jobs)})
         for fut in as_completed(futures):
-            i=futures[fut];chars,text=jobs[i]
-            saved[i]=_save_photo(store,uid,item,concept,chars,text,fut.result())
-            finished.append(saved[i])
-            if on_done:on_done(list(finished))
-    return [saved[i] for i in range(len(jobs))]
+            kind,i=futures[fut];chars,text=jobs[i]
+            try:result=fut.result()
+            except Exception as e:
+                if not quick:raise
+                if kind=='gpt':errors.append(e)
+                print('goods %s draft failed: %s'%(kind,type(e).__name__),flush=True)
+                continue
+            if kind=='quick':
+                if saved[i] is not None:continue   # GPT 그림이 먼저 왔다
+                img,shown,poses,bg_failed=result
+                did=secrets.token_hex(8)
+                with store.db() as db:
+                    db.execute('INSERT INTO goods_designs(id,user_id,item,concept,prompt,image,created_at,who,pose) VALUES(?,?,?,?,?,?,?,?,?)',(did,uid,item,concept,QUICK_MARK+(bg_prompt or ''),img,int(time.time()),shown,'|'.join(poses.values())))
+                saved[i]={'id':did,'item':item,'concept':concept,'bg_failed':bg_failed,'quick':True}
+                finished.append(saved[i])
+            elif saved[i] is not None:   # 빠른 시안 자리를 GPT 그림으로 바꾼다
+                with store.db() as db:
+                    db.execute('UPDATE goods_designs SET image=?,prompt=?,who=?,pose=? WHERE id=? AND user_id=?',(_shrink(result),text,chars[0] if len(chars)==1 else 'both','',saved[i]['id'],uid))
+                saved[i].update(quick=False,bg_failed=False)
+            else:
+                saved[i]=dict(_save_photo(store,uid,item,concept,chars,text,result),quick=False)
+                finished.append(saved[i])
+            tell()
+    out=[d for d in saved if d is not None]
+    if not out:raise (errors[0] if errors else GoodsError('시안을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.'))
+    return out
 
 def redo(store,uid,did,image):
     """실물 시안 한 장만 다시 만든다(같은 품목·캐릭터·컨셉·자세 요청, 다른 구도). 새 시안이 생기면 원래 시안은 지운다."""
@@ -362,7 +415,7 @@ def get_background(store,prompt,variant,paint=None,source=''):
     except Exception:pass   # 같은 키가 동시에 들어가도 문제없다
     return base64.b64decode(img),True
 
-def create(store,uid,item,concept,count,who='both',year=None,pose_mode='auto',image=None,pose_request='',on_done=None):
+def create(store,uid,item,concept,count,who='both',year=None,pose_mode='auto',image=None,pose_request='',on_done=None,quick=False):
     import goods_compose_v06 as C
     if item not in ITEMS:raise GoodsError('지원하지 않는 굿즈 종류입니다.')
     if who not in ('both','daekimi','oejimong'):who='both'
@@ -371,7 +424,7 @@ def create(store,uid,item,concept,count,who='both',year=None,pose_mode='auto',im
     count=max(1,min(3,int(count or 2)))
     ensure_table(store)
     if image is not None and getattr(image,'makes_photos',False) is True:
-        return _create_photos(store,uid,item,concept,count,who,image.photo,pose_request,on_done)
+        return _create_photos(store,uid,item,concept,count,who,image.photo,pose_request,on_done,quick=quick,year=year)
     prompt=make_prompt(item,concept);out=[]
     used=used_pose_ids(store,uid) if pose_mode=='auto' else set();taken=set()
     for i in range(count):
@@ -397,7 +450,7 @@ def list_designs(store,uid):
     ensure_table(store)
     with store.db() as db:
         rows=db.execute('SELECT id,item,concept,created_at,selected,who,pose,prompt FROM goods_designs WHERE user_id=? ORDER BY created_at DESC LIMIT 60',(uid,)).fetchall()
-    return [{'photo':str(r['prompt']).startswith(PHOTO_MARK),'id':r['id'],'item':r['item'],'concept':r['concept'],'created_at':r['created_at'],'selected':bool(r['selected']),'who':r['who'],'pose':r['pose'],'pose_names':pose_names(r['pose']),'item_name':ITEMS.get(r['item'],('굿즈',))[0]} for r in rows]
+    return [{'photo':str(r['prompt']).startswith(PHOTO_MARK),'quick':str(r['prompt']).startswith(QUICK_MARK),'id':r['id'],'item':r['item'],'concept':r['concept'],'created_at':r['created_at'],'selected':bool(r['selected']),'who':r['who'],'pose':r['pose'],'pose_names':pose_names(r['pose']),'item_name':ITEMS.get(r['item'],('굿즈',))[0]} for r in rows]
 
 def history_items(store,uid):
     """지금까지 담당자가 선택한 품목(새 후보 추천에서 뺀다)."""

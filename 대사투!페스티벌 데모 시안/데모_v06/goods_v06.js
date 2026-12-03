@@ -5,14 +5,14 @@ const GOODS={items:{},groups:{},designs:[],enabled:false,loaded:false,busy:false
 const goodsPhotoMode=()=>AIC.picked.includes('gpt')&&AIC.info?.options?.find(o=>o.id==='gpt')?.via==='subscription';
 async function goodsLoad(){try{const d=await api('/api/goods/list');GOODS.items=d.items;GOODS.groups=d.groups||{};GOODS.designs=d.designs;GOODS.enabled=d.enabled;GOODS.loaded=true}catch(e){feedback(e.message,true)}if(S.page==='goodsdesign')render()}
 async function goodsMake(){if(GOODS.busy)return;const concept=(GOODS.concept||S.w.plan?.concept||S.w.conditions?.concept||'').trim();if(concept.length<2){feedback('컨셉을 입력해 주세요.',true);return}GOODS.busy=true;GOODS.progress={done:0,total:2};GOODS.started=Date.now();
- if(goodsPhotoMode())AIC.onProgress=p=>{if(p&&p.done>(GOODS.progress?.done||0)){GOODS.progress=p;goodsLoad()}};   // 먼저 끝난 시안부터 보여 준다
- render();try{const made=await api('/api/goods/design',{item:GOODS.item,concept,count:2,who:GOODS.who,pose_mode:GOODS.poseMode,...(goodsPhotoMode()&&GOODS.poseRequest.trim()?{pose_request:GOODS.poseRequest.trim()}:{})},120000);feedback((made.designs||[]).some(x=>x.bg_failed)?'시안을 만들었습니다. 배경 이미지는 이용 한도 때문에 만들지 못해 기본 배경을 썼어요(내일 오전 9시 이후 다시 만들면 달라집니다).':'시안을 만들었습니다.');await goodsLoad()}catch(e){feedback(e.message,true)}finally{AIC.onProgress=null;GOODS.busy=false;GOODS.progress=null;render()}}
+ if(goodsPhotoMode())AIC.onProgress=p=>{if(p&&(p.done>(GOODS.progress?.done||0)||(p.step||0)>(GOODS.progress?.step||0))){GOODS.progress=p;goodsLoad()}};   // 먼저 끝난 시안부터 보여 준다(빠른 시안이 GPT 그림으로 바뀔 때도 다시 읽는다)
+ render();try{const made=await api('/api/goods/design',{item:GOODS.item,concept,count:2,who:GOODS.who,pose_mode:GOODS.poseMode,...(goodsPhotoMode()&&GOODS.poseRequest.trim()?{pose_request:GOODS.poseRequest.trim()}:{})},120000);feedback((made.designs||[]).some(x=>x.quick)?'빠른 시안으로 만들었어요. GPT 실물 시안은 받지 못했어요(ChatGPT 그림 사용 한도일 수 있어요).':(made.designs||[]).some(x=>x.bg_failed)?'시안을 만들었습니다. 배경 이미지는 이용 한도 때문에 만들지 못해 기본 배경을 썼어요(내일 오전 9시 이후 다시 만들면 달라집니다).':'시안을 만들었습니다.');await goodsLoad()}catch(e){feedback(e.message,true)}finally{AIC.onProgress=null;GOODS.busy=false;GOODS.progress=null;render()}}
 /* 기다리는 동안: 공용 기다림 표시(달리는 대키미·외지몽, 원형 진행률). 실물 시안은 실제 진행(완성 장수)을 쓴다. */
 function goodsProgress(){if(!(GOODS.busy||GOODS.redoing))return null;const photo=goodsPhotoMode(),pr=GOODS.progress||{done:0,total:2};
  const redo=GOODS.redoing&&!GOODS.busy;
- const label=redo?'이 시안만 다시 만들고 있어요 (다른 구도)':photo?'공식 시트 확인 ✓ · 그리는 중 · '+pr.done+'/'+pr.total+' 완성':'시안 그림을 만들고 있어요';
+ const label=redo?'이 시안만 다시 만들고 있어요 (다른 구도)':photo?(pr.quick?'⚡ 빠른 시안 '+pr.quick+'장 먼저 보여 드렸어요 · GPT 실물 시안으로 바꾸는 중':'공식 시트 확인 ✓ · 그리는 중 · '+pr.done+'/'+pr.total+' 완성'):'시안 그림을 만들고 있어요';
  return el('div',{class:'goods-progress'},waitBox(label,GOODS.started||Date.now(),{expect:photo?80:35,progress:photo&&!redo?()=>GOODS.progress:null}),
-  GOODS.busy&&photo&&pr.done?p('먼저 끝난 시안을 아래에 보여 드렸어요. 나머지도 곧 나와요.','hint'):null)}
+  GOODS.busy&&photo&&pr.done?p(pr.quick?'무료 그림(Cloudflare 배경 + 공식 포즈)으로 만든 빠른 시안이에요. GPT 그림이 오면 같은 자리가 자동으로 바뀌어요.':'먼저 끝난 시안을 아래에 보여 드렸어요. 나머지도 곧 나와요.','hint'):null)}
 /* 실물 시안 한 장만 다시 만든다(같은 조건, 다른 구도). */
 async function goodsRedo(d){if(GOODS.busy||GOODS.redoing)return;if(d.selected&&!confirm('선택한 시안이에요. 다시 만들면 새 시안으로 바뀌고 선택이 풀려요. 다시 만들까요?'))return;GOODS.redoing=d.id;GOODS.started=Date.now();render();
  try{await api('/api/goods/design',{item:d.item,concept:d.concept,who:d.who,redo:d.id},120000);feedback('이 시안만 다시 만들었어요.');await goodsLoad()}catch(e){feedback(e.message,true)}finally{GOODS.redoing='';render()}}
@@ -53,7 +53,7 @@ function goodsDesign(){
   form.addEventListener('submit',e=>{e.preventDefault();goodsMake()});
   const grid=el('div',{class:'goods-grid'});
   if(!GOODS.designs.length)grid.append(p(GOODS.loaded?'아직 만든 시안이 없습니다.':'불러오는 중…','hint'));
-  for(const d of GOODS.designs)grid.append(el('figure',{class:'card goods-card'+(d.selected?' selected':'')},el('img',{src:'/api/goods/image?id='+d.id,alt:d.item_name+' 시안 · '+d.concept,loading:'lazy'}),el('figcaption',{},el('strong',{},d.item_name),el('small',{},d.concept),el('small',{},'포즈: '+((d.pose_names&&d.pose_names.length)?d.pose_names.join(' + '):'기본 포즈'))),el('div',{class:'row'},button(d.selected?'✓ 선택됨 (해제)':'이 시안 선택',()=>goodsSelect(d),d.selected?'button small':'button secondary small'),button('제작 계획서 보기',()=>goodsPlan(d),'button secondary small'),d.photo&&goodsPhotoMode()?button(GOODS.redoing===d.id?'다시 만드는 중… (보통 1분 안팎)':'이 시안만 다시 만들기',()=>goodsRedo(d),'button secondary small',{disabled:!!GOODS.redoing||GOODS.busy}):null)));
+  for(const d of GOODS.designs)grid.append(el('figure',{class:'card goods-card'+(d.selected?' selected':'')},el('img',{src:'/api/goods/image?id='+d.id+'&v='+(d.photo?'gpt':d.quick?'quick':'base'),alt:d.item_name+' 시안 · '+d.concept,loading:'lazy'}),el('figcaption',{},el('strong',{},d.item_name),d.quick?el('small',{class:'goods-quick'},GOODS.busy?'⚡ 빠른 시안 · GPT 그림으로 바뀌는 중':'⚡ 빠른 시안 (GPT 그림을 받지 못해 그대로 둠)'):null,el('small',{},d.concept),el('small',{},'포즈: '+((d.pose_names&&d.pose_names.length)?d.pose_names.join(' + '):'기본 포즈'))),el('div',{class:'row'},button(d.selected?'✓ 선택됨 (해제)':'이 시안 선택',()=>goodsSelect(d),d.selected?'button small':'button secondary small'),button('제작 계획서 보기',()=>goodsPlan(d),'button secondary small'),d.photo&&goodsPhotoMode()?button(GOODS.redoing===d.id?'다시 만드는 중… (보통 1분 안팎)':'이 시안만 다시 만들기',()=>goodsRedo(d),'button secondary small',{disabled:!!GOODS.redoing||GOODS.busy}):null)));
   return el('div',{},top,el('div',{class:'stack'},form,grid));
 }
 

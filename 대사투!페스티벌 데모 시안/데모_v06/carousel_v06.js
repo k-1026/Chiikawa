@@ -82,7 +82,7 @@ function carouselStudio(){const c=carState();const status=el('div',{role:'status
  const inputs=CAR_FIELDS.map(([key,label,hint,max])=>{const attrs={id:'f-car-'+key,maxlength:max,placeholder:hint,value:c.input[key],oninput:e=>{c.input[key]=e.target.value}};const node=key==='extra'?el('textarea',{...attrs,rows:3},c.input[key]):el('input',{type:'text',...attrs});return el('div',{class:'field'},el('label',{for:'f-car-'+key},label),node)});
  const handle=el('input',{id:'f-car-handle',type:'text',maxlength:30,placeholder:'예: daesatu_official (비워도 돼요)',value:c.handle,oninput:e=>{c.handle=e.target.value;changed()}});
  let notes=null,drawButton=null;
- function paintStatus(){make.disabled=c.busy!=='';agentMake.disabled=c.busy!=='';make.textContent=c.draft?'문구 다시 만들기':'문구 만들기';status.replaceChildren(...(c.busy==='write'?[waitBox('캐러셀 문구를 쓰고 있어요.',c.since||Date.now(),{expect:60})]:c.busy==='agent'?[waitBox(carAgentLocal()?'Claude 가 카드뉴스를 기획하고, GPT 가 캐릭터를 그리고 있어요.':'이미지 에이전트가 카드뉴스를 만들고 있어요. 문구 → 디자인 추천안 3개 → 1안 최종본 순서라 몇 분 걸려요.',c.since||Date.now(),{expect:carAgentLocal()?100:780,progress:()=>c.agentProgress})]:c.error?[el('div',{class:'form-error',role:'alert'},c.error)]:[]))}
+ function paintStatus(){make.disabled=c.busy!=='';agentMake.disabled=c.busy!=='';make.textContent=c.draft?'문구 다시 만들기':'문구 만들기';status.replaceChildren(...(c.busy==='write'?[waitBox('캐러셀 문구를 쓰고 있어요.',c.since||Date.now(),{expect:60})]:c.busy==='agent'?[waitBox(carAgentLocal()?'Claude 가 카드뉴스를 기획하고, GPT 가 캐릭터를 그리고 있어요.':'이미지 에이전트가 카드뉴스를 만들고 있어요. 문구 → 디자인 추천안 3개 → 1안 최종본 순서라 몇 분 걸려요.',c.since||Date.now(),{expect:carAgentLocal()?100:780,progress:()=>c.agentProgress}),...(c.agentPreview?[el('div',{class:'car-preview'},p('⚡ 공식 포즈로 먼저 만든 미리보기예요. GPT 가 캐릭터를 다 그리면 완성본으로 바뀌어요.','hint'),el('div',{class:'car-preview-row'},...c.agentPreview.map((src,i)=>el('img',{src:'data:image/jpeg;base64,'+src,alt:'미리보기 '+(i+1)+'장'}))))]:[])]:c.error?[el('div',{class:'form-error',role:'alert'},c.error)]:[]))}
  function check(){if(!notes)return;const found=carProblems(c.draft,c.used);notes.replaceChildren(...(found.length?[el('div',{class:'info-box warning'},el('strong',{},'이미지를 만들기 전에 고쳐 주세요'),el('ul',{},...found.map(t=>el('li',{},t))))]:[]));drawButton.disabled=found.length>0||c.busy!==''}
  function changed(){if(c.files.length){carDropFiles(c);paintOutput()}check()}
  function paintEditor(){notes=null;editor.replaceChildren();if(!c.draft)return;const d=c.draft;
@@ -105,11 +105,11 @@ function carouselStudio(){const c=carState();const status=el('div',{role:'status
  /* 이미지 에이전트(king 브랜치에서 가져온 디자인 스튜디오): 문구·디자인·캡션을 한 번에. 끝나면 바로 업로드할 수 있다. */
  async function runAgent(){if(c.busy)return;c.error='';if(c.input.topic.trim().length<2){c.error='알리고 싶은 주제를 2자 이상 적어 주세요.';paintStatus();return}
   if((c.draft||c.files.length)&&!confirm('지금 만든 내용을 버리고 이미지 에이전트로 새로 만들까요?'))return;
-  c.busy='agent';c.since=Date.now();c.agentProgress=null;paintStatus();check();const sent={...c.input};
-  AIC.onProgress=p=>{c.agentProgress=p};
+  c.busy='agent';c.since=Date.now();c.agentProgress=null;c.agentPreview=null;paintStatus();check();const sent={...c.input};
+  AIC.onProgress=p=>{c.agentProgress=p;if(p?.preview&&!c.agentPreview){c.agentPreview=p.preview;paintStatus()}};   // 미리보기는 한 번만 그린다
   try{const r=await api('/api/marketing/cardnews-agent',sent,100000);const files=await carFromAgent(r.slides||[]);if(!files.length)throw new Error('카드 이미지를 받지 못했어요. 다시 눌러 주세요.');
    carDropFiles(c);c.draft=null;c.used=sent;c.files=files;c.agentCaption=String(r.caption||'')}
-  catch(e){c.error=e.message}finally{c.busy='';AIC.onProgress=null}
+  catch(e){c.error=e.message}finally{c.busy='';c.agentPreview=null;AIC.onProgress=null}
   if(!here())return;if(editor.isConnected){paintStatus();paintEditor();paintOutput();if(c.files.length)output.scrollIntoView({block:'start'})}else if(S.page==='insta')render()}
  paintStatus();paintEditor();paintOutput();
  const sendNote=el('p',{class:'hint'});

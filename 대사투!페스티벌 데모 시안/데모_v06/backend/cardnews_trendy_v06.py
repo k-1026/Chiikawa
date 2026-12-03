@@ -680,8 +680,30 @@ def shoot(html_text, folder, name):
 _LOCK = threading.Lock()
 
 
+def _render(data, art, stickers, folder, prefix, handle=''):
+    n = len(data['slides'])
+    if templates_ready():
+        return [shoot(slide_tpl(s, i, n, data['color'], art[i], handle), folder, '%s%02d' % (prefix, i)) for i, s in enumerate(data['slides'])]
+    return [shoot(slide_html(s, i, n, data['theme'], art[i], handle, stickers, data.get('decor_art')), folder, '%s%02d' % (prefix, i))
+            for i, s in enumerate(data['slides'])]
+
+
+PREVIEW_W = 360
+
+
+def _thumb(png):
+    """미리보기용 작은 JPEG(base64). 진행 상황과 함께 화면이 자주 받아 가므로 작게 만든다."""
+    from PIL import Image
+    im = Image.open(io.BytesIO(png)).convert('RGB')
+    im.thumbnail((PREVIEW_W, PREVIEW_W * 2))
+    out = io.BytesIO()
+    im.save(out, 'JPEG', quality=70)
+    return base64.b64encode(out.getvalue()).decode()
+
+
 def create(fields, model, painter=None, report=None, handle=''):
-    """{'slides': [{'name','data'}], 'caption', 'art': 'gpt'|'library'}"""
+    """{'slides': [{'name','data'}], 'caption', 'art': 'gpt'|'library'}
+    GPT 가 있으면(시뮬레이션) GPT 그림을 그리는 동안 공식 자세로 먼저 찍은 미리보기를 progress['preview'] 로 보여 준다."""
     if not _LOCK.acquire(blocking=False):
         raise Error('다른 카드뉴스를 만드는 중이에요. 끝난 뒤 다시 눌러 주세요.', 429)
     try:
@@ -690,17 +712,27 @@ def create(fields, model, painter=None, report=None, handle=''):
         data = plan(fields, model)
         if report:
             report({'done': 1, 'total': 4})
-        used, art, stickers = art_for(data, painter, report)
-        if report:
-            report({'done': 3, 'total': 4})
         folder = Path(tempfile.mkdtemp(prefix='trendy_'))
         try:
-            n = len(data['slides'])
-            if templates_ready():
-                pngs = [shoot(slide_tpl(s, i, n, data['color'], art[i], handle), folder, 's%02d' % i) for i, s in enumerate(data['slides'])]
+            if painter:
+                with ThreadPoolExecutor(1) as ex:
+                    job = ex.submit(art_for, data, painter, None)   # GPT 그림은 뒤에서, 그동안 미리보기를 찍는다
+                    try:
+                        _u, quick_art, _s = art_for(data, None)
+                        preview = [_thumb(p) for p in _render(data, quick_art, {}, folder, 'p', handle)]
+                        if report:
+                            report({'done': 2, 'total': 4, 'preview': preview})
+                    except Exception as e:
+                        preview = None
+                        print('trendy preview failed: ' + type(e).__name__, flush=True)
+                    used, art, stickers = job.result()
+                if report:
+                    report({'done': 3, 'total': 4, **({'preview': preview} if preview else {})})
             else:
-                pngs = [shoot(slide_html(s, i, n, data['theme'], art[i], handle, stickers, data.get('decor_art')), folder, 's%02d' % i)
-                        for i, s in enumerate(data['slides'])]
+                used, art, stickers = art_for(data, None, report)
+                if report:
+                    report({'done': 3, 'total': 4})
+            pngs = _render(data, art, stickers, folder, 's', handle)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
         return {'slides': [{'name': 'daesatu-cardnews-%02d.png' % (i + 1), 'data': base64.b64encode(p).decode()} for i, p in enumerate(pngs)],

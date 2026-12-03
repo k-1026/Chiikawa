@@ -24,4 +24,4 @@ function myPlans(){const src=S.w.source;const now=el('section',{class:'card'},el
   const groups=new Map();for(const pl of shown){const name=(S.status.orgs.find(o=>o.id===pl.org_id)||{}).name||pl.org_id;if(!groups.has(name))groups.set(name,[]);groups.get(name).push(pl)}
   list.replaceChildren(...[...groups].map(([name,items])=>el('div',{},el('h2',{},name),items.map(pl=>planCard(pl,data,q)))))};
  api('/api/plans').then(d=>{if(!list.isConnected)return;data=d;paint()}).catch(e=>list.replaceChildren(p(e.message)));
- return el('div',{},heading('내 기획안','우리 기관의 기획안을 연도별·버전별로 보관해요. 저장한 버전은 같은 기관이 함께 보고, 임시저장은 담당자만 봐요.'),now,el('div',{class:'plan-find'},search,years,hint),list)}
+ return el('div',{},heading('내 기획안',isAgency()?'기관에서 맡긴 기획안과 내가 만든 기획안만 보여요. 최종 선정은 기관 담당자가 해요.':'우리 기관의 기획안을 연도별·버전별로 보관해요. 저장한 버전은 같은 기관이 함께 보고, 임시저장은 담당자만 봐요.'),now,isAgency()?'':agencyPanel(()=>{if(data)paint()}),el('div',{class:'plan-find'},search,years,hint),list)}

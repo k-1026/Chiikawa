@@ -152,6 +152,8 @@ class Sns:
             return False
         # 게시 도중의 정지·권한 해제를 놓치지 않도록 넘겨받은 값 대신 지금 저장된 사용자를 본다.
         fresh = self.store.user(user['id'])
+        if fresh and fresh.get('agency'):
+            return False   # 외주업체 계정은 기관 공식 SNS 에 올리지 않는다
         try:
             self.store.require_access(fresh)
         except Error:

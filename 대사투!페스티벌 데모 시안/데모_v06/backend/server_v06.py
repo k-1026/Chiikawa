@@ -207,6 +207,7 @@ class Handler(BaseHTTPRequestHandler):
         if p.startswith('/api/'):
             STORE.require_access(u)
             if p.startswith('/api/sns/') and sns_app().get(self,p,u,session):return
+            if p=='/api/agency':return self.output({'members':STORE.agency_members(u)})
             if p=='/api/workspace':return self.output(STORE.workspace(u['id']))
             if p=='/api/feedback/mine':return self.output({'items':feedback_app().mine(u)})
             if p=='/api/plans':
@@ -254,7 +255,7 @@ class Handler(BaseHTTPRequestHandler):
                 page_cookie=self.raw_session();STORE.renew_session(page_cookie)
             else:page_cookie,_=STORE.new_session(old=self.raw_session())
             f=ROOT/'index_v06.html'
-        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/upload_v06.js','/docs_v06.js','/marketing_v06.js','/motion_v06.js','/carousel_v06.js','/nav_v06.js','/mywork_v06.js','/myplans_v06.js','/opinion_v06.js','/device_v06.js','/ai_choice_v06.js','/plan_paper_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
+        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/upload_v06.js','/docs_v06.js','/marketing_v06.js','/motion_v06.js','/carousel_v06.js','/nav_v06.js','/mywork_v06.js','/myplans_v06.js','/agency_v06.js','/opinion_v06.js','/device_v06.js','/ai_choice_v06.js','/plan_paper_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
         elif p.startswith('/assets_v06/'):
             f=(ROOT/p[1:]).resolve()
             if not f.is_relative_to((ROOT/'assets_v06').resolve()) or f.suffix.lower() not in ['.png','.jpg','.webp','.svg','.mp4','.vtt']:raise Error('찾을 수 없습니다.',404)
@@ -353,6 +354,9 @@ class Handler(BaseHTTPRequestHandler):
     def post(self,p,b,u):
         ip=self.client_address[0]
         if p=='/api/register':STORE.limit('register:'+ip,10,3600);return self.signin(STORE.register(b))
+        if p=='/api/invite':   # 초대 링크 화면(로그인 전): 기관·업체 이름과 이용 기간만 알려 준다
+            # 서버 앞 프록시 때문에 접속 IP 가 모두 같게 보일 수 있어, 링크마다 횟수를 센다(코드는 192비트라 맞혀 볼 수 없다)
+            STORE.limit('invite-view:'+__import__('auth_v06').digest(str(b.get('code','')))[:24],20,3600);return self.output(STORE.invite_info(b.get('code')))
         if p=='/api/login':
             if not b.get('org_id'):
                 person=STORE.direct_password(b,ip)
@@ -461,6 +465,14 @@ class Handler(BaseHTTPRequestHandler):
                 w['review']={'signature':signature(w),'checks':{k:checks.get(k) is True for k in CHECKS},'responsible':responsible[:100],'note':str(b.get('note',''))[:2000],'at':now(),'goods_ids':goods_ids(u['id'])}
                 w=STORE.save_workspace(u['id'],w);STORE.event(u['id'],'plan_review',detail='complete' if report_for(u['id'],w)['complete'] else 'partial')
                 return self.output({'workspace':w,'report':report_for(u['id'],w)})
+        if p=='/api/agency/invite':
+            return self.output(STORE.create_invite(u,b))   # 링크는 화면이 지금 주소 + #join= 으로 만든다(코드가 서버 기록에 남지 않게)
+        if p=='/api/agency/end':
+            STORE.end_agency(u,b.get('user_id') if type(b.get('user_id')) is int else 0);return self.output({'members':STORE.agency_members(u)})
+        if p=='/api/plans/delegate':
+            import plans_v06 as P
+            STORE.limit('plans:'+str(u['id']),120,3600)
+            return self.output(P.delegate(STORE,u,b.get('plan_id'),b.get('user_id')))
         if p in ['/api/plans/save','/api/plans/open','/api/plans/final','/api/plans/assign']:
             import plans_v06 as P
             import goods_v06 as G
@@ -558,8 +570,8 @@ class Handler(BaseHTTPRequestHandler):
                     STORE.event(u['id'],'goods_redo',detail=new['item'][:20]);return self.output({'designs':[new]})
             except G.GoodsError as e:raise Error(str(e),400) from None
             total=max(1,min(3,int(b.get('count',2) or 2))) if str(b.get('count',2)).isdigit() else 2
-            extra['on_done']=lambda done:jobs_v06.report({'done':len(done),'total':total,'ids':[d['id'] for d in done]})   # 먼저 끝난 시안부터 화면에 보인다
-            try:out=G.create(STORE,u['id'],b.get('item'),b.get('concept'),b.get('count',2),b.get('who','both'),G.design_year(STORE.workspace(u['id'])),'default' if b.get('pose_mode')=='default' else 'auto',pose_request=str(b.get('pose_request') or '')[:200],**extra)
+            extra['on_done']=lambda done,step=0:jobs_v06.report({'done':len(done),'total':total,'ids':[d['id'] for d in done],'step':step,'quick':sum(1 for d in done if d.get('quick'))})   # 먼저 끝난 시안부터 화면에 보인다
+            try:out=G.create(STORE,u['id'],b.get('item'),b.get('concept'),b.get('count',2),b.get('who','both'),G.design_year(STORE.workspace(u['id'])),'default' if b.get('pose_mode')=='default' else 'auto',pose_request=str(b.get('pose_request') or '')[:200],**extra,**({'quick':True} if getattr(extra.get('image'),'makes_photos',False) is True else {}))   # 시뮬레이션: GPT 를 기다리는 동안 무료 빠른 시안을 먼저 보여 준다
             except G.GoodsError as e:
                 STORE.event(u['id'],'goods_design_fail',detail=re.sub(r'(cfut_|cfat_|cf_)[A-Za-z0-9_\-]+|[A-Za-z0-9_\-]{32,}','[가림]',str(e)+' | '+getattr(e,'detail',''))[:300]);raise Error(str(e),503)
             STORE.event(u['id'],'goods_design',detail=str(b.get('item'))[:20]);return self.output({'designs':out})

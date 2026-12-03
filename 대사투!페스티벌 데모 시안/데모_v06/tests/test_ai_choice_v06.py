@@ -282,6 +282,26 @@ class HttpTest(unittest.TestCase):
         self.assertEqual(code, 200, data)
         self.assertNotIn('job', data)
 
+    def test_my_gpt_photo_mode_also_makes_quick_free_drafts(self):
+        import goods_v06 as G
+        call = self.allow()
+        seen = []
+
+        class Mine:
+            makes_photos = True
+            def __call__(self, prompt): return 'gpt'
+            def photo(self, prompt, refs): return 'gpt'
+
+        def create(store, uid, item, concept, count, who, year, pose_mode, image=None, pose_request='', on_done=None, **kw):
+            seen.append(kw.get('quick'))
+            return [{'id': 'x'}]
+        with mock.patch.dict(os.environ, KEYS), mock.patch.object(G, 'create', create), mock.patch.object(G, 'gpt_image', Mine):
+            self.run_paid(call, '/api/goods/design', {'item': 'keyring', 'concept': '사투리', 'ai': ['gpt']})
+        with mock.patch.dict(os.environ, KEYS), mock.patch.object(G, 'create', create), \
+                mock.patch.object(G, 'gpt_image', lambda: lambda prompt: 'gpt'):
+            self.run_paid(call, '/api/goods/design', {'item': 'keyring', 'concept': '사투리', 'ai': ['gpt']})
+        self.assertEqual(seen, [True, None])   # 내 계정 실물 시안일 때만 빠른 시안을 같이 만든다
+
     def test_goods_images_use_gpt_in_background(self):
         import goods_v06 as G
         call = self.allow()
