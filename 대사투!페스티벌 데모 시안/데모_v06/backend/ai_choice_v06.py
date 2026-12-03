@@ -1,6 +1,7 @@
 """화면에서 고른 AI. 선택은 세 가지(Claude+GPT, GPT+API, Claude+API)이고, 고르지 않으면 기존 API 만 쓴다.
 Claude 는 축제 기획(대화·기획안 초안·설명 글), GPT 는 마케팅 문구와 굿즈 시안 이미지를 맡는다. 맡는 AI 를 고르지 않은 일은 기존 API 가 한다.
 Claude·GPT 는 유료라 최고관리자와 허용한 계정만, 계정당 24시간에 정해진 횟수만 쓴다.
+단 시뮬레이션(이 컴퓨터에 로그인된 내 구독·계정으로 쓸 때)은 기관 비용이 없어 횟수를 세지 않는다.
 횟수는 사용자의 작업 하나를 한 번으로 센다. 금액 상한은 각 API 사이트에서 따로 정해야 한다.
 유료 AI 가 실패해도 기존 API 로 몰래 바꾸지 않는다."""
 import os
@@ -61,6 +62,11 @@ def options():
             for k, v in PAID.items()]
 
 
+def unlimited(model_id):
+    """횟수 제한이 없는가. 시뮬레이션에서 내 구독·계정으로 쓸 때만(배포 사이트는 API 키라 언제나 센다)."""
+    return L.on() or subscription(model_id)
+
+
 def daily_limit():
     raw = os.getenv('PAID_AI_DAILY_LIMIT', '').strip()
     return int(raw) if raw.isdigit() else DEFAULT_LIMIT
@@ -87,12 +93,14 @@ def check(store, u, model_id):
         raise Error('유료 AI 는 최고관리자가 허용한 계정만 쓸 수 있어요. 선택을 해제해 주세요.', 403)
     if not connected(model_id):
         raise Error('%s 는 아직 연결되지 않았어요. 다른 구성을 골라 주세요.' % PAID[model_id][0])
-    if remaining(store, u) <= 0:
+    if not unlimited(model_id) and remaining(store, u) <= 0:
         raise Error(LIMIT_REPLY, 429)
 
 
-def consume(store, u):
-    """유료 횟수를 한 번 쓴다."""
+def consume(store, u, model_id):
+    """유료 횟수를 한 번 쓴다. 내 구독·계정(시뮬레이션)은 세지 않는다."""
+    if unlimited(model_id):
+        return
     try:
         store.limit(_key(u), daily_limit(), DAY)
     except Error:
@@ -107,11 +115,11 @@ def start(store, u, body, path):
     check(store, u, model_id)
     if L.on():
         model = L.claude_model()   # 글을 맡는 구독 AI 는 Claude 뿐이다
-        consume(store, u)
+        consume(store, u, model_id)
         return model
     if str(AI_DIR) not in sys.path:
         sys.path.append(str(AI_DIR))
     from agent_core import models
     model = getattr(models, PAID[model_id][2])()
-    consume(store, u)
+    consume(store, u, model_id)
     return model

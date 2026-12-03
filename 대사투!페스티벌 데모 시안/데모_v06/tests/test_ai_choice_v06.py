@@ -107,6 +107,19 @@ class RulesTest(unittest.TestCase):
             self.assertEqual(AC.remaining(self.store, OWNER), 0)
             self.assertEqual(status_of(lambda: AC.start(self.store, OWNER, {'ai': ['claude']}, '/api/plan')), 429)
 
+    def test_simulation_subscription_is_not_counted(self):
+        # 시뮬레이션: API 키 없이 내 Claude 구독(LOCAL_CLAUDE=1)으로 쓰면 횟수를 세지도 막지도 않는다
+        sub = {**NO_KEYS, 'LOCAL_CLAUDE': '1', 'PAID_AI_DAILY_LIMIT': '0'}
+        with mock.patch.dict(os.environ, sub), mock.patch.object(models, 'claude_model', lambda: 'claude-sub'):
+            self.assertTrue(AC.unlimited('claude'))
+            for _ in range(3):
+                self.assertEqual(AC.start(self.store, OWNER, {'ai': ['claude']}, '/api/plan'), 'claude-sub')
+        with mock.patch.dict(os.environ, {**KEYS, 'LOCAL_CLAUDE': '1'}):
+            self.assertFalse(AC.unlimited('claude'))   # 배포 사이트(API 키)는 언제나 센다
+            left = AC.remaining(self.store, OWNER)
+            AC.start(self.store, OWNER, {'ai': ['claude']}, '/api/plan')
+            self.assertEqual(AC.remaining(self.store, OWNER), left - 1)
+
     def test_bad_limit_setting_falls_back_and_zero_blocks(self):
         for value, expected in (('', 10), ('abc', 10), ('-3', 10), ('0', 0)):
             with mock.patch.dict(os.environ, {'PAID_AI_DAILY_LIMIT': value}):

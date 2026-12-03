@@ -234,7 +234,7 @@ class Handler(BaseHTTPRequestHandler):
                 except G.GoodsError as e:raise Error(str(e),404)
                 return self.headers_base(200,'image/jpeg',len(raw)) or self.wfile.write(raw)
             if p=='/api/review':return self.output(report_for(u['id'],STORE.workspace(u['id'])))
-            if p=='/api/ai/options':return self.output({'local':L.on(),'options':AC.options(),'allowed':AC.allowed(STORE,u),'limit':AC.daily_limit(),'remaining':AC.remaining(STORE,u)})
+            if p=='/api/ai/options':return self.output({'local':L.on(),'options':AC.options(),'allowed':AC.allowed(STORE,u),'limit':AC.daily_limit(),'remaining':AC.remaining(STORE,u),'unlimited':[k for k in AC.PAID if AC.unlimited(k)]})
             m=re.fullmatch(r'/api/jobs/([A-Za-z0-9_-]{1,64})',p)
             if m:return self.output(JOBS.get(u['id'],m[1]))
             if p.startswith('/api/admin/'):
@@ -587,7 +587,7 @@ class Handler(BaseHTTPRequestHandler):
             extra={}
             if AC.for_route(AC.parse(b.get('ai')),p):
                 AC.check(STORE,u,'gpt');paint=L.codex_image if L.on() else G.gpt_image()
-                extra={'image':count_once(paint,lambda:AC.consume(STORE,u))}   # 새 그림을 만들 때만 한 번 센다(실물 시안 모드도 그대로 넘긴다)
+                extra={'image':count_once(paint,lambda:AC.consume(STORE,u,'gpt'))}   # 새 그림을 만들 때만 한 번 센다(실물 시안 모드도 그대로 넘긴다)
             try:
                 if b.get('redo'):   # 실물 시안 한 장만 다시 만들기(같은 조건, 다른 구도)
                     if 'image' not in extra:raise G.GoodsError('다시 만들기는 GPT(내 계정)를 고른 상태에서만 쓸 수 있어요.')
