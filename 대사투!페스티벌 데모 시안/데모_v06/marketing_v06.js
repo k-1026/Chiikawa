@@ -18,7 +18,7 @@ function mktPoll(ms=MKT_POLL_MS){clearTimeout(mktTimer);if(!mktJobs().some(j=>MK
  const user=S.user?.id;mktTimer=setTimeout(async()=>{if(!S.w||S.user?.id!==user||!MKT_PAGES.includes(S.page))return;const job=mktJobs().find(j=>MKT_RUNNING.includes(j.state));if(!job)return;
   try{const r=await api('/api/marketing/status',{id:job.id});if(!S.w||S.user?.id!==user)return;const before=job.state;mktApply(r.marketing);const after=mktJobs().find(j=>j.id===job.id)?.state;if(after!==before){if(after==='completed')feedback('마스코트 영상이 완성됐어요.');mktRefresh?.()}mktPoll()}catch(e){mktPoll(20000)}},ms)}
 
-/* 완성한 영상을 업로드 화면의 게시 카드(쇼츠 'ytvideo', 릴스 'reel')에 넣는다. 보내지는 않는다.
+/* 완성한 영상을 올리기 화면의 게시 카드(쇼츠 'ytvideo', 릴스 'reel')에 넣는다. 보내지는 않는다.
    영상을 바로 가져오지 못하면(브라우저·서버 보안 설정, 만료된 주소 등) 카드에 내려받아 고르는 방법을 보여 준다. */
 const MKT_FETCH_MS=60000;
 async function mktFetchVideo(url,name){const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),MKT_FETCH_MS);
@@ -35,13 +35,13 @@ async function mktToUpload(job,target='ytvideo'){const m=mktState();if(m.busy){f
   if(!blocked&&!gone()){feedback('영상을 가져오는 중이에요…');file=await mktFetchVideo(job.video_url,target==='reel'?'daesatu-reels.mp4':'daesatu-shorts.mp4')}}
  finally{m.busy=''}
  if(gone())return;
- if(blocked){upOpenHand();feedback('지금은 이 화면에서 유튜브에 게시할 수 없어요. 업로드 화면의 안내대로 영상을 내려받아 직접 올려 주세요.',true);return}
+ if(blocked){upOpenHand();feedback('지금은 이 화면에서 유튜브에 게시할 수 없어요. 올리기 화면의 안내대로 영상을 내려받아 직접 올려 주세요.',true);return}
  why=upHold(target);if(why){feedback(why,true);return}  /* 가져오는 사이에 카드를 쓰기 시작했을 수 있다 */
- if(upSnapshot(target)!==before){upKeep(target,job.video_url);feedback('영상을 가져오는 사이에 바꾼 내용이 있어 그대로 뒀어요. 완성 영상은 업로드 화면의 [영상 내려받기]로 저장한 뒤 파일 칸에서 골라 주세요.',true);return}
+ if(upSnapshot(target)!==before){upKeep(target,job.video_url);feedback('영상을 가져오는 사이에 바꾼 내용이 있어 그대로 뒀어요. 완성 영상은 올리기 화면의 [영상 내려받기]로 저장한 뒤 파일 칸에서 골라 주세요.',true);return}
  const text=mktReelCaption(job);
  const fields=target==='reel'?{caption:text}:{title:Array.from(job.festival_name.replace(/[<>]/g,'')).slice(0,100).join(''),desc:text.replace(/[<>]/g,''),descFilled:true};
  upFill(target,file?[file]:[],fields,file?'':job.video_url);
- feedback(file?'영상을 게시 카드에 넣었어요. 내용을 확인한 뒤 업로드를 눌러 주세요.':'영상을 바로 가져오지 못했어요. 내려받은 뒤 업로드 화면에서 파일을 골라 주세요.',!file)}
+ feedback(file?'영상을 게시 카드에 넣었어요. 내용을 확인한 뒤 올리기 단추를 눌러 주세요.':'영상을 바로 가져오지 못했어요. 내려받은 뒤 올리기 화면에서 파일을 골라 주세요.',!file)}
 
 /* 생성 모델·화질 고르기(힉스필드 API). 값은 서버가 영상 길이로 계산한 달러 예상치(job.prices). */
 const MKT_MODELS=[['seedance_2_5','Seedance 2.5','품질이 더 좋아요'],['seedance_2_0','Seedance 2.0','더 싸요']];
@@ -69,7 +69,7 @@ function mktJob(job,done,where='all'){const shorts=where!=='reels',reels=where!=
  if(job.state==='ready'){const usd=mktPrice(job);card.append(job.prices?mktPicker(job,done):'',el('p',{class:'mkt-cost'},usd?'예상 비용 약 $'+usd:'예상 비용을 확인하지 못했어요. 만들 때마다 비용이 들어요.'),job.may_differ?el('div',{class:'info-box warning'},'빠르거나 복잡한 동작이 있어 원본과 많이 다를 수 있어요.'):'',p('누르면 비용이 드는 영상 생성이 시작돼요. 원본과 똑같은 동작은 보장하지 않아요.','hint'),el('div',{class:'row'},button(busy?'보내는 중…':'이 비용으로 만들기',()=>mktConfirm(job,done),'button',{disabled:busy}),remove('취소')))}
  else if(job.state==='submitting'){card.append(el('div',{class:'info-box warning'},'접수됐는지 확인하지 못했어요. ‘다시 확인’은 같은 요청을 다시 보내서 두 번 결제되지 않게 확인해요.'),el('div',{class:'row'},button(busy?'확인하는 중…':'다시 확인',()=>mktConfirm(job,done),'button',{disabled:busy}),remove()))}
  else if(MKT_RUNNING.includes(job.state)){card.append(el('p',{role:'status'},'영상을 만들고 있어요. 몇 분 걸릴 수 있어요. 다른 화면에 다녀와도 이어서 보여요.'))}
- else if(job.state==='completed'){card.append(el('video',{class:'up-preview',src:job.video_url,controls:true,playsinline:true,preload:'metadata',referrerpolicy:'no-referrer'}),el('div',{class:'info-box warning'},'올리기 전에 캐릭터 생김새(더듬이 2개, 귀·몸 색)와 내용을 직접 확인해 주세요. 안무·연출을 써도 되는지도 확인해 주세요.'),p((job.expires_at?'영상 주소는 '+new Date(job.expires_at).toLocaleDateString('ko-KR')+'에 만료돼요. ':'영상 주소는 며칠 뒤 만료돼요. ')+'그 전에 내려받아 두세요.','hint'),reels?p('릴스는 업로드 화면에서 연결된 인스타그램 계정에 게시할 수 있어요. 계정 연결 전이면 영상을 내려받아 인스타그램에서 릴스로 올리고, AI 로 만든 영상이라는 표시를 켜 주세요.','hint'):null,el('div',{class:'row'},shorts?button('쇼츠 업로드하기',()=>mktToUpload(job),'button'):null,reels?button('릴스 업로드하기',()=>mktToUpload(job,'reel'),'button'+(shorts?' secondary':'')):null,el('a',{class:'button'+(shorts?' secondary':''),href:job.video_url,target:'_blank',rel:'noopener noreferrer',download:'daesatu-shorts.mp4'},'영상 내려받기'),reels?button('릴스 게시 글 복사',()=>carCopy(mktReelCaption(job))):null,remove()))}
+ else if(job.state==='completed'){card.append(el('video',{class:'up-preview',src:job.video_url,controls:true,playsinline:true,preload:'metadata',referrerpolicy:'no-referrer'}),el('div',{class:'info-box warning'},'올리기 전에 캐릭터 생김새(더듬이 2개, 귀·몸 색)와 내용을 직접 확인해 주세요. 안무·연출을 써도 되는지도 확인해 주세요.'),p((job.expires_at?'영상 주소는 '+new Date(job.expires_at).toLocaleDateString('ko-KR')+'에 만료돼요. ':'영상 주소는 며칠 뒤 만료돼요. ')+'그 전에 내려받아 두세요.','hint'),reels?p('릴스는 올리기 화면에서 연결된 인스타그램 계정에 게시할 수 있어요. 계정 연결 전이면 영상을 내려받아 인스타그램에서 릴스로 올리고, AI 로 만든 영상이라는 표시를 켜 주세요.','hint'):null,el('div',{class:'row'},shorts?button('쇼츠 올리기',()=>mktToUpload(job),'button'):null,reels?button('릴스 올리기',()=>mktToUpload(job,'reel'),'button'+(shorts?' secondary':'')):null,el('a',{class:'button'+(shorts?' secondary':''),href:job.video_url,target:'_blank',rel:'noopener noreferrer',download:'daesatu-shorts.mp4'},'영상 내려받기'),reels?button('릴스 게시 글 복사',()=>carCopy(mktReelCaption(job))):null,remove()))}
  else{card.append(p(job.state==='nsfw'?'영상 서비스 검수에서 거절됐어요. 다른 영상으로 만들어 주세요. 안내상 이 경우는 비용이 들지 않아요.':job.state==='failed'?'영상을 만들지 못했어요. 다시 만들어 주세요. 안내상 실패는 비용이 들지 않아요.':'취소된 작업이에요.'),el('div',{class:'row'},remove()))}
  return card}
 
@@ -85,7 +85,7 @@ function mktFreeCard(made,where){const order=made.images.map(i=>i.name).join(' �
   el('div',{class:'row'},el('a',{class:'button',href:MKT_DREAMINA,target:'_blank',rel:'noopener noreferrer'},'드리미나 열기 (새 창)')),
   el('div',{class:'info-box warning'},'무료 크레딧 양과 고를 수 있는 모델은 드리미나에서 확인해 주세요. 무료로 만든 영상은 워터마크가 붙거나 상업적 이용이 제한될 수 있어요. 홍보에 올리기 전에 이용약관을 확인해 주세요.'),
   el('h3',{},'④ 확인하고 올리기'),p('캐릭터 생김새(더듬이 2개, 귀·몸 색)와 내용을 확인한 뒤 영상을 내려받아 주세요.','hint'),
-  where==='reels'?p('인스타그램에서 릴스로 올리고, AI 로 만든 영상이라는 표시를 켜 주세요.','hint'):el('div',{class:'row'},button('업로드 화면에서 파일 고르기',()=>route('upload'),'button secondary')),
+  where==='reels'?p('인스타그램에서 릴스로 올리고, AI 로 만든 영상이라는 표시를 켜 주세요.','hint'):el('div',{class:'row'},button('올리기 화면에서 파일 고르기',()=>route('upload'),'button secondary')),
   p('이 준비 내용은 새로고침하면 사라져요.','hint'))}
 
 function marketingStudio(){return videoStudio('shorts')}
@@ -142,7 +142,7 @@ function posterStudio(){const ps=posterState();
   el('div',{class:'field'},el('label',{},'4. 캐릭터'),chips('등장 캐릭터',MKT_CHARACTERS,'character','poster-character')),
   el('div',{class:'row'},button('포스터 만들기 (준비 중)',()=>{},'button',{disabled:true,'aria-describedby':'poster-wait'})),
   el('p',{class:'hint',id:'poster-wait'},'포스터 에이전트를 연결하면 단추가 켜져요.'));
- const result=el('section',{class:'card empty-state poster-result'},el('h2',{},'만든 포스터'),p('만든 포스터가 여기에 보여요. 내려받기와 업로드도 여기서 하게 돼요.'));
+ const result=el('section',{class:'card empty-state poster-result'},el('h2',{},'만든 포스터'),p('만든 포스터가 여기에 보여요. 내려받기와 올리기도 여기서 하게 돼요.'));
  return el('div',{},heading('포스터 만들기','축제 홍보 포스터 한 장을 대키미·외지몽 마스코트로 만들어요.'),form,result)}
 
 function marketingResults(){const box=el('div',{},heading('내 결과물','SNS 마케팅 AI 로 만든 영상이에요. 쇼츠와 릴스에 같은 영상을 쓸 수 있어요. 캐러셀은 저장되지 않아요.'+(mktMotionOn()?' 마스코트 챌린지 영상은 그 화면에서 볼 수 있어요.':'')));const list=el('div',{});
@@ -164,7 +164,7 @@ function mktSteps(page=S.page){const sns=typeof S.mkt?.sns==='string'&&typeof MK
  const making=every.some(([id])=>id===page)&&!chosen.some(([id])=>id===page)?every:chosen;
  return [{label:'만들 것 고르기',hint:sns?name+' 고름':'YouTube · Instagram 고르기',pages:[['mktstart','만들 것 고르기']]},
  {label:'만들기',hint:'트렌드 분석 · AI 제작',pages:[...making,...motion]},
- {label:'올리기',hint:(sns?name+'에 ':'')+'올리기 · 내려받기',pages:[['upload','업로드']]}]}
+ {label:'올리기',hint:(sns?name+'에 ':'')+'올리기 · 내려받기',pages:[['upload','올리기']]}]}
 function mktHeader(page){const top=areaTabs('SNS 마케팅 AI',[['새로 만들기',page!=='mktmine','mktstart'],['내 결과물',page==='mktmine','mktmine']]);if(page==='mktmine')return [top];
  const steps=mktSteps(page);const now=steps.findIndex(s=>s.pages.some(([id])=>id===page))+1;
  const max=mktFlowStep(),msg=mktLockMsg(max);

@@ -57,7 +57,7 @@ async function carRender(c){try{await document.fonts?.ready}catch(e){}
  for(const [i,slide] of draft.slides.entries()){const canvas=document.createElement('canvas');carDraw(canvas,slide,i,draft.slides.length,handle,art);const blob=await new Promise(done=>canvas.toBlob(done,'image/jpeg',0.92));if(!blob)throw new Error('이미지를 만들지 못했어요.');canvas.className='car-shot';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',(i+1)+'번째 장: '+slide.headline);files.push({canvas,blob,url:URL.createObjectURL(blob),name:'daesatu-insta-'+String(i+1).padStart(2,'0')+'.jpg'})}
  return files}
 
-/* 만든 이미지를 번호 순서 그대로 업로드 화면의 캐러셀 게시 카드에 넣는다. 보내지는 않는다. 장 수·크기·글자 수는 게시 카드가 확인한다. */
+/* 만든 이미지를 번호 순서 그대로 올리기 화면의 캐러셀 게시 카드에 넣는다. 보내지는 않는다. 장 수·크기·글자 수는 게시 카드가 확인한다. */
 /* 시뮬레이션(내 Claude 구독)이면 트렌디 카드뉴스(약 1분 40초), 배포 사이트면 이미지 에이전트+무료 Gemini(약 13분). */
 function carAgentLocal(){return !!(typeof AIC!=='undefined'&&AIC.info&&(AIC.info.options||[]).some(o=>o.id==='claude'&&o.via==='subscription'))}
 function carPostText(c){return c.agentCaption!=null?c.agentCaption:carCaption(c.draft.caption)}
@@ -93,8 +93,8 @@ function carouselStudio(){const c=carState();const status=el('div',{role:'status
    field('f-car-caption','게시 글',d.caption.text,v=>{d.caption.text=v},8),field('f-car-tags','해시태그 (5개까지)',d.caption.hashtags.join(' '),v=>{d.caption.hashtags=carTags(v)}),field('f-car-alt','표지 대체 글 (화면을 읽어 주는 도구용)',d.alt,v=>{d.alt=v},2),notes,drawButton));check()}
  function paintOutput(){output.replaceChildren();if(!c.files.length)return;
   output.append(el('section',{class:'card'},el('h2',{},'3. 내려받기'),el('div',{class:'car-grid'},...c.files.map(f=>el('figure',{},f.canvas,el('figcaption',{},el('a',{class:'button secondary small',href:f.url,download:f.name},'내려받기'))))),
-   el('div',{class:'row'},button('캐러셀 업로드하기',carToUpload,'button'),button('전부 내려받기',()=>carSaveAll(c.files)),button('게시 글 복사',()=>carCopy(carPostText(c))),c.draft?button('대체 글 복사',()=>carCopy(c.draft.alt)):null),
-   p('업로드 화면에서 연결된 인스타그램 계정에 게시할 수 있어요. 계정 연결 전이면 내려받아 번호 순서대로 직접 올리고, AI 를 썼다는 표시를 켜 주세요. 이 결과는 저장되지 않아서 새로고침하면 사라져요.','hint')))}
+   el('div',{class:'row'},button('카드뉴스 올리기',carToUpload,'button'),button('전부 내려받기',()=>carSaveAll(c.files)),button('게시 글 복사',()=>carCopy(carPostText(c))),c.draft?button('대체 글 복사',()=>carCopy(c.draft.alt)):null),
+   p('올리기 화면에서 연결된 인스타그램 계정에 게시할 수 있어요. 계정 연결 전이면 내려받아 번호 순서대로 직접 올리고, AI 를 썼다는 표시를 켜 주세요. 이 결과는 저장되지 않아서 새로고침하면 사라져요.','hint')))}
  async function generate(){if(c.busy)return;c.error='';if(c.input.topic.trim().length<2){c.error='알리고 싶은 주제를 2자 이상 적어 주세요.';paintStatus();return}
   if(c.draft&&!confirm('지금 문구를 버리고 새로 만들까요?'))return;c.busy='write';c.since=Date.now();paintStatus();check();const sent={...c.input};
   try{const r=await api('/api/marketing/carousel',sent,100000);carDropFiles(c);c.draft=r;c.used=sent;c.agentCaption=null}catch(e){c.error=e.message}finally{c.busy=''}

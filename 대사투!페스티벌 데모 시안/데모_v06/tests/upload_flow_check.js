@@ -451,11 +451,11 @@ const tests = {
     const w = await world(); w.ctx.job = mascot()
     const labels = where => { w.ctx.where = where; const card = w.run('mktJob(job, () => {}, where)'); return {card, text: textOf(card), buttons: all(card, n => n.tag === 'button').map(textOf)} }
     const shorts = labels('shorts'), reels = labels('reels'), both = labels('all')
-    assert.ok(shorts.buttons.includes('쇼츠 업로드하기') && !shorts.buttons.includes('릴스 업로드하기'))
-    assert.ok(reels.buttons.includes('릴스 업로드하기') && !reels.buttons.includes('쇼츠 업로드하기') && reels.buttons.includes('릴스 게시 글 복사'))
-    assert.ok(both.buttons.includes('쇼츠 업로드하기') && both.buttons.includes('릴스 업로드하기'))
-    assert.ok(reels.text.includes('업로드 화면에서 연결된 인스타그램 계정에 게시') && reels.text.includes('연결 전이면'))
-    const [go] = all(reels.card, n => n.tag === 'button' && textOf(n) === '릴스 업로드하기'); w.leave(); await go.attrs.onclick(); await flush()
+    assert.ok(shorts.buttons.includes('쇼츠 올리기') && !shorts.buttons.includes('릴스 올리기'))
+    assert.ok(reels.buttons.includes('릴스 올리기') && !reels.buttons.includes('쇼츠 올리기') && reels.buttons.includes('릴스 게시 글 복사'))
+    assert.ok(both.buttons.includes('쇼츠 올리기') && both.buttons.includes('릴스 올리기'))
+    assert.ok(reels.text.includes('올리기 화면에서 연결된 인스타그램 계정에 게시') && reels.text.includes('연결 전이면'))
+    const [go] = all(reels.card, n => n.tag === 'button' && textOf(n) === '릴스 올리기'); w.leave(); await go.attrs.onclick(); await flush()
     assert.strictEqual(w.card('reel').items.length, 1); assert.strictEqual(w.run('UP.tab'), 'reels')
   },
   // ---- 만든 캐러셀을 게시 카드로 ----
@@ -510,7 +510,7 @@ const tests = {
   async the_screens_no_longer_say_the_site_cannot_upload_to_instagram() {
     for (const [name, source] of [['upload', code], ['marketing', marketing], ['carousel', carousel], ['app', app]])
       for (const gone of ['자동 업로드 준비 중', '사이트가 직접 올리지 않아요', '사이트가 인스타그램에 올리지는 않아요', '아직 사이트가 인스타그램에']) assert.ok(!source.includes(gone), name + ' ' + gone)
-    assert.ok(app.includes("['upload','업로드']") && !app.includes('SNS 업로드') && !code.includes('SNS 업로드') && !marketing.includes('SNS 업로드'))
+    assert.ok(app.includes("['upload','올리기']") && !app.includes('SNS 업로드') && !code.includes('SNS 업로드') && !marketing.includes('SNS 업로드'))
   },
   async nothing_is_sent_until_confirmed() {
     const w = await world(); readyYoutube(w)

@@ -95,18 +95,18 @@ function moRequest(job){const m=moState();const id='f-mo-prompt-'+job.id;
   MO_PROMPT.has(m.model)?p('요청사항은 생성 모델에 그대로 전달돼요. 크레딧은 늘지 않아요.','hint')
    :el('div',{class:'info-box'},'지금 고른 모델은 요청사항을 쓰지 않아요. 요청사항을 반영하려면 Seedance 모델을 골라 주세요.'))}
 
-/* 완성 영상을 업로드 화면의 '유튜브 쇼츠' 게시 카드에 넣는다. 넣기만 하고 보내지 않는다. 순서는 marketing_v06.js 의 mktToUpload 와 같다. */
+/* 완성 영상을 올리기 화면의 '유튜브 쇼츠' 게시 카드에 넣는다. 넣기만 하고 보내지 않는다. 순서는 marketing_v06.js 의 mktToUpload 와 같다. */
 async function moToUpload(job){const m=moState();if(m.busy){feedback('다른 작업이 끝난 뒤에 눌러 주세요.',true);return}
  upSync();const mine=UP,target='ytvideo';let why=upHold(target);if(why){feedback(why,true);return}
  const gone=()=>MO!==m||UP!==mine;  /* 기다리는 사이에 계정이 바뀌면 아무것도 하지 않는다 */
  const before=upSnapshot(target);m.busy='upload';moPaint?.();let file=null,blocked=false;
  try{blocked=await upYoutubeBlocked();if(!blocked&&!gone())file=await mktFetchVideo(job.video_url,'daesatu-mascot-challenge.mp4')}finally{m.busy='';moPaint?.()}
  if(gone())return;
- if(blocked){upOpenHand();feedback('지금은 이 화면에서 유튜브에 게시할 수 없어요. 업로드 화면의 안내대로 영상을 내려받아 직접 올려 주세요.',true);return}
+ if(blocked){upOpenHand();feedback('지금은 이 화면에서 유튜브에 게시할 수 없어요. 올리기 화면의 안내대로 영상을 내려받아 직접 올려 주세요.',true);return}
  why=upHold(target);if(why){feedback(why,true);return}
  if(upSnapshot(target)!==before){upKeep(target,job.video_url);feedback('영상을 가져오는 사이에 바꾼 내용이 있어 그대로 뒀어요. 완성 영상은 내려받은 뒤 파일 칸에서 골라 주세요.',true);return}
  upFill(target,file?[file]:[],{title:'대사투 마스코트 챌린지',desc:'#대구 #대사투 #대키미 #외지몽',descFilled:true},file?'':job.video_url);
- feedback(file?'영상을 게시 카드에 넣었어요. 내용을 확인한 뒤 업로드를 눌러 주세요.':'영상을 바로 가져오지 못했어요. 내려받은 뒤 업로드 화면에서 파일을 골라 주세요.',!file)}
+ feedback(file?'영상을 게시 카드에 넣었어요. 내용을 확인한 뒤 올리기 단추를 눌러 주세요.':'영상을 바로 가져오지 못했어요. 내려받은 뒤 올리기 화면에서 파일을 골라 주세요.',!file)}
 
 async function moDelete(job){const m=moState();if(m.busy)return;
  const warn=job.state==='unknown'?MO_UNKNOWN+'\n기록만 지워요. 그래도 지울까요?':job.state==='completed'?'완성한 영상 기록을 지울까요? 내려받지 않았다면 다시 볼 수 없어요.':'이 작업을 지울까요?';
