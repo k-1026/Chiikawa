@@ -44,7 +44,7 @@ POST_SITES = ('youtube.com', 'youtu.be', 'instagram.com', 'tiktok.com', 'cdninst
               'tiktokcdn.com', 'tiktokv.com', 'googlevideo.com', 'twimg.com', 'twitter.com', 'x.com')
 FAILED = ('failed', 'nsfw', 'ip_detected', 'canceled')
 INPUT_KEYS = ('params', 'input', 'inputs', 'medias')   # 결과를 찾을 때 보낸 값은 보지 않는다
-PRIVATE = ('raw', 'image_media', 'image_medias', 'video_media')
+PRIVATE = ('raw', 'image_media', 'image_medias', 'video_media', 'hf_url', 'link', 'audio_file', 'sound_file', 'sound_tries')
 BUSY = ('submitting', 'running')
 VIDEO_BRANDS = (b'isom', b'iso2', b'iso4', b'iso5', b'iso6', b'mp41', b'mp42', b'avc1', b'M4V ', b'MSNV', b'dash')
 STALE_SECONDS = 3600   # 보낸 지 한 시간이 넘도록 끝나지 않으면 unknown 으로 둔다(힉스필드에서 직접 확인)
@@ -134,6 +134,72 @@ def crop_box(width, height):
         cw, ch = width, width * 16 / 9
     cw, ch = int(cw) // 2 * 2, int(ch) // 2 * 2
     return (width - cw) // 2, (height - ch) // 2, cw, ch
+
+
+AUDIO_SCRIPT = Path(__file__).resolve().parent / 'add_audio.swift'
+SOUND_TRIES = 3          # 소리 붙이기를 이만큼 실패하면 소리 없는 결과라도 보여 준다
+DOWNLOAD_MAX = 300 * 1024 * 1024
+NO_SOUND = 6             # add_audio.swift: 원본에 소리가 없음
+
+
+def _download(url, dst, runner=subprocess.run):
+    """힉스필드가 준 결과(또는 링크 영상)를 내려받는다. 앞단(Cloudflare) 때문에 curl 을 쓴다."""
+    done = runner(['curl', '-sSfL', '--proto', '=https', '--max-time', '180', '--max-filesize', str(DOWNLOAD_MAX),
+                   '-o', str(dst), url], capture_output=True, text=True, timeout=200)
+    if done.returncode != 0 or not Path(dst).is_file() or Path(dst).stat().st_size == 0:
+        raise RuntimeError('download failed')
+    os.chmod(dst, 0o600)
+
+
+def _sound_source(folder, job, runner):
+    """소리를 가져올 원본 영상. 첨부한 파일, 링크 영상, 그 기록이 없는 예전 작업은 작업 직전에 올린 영상."""
+    name = job.get('audio_file')
+    if isinstance(name, str) and FILE_ID.fullmatch(name) and (folder / name).is_file():
+        return folder / name, None
+    if job.get('link'):
+        temp = folder / (secrets.token_hex(16) + '.mp4')
+        _download(job['link'], temp, runner)
+        return temp, temp
+    at = job.get('at') or 0
+    before = [p for p in folder.glob('*.mp4') if FILE_ID.fullmatch(p.name) and p.stat().st_mtime <= at + 5
+              and p.name != job.get('sound_file')]
+    if before:
+        return max(before, key=lambda p: p.stat().st_mtime), None
+    raise RuntimeError('no source')
+
+
+def add_sound(root, uid, job, runner=subprocess.run):
+    """만든 영상을 내려받아 원본 영상의 소리를 붙인다. (파일 이름, 원본에 소리가 있었는지)를 돌려준다.
+    원본에 소리가 없으면 내려받은 영상 그대로 둔다. 실패하면 RuntimeError."""
+    folder = Path(root) / str(int(uid))
+    plain = folder / (secrets.token_hex(16) + '.mp4')
+    out = folder / (secrets.token_hex(16) + '.mp4')
+    _download(job['hf_url'], plain, runner)
+    source, temp = None, None
+    try:
+        source, temp = _sound_source(folder, job, runner)
+        done = runner(['swift', str(AUDIO_SCRIPT), str(plain), str(source), str(out)], capture_output=True, text=True, timeout=300)
+        if done.returncode == NO_SOUND:
+            os.replace(plain, out)
+            os.chmod(out, 0o600)
+            return out.name, False
+        if done.returncode != 0 or not out.is_file() or out.stat().st_size == 0:
+            raise RuntimeError('merge failed')
+        os.chmod(out, 0o600)
+        return out.name, True
+    finally:
+        for leftover in (plain, temp):
+            if leftover and Path(leftover).exists():
+                Path(leftover).unlink()
+
+
+def sound_file(root, uid, name):
+    """화면이 보여 주는 소리 붙인 영상 파일."""
+    if isinstance(name, str) and FILE_ID.fullmatch(name) and name.endswith('.mp4'):
+        path = Path(root) / str(int(uid)) / name
+        if path.is_file():
+            return path
+    raise Error('영상을 찾지 못했어요.', 404)
 
 
 def crop_vertical(src, dst, width, height, runner=None):
@@ -319,6 +385,8 @@ def _past_failure(job):
 
 def _public(job):
     out = {k: v for k, v in job.items() if k not in PRIVATE}
+    if out.get('state') == 'running' and job.get('hf_url'):
+        out['sounding'] = True   # 영상은 완성, 원본 소리를 붙이는 중
     if out.get('state') == 'failed' and 'fail' not in out:
         out.update(_past_failure(job))
     return out
@@ -326,7 +394,14 @@ def _public(job):
 
 def listing(root, uid):
     with _lock:
-        return [_public(j) for j in reversed(_jobs(root, uid))]
+        jobs = _jobs(root, uid)
+        # 소리 붙이기 전에 완성된 예전 작업: 다시 running 으로 두면 화면이 refresh 를 불러 원본 소리를 붙인다.
+        old = [j for j in jobs if j['state'] == 'completed' and not j.get('sound') and (j.get('video_url') or '').startswith('https://')]
+        for job in old:
+            job.update(state='running', hf_url=job['video_url'], video_url=None)
+        if old:
+            _save(root, uid, jobs)
+        return [_public(j) for j in reversed(jobs)]
 
 
 def prepare(root, uid, body, call=H.call, put=http_put):
@@ -359,6 +434,7 @@ def prepare(root, uid, body, call=H.call, put=http_put):
             raise Error('링크 영상은 가운데를 자를 수 없어요. 세로 9:16 영상 링크만 넣거나, 영상 파일로 첨부해 주세요.')
     with _lock:
         _load(root, uid)   # 기록을 못 읽는 상태면 파일을 보내기 전에 멈춘다
+    audio_file = video.name if video else None   # 완성 뒤 이 원본의 소리를 붙인다(자르기 전 파일)
     if video and not vertical(width, height):
         # 가로 영상은 가운데를 잘라 9:16 으로 만든 뒤 올린다(원본 파일은 그대로 둔다)
         cropped = video.with_name(secrets.token_hex(16) + '.mp4')
@@ -370,7 +446,8 @@ def prepare(root, uid, body, call=H.call, put=http_put):
     job = {'id': secrets.token_hex(8), 'state': 'ready', 'at': int(time.time()), 'seconds': seconds,
            'image_media': image_medias[0], 'image_medias': image_medias, 'images': len(image_medias), 'video_media': video_media,
            'balance': credits if type(credits) in (int, float) else None, 'resolution': None, 'scene': None,
-           'estimate': {m: {r: estimate(seconds, m, r) for r in rates} for m, rates in MODES.items()}, 'request_id': None, 'video_url': None, 'raw': None}
+           'estimate': {m: {r: estimate(seconds, m, r) for r in rates} for m, rates in MODES.items()}, 'request_id': None, 'video_url': None, 'raw': None,
+           'audio_file': audio_file, 'link': None if video else link}
     with _lock:
         _save(root, uid, _jobs(root, uid) + [job])
     return _public(job)
@@ -467,11 +544,45 @@ def _result_url(item):
     return None
 
 
-def refresh(root, uid, body, call=H.call):
+_sounding = set()   # 지금 소리를 붙이고 있는 작업(창 두 개가 동시에 불러도 한 번만 붙인다)
+
+
+def _finish_sound(root, uid, body, job, runner):
+    """힉스필드에서 완성된 영상(hf_url)에 원본 소리를 붙이고 completed 로 바꾼다.
+    실패하면 running 에 두어 화면이 15초 뒤 다시 부르게 하고, SOUND_TRIES 번 실패하면 소리 없는 결과로 마친다."""
+    key = (int(uid), job['id'])
+    with _lock:
+        if key in _sounding:
+            return _public(job)
+        _sounding.add(key)
+    try:
+        name, had_sound = add_sound(root, uid, job, runner)
+        changes = {'state': 'completed', 'sound_file': name, 'video_url': '/api/motion/video/' + name,
+                   'sound': 'original' if had_sound else 'none'}
+    except Exception:
+        tries = int(job.get('sound_tries') or 0) + 1
+        changes = {'sound_tries': tries}
+        if tries >= SOUND_TRIES:
+            changes.update(state='completed', video_url=job['hf_url'], sound='failed')
+    finally:
+        with _lock:
+            _sounding.discard(key)
+    with _lock:
+        jobs = _jobs(root, uid)
+        job = _find(jobs, body)
+        if job['state'] == 'running':
+            job.update(changes)
+            _save(root, uid, jobs)
+    return _public(job)
+
+
+def refresh(root, uid, body, call=H.call, runner=subprocess.run):
     with _lock:
         job = _find(_jobs(root, uid), body)
     if job['state'] != 'running':
         return _public(job)
+    if job.get('hf_url'):
+        return _finish_sound(root, uid, body, job, runner)   # 이미 완성됨: 소리만 붙인다
     request_id = job['request_id']
     answer = _ask(call, 'jobs_wait', {'jobs': [{'index': 0, 'job_id': request_id}], 'timeout_seconds': 0})
     changes = {'raw': answer}
@@ -482,11 +593,12 @@ def refresh(root, uid, body, call=H.call):
         url = _result_url(item)
         if status.lower() == 'completed':
             # 완성인데 결과 주소를 못 찾으면 running 에 두지 않는다(새 생성·삭제가 막힌다). 힉스필드에서 직접 확인하게 한다.
-            changes.update(state='completed', video_url=url) if url else changes.update(state='unknown')
+            # 바로 completed 로 두지 않고, 원본 소리를 붙인 뒤에 completed 로 바꾼다(소리 없는 영상을 보여 주지 않게).
+            changes.update(hf_url=url) if url else changes.update(state='unknown')
         elif status.lower() in FAILED:
             changes.update(state='failed', fail=status.lower(), reason=fail_reason(item))
         break
-    if 'state' not in changes and time.time() - job.get('sent_at', time.time()) > STALE_SECONDS:
+    if 'state' not in changes and 'hf_url' not in changes and time.time() - job.get('sent_at', time.time()) > STALE_SECONDS:
         changes['state'] = 'unknown'
     with _lock:
         jobs = _jobs(root, uid)
@@ -494,6 +606,8 @@ def refresh(root, uid, body, call=H.call):
         if job['state'] == 'running':
             job.update(changes)
             _save(root, uid, jobs)
+    if job['state'] == 'running' and job.get('hf_url'):
+        return _finish_sound(root, uid, body, job, runner)
     return _public(job)
 
 
@@ -505,4 +619,7 @@ def delete(root, uid, body):
             raise Error('만들고 있는 작업은 지울 수 없어요.', 409)
         jobs.remove(job)
         _save(root, uid, jobs)
+        name = job.get('sound_file')
+        if isinstance(name, str) and FILE_ID.fullmatch(name):
+            (Path(root) / str(int(uid)) / name).unlink(missing_ok=True)
         return [_public(j) for j in reversed(jobs)]

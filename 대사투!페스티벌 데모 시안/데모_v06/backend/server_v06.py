@@ -235,6 +235,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.headers_base(200,'image/jpeg',len(raw)) or self.wfile.write(raw)
             if p=='/api/review':return self.output(report_for(u['id'],STORE.workspace(u['id'])))
             if p=='/api/ai/options':return self.output({'local':L.on(),'options':AC.options(),'allowed':AC.allowed(STORE,u),'limit':AC.daily_limit(),'remaining':AC.remaining(STORE,u),'unlimited':[k for k in AC.PAID if AC.unlimited(k)]})
+            m=re.fullmatch(r'/api/motion/video/([0-9a-f]{32}\.mp4)',p)
+            if m:   # 원본 소리를 붙인 마스코트 챌린지 영상(내 컴퓨터 + 최고관리자만)
+                if not (self.local_motion() and u['role']=='owner'):raise Error('요청한 기능을 찾을 수 없습니다.',404)
+                import motion_v06 as MO
+                return self.send_file(MO.sound_file(STORE.path.parent/'motion',u['id'],m[1]))
             m=re.fullmatch(r'/api/jobs/([A-Za-z0-9_-]{1,64})',p)
             if m:return self.output(JOBS.get(u['id'],m[1]))
             if p.startswith('/api/admin/'):
@@ -269,6 +274,9 @@ class Handler(BaseHTTPRequestHandler):
             STORE.require_access(u);f=ROOT/'reference_v06.html'
         else:raise Error('찾을 수 없습니다.',404)
         if not f.is_file():raise Error('찾을 수 없습니다.',404)
+        self.send_file(f,page_cookie)
+    def send_file(self,f,page_cookie=None):
+        """파일을 보낸다. 영상은 구간(Range) 요청을 받아 앞뒤로 넘겨 볼 수 있게 한다."""
         mime=mimetypes.guess_type(f.name)[0] or 'application/octet-stream';raw=f.read_bytes()
         code=200;content_range=None
         if mime.startswith('video/') and self.headers.get('Range'):
