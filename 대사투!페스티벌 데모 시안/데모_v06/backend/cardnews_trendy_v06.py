@@ -21,6 +21,17 @@ AGENT = ROOT / 'image_agent'
 FONTS = AGENT / 'design' / 'fonts'
 REFS = (ROOT / 'assets_v06' / 'mascot_refs' / 'daekimi_sheet.jpg', ROOT / 'assets_v06' / 'mascot_refs' / 'oejimong_sheet.jpg')
 W, H = 1080, 1350
+# 함께 나오는 손님 캐릭터: 입력 칸 어디든 이름(또는 회사 이름)을 적으면 모든 장에 나온다.
+# GPT 장면 장은 그림 AI 에 참고 그림과 함께 넘겨 축제 배경 전체로 그리고, 나머지 장은 잘라 둔 그림(cut)을 대키미·외지몽 옆에 세운다.
+GUESTS = {
+    '원스터': {'names': ('원스터', '윈스터', 'onester', 'cj'), 'ref': ROOT / 'assets_v06' / 'mascot_refs' / 'onester.png',
+               'cut': ROOT / 'assets_v06' / 'mascot_refs' / 'onester_cut.png',
+               'look': '하얀 알약(캡슐) 모양 몸, 점 두 개 눈과 웃는 입, 몸통에 위에서부터 파랑·빨강·연두·짙은 회색 네 줄 띠, 하얀 팔다리',
+               # GPT 장면 장(표지·강조·마무리)마다 그릴 곳
+               'scenes': {'cover': '축제장 입구에서 셋이 반갑게 만나 함께 걸어 들어간다',
+                          'highlight': 'CJ 이벤트존 부스 앞에서 원스터가 대키미·외지몽에게 이벤트를 소개한다(부스에 글자는 넣지 않는다)',
+                          'closing': '대구 10미 맛집거리 먹거리 부스에서 셋이 납작만두·떡볶이 같은 대구 음식을 맛있게 먹는다'}},
+}
 LAYOUTS = ('cover', 'explain', 'list', 'grid', 'highlight', 'closing')
 THEMES = {
     'lemon': {'bg': '#fff4bf', 'bg2': '#ffe98a', 'line': 'rgba(240,190,60,.22)', 'ink': '#2a2418', 'accent': '#1f6fd1', 'accent2': '#35a845', 'box': '#fffdf3', 'pattern': 'stripe'},
@@ -95,16 +106,38 @@ SYSTEM = """너는 인스타그램 카드뉴스 기획자다. 요즘 유행하�
 - decor: 카드 가장자리에 흩뿌릴 작은 소품 그림 6개(주제·계절에 맞는 사물, 예: '단풍잎', '은행잎', '도토리', '마이크', '음표', '반짝이 별'). 글자·숫자·사람·로고는 안 된다."""
 
 
+def guests(fields):
+    """입력에 이름이 적힌 손님 캐릭터(순서 유지)."""
+    text = ' '.join(str(v) for v in fields.values() if v).lower()
+    return [k for k, g in GUESTS.items() if any(n.lower() in text for n in g['names']) and g['ref'].exists()]
+
+
+def guest_note(names):
+    """손님이 있을 때 Claude 에게 덧붙이는 연출 지시."""
+    if not names:
+        return ''
+    who = ', '.join(names)
+    return ('\n\n[함께 나오는 손님 캐릭터: %s]\n'
+            '- 대키미·외지몽과 함께 축제를 찾아와 돌아다니는 손님이다. 손님은 표준어만 쓴다.\n'
+            '- 손님은 모든 장에 함께 나온다. chars 는 자세 목록의 대키미·외지몽 id 만 쓴다(손님 그림은 따로 붙인다).\n'
+            '- 강조(highlight) 장을 꼭 1장 넣어 입력에 적힌 CJ 이벤트(이벤트존·참여 방법)를 알린다. 입력에 없는 이벤트 내용은 지어내지 않는다.\n'
+            '- 표지·강조·마무리 장은 그림 AI 가 축제 장면을 카드 배경 전체로 그린다'
+            '(표지: 축제장에서 셋이 함께 걷기, 강조: CJ 이벤트존, 마무리: 대구 10미 맛집거리에서 함께 음식 먹기). '
+            '그 장들의 scene 에는 그 장면 속 셋의 행동·표정을 한 문장으로 쓴다.' % who)
+
+
 def plan(fields, model):
     lines = ['%s: %s' % (k, v) for k, v in fields.items() if v]
     pose_list = '\n'.join('- %s (%s, %s: %s)' % (i, p['character'], p['name'], ','.join(p['tags'])) for i, p in poses().items())
-    prompt = '[알릴 내용]\n' + '\n'.join(lines) + '\n\n[자세 목록]\n' + pose_list
+    prompt = '[알릴 내용]\n' + '\n'.join(lines) + '\n\n[자세 목록]\n' + pose_list + guest_note(guests(fields))
     text = model.ask(prompt, system=SYSTEM, schema=SCHEMA, timeout=300)
     try:
         data = json.loads(text)
     except ValueError:
         raise Error(FAILED, 502) from None
-    return clean_plan(data)
+    out = clean_plan(data)
+    out['guests'] = guests(fields)
+    return out
 
 
 DIALECT = ('온나', '오이소', '하이소', '데이', '억수로', '마카', '단디', '머꼬', '아이가', '카이', '맞나', '있나', '쫌', '와카노', '했나', '한다이', '그라', '머라카', '가가')
@@ -177,6 +210,21 @@ def gpt_scene(slide, painter):
     return _cutout(painter(prompt, refs=REFS))
 
 
+def gpt_backdrop(slide, guest_names, painter):
+    """손님이 있을 때: 대키미·외지몽·손님이 축제장을 함께 돌아다니는 장면을 카드 배경 전체(세로 4:5)로 그린다. JPEG 바이트."""
+    refs = list(REFS) + [GUESTS[g]['ref'] for g in guest_names]
+    looks = ' '.join('%s(%s)' % (g, GUESTS[g]['look']) for g in guest_names)
+    place = next((GUESTS[g]['scenes'].get(slide['layout']) for g in guest_names if GUESTS[g]['scenes'].get(slide['layout'])),
+                 '셋이 함께 축제장을 걸어 다니며 구경한다')
+    prompt = ('첨부한 그림은 순서대로 대키미 디자인 시트, 외지몽 디자인 시트, %s 그림이다. '
+              '대키미(하늘색 고양이, 분홍 꼬리 리본), 외지몽(초록 강아지형 외계인, 더듬이 2개), %s의 생김새·색·비율은 첨부 그림과 똑같이 유지한다.\n'
+              '장소: 대사투! 페스티벌 밤 축제장(먹거리 부스, 줄 조명, 멀리 야외 무대). 장면: %s. %s\n'
+              '세로 4:5 구도. 캐릭터 셋은 화면 아래쪽 절반에 전신이 다 보이게 둔다. 위쪽 45%%는 밤하늘·줄 조명처럼 단순하게 비워 둔다(글자를 올릴 자리).\n'
+              '그림 안에 글자·간판 글씨·숫자·로고·말풍선은 절대 넣지 않는다. 귀엽고 밝은 일러스트풍.'
+              % (', '.join(guest_names), looks, place, slide['scene'] or ''))
+    return base64.b64decode(painter(prompt, refs=refs))
+
+
 STICKER_PROMPT = ('귀엽고 트렌디한 카드뉴스용 "빈 말풍선 스티커" 6개를 한 장에 3열×2행으로 그린다. 각 스티커는 서로 떨어져 있고 칸 가운데에 둔다.\n'
                   '순서(왼쪽 위부터): 1) 빨강→분홍 그라데이션 하트, 2) 주황·노랑·분홍 둥근 말풍선 3개 묶음, 3) 하늘색→노랑 타원 말풍선(위에 작은 노란 배지), '
                   '4) 분홍 둥근 말풍선 2개 겹침(꼬리 있음), 5) 노란 별 터짐 모양(폭발 말풍선), 6) 보라→분홍 그라데이션 팔각 상자(위에 작은 노란 타원).\n'
@@ -231,8 +279,12 @@ def art_for(plan_data, painter=None, report=None):
     out = [None] * len(plan_data['slides'])
     used, stickers = 'library', {}
     if painter:
+        guest_names = plan_data.get('guests') or []
+
         def one(i):
             try:
+                if guest_names:   # 손님이 있으면 장면 전체를 배경으로({'scene': JPEG})
+                    return i, {'scene': gpt_backdrop(plan_data['slides'][i], guest_names, painter)}
                 return i, gpt_scene(plan_data['slides'][i], painter)
             except Exception as e:
                 print('trendy gpt scene failed: ' + type(e).__name__, flush=True)
@@ -256,14 +308,15 @@ def art_for(plan_data, painter=None, report=None):
             sticker_job, decor_job = ex.submit(sheet), ex.submit(decor)
             for i, png in ex.map(one, scene_slots(plan_data['slides'], gpt_scene_count())):
                 if png:
-                    out[i], used = [png], 'gpt'
+                    out[i], used = (png if isinstance(png, dict) else [png]), 'gpt'
                 if report:
                     report({'done': 2, 'total': 4})
             stickers = sticker_job.result()
             plan_data['decor_art'] = decor_job.result()
     for i, s in enumerate(plan_data['slides']):
-        if out[i] is None:
-            out[i] = [library[p]['path'].read_bytes() for p in s['chars']]
+        if out[i] is None:   # 공식 자세 + 손님(잘라 둔 그림)
+            out[i] = [library[p]['path'].read_bytes() for p in s['chars']] + \
+                     [GUESTS[g]['cut'].read_bytes() for g in plan_data.get('guests') or [] if GUESTS[g]['cut'].exists()]
     return used, out, stickers
 
 
@@ -526,7 +579,7 @@ def slide_html(s, index, total, theme, art, handle='', stickers=None, decor=None
     for st, (x, y, r, tail) in zip(s['stickers'], spots):
         side = 'left:%dpx' % x if x >= 0 else 'right:%dpx' % -x
         sticker_html += '<div style="position:absolute;%s;top:%dpx">%s</div>' % (side, y, bubble(st['shape'], st['text'], r, tail))
-    page = '' if L == 'cover' else '<div class="page">%d/%d</div>' % (index + 1, total)
+    page = ''   # 장 번호(몇 번째 장/전체)는 넣지 않는다
     style = ':root{--bg:%s;--bg2:%s;--line:%s;--ink:%s;--accent:%s;--box:%s}' % (t['bg'], t['bg2'], t['line'], t['ink'], t['accent'], t['box'])
     return ('<!doctype html><html><head><meta charset="utf-8"><style>%s%s%s</style></head><body><div class="bgp %s"></div>%s%s%s%s'
             '<div class="foot">주최 대구얼라들 · #대사투</div></body></html>' % (_font_css(), style, CSS, pattern, deco, body, sticker_html, page))
@@ -639,11 +692,61 @@ def slide_tpl(s, index, total, color, art, handle=''):
     for st, (x, y, r, tail) in zip(s['stickers'], spots):
         side = 'left:%dpx' % x if x >= 0 else 'right:%dpx' % -x
         bubbles += '<div style="position:absolute;%s;top:%dpx;transform:scale(.82);transform-origin:%s top">%s</div>' % (side, y, 'left' if x >= 0 else 'right', bubble(st['shape'], st['text'], r, tail))
-    num = '' if L == 'cover' else '<div class="num">%d / %d</div>' % (index + 1, total)
+    num = ''   # 장 번호(몇 번째 장/전체)는 넣지 않는다
     style = ':root{--c:%s;--t:%s}' % (COLORS[color], _tint(color))
     return ('<!doctype html><html><head><meta charset="utf-8"><style>%s%s%s%s</style></head><body>'
             '<img class="tpl" src="%s"><div class="pg" style="left:%dpx;top:%dpx;width:%dpx;height:%dpx"><div class="logo">대사투</div>%s%s%s</div></body></html>'
             % (_font_css(), style, TPL_CSS, CSS[CSS.index('.bub{'):], _img(template_png(name, color)), x0, y0, pw, ph, inner, bubbles, num))
+
+
+SCENE_CSS = """
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1350px;overflow:hidden}
+body{position:relative;font-family:'Apple SD Gothic Neo','Noto Sans CJK KR',sans-serif;color:#111;background:#14213d}
+.bg{position:absolute;inset:0;width:1080px;height:1350px;object-fit:cover}
+.shade{position:absolute;left:0;right:0;top:0;height:760px;background:linear-gradient(rgba(10,16,40,.55),rgba(10,16,40,0))}
+.logo{position:absolute;left:56px;top:46px;font-family:'Jua';font-size:34px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.kick{position:absolute;left:0;right:0;top:120px;text-align:center}
+.kick span{display:inline-block;font-family:'Jua';font-size:38px;color:var(--c);background:#fff;border-radius:40px;padding:8px 32px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.tt{position:absolute;left:50px;right:50px;text-align:center;font-family:'DoHyeon';line-height:1.15;letter-spacing:-1px;color:#fff;
+    -webkit-text-stroke:3px #141414;paint-order:stroke fill;text-shadow:0 8px 0 rgba(0,0,0,.35)}
+.tt .ac{color:#ffe45c}
+.panel{position:absolute;left:90px;right:90px;background:rgba(255,255,255,.92);border-radius:34px;padding:30px 36px;text-align:center;
+       box-shadow:0 12px 0 rgba(0,0,0,.22)}
+.panel b{display:block;font-family:'DoHyeon';font-weight:400;color:var(--c);line-height:1.05}
+.panel i{display:block;font-style:normal;font-weight:800;font-size:36px;color:#333;margin-top:10px}
+.panel p{font-weight:700;font-size:36px;line-height:1.5;color:#2b2b2b}
+.panel .btn{display:inline-block;margin-top:16px;font-family:'Jua';font-size:38px;color:#fff;background:var(--c);border-radius:50px;padding:14px 40px}
+.num{position:absolute;right:46px;top:50px;font-family:'Jua';font-size:28px;color:#fff}
+"""
+
+
+def slide_scene(s, index, total, color, scene, handle=''):
+    """축제 장면 그림을 카드 전체 배경으로 깔고, 위쪽에 제목·아래쪽에 흰 칸으로 핵심 정보를 올린다(글자는 언제나 코드가 올린다)."""
+    L = s['layout']
+    kick = '<div class="kick"><span>%s</span></div>' % _e(s['kicker']) if s['kicker'] else ''
+    top = 200 if s['kicker'] else 130
+    size = _fit(s['title'], 120 if L == 'cover' else 100, 960)
+    title = '<div class="tt" style="top:%dpx;font-size:%dpx">%s</div>' % (top, size, _title(s['title'], s['accent']))
+    panel_top = top + int(max(1, len(_lines(s['title']))) * size * 1.15) + 36   # 제목 바로 아래(캐릭터는 그림 아래쪽 절반에 있다)
+    parts = []
+    if L == 'highlight' and s['value']:
+        size = min(150, int(860 / (max(1, len(s['value'])) * 0.62)))
+        parts.append('<b style="font-size:%dpx">%s</b>' % (size, _e(s['value'])) + ('<i>%s</i>' % _e(s['value_sub']) if s['value_sub'] else ''))
+    elif s['items']:
+        parts.append('<p>%s</p>' % '<br>'.join(_e(x) for x in s['items'][:4]))
+    elif s['body']:
+        parts.append('<p>%s</p>' % _e(s['body']).replace('\n', '<br>'))
+    button = s['button'] or (('인스타그램 ' + handle) if (L == 'closing' and handle) else ('저장하고 놀러 오세요' if L == 'closing' else ''))
+    if button:
+        parts.append('<span class="btn">%s</span>' % _e(button))
+    panel = '<div class="panel" style="top:%dpx">%s</div>' % (panel_top, ''.join(parts)) if parts else ''
+    num = ''   # 장 번호(몇 번째 장/전체)는 넣지 않는다
+    style = ':root{--c:%s}' % COLORS[color]
+    src = 'data:image/jpeg;base64,' + base64.b64encode(scene).decode()
+    return ('<!doctype html><html><head><meta charset="utf-8"><style>%s%s%s</style></head><body>'
+            '<img class="bg" src="%s"><div class="shade"></div><div class="logo">대사투</div>%s%s%s%s</body></html>'
+            % (_font_css(), style, SCENE_CSS, src, kick, title, panel, num))
 
 
 def _char_h(layout, n):
@@ -654,7 +757,9 @@ def _chrome():
     import sys
     sys.path.insert(0, str(AGENT))
     from core import render
-    return render.find_browser(), render._container_flags()
+    # 사이트 서버(Docker, root)에서는 Chromium 이 샌드박스 없이만 뜨고 공유 메모리가 작다
+    root = os.name != 'nt' and hasattr(os, 'geteuid') and os.geteuid() == 0
+    return render.find_browser(), (['--no-sandbox', '--disable-dev-shm-usage'] if root else [])
 
 
 def shoot(html_text, folder, name):
@@ -682,6 +787,16 @@ _LOCK = threading.Lock()
 
 def _render(data, art, stickers, folder, prefix, handle=''):
     n = len(data['slides'])
+    scenes = {i: a['scene'] for i, a in enumerate(art) if isinstance(a, dict)}   # 손님과 함께 그린 축제 배경 장
+    if scenes:
+        art = [a if not isinstance(a, dict) else [] for a in art]
+        def one(i, s):
+            if i in scenes:
+                return shoot(slide_scene(s, i, n, data['color'], scenes[i], handle), folder, '%s%02d' % (prefix, i))
+            if templates_ready():
+                return shoot(slide_tpl(s, i, n, data['color'], art[i], handle), folder, '%s%02d' % (prefix, i))
+            return shoot(slide_html(s, i, n, data['theme'], art[i], handle, stickers, data.get('decor_art')), folder, '%s%02d' % (prefix, i))
+        return [one(i, s) for i, s in enumerate(data['slides'])]
     if templates_ready():
         return [shoot(slide_tpl(s, i, n, data['color'], art[i], handle), folder, '%s%02d' % (prefix, i)) for i, s in enumerate(data['slides'])]
     return [shoot(slide_html(s, i, n, data['theme'], art[i], handle, stickers, data.get('decor_art')), folder, '%s%02d' % (prefix, i))

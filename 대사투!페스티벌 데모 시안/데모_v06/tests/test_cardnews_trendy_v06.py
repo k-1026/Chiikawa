@@ -91,7 +91,7 @@ class TrendyTests(unittest.TestCase):
         self.assertIn('&lt;b&gt;', page); self.assertNotIn('<b>대사투', page)
         self.assertIn('반가워!', page)
         last = T.slide_html(d['slides'][-1], 4, 5, d['theme'], art[-1], '@daesatu')
-        self.assertIn('5/5', last); self.assertIn('@daesatu', last)
+        self.assertNotIn('5/5', last); self.assertIn('@daesatu', last)
 
     def test_title_fits(self):
         self.assertEqual(T._fit('짧다', 120), 120)
@@ -162,7 +162,56 @@ class TrendyTests(unittest.TestCase):
         self.assertEqual(orange.getpixel((540, 700)), blue.getpixel((540, 700)))   # 카드 안은 그대로
         used, art, _ = T.art_for(d, None)
         page = T.slide_tpl(d['slides'][1], 1, 5, 'orange', art[1])
-        self.assertIn('--c:#ff8a1f', page); self.assertIn('2 / 5', page)
+        self.assertIn('--c:#ff8a1f', page); self.assertNotIn('2 / 5', page)   # 장 번호는 넣지 않는다
+
+    def test_guest_named_anywhere_is_found(self):
+        self.assertEqual(T.guests({'extra': '원스터가 놀러 와요'}), ['원스터'])
+        self.assertEqual(T.guests({'topic': '윈스터와 함께'}), ['원스터'])      # 흔한 오타도
+        self.assertEqual(T.guests({'topic': 'CJ 올리브네트웍스 X 대사투'}), ['원스터'])   # 'CJ' 만 적어도
+        self.assertEqual(T.guests({'topic': '대사투 페스티벌'}), [])
+        m = Model()
+        d = T.plan({'name': '대사투', 'extra': '원스터와 함께 돌아다녀요'}, m)
+        self.assertIn('손님 캐릭터: 원스터', m.seen['prompt']); self.assertEqual(d['guests'], ['원스터'])
+        T.plan({'name': '대사투'}, m)
+        self.assertNotIn('손님 캐릭터', m.seen['prompt'])
+
+    def test_guest_scenes_become_full_backgrounds_with_guest_reference(self):
+        d = {**T.clean_plan(PLAN), 'guests': ['원스터']}
+        calls = []
+        def painter(prompt, refs=()):
+            calls.append((prompt, tuple(refs)))
+            return jpeg(900, 600) if '말풍선' in prompt else jpeg(400, 500)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(T, 'STICKER_CACHE', Path(tmp)):
+            used, art, _ = T.art_for(d, painter)
+        self.assertEqual(used, 'gpt')
+        self.assertEqual([i for i, a in enumerate(art) if isinstance(a, dict)], [0, 2, 4])   # 표지·강조·마무리
+        scene_calls = [c for c in calls if '축제장' in c[0]]
+        self.assertEqual(len(scene_calls), 3)
+        self.assertTrue(all(T.GUESTS['원스터']['ref'] in r for _, r in scene_calls))   # 원스터 그림을 참고로 넘긴다
+        self.assertIn('글자', scene_calls[0][0])
+        prompts = ' '.join(c[0] for c in scene_calls)
+        self.assertIn('CJ 이벤트존', prompts); self.assertIn('10미 맛집거리', prompts)        # 강조=이벤트존, 마무리=맛집거리
+        cut = T.GUESTS['원스터']['cut'].read_bytes()
+        self.assertTrue(all(cut in a for a in art if not isinstance(a, dict)))            # 나머지 장에도 원스터
+        page = T.slide_scene({**d['slides'][2], 'title': '<입장>'}, 2, 5, 'blue', art[2]['scene'])
+        self.assertIn('무료', page); self.assertIn('&lt;입장&gt;', page); self.assertNotIn('3 / 5', page)
+
+    def test_guest_on_every_page_without_gpt(self):
+        d = {**T.clean_plan(PLAN), 'guests': ['원스터']}
+        used, art, _ = T.art_for(d, None)
+        cut = T.GUESTS['원스터']['cut'].read_bytes()
+        self.assertEqual(used, 'library')
+        self.assertTrue(all(a[-1] == cut for a in art))
+        self.assertEqual([len(a) for a in art], [len(s['chars']) + 1 for s in d['slides']])
+
+    def test_no_page_numbers_on_any_layout(self):
+        d = T.clean_plan(PLAN)
+        used, art, _ = T.art_for(d, None)
+        for i, s in enumerate(d['slides']):
+            for page in (T.slide_tpl(s, i, 5, 'blue', art[i]), T.slide_html(s, i, 5, d['theme'], art[i]),
+                         T.slide_scene(s, i, 5, 'blue', b'x')):
+                page = __import__('re').sub(r'base64,[A-Za-z0-9+/=]+', '', page)   # 그림 데이터 속 우연한 글자는 빼고
+                self.assertNotIn('%d / 5' % (i + 1), page); self.assertNotIn('%d/5' % (i + 1), page)
 
     def test_bad_plan(self):
         with self.assertRaises(Error):
