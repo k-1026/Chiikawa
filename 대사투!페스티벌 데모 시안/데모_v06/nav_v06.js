@@ -10,11 +10,11 @@ const STEP_NOTICE_MS=1200;
 function stepLocked(msg){feedback(msg,true,STEP_NOTICE_MS,true)}
 function planLockMsg(max){return max+'단계 ‘'+PLAN_STEPS[max-1].label+'’부터 마쳐 주세요.'}
 function mktLockMsg(max){return max<2?'1단계에서 만들 것을 먼저 골라 주세요.':'2단계에서 먼저 만들어 주세요.'}
-function mktStepOf(page){return mktSteps().findIndex(s=>s.pages.some(([id])=>id===page))+1}
+function mktStepOf(page){return mktSteps(page).findIndex(s=>s.pages.some(([id])=>id===page))+1}
 /* 차례를 건너뛴 화면이면 {page: 돌아갈 화면, msg: 안내}, 아니면 null. */
 function stepGate(page){const area=areaOf(page);
  if(area==='plan'){const n=stepOf(page),max=flowStep();if(n>max)return {page:PLAN_STEPS[max-1].pages[0][0],msg:planLockMsg(max)}}
- if(area==='mkt'){const n=mktStepOf(page),max=mktFlowStep();if(n>max)return {page:mktSteps()[max-1].pages[0][0],msg:mktLockMsg(max)}}
+ if(area==='mkt'){const n=mktStepOf(page),max=mktFlowStep();if(n>max)return {page:mktSteps(page)[max-1].pages[0][0],msg:mktLockMsg(max)}}
  return null}
 /* 잠겼으면 누를 때 안내만, 열렸으면 그 화면으로. 잠긴 단추도 누를 수 있어야 안내가 뜨므로 disabled 대신 aria-disabled 를 쓴다. */
 function stepGo(target,lockMsg){return ()=>lockMsg?stepLocked(lockMsg):route(target)}

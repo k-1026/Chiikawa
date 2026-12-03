@@ -66,6 +66,24 @@ const tests = {
     assert.deepStrictEqual(buttons(parts[2]).map(text), ['쇼츠·릴스 영상', '인스타그램', '포스터'])
     assert.strictEqual(w.run('mktHeader("mktstart")').length, 2)   // 고르기 단계에는 아래 줄이 없다
   },
+  steps_follow_the_chosen_sns() {
+    const plain = v => JSON.parse(JSON.stringify(v)), hints = w => plain(w.run('mktSteps()').map(x => x.hint)), pages = w => plain(w.run('mktSteps()')[1].pages.map(([id, label]) => id + ':' + label))
+    const none = world()
+    assert.deepStrictEqual(pages(none), ['refs:쇼츠·릴스 영상', 'insta:인스타그램', 'poster:포스터'], '고르기 전에는 모두')
+    assert.strictEqual(hints(none)[2], '올리기 · 내려받기')
+    const yt = world(); pickSns(yt, 'YouTube')
+    assert.deepStrictEqual(pages(yt), ['refs:쇼츠 영상'])
+    assert.deepStrictEqual(hints(yt), ['YouTube 고름', '트렌드 분석 · AI 제작', 'YouTube에 올리기 · 내려받기'])
+    const ig = world(); pickSns(ig, 'Instagram')
+    assert.deepStrictEqual(pages(ig), ['insta:릴스·카드뉴스', 'poster:포스터'])
+    assert.deepStrictEqual(hints(ig), ['Instagram 고름', '트렌드 분석 · AI 제작', 'Instagram에 올리기 · 내려받기'])
+    const local = world({local: true}); pickSns(local, 'YouTube')
+    assert.deepStrictEqual(pages(local), ['refs:쇼츠 영상', 'motion:마스코트 챌린지 영상'])
+    assert.strictEqual(ig.run('mktStepOf("refs")'), 2, '다른 SNS 의 만드는 화면도 여전히 2단계로 잠겨요')
+    assert.ok(plain(buttons(ig.run('mktHeader("refs")')[2]).map(text)).includes('쇼츠·릴스 영상'), '그 화면에 들어가 있으면 모두 보여요')
+    const bar = buttons(ig.run('mktHeader("insta")')[2]).map(text)
+    assert.deepStrictEqual(bar, ['릴스·카드뉴스', '포스터'], '본문 위 작은 줄도 같아요')
+  },
   results_page_has_no_step_bar() {
     const w = world(); assert.strictEqual(w.run('mktHeader("mktmine")').length, 1)
   },

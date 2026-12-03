@@ -152,11 +152,16 @@ function mktFlowStep(){
 /* 만들 것을 고르고 그 만들기 화면으로 간다. */
 function mktChoose(page,upTab){mktState().picked=true;if(upTab&&typeof UP!=='undefined'&&UP)UP.tab=upTab;route(page)}
 const mktMotionOn=()=>!!(S.status?.features?.local_motion&&S.user?.role==='owner');   // 내 컴퓨터 시뮬레이션(최고관리자)에서만
-function mktSteps(){return [{label:'만들 것 고르기',hint:'YouTube · Instagram 고르기',pages:[['mktstart','만들 것 고르기']]},
- {label:'만들기',hint:'트렌드 분석 · AI 제작',pages:[['refs','쇼츠·릴스 영상'],['insta','인스타그램'],['poster','포스터'],...(mktMotionOn()?[['motion','마스코트 챌린지 영상']]:[])]},
- {label:'올리기',hint:'유튜브 업로드 · 내려받기',pages:[['upload','업로드']]}]}
+/* 고른 SNS 에 맞춰 2단계(만드는 화면)와 3단계 설명을 바꾼다. 고르기 전이거나, 다른 SNS 의 만드는 화면(page)에 있으면 모두 보인다.
+   그래서 그 화면도 늘 2단계로 잠긴다. */
+function mktSteps(page=S.page){const sns=typeof S.mkt?.sns==='string'&&typeof MKT_SNS!=='undefined'&&MKT_SNS[S.mkt.sns]?S.mkt.sns:null,name=sns?MKT_SNS[sns].name:'',motion=mktMotionOn()?[['motion','마스코트 챌린지 영상']]:[];
+ const every=[['refs','쇼츠·릴스 영상'],['insta','인스타그램'],['poster','포스터']],chosen=sns==='youtube'?[['refs','쇼츠 영상']]:sns==='instagram'?[['insta','릴스·카드뉴스'],['poster','포스터']]:every;
+ const making=every.some(([id])=>id===page)&&!chosen.some(([id])=>id===page)?every:chosen;
+ return [{label:'만들 것 고르기',hint:sns?name+' 고름':'YouTube · Instagram 고르기',pages:[['mktstart','만들 것 고르기']]},
+ {label:'만들기',hint:'트렌드 분석 · AI 제작',pages:[...making,...motion]},
+ {label:'올리기',hint:(sns?name+'에 ':'')+'올리기 · 내려받기',pages:[['upload','업로드']]}]}
 function mktHeader(page){const top=areaTabs('SNS 마케팅 AI',[['새로 만들기',page!=='mktmine','mktstart'],['내 결과물',page==='mktmine','mktmine']]);if(page==='mktmine')return [top];
- const steps=mktSteps();const now=steps.findIndex(s=>s.pages.some(([id])=>id===page))+1;
+ const steps=mktSteps(page);const now=steps.findIndex(s=>s.pages.some(([id])=>id===page))+1;
  const max=mktFlowStep(),msg=mktLockMsg(max);
  const bar=el('ol',{class:'plan-steps mkt-steps'},...steps.map((s,i)=>{const locked=i+1>max;return el('li',{},button(el('span',{},el('i',{'aria-hidden':'true'},String(i+1)),el('b',{},s.label),el('small',{},locked?'🔒 앞 단계를 마치면 열려요':s.hint)),stepGo(s.pages[0][0],locked?msg:''),'plan-step'+(locked?' is-locked':''),{'aria-current':i+1===now?'step':false,...lockAttrs(locked?msg:'')}))}));
  const sub=now===2?el('div',{class:'row plan-sub mkt-sub'},...steps[1].pages.map(([id,label])=>button(label,()=>route(id),'button small'+(id===page?'':' secondary'),{'aria-current':id===page?'page':false}))):null;
