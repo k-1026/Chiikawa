@@ -14,6 +14,7 @@ from sns_store_v06 import Sns,ACTIVE
 
 TABLES=('sns_accounts','sns_posters','sns_states','sns_jobs')
 SQL=Path(__file__).resolve().parents[1]/'supabase/007_sns.sql'
+TITLE_SQL=Path(__file__).resolve().parents[1]/'supabase/009_sns_title.sql'
 
 
 class SnsStoreTests(unittest.TestCase):
@@ -229,7 +230,20 @@ class SnsStoreTests(unittest.TestCase):
         for table in TABLES:
             body=re.search(r'CREATE TABLE IF NOT EXISTS daesatu\."'+table+r'" \((.*?)\n\);',sql,re.S)[1]
             with self.store.db() as db:local=[r[1] for r in db.execute('PRAGMA table_info('+table+')')]
-            self.assertEqual(re.findall(r'^\s*"(\w+)"',body,re.M),local)
+            added=re.findall(r'ALTER TABLE daesatu\."'+table+r'" ADD COLUMN IF NOT EXISTS "(\w+)"',TITLE_SQL.read_text())
+            self.assertEqual(re.findall(r'^\s*"(\w+)"',body,re.M)+added,local)
+
+    def test_title_is_saved_and_posted_lists_only_done(self):
+        job,_=self.sns.create_job('job-0000000000000001',self.manager['id'],'youtube','video','UC1','f1','i1')
+        self.assertTrue(self.sns.set_title(job['id'],'  대구   사투리  쇼츠 '))
+        self.sns.create_job('job-0000000000000002',self.manager['id'],'instagram','reel','IG1','f2','i1')
+        self.assertEqual(self.sns.posted(self.manager['id']),[])
+        self.assertTrue(self.sns.move(job['id'],ACTIVE,'done',link='https://youtu.be/x'))
+        got=self.sns.posted(self.manager['id'])
+        self.assertEqual([(g['title'],g['link']) for g in got],[('대구 사투리 쇼츠','https://youtu.be/x')])
+        self.assertEqual(self.sns.posted(self.other['id']),[])
+        self.assertEqual(len(self.sns.posted(None)),1)
+        self.assertFalse(self.sns.set_title(job['id'],''))
 
     def test_statements_work_through_postgres_adapter(self):
         seen=[];real=self.store.db

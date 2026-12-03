@@ -46,6 +46,7 @@ async function world(opts = {}) {
     if (server.override) { const answer = server.override(path, body); if (answer !== undefined) return answer }
     if (path === '/api/sns/status') return JSON.parse(JSON.stringify(server.status))
     if (path === '/api/sns/jobs') return {jobs: server.jobs.map(j => ({...j}))}
+    if (path === '/api/sns/posted') return {posts: (server.posted || []).map(x => ({...x})), titles: true}
     if (path === '/api/sns/files') { const id = String(++server.made).padStart(32, '0'); server.files.set(id, {size: body.size, kind: body.kind}); return {id, chunk: 3 * MB} }
     if (path === '/api/sns/publish') {
       if (server.publish) return server.publish(body)
@@ -141,17 +142,38 @@ function readyYoutube(w, size) {
 const tests = {
   async opening_the_screen_looks_up_status_and_jobs() {
     const w = await world()
-    assert.deepStrictEqual(w.log.api.map(c => c.path).sort(), ['/api/sns/jobs', '/api/sns/status'])
+    assert.deepStrictEqual(w.log.api.map(c => c.path).sort(), ['/api/sns/jobs', '/api/sns/posted', '/api/sns/status'])
     w.ctx.render(); await flush()
-    assert.strictEqual(w.log.api.length, 2, '같은 화면을 다시 그릴 때는 다시 묻지 않는다')
+    assert.strictEqual(w.log.api.length, 3, '같은 화면을 다시 그릴 때는 다시 묻지 않는다')
     w.leave(); await w.enter()
     assert.strictEqual(w.log.api.filter(c => c.path === '/api/sns/jobs').length, 2)
     assert.ok(w.screen().includes('대사투 공식 채널') && w.screen().includes('daesatu_fest'))
     for (const name of ['YouTube Shorts', '계정 연결', '최근 작업']) assert.ok(w.screen().includes(name), name)
   },
+  async posted_list_shows_titles_links_and_filters() {
+    const w = await world({owner: true})
+    w.ctx.render()   // 가짜 화면은 붙어 있는 표시가 없어 불러온 뒤 다시 그린다
+    // 처음에는 비어 있다
+    assert.ok(w.screen().includes('올린 게시물') && w.screen().includes('아직 올린 게시물이 없어요'))
+    w.server.posted = [
+      {id: 'a', provider: 'youtube', kind: 'video', title: '대구 사투리 챌린지', link: 'https://youtu.be/abc', created_at: 2000, by: '김담당'},
+      {id: 'b', provider: 'instagram', kind: 'reel', title: '', link: 'https://www.instagram.com/reel/xyz/', created_at: 1500, by: '이담당'},
+      {id: 'c', provider: 'instagram', kind: 'carousel', title: '카드뉴스 첫 줄', link: 'javascript:alert(1)', created_at: 1000}]
+    w.leave(); await w.enter(); w.ctx.render()
+    const screen = w.screen()
+    for (const text of ['대구 사투리 챌린지', '(제목 없음)', '카드뉴스 첫 줄', '올린 사람 김담당', 'Shorts', 'Reels', '카드뉴스', 'YouTube 1', 'Instagram 2', '전체 3']) assert.ok(screen.includes(text), text)
+    const links = w.nodes(n => n.tag === 'a' && textOf(n).includes('게시물 보기')).map(n => n.attrs.href)
+    assert.deepStrictEqual(links, ['https://youtu.be/abc', 'https://www.instagram.com/reel/xyz/'], '안전한 주소만 링크로 만든다')
+    const [insta] = w.nodes(n => n.attrs['data-sp'] === 'instagram')
+    w.run("SP.filter = 'instagram'"); const card = w.run('snsPostedCard(false)')
+    assert.ok(!textOf(card).includes('대구 사투리 챌린지') && textOf(card).includes('카드뉴스 첫 줄'))
+    assert.ok(insta, 'Instagram 거르기 단추')
+    w.run("SP.filter = 'all'")
+  },
+
   async platform_choices_are_english_with_their_logo_first() {
     const w = await world()
-    const choices = w.nodes(n => n.tag === 'button' && 'aria-pressed' in n.attrs && n.children[0] && n.children[0].tag === 'img')
+    const choices = w.nodes(n => n.tag === 'button' && 'aria-pressed' in n.attrs && !('data-sp' in n.attrs) && n.children[0] && n.children[0].tag === 'img')
     assert.deepStrictEqual(choices.map(b => textOf(b).trim()), ['YouTube Shorts', 'Instagram Reels', 'Instagram Carousel'])
     assert.deepStrictEqual(choices.map(b => b.children[0].attrs['data-brand']), ['youtube', 'instagram', 'instagram'])
     for (const b of choices) assert.ok(b.children[0].attrs.src.startsWith('data:image/svg+xml') && b.children[0].attrs.alt === '', '로고는 글자 앞의 장식')
@@ -224,10 +246,10 @@ const tests = {
     for (const key of ['ytvideo', 'reel', 'carousel']) {
       await w.view(key)
       assert.deepStrictEqual(['ytvideo', 'reel', 'carousel'].filter(k => w.go(k)), [key])
-      assert.strictEqual(w.nodes(n => n.attrs['aria-pressed'] === 'true').length, 1)
+      assert.strictEqual(w.nodes(n => n.attrs['aria-pressed'] === 'true' && !('data-sp' in n.attrs)).length, 1)
       assert.strictEqual(w.buttons('연결 해제').length, 2, key); assert.ok(w.screen().includes('계정 연결') && w.screen().includes('최근 작업'))
     }
-    assert.strictEqual(w.log.api.length, 2, '화면을 바꿀 때는 서버에 다시 묻지 않는다')
+    assert.strictEqual(w.log.api.length, 3, '화면을 바꿀 때는 서버에 다시 묻지 않는다')
   },
   async switching_views_keeps_each_cards_state() {
     const w = await world(); readyYoutube(w)

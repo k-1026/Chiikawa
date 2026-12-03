@@ -952,6 +952,38 @@ class InstagramTests(InstagramBase):
         self.assertEqual(pub.submit(self.manager,self.ig([second]))['state'],'uploading')
 
 
+class PostedListTests(Base):
+    """올린 게시물 목록: 올라간(done) 것만, 제목과 함께. 최고관리자는 모두, 나머지는 본인 것만."""
+    def test_done_posts_listed_with_title_and_owner_sees_everyone(self):
+        self.http.replies=[started(),posted('private')]
+        self.submit(title='대구 사투리 챌린지')
+        self.http.replies=[google_error(403,'forbidden')]
+        self.submit(data=MP4+b'x')   # 실패한 작업은 목록에 없다
+        self.http.replies=[started(),posted('private',video='VID_other')]
+        self.submit(user=self.other,data=MP4+b'yy',title='다른 담당자 영상')
+        mine=self.pub.posted(self.manager)
+        self.assertEqual([(p['title'],p['provider'],p['kind'],p['link']) for p in mine],[('대구 사투리 챌린지','youtube','video','https://youtu.be/VID_123-abc')])
+        self.assertNotIn('by',mine[0])
+        seen=self.pub.posted(self.owner)
+        self.assertEqual({(p['title'],p['by']) for p in seen},{('대구 사투리 챌린지','게시담당'),('다른 담당자 영상','이담당')})
+        for p in seen:self.assertEqual(set(p),{'id','provider','kind','title','created_at','link','by'})
+
+    def test_instagram_title_is_first_caption_line(self):
+        self.assertEqual(P.post_title({'caption':'#대구 #축제\n\n  대키미랑 외지몽이 왔어요!  \n둘째 줄'}),'대키미랑 외지몽이 왔어요!')
+        self.assertEqual(P.post_title({'caption':'가'*70}),'가'*60+'…')
+        self.assertEqual(P.post_title({'caption':'#해시태그만'}),'')
+        self.assertEqual(P.post_title({'title':'유튜브 제목','caption':'무시'}),'유튜브 제목')
+
+    def test_list_works_without_title_column(self):
+        """PostgreSQL 에서 009_sns_title.sql 을 실행하기 전: 제목 없이 게시·목록이 그대로 동작한다."""
+        self.sns._titles=None
+        with patch.object(self.sns,'has_titles',lambda:False):
+            self.http.replies=[started(),posted('private')]
+            job=self.submit()
+            self.assertEqual(job['state'],'done')
+            self.assertEqual([p['title'] for p in self.pub.posted(self.manager)],[''])
+
+
 class RouteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -993,7 +1025,7 @@ class RouteTests(unittest.TestCase):
         body={'request_id':'route-request-000001','provider':'youtube','kind':'video','file_ids':[made['id']],'account_id':'UC1','confirmed':True,'ai':True,
               'title':'제목','description':'','privacy':'private','kids':False}
         anonymous=Client(self.base)
-        for path in ('/api/sns/jobs','/api/sns/jobs/route-request-000001'):self.assertEqual(anonymous.call(path)[0],401,path)
+        for path in ('/api/sns/jobs','/api/sns/posted','/api/sns/jobs/route-request-000001'):self.assertEqual(anonymous.call(path)[0],401,path)
         self.assertEqual(Client(self.base,manager.cookie,'wrong').call('/api/sns/publish',body)[0],403)
         self.assertEqual(self.http.calls,[])
         texts=[]
@@ -1017,6 +1049,7 @@ class RouteTests(unittest.TestCase):
         self.inject(env={});owner=self.client(self.owner,'owner_mfa')
         self.assertEqual(owner.json('/api/sns/jobs'),(200,{'jobs':[]}))
         self.assertEqual(owner.call('/api/sns/jobs/route-request-000001')[0],404)
+        self.assertEqual(owner.json('/api/sns/posted'),(200,{'posts':[],'titles':True}))
         self.assertEqual(owner.call('/api/sns/publish',{'request_id':'route-request-000001'})[0],503)
         self.assertEqual(owner.call('/api/workspace')[0],200)
 

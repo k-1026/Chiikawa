@@ -559,3 +559,13 @@ input[type=checkbox]:checked{background-color:rgba(var(--t2),.75)!important}
 /* 홈 로고: 두 아이 사이(영상 위 가운데)에서 더 크게 */
 .home-hero .hero-logo,.home-hero>.hero-logo{width:200px!important;max-width:56%!important}
 @media(max-width:650px){.home-hero .hero-logo,.home-hero>.hero-logo{width:150px!important}}
+
+/* 올린 게시물 목록 */
+.sp-filters{gap:6px;margin:6px 0 10px;flex-wrap:wrap}
+.sp-list{list-style:none;margin:0;padding:0}
+.sp-row{display:grid;grid-template-columns:120px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.sp-row:last-child{border-bottom:0}
+.sp-where{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px}
+.sp-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sp-main strong{overflow-wrap:anywhere}
+@media (max-width:650px){.sp-row{grid-template-columns:1fr}}

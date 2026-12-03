@@ -686,12 +686,54 @@ function uploadView() {
   const [tab, , key] = upShown()
   const chooser = el('div', {class: 'ig-kinds', role: 'group', 'aria-label': '올릴 게시물 종류'}, ...UP_TABS.map(([id, text, card]) =>
     button([upLogo(UP_CARDS[card].provider), text + (UP.busy === card ? ' · 보내는 중' : '')], () => { if (UP.tab !== id) { UP.tab = id; render() } }, 'button' + (tab === id ? '' : ' secondary'), {'aria-pressed': String(tab === id)})))
-  const root = el('div', {}, heading('올리기', '게시물 종류를 골라요. 계정이 연결돼 있으면 확인 창을 거쳐 축제 공식 계정에 게시해요.', [button('새로고침', upLoad, 'button secondary')]),
+  const root = el('div', {}, heading('올리기', '게시물 종류를 골라요. 계정이 연결돼 있으면 확인 창을 거쳐 축제 공식 계정에 게시해요.', [button('새로고침', () => { upLoad(); spLoad(null) }, 'button secondary')]),
     upAccounts(), chooser, tab === 'reels' ? upReelsMaterials() : tab === 'carousel' ? upCarouselMaterials() : upYoutubeByHand(), upCardView(key),
-    el('section', {class: 'card up-card'}, el('h2', {}, '최근 작업'), el('div', {id: 'up-recent'}, ...upRecentList())))
+    el('section', {class: 'card up-card'}, el('h2', {}, '최근 작업'), el('div', {id: 'up-recent'}, ...upRecentList())), snsPostedCard(opening ? 'force' : false))
   UP.root = root
   if (opening) upLoad()
   return root
 }
 
 window.addEventListener('beforeunload', e => { if (UP.busy) { e.preventDefault(); e.returnValue = '' } })
+
+/* 올린 게시물: 이 사이트에서 YouTube·Instagram 에 올라간 게시물만 모아 보여 준다(실패·확인 필요 작업은 '최근 작업'에).
+   최고관리자는 모든 사람의 게시물을, 나머지는 본인 것만 본다. 올리기 화면과 내 결과물 화면에 함께 둔다. */
+const SP = {filter: 'all', posts: null, titles: true, error: '', loading: false, at: 0}
+const SP_KIND = {'youtube/video': 'Shorts', 'instagram/reel': 'Reels', 'instagram/carousel': '카드뉴스'}
+const SP_FILTERS = [['all', '전체'], ['youtube', 'YouTube'], ['instagram', 'Instagram']]
+async function spLoad(box) {
+  if (SP.loading) return
+  SP.loading = true; SP.error = ''
+  try { const r = await api('/api/sns/posted'); SP.posts = r.posts || []; SP.titles = r.titles !== false; SP.at = Date.now() }
+  catch (e) { SP.error = '올린 게시물을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'; if (!SP.posts) SP.posts = [] }
+  finally { SP.loading = false }
+  spPaint(box)
+}
+// 화면에 붙어 있는 목록만 새로 그린다(다른 화면으로 옮겼으면 그대로 둔다)
+function spPaint(box) { const now = box && box.isConnected ? box : typeof document !== 'undefined' ? document.querySelector?.('.sp-card') : null; if (now && now.isConnected) now.replaceWith(snsPostedCard(false)) }
+function spRow(post) {
+  const when = new Date(post.created_at * 1000).toLocaleString('ko-KR', {dateStyle: 'medium', timeStyle: 'short'})
+  const name = post.title || (SP.titles ? '(제목 없음)' : '(제목은 기록되지 않았어요)')
+  return el('li', {class: 'sp-row'},
+    el('span', {class: 'sp-where'}, upLogo(post.provider), SP_KIND[post.provider + '/' + post.kind] || post.kind),
+    el('div', {class: 'sp-main'}, el('strong', {}, name), el('small', {class: 'muted'}, when + (post.by ? ' · 올린 사람 ' + post.by : ''))),
+    upSafeLink(post.link) ? outsideLink('게시물 보기', post.link) : el('small', {class: 'muted'}, '링크 없음'))
+}
+// load: 처음이거나 1분이 지났으면 불러온다. 'force' 면 늘 다시 불러온다(새로고침).
+function snsPostedCard(load = true) {
+  const posts = SP.posts || []
+  const shown = posts.filter(x => SP.filter === 'all' || x.provider === SP.filter)
+  const count = id => id === 'all' ? posts.length : posts.filter(x => x.provider === id).length
+  const box = el('section', {class: 'card up-card sp-card'},
+    el('h2', {}, '올린 게시물'),
+    p('이 사이트에서 YouTube·Instagram 에 올린 게시물이에요. 올리다 멈춘 작업은 올리기 화면의 \'최근 작업\'에서 확인해요.', 'hint'),
+    el('div', {class: 'row sp-filters', role: 'group', 'aria-label': '플랫폼 고르기'}, ...SP_FILTERS.map(([id, text]) =>
+      button((id === 'all' ? [] : [upLogo(id)]).concat(text + ' ' + count(id)), () => { SP.filter = id; spPaint(box) },
+        'button small' + (SP.filter === id ? '' : ' secondary'), {'aria-pressed': String(SP.filter === id), 'data-sp': id}))),
+    SP.error ? el('div', {class: 'info-box warning', role: 'status'}, SP.error) : null,
+    SP.posts === null ? p('올린 게시물을 불러오는 중이에요.', 'hint')
+      : shown.length ? el('ul', {class: 'sp-list'}, ...shown.map(spRow))
+      : p(posts.length ? '이 플랫폼에 올린 게시물이 없어요.' : '아직 올린 게시물이 없어요.', 'hint'))
+  if (load === 'force' || (load && (SP.posts === null || Date.now() - SP.at > 60000))) spLoad(box)
+  return box
+}
