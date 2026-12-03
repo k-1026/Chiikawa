@@ -81,8 +81,8 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'&&typeof MutationOb
    · walk   [걷는 장면 시작, 멈춘 장면]: 멈춘 장면에서 영상으로 넘어간다
    · cycle  아이별 [a, b]: b 장면 자세가 a 장면과 같은 한 걸음
    · walkSeconds 걸어 들어오는 시간(초). 화면 너비에 따라 걸음 빠르기를 0.9~1.2배 안에서 맞춘다
-   · slow   [시작 장면, 끝 장면, 빠르기]: 앉는 동작이 갑자기 작아져 보이지 않게 그 구간만 천천히 튼다(지금 영상: 123~146장면, 털썩 앉는 137~144장면은 더 천천히) */
-const HERO_CFG={intro:'assets_v06/hero_intro.mp4',idle:'assets_v06/hero_idle.mp4',fps:24,split:.5,walk:[36,62],cycle:[[36,46],[37,47]],walkSeconds:5,fade:.3,slow:[[122,148,.5],[137,144,.35]]};
+   · slow   [시작 장면, 끝 장면, 빠르기]: 앉는 동작이 갑자기 작아져 보이지 않게 그 구간만 천천히 튼다(지금 영상: 123~146장면을 0.75배, 털썩 앉는 137~144장면은 0.55배) */
+const HERO_CFG={intro:'assets_v06/hero_intro.mp4',idle:'assets_v06/hero_idle.mp4',fps:24,split:.5,walk:[36,62],cycle:[[36,46],[37,47]],walkSeconds:5,fade:.3,slow:[[122,148,.75],[137,144,.55]]};
 const HERO=(()=>{const C=HERO_CFG,PW=800,PH=450,SX=Math.round(PW*C.split),KW=380,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const P={wrap:null,cv:null,ctx:null,a:null,b:null,gc:null,kc:[],mode:'',away:true,tok:0,raf:0,L:null,W:null,plan:null,w0:0,h0:0};
  const mk=(src,loop)=>{const v=document.createElement('video');v.className='c3-hero-video';v.src=src;v.muted=true;v.defaultMuted=true;v.playsInline=true;v.loop=loop;v.preload='auto';
