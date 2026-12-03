@@ -569,16 +569,17 @@ input[type=checkbox]:checked{background-color:rgba(var(--t2),.75)!important}
 .sp-main{display:flex;flex-direction:column;gap:2px;min-width:0}
 .sp-main strong{overflow-wrap:anywhere}
 @media (max-width:650px){.sp-row{grid-template-columns:1fr}}
-/* 창 닫기: 맥 창처럼 왼쪽 위 빨간 동그라미 × (누르는 곳은 32px, 보이는 동그라미는 16px) */
-.guide-head.c3-has-close{justify-content:flex-start!important;gap:10px!important}
-.guide-head>.c3-close{order:-1;flex:0 0 auto;position:relative;width:32px;height:32px;min-width:0;min-height:0;margin:-6px 0 -6px -8px;padding:0;border:0;border-radius:50%;
+/* 창 닫기: 맥 창처럼 창 맨 위 왼쪽 모서리에 빨간 동그라미 × (누르는 곳은 32px, 보이는 동그라미는 16px). 제목은 그 아래로 조금 내린다 */
+.guide-head.c3-has-close{margin-top:12px!important}
+.guide-head>.c3-close{position:absolute;top:6px;left:8px;z-index:5;width:32px;height:32px;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:50%;
  background:transparent;box-shadow:none;font-size:0;line-height:0;color:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .guide-head>.c3-close::before{content:'';position:absolute;inset:8px;border-radius:50%;background:#ff5f57;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.2);transition:background .15s}
 .guide-head>.c3-close::after{content:'';position:absolute;inset:8px;border-radius:50%;
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 5l6 6M11 5l-6 6' stroke='%237a1410' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center/100% no-repeat}
 .guide-head>.c3-close:hover::before{background:#f2463c}
 .guide-head>.c3-close:active::before{background:#d63b32}
-.guide-head>.c3-close:focus-visible{outline:2px solid var(--green,#2f7d6d);outline-offset:0}
+.guide-head>.c3-close:focus-visible{outline:none}
+.guide-head>.c3-close:focus-visible::before{box-shadow:inset 0 0 0 .5px rgba(0,0,0,.2),0 0 0 2px #fff,0 0 0 4px rgba(47,125,109,.7)}
 
 
 /* 뒤에서 만드는 중(유튜브 영상·카드뉴스). AI 선택 단추 위에 작은 표시로, 완료되면 초록으로 바뀐다 */
@@ -592,3 +593,10 @@ input[type=checkbox]:checked{background-color:rgba(var(--t2),.75)!important}
 .bg-chip{border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--white);color:var(--ink);font-size:12px;font-weight:700;box-shadow:0 4px 18px #192a2826;cursor:pointer;min-height:0}
 .bg-chip.is-done{border-color:#2f7d6d;color:#1f5f52;background:#eef8f4}
 .bg-chip.is-failed{border-color:#d9822b;color:#8a4b0f;background:#fff6ec}
+/* 빨간 × 옆 노랑·초록 동그라미: 맥 창 모양만 낸 장식. 눌러도 아무 반응 없음
+   (클릭을 그냥 통과시키면 창 바탕을 누른 것이 되어 창이 닫히므로, 동그라미가 클릭을 받아서 아무것도 안 한다). 빨간 동그라미와 같은 16px, 8px 간격 */
+.guide-head>.c3-lights{position:absolute;top:14px;left:41px;width:40px;height:16px;z-index:5;cursor:default;-webkit-tap-highlight-color:transparent;user-select:none}
+.guide-head>.c3-lights::before,.guide-head>.c3-lights::after{content:'';position:absolute;top:0;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.2)}
+.guide-head>.c3-lights::before{left:0;background:#febc2e}
+.guide-head>.c3-lights::after{left:24px;background:#28c840}
+

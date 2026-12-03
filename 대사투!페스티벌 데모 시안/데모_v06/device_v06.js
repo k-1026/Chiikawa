@@ -48,9 +48,10 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'&&typeof MutationOb
    items.set(el,{a:310,sx:30,sy:20,kind});io.observe(el)}
   if(kind==='seg')return;set(el,'c3-on',on(el));
   if(kind==='pill')set(el,'c3-primary',el.matches('.button')&&!el.matches('.secondary,.subtle,.ghost,.link'))}
- /* 창 위 '닫기' 단추 → 맥 창처럼 왼쪽 위 빨간 동그라미 ×(글자는 화면 읽기용으로 남김). 유리 단추로 꾸미기 전에 바꾼다 */
+ /* 창 위 '닫기' 단추 → 맥 창처럼 왼쪽 위 빨간 동그라미 × + 노랑·초록 동그라미(모양만)(글자는 화면 읽기용으로 남김). 유리 단추로 꾸미기 전에 바꾼다 */
  function closers(){document.querySelectorAll('.guide-head>button').forEach(b=>{if(b.classList.contains('c3-close')||b.textContent.trim()!=='닫기')return;
-  b.className='c3-close';b.setAttribute('aria-label','닫기');b.title='닫기';b.parentElement.classList.add('c3-has-close')})}
+  b.className='c3-close';b.setAttribute('aria-label','닫기');b.title='닫기';b.parentElement.classList.add('c3-has-close');
+  const l=document.createElement('span');l.className='c3-lights';l.setAttribute('aria-hidden','true');b.after(l)})}   // 옆 노랑·초록 동그라미는 모양만(눌리지 않음)
  function scan(){closers();for(const [k,s] of KINDS)document.querySelectorAll(s).forEach(el=>{if(!el.closest('#lg-svg'))tag(el,k)});
   for(const el of items.keys())if(!el.isConnected){items.delete(el);seen.delete(el);io.unobserve(el)}}
  let q=0;new MutationObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;scan();kick()})})
