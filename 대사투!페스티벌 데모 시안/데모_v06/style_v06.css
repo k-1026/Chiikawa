@@ -160,3 +160,6 @@ strong>.brand-logo{margin-right:6px}
 .opinion-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.opinion-meta small{color:var(--muted)}
 .pill.opinion-new{background:var(--lavender);color:var(--purple-dark)}.pill.opinion-seen{background:#e7effd;color:#1f4a9c}.pill.opinion-done{background:#e4f4ec;color:var(--green)}
 .opinion-open{white-space:nowrap}.opinion-sent{color:var(--green);font-weight:700}.opinion-filter{margin:4px 0 12px}
+/* SNS 마케팅 AI 1단계: SNS 먼저 고르기 */
+.mkt-sns-card h2{display:flex;align-items:center;gap:8px}.mkt-sns-card .brand-logo{width:28px;height:28px}
+.mkt-sns-picked{align-items:center;gap:10px;margin:0 0 14px}.mkt-sns-picked .pill{display:inline-flex;align-items:center;gap:6px}.mkt-sns-picked .brand-logo{width:16px;height:16px}

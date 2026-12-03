@@ -150,22 +150,38 @@ function mktFlowStep(){
  const made=mktJobs().some(j=>j.state==='completed')||!!S.car?.files?.length||(typeof UP!=='undefined'&&!!UP?.cards&&Object.values(UP.cards).some(c=>c.items?.length));
  if(made)return 3;return mktState().picked||mktJobs().length?2:1}
 /* 만들 것을 고르고 그 만들기 화면으로 간다. */
-function mktChoose(page){mktState().picked=true;route(page)}
+function mktChoose(page,upTab){mktState().picked=true;if(upTab&&typeof UP!=='undefined'&&UP)UP.tab=upTab;route(page)}
 const mktMotionOn=()=>!!(S.status?.features?.local_motion&&S.user?.role==='owner');   // 내 컴퓨터 시뮬레이션(최고관리자)에서만
-function mktSteps(){return [{label:'만들 것 고르기',hint:'영상 · 카드뉴스 · 포스터'+(mktMotionOn()?' · 챌린지 시연':''),pages:[['mktstart','만들 것 고르기']]},
- {label:'만들기',hint:'트렌드 분석 · AI 제작',pages:[['refs','쇼츠·릴스 영상'],['insta','인스타그램'],['poster','포스터'],...(mktMotionOn()?[['motion','마스코트 챌린지 영상']]:[])]},
- {label:'올리기',hint:'유튜브 업로드 · 내려받기',pages:[['upload','업로드']]}]}
+/* 고른 SNS 에 맞춰 2단계(만드는 화면)와 3단계 설명을 바꾼다. 고르기 전이거나, 다른 SNS 의 만드는 화면(page)에 있으면 모두 보인다.
+   그래서 그 화면도 늘 2단계로 잠긴다. */
+function mktSteps(page=S.page){const sns=typeof S.mkt?.sns==='string'&&typeof MKT_SNS!=='undefined'&&MKT_SNS[S.mkt.sns]?S.mkt.sns:null,name=sns?MKT_SNS[sns].name:'',motion=mktMotionOn()?[['motion','마스코트 챌린지 영상']]:[];
+ const every=[['refs','쇼츠·릴스 영상'],['insta','인스타그램'],['poster','포스터']],chosen=sns==='youtube'?[['refs','쇼츠 영상']]:sns==='instagram'?[['insta','릴스·카드뉴스'],['poster','포스터']]:every;
+ const making=every.some(([id])=>id===page)&&!chosen.some(([id])=>id===page)?every:chosen;
+ return [{label:'만들 것 고르기',hint:sns?name+' 고름':'YouTube · Instagram 고르기',pages:[['mktstart','만들 것 고르기']]},
+ {label:'만들기',hint:'트렌드 분석 · AI 제작',pages:[...making,...motion]},
+ {label:'올리기',hint:(sns?name+'에 ':'')+'올리기 · 내려받기',pages:[['upload','업로드']]}]}
 function mktHeader(page){const top=areaTabs('SNS 마케팅 AI',[['새로 만들기',page!=='mktmine','mktstart'],['내 결과물',page==='mktmine','mktmine']]);if(page==='mktmine')return [top];
- const steps=mktSteps();const now=steps.findIndex(s=>s.pages.some(([id])=>id===page))+1;
+ const steps=mktSteps(page);const now=steps.findIndex(s=>s.pages.some(([id])=>id===page))+1;
  const max=mktFlowStep(),msg=mktLockMsg(max);
  const bar=el('ol',{class:'plan-steps mkt-steps'},...steps.map((s,i)=>{const locked=i+1>max;return el('li',{},button(el('span',{},el('i',{'aria-hidden':'true'},String(i+1)),el('b',{},s.label),el('small',{},locked?'🔒 앞 단계를 마치면 열려요':s.hint)),stepGo(s.pages[0][0],locked?msg:''),'plan-step'+(locked?' is-locked':''),{'aria-current':i+1===now?'step':false,...lockAttrs(locked?msg:'')}))}));
  const sub=now===2?el('div',{class:'row plan-sub mkt-sub'},...steps[1].pages.map(([id,label])=>button(label,()=>route(id),'button small'+(id===page?'':' secondary'),{'aria-current':id===page?'page':false}))):null;
  return [top,bar,...(sub?[sub]:[])]}
-function mktStart(){const card=(pill,title,desc,cta,go,cls='card')=>el('section',{class:cls},pill,el('h2',{},title),p(desc),button(cta,go,cls.includes('recommended')?'button':'button secondary'));
- return el('div',{},heading('만들 것 고르기','어떤 SNS 콘텐츠를 만들지 골라요. 대키미·외지몽 마스코트로 만들어요.'),el('div',{class:'template-cards mkt-start'},
-  card(el('span',{class:'pill success'},'추천'),'쇼츠·릴스 영상','트렌드 영상 링크를 붙여 넣으면 AI(Gemini)가 흐름과 동작을 분석하고, 마스코트로 새 세로 영상을 만들어요. 원본 영상과 음원은 쓰지 않아요.','영상 만들기 →',()=>mktChoose('refs'),'card recommended'),
-  el('section',{class:'card'},el('span',{class:'pill'},'이미지'),el('h2',{},'카드뉴스·포스터'),p('넘겨 보는 카드뉴스(캐러셀)나 한 장짜리 홍보 포스터를 만들어요.'),
-   el('div',{class:'row'},button('캐러셀(카드뉴스) 만들기 →',()=>{mktState().insta='carousel';mktChoose('insta')}),button('포스터 만들기 →',()=>mktChoose('poster')))),
-  mktMotionOn()?card(el('span',{class:'pill warn'},'쇼츠·릴스 시연'),'마스코트 챌린지 영상','미리 받아 둔 영상과 마스코트 사진을 넣으면 마스코트가 같은 동작을 하는 세로 9:16 영상을 만들어요. 시연용이라 내 힉스필드 계정(Claude 연결)으로 만들고, 배포 사이트에서는 기관 힉스필드 API(기관 비용)로 쇼츠·릴스를 만들어요.','챌린지 영상 만들기 →',()=>mktChoose('motion')):null))}
+/* 1단계: 어디에 올릴지(YouTube / Instagram) 먼저 고르고, 같은 화면에서 그 SNS 에 맞는 만들 것을 고른다.
+   고른 SNS 는 화면 상태에만 둔다(새로고침하면 처음부터). 만들 것을 골라야 2단계가 열린다. */
+const MKT_SNS={youtube:{name:'YouTube',desc:'세로 쇼츠 영상을 올려요.'},instagram:{name:'Instagram',desc:'릴스 영상, 카드뉴스(캐러셀), 포스터를 올려요.'}}
+function mktLogo(sns){return typeof upLogo==='function'?upLogo(sns):null}
+function mktStart(){const m=mktState(),sns=MKT_SNS[m.sns]?m.sns:null;
+ const card=(pill,title,desc,cta,go,cls='card')=>el('section',{class:cls},pill,el('h2',{},title),p(desc),button(cta,go,cls.includes('recommended')?'button':'button secondary'));
+ if(!sns)return el('div',{},heading('만들 것 고르기','먼저 어디에 올릴지 골라요. 대키미·외지몽 마스코트로 만들어요.'),el('div',{class:'template-cards mkt-start mkt-sns'},
+  ...Object.entries(MKT_SNS).map(([id,s])=>el('section',{class:'card mkt-sns-card'},el('h2',{},mktLogo(id),' ',s.name),p(s.desc),button(s.name+' 고르기 →',()=>{m.sns=id;render()},'button')))));
+ const motion=tab=>mktMotionOn()?card(el('span',{class:'pill warn'},'쇼츠·릴스 시연'),'마스코트 챌린지 영상','미리 받아 둔 영상과 마스코트 사진을 넣으면 마스코트가 같은 동작을 하는 세로 9:16 영상을 만들어요. 시연용이라 내 힉스필드 계정(Claude 연결)으로 만들고, 배포 사이트에서는 기관 힉스필드 API(기관 비용)로 쇼츠·릴스를 만들어요.','챌린지 영상 만들기 →',()=>mktChoose('motion',tab)):null;
+ const cards=sns==='youtube'?[
+  card(el('span',{class:'pill success'},'추천'),'쇼츠 영상','트렌드 영상 링크를 붙여 넣으면 AI(Gemini)가 흐름과 동작을 분석하고, 마스코트로 새 세로 영상을 만들어요. 원본 영상과 음원은 쓰지 않아요.','쇼츠 영상 만들기 →',()=>mktChoose('refs','shorts'),'card recommended'),motion('shorts')]:[
+  card(el('span',{class:'pill success'},'추천'),'릴스 영상','트렌드 영상 링크를 바탕으로 마스코트가 나오는 세로 영상을 만들어 릴스로 올려요. 원본 영상과 음원은 쓰지 않아요.','릴스 영상 만들기 →',()=>{m.insta='reels';mktChoose('insta','reels')},'card recommended'),
+  card(el('span',{class:'pill'},'이미지'),'카드뉴스','넘겨 보는 카드뉴스(캐러셀)를 만들어요.','카드뉴스(캐러셀) 만들기 →',()=>{m.insta='carousel';mktChoose('insta','carousel')}),
+  card(el('span',{class:'pill'},'이미지'),'포스터','한 장짜리 홍보 포스터를 만들어요.','포스터 만들기 →',()=>mktChoose('poster')),motion('reels')];
+ return el('div',{},heading('만들 것 고르기',MKT_SNS[sns].name+'에 올릴 것을 골라요. 대키미·외지몽 마스코트로 만들어요.'),
+  el('div',{class:'row mkt-sns-picked'},el('span',{class:'pill'},mktLogo(sns),' ',MKT_SNS[sns].name),button('← SNS 다시 고르기',()=>{m.sns=null;render()},'button subtle small')),
+  el('div',{class:'template-cards mkt-start'},...cards))}
 function mktMotionPage(){if(mktMotionOn()&&typeof motionSection==='function')return motionSection();
  return el('div',{},heading('마스코트 챌린지 영상','이 기능은 내 컴퓨터의 시뮬레이션 사이트에서만 쓸 수 있어요.'),el('section',{class:'card'},p('시뮬레이션_켜기 파일로 내 컴퓨터에서 사이트를 켜고 최고관리자로 로그인하면 보여요.'),button('만들 것 고르기로',()=>route('mktstart'),'button')))}
