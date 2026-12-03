@@ -136,3 +136,6 @@ dialog.goods-dialog{width:min(860px,calc(100% - 24px))}.goods-pdf{width:100%;hei
 .plan-find{margin:24px 0 16px}.plan-search{width:100%;min-height:48px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:#fff}.plan-years{margin:12px 0 0;align-items:center;flex-wrap:wrap}.plan-years .tab{flex:0 0 auto;white-space:nowrap;padding:8px 16px}.plan-years .tab.is-empty{opacity:.55}.plan-older{flex:0 0 auto;width:auto;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:15px}.plan-older.is-on{border-color:var(--purple);color:var(--purple)}.plan-year-hint{margin:8px 0 0}.plan-card mark{background:#e9e4ff;color:inherit;border-radius:3px;padding:0 2px}
 /* KRDS 규칙(oh-my-design KRDS DESIGN.md): 본문 17px, 카드는 그림자 없이 테두리로 나눈다. 색은 그대로 둔다. */
 body{font-size:17px}.card{box-shadow:none}.cond-dates input{font-size:15px;padding-inline:8px}
+/* 플랫폼 로고(YouTube·Instagram): 글자 앞에 붙는 작은 그림 */
+.brand-logo{width:18px;height:18px;flex:0 0 auto;display:inline-block;vertical-align:-3px}
+strong>.brand-logo{margin-right:6px}

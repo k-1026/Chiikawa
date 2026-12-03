@@ -4,7 +4,7 @@ const fs = require('fs'), vm = require('vm'), assert = require('assert')
 const code = fs.readFileSync(__dirname + '/../marketing_v06.js', 'utf8')
 
 function node(tag, attrs = {}, ...children) {
-  const n = {tag, attrs: {...attrs}, children: [], append(...c) { this.children.push(...c) }}
+  const n = {tag, attrs: {...attrs}, children: [], append(...c) { this.children.push(...c) }, replaceChildren(...c) { this.children = c.flat(Infinity).filter(x => x != null && x !== false) }}
   n.append(...children.flat(Infinity).filter(x => x != null && x !== false))
   return n
 }
@@ -40,7 +40,7 @@ const tests = {
   },
   making_step_shows_its_pages() {
     const w = world(); const parts = w.run('mktHeader("insta")')
-    assert.deepStrictEqual(buttons(parts[2]).map(text), ['쇼츠·릴스 영상', '인스타그램'])
+    assert.deepStrictEqual(buttons(parts[2]).map(text), ['쇼츠·릴스 영상', '인스타그램', '포스터'])
     assert.strictEqual(w.run('mktHeader("mktstart")').length, 2)   // 고르기 단계에는 아래 줄이 없다
   },
   results_page_has_no_step_bar() {
@@ -59,7 +59,30 @@ const tests = {
   start_cards_route_to_each_maker() {
     const w = world({local: true})
     for (const b of buttons(w.run('mktStart()'))) click(b)
-    assert.deepStrictEqual(w.routes, ['refs', 'insta', 'motion'])
+    assert.deepStrictEqual(w.routes, ['refs', 'insta', 'poster', 'motion'])
+  },
+  image_card_splits_card_news_and_poster() {
+    const w = world(); const start = w.run('mktStart()'); const labels = buttons(start).map(text)
+    assert.ok(labels.includes('캐러셀(카드뉴스) 만들기 →') && labels.includes('포스터 만들기 →'), labels)
+    assert.ok(!text(start).includes('인스타그램 캐러셀'), '이미지 카드는 캐러셀만 있지 않다')
+    click(buttons(start).find(b => text(b) === '캐러셀(카드뉴스) 만들기 →'))
+    assert.strictEqual(w.run('mktState().insta'), 'carousel')
+    assert.deepStrictEqual(w.routes, ['insta'])
+  },
+  instagram_chooser_names_card_news() {
+    const w = world(); w.run('carouselStudio = () => el("div", {}); videoStudio = () => el("div", {})')
+    assert.deepStrictEqual(buttons(w.run('instagramStudio()')).map(text), ['릴스 (세로 영상)', '캐러셀 (카드뉴스)'])
+  },
+  poster_studio_is_ready_but_waits_for_the_agent() {
+    const w = world(); const v = w.run('posterStudio()')
+    assert.ok(text(v).includes('포스터 만들기') && text(v).includes('준비 중'))
+    const make = buttons(v).find(b => text(b).startsWith('포스터 만들기'))
+    assert.ok(make && make.attrs.disabled, '에이전트가 오기 전에는 만들기 단추가 잠겨 있다')
+    const title = all(v, x => x.attrs.id === 'f-poster-title')[0]; title.attrs.oninput({target: {value: '대구 치맥 페스티벌'}})
+    assert.strictEqual(w.run('mktState().poster.title'), '대구 치맥 페스티벌', '적은 내용은 다른 화면에 다녀와도 남는다')
+    const sizes = buttons(v).filter(b => 'aria-pressed' in b.attrs && b.attrs.class.includes('poster-size'))
+    assert.deepStrictEqual(sizes.map(text), ['인스타그램 4:5', '스토리·릴스 9:16', '인쇄용 A2 세로'])
+    click(sizes[2]); assert.strictEqual(w.run('mktState().poster.size'), 'a2')
   },
   motion_page_falls_back_when_off() {
     assert.ok(text(world({local: true}).run('mktMotionPage()')).includes('쇼츠·릴스 시연'))

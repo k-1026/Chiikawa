@@ -3,13 +3,18 @@
 const UP_CHUNK = 3 * 1024 * 1024
 const UP_VIDEO_MAX = 100 * 1024 * 1024, UP_IMAGE_MAX = 8 * 1024 * 1024, UP_PIXEL_MAX = 16000000
 const UP_POLL = 3000, UP_CHUNK_WAIT = 240000
-const UP_PROVIDERS = [['youtube', '유튜브'], ['instagram', '인스타그램']]
+const UP_PROVIDERS = [['youtube', 'YouTube'], ['instagram', 'Instagram']]
 const UP_CARDS = {
   ytvideo: {provider: 'youtube', kind: 'video', title: 'YouTube Shorts', label: '유튜브에 업로드'},
-  reel: {provider: 'instagram', kind: 'reel', title: '인스타그램 릴스', label: '릴스 업로드'},
-  carousel: {provider: 'instagram', kind: 'carousel', title: '인스타그램 캐러셀', label: '캐러셀 업로드'}}
-// 업로드 화면의 세 갈래: [화면, 단추 글자, 보여 줄 게시 카드]
-const UP_TABS = [['shorts', '유튜브 쇼츠', 'ytvideo'], ['reels', '인스타 릴스', 'reel'], ['carousel', '인스타 캐러셀', 'carousel']]
+  reel: {provider: 'instagram', kind: 'reel', title: 'Instagram Reels', label: '릴스 업로드'},
+  carousel: {provider: 'instagram', kind: 'carousel', title: 'Instagram Carousel', label: '캐러셀 업로드'}}
+// 업로드 화면의 세 갈래: [화면, 단추 글자, 보여 줄 게시 카드]. 플랫폼 이름은 영어로 쓰고 앞에 로고를 붙인다.
+const UP_TABS = [['shorts', 'YouTube Shorts', 'ytvideo'], ['reels', 'Instagram Reels', 'reel'], ['carousel', 'Instagram Carousel', 'carousel']]
+// 플랫폼 로고: 바깥 파일 없이 그림 글(SVG)로 넣는다. 글자 앞에 붙는 장식이라 대체 글은 비운다.
+const UP_LOGO = {
+  youtube: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="1" y="4.5" width="22" height="15" rx="4.5" fill="#FF0000"/><path d="M9.8 8.4v7.2l6.2-3.6z" fill="#fff"/></svg>',
+  instagram: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><radialGradient id="ig" cx="30%" cy="107%" r="150%"><stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285aeb"/></radialGradient></defs><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="url(#ig)"/><rect x="6" y="6" width="12" height="12" rx="3.6" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="2.9" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="16.1" cy="7.9" r="1" fill="#fff"/></svg>'}
+function upLogo(provider) { return el('img', {class: 'brand-logo', src: 'data:image/svg+xml,' + encodeURIComponent(UP_LOGO[provider]), alt: '', width: '18', height: '18', 'data-brand': provider}) }
 const UP_KINDS = {video: '영상', reel: '릴스', carousel: '캐러셀'}
 const UP_PRIVACY = [['private', '비공개', '나만 볼 수 있어요'], ['unlisted', '일부 공개', '링크를 아는 사람만 봐요'], ['public', '공개', '누구나 볼 수 있어요']]
 const UP_STATES = {uploading: '올리는 중', processing: 'SNS 가 처리 중', publishing: '게시 중', done: '게시했어요', failed: '게시하지 못했어요', unknown: '결과 확인 필요'}
@@ -531,7 +536,7 @@ function upAccounts() {
   const rows = !status ? [p(UP.loadError || '계정 상태를 확인하는 중이에요.', 'hint')] : UP_PROVIDERS.map(([provider, label]) => {
     const account = upAccount(provider)
     const owner = status.is_owner
-    return el('div', {class: 'row', id: 'up-account-' + provider}, el('strong', {}, label), el('span', {}, upAccountName(provider)),
+    return el('div', {class: 'row', id: 'up-account-' + provider}, el('strong', {}, upLogo(provider), label), el('span', {}, upAccountName(provider)),
       account.needs_reconnect ? el('span', {class: 'pill warn'}, '다시 연결 필요') : null,
       owner ? button('계정 연결', () => upConnect(provider), 'button secondary small', {disabled: UP.linking || !status.enabled || !account.configured}) : null,
       owner && UP.links[provider] ? button('연결 확인', () => upFinish(provider), 'button small', {disabled: UP.linking}) : null,
@@ -680,7 +685,7 @@ function uploadView() {
   // 한 번에 한 종류만 보여 준다. 고른 파일·입력·진행 상태는 UP 에 있어서 화면을 바꿔도 남는다.
   const [tab, , key] = upShown()
   const chooser = el('div', {class: 'ig-kinds', role: 'group', 'aria-label': '올릴 게시물 종류'}, ...UP_TABS.map(([id, text, card]) =>
-    button(text + (UP.busy === card ? ' · 보내는 중' : ''), () => { if (UP.tab !== id) { UP.tab = id; render() } }, 'button' + (tab === id ? '' : ' secondary'), {'aria-pressed': String(tab === id)})))
+    button([upLogo(UP_CARDS[card].provider), text + (UP.busy === card ? ' · 보내는 중' : '')], () => { if (UP.tab !== id) { UP.tab = id; render() } }, 'button' + (tab === id ? '' : ' secondary'), {'aria-pressed': String(tab === id)})))
   const root = el('div', {}, heading('업로드', '게시물 종류를 골라요. 계정이 연결돼 있으면 확인 창을 거쳐 축제 공식 계정에 게시해요.', [button('새로고침', upLoad, 'button secondary')]),
     upAccounts(), chooser, tab === 'reels' ? upReelsMaterials() : tab === 'carousel' ? upCarouselMaterials() : upYoutubeByHand(), upCardView(key),
     el('section', {class: 'card up-card'}, el('h2', {}, '최근 작업'), el('div', {id: 'up-recent'}, ...upRecentList())))

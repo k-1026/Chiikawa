@@ -113,7 +113,7 @@ async function world(opts = {}) {
     nodes: test => all(root, test),
     go: key => root && all(root, n => n.attrs.id === 'up-go-' + key)[0],
     // 게시물 종류 단추를 눌러 그 카드가 있는 화면으로 간다
-    async view(key) { const label = {ytvideo: '유튜브 쇼츠', reel: '인스타 릴스', carousel: '인스타 캐러셀'}[key]; const [b] = all(root, n => n.tag === 'button' && textOf(n).startsWith(label) && 'aria-pressed' in n.attrs); assert.ok(b, '화면 단추 없음: ' + label); b.attrs.onclick(); await flush() },
+    async view(key) { const label = {ytvideo: 'YouTube Shorts', reel: 'Instagram Reels', carousel: 'Instagram Carousel'}[key]; const [b] = all(root, n => n.tag === 'button' && textOf(n).trim().startsWith(label) && 'aria-pressed' in n.attrs); assert.ok(b, '화면 단추 없음: ' + label); b.attrs.onclick(); await flush() },
     // 브라우저가 고른 영상의 크기·길이를 읽어 낸 것처럼 한다
     async read(meta = SHORTS) { for (const probe of log.probes.splice(0)) { if (meta.failed) probe.onerror(); else { Object.assign(probe, {videoWidth: meta.width, videoHeight: meta.height, duration: meta.seconds}); probe.onloadedmetadata() } } await flush() },
     card: key => run('UP.cards["' + key + '"]'),
@@ -148,6 +148,18 @@ const tests = {
     assert.strictEqual(w.log.api.filter(c => c.path === '/api/sns/jobs').length, 2)
     assert.ok(w.screen().includes('대사투 공식 채널') && w.screen().includes('daesatu_fest'))
     for (const name of ['YouTube Shorts', '계정 연결', '최근 작업']) assert.ok(w.screen().includes(name), name)
+  },
+  async platform_choices_are_english_with_their_logo_first() {
+    const w = await world()
+    const choices = w.nodes(n => n.tag === 'button' && 'aria-pressed' in n.attrs && n.children[0] && n.children[0].tag === 'img')
+    assert.deepStrictEqual(choices.map(b => textOf(b).trim()), ['YouTube Shorts', 'Instagram Reels', 'Instagram Carousel'])
+    assert.deepStrictEqual(choices.map(b => b.children[0].attrs['data-brand']), ['youtube', 'instagram', 'instagram'])
+    for (const b of choices) assert.ok(b.children[0].attrs.src.startsWith('data:image/svg+xml') && b.children[0].attrs.alt === '', '로고는 글자 앞의 장식')
+    for (const provider of ['youtube', 'instagram']) {
+      const [row] = w.nodes(n => n.attrs.id === 'up-account-' + provider); const name = row.children[0]
+      assert.strictEqual(name.children[0].attrs['data-brand'], provider); assert.strictEqual(textOf(name).trim(), {youtube: 'YouTube', instagram: 'Instagram'}[provider])
+    }
+    assert.ok(!/유튜브 쇼츠|인스타 릴스|인스타 캐러셀/.test(w.screen()))
   },
   async a_job_in_progress_is_polled_until_it_ends() {
     const w = await world(); w.leave(); w.server.jobs = [job('J'.repeat(36), 'processing')]; await w.enter()
@@ -233,7 +245,7 @@ const tests = {
     w.server.chunk = (id, offset) => {
       if (offset !== 3 * MB) return null
       w.run('UP.tab = "reels"'); w.ctx.render()
-      seen.push(w.go('reel').disabled, w.screen().includes('다른 게시물을 보내는 중'), !w.nodes(n => n.attrs.id === 'up-progress').length, w.screen().includes('유튜브 쇼츠 · 보내는 중'))
+      seen.push(w.go('reel').disabled, w.screen().includes('다른 게시물을 보내는 중'), !w.nodes(n => n.attrs.id === 'up-progress').length, w.screen().includes('YouTube Shorts · 보내는 중'))
       w.run('UP.tab = "shorts"'); w.ctx.render()
       seen.push(w.go('ytvideo').disabled, w.nodes(n => n.attrs.id === 'up-progress')[0].attrs.value)
     }
@@ -505,7 +517,7 @@ const tests = {
     await w.upload('ytvideo')
     assert.ok(w.dialog.open)
     const text = textOf(w.dialog)
-    for (const part of ['대사투 공식 채널 계정에 게시합니다', '유튜브', '영상', '비공개']) assert.ok(text.includes(part), part)
+    for (const part of ['대사투 공식 채널 계정에 게시합니다', 'YouTube', '영상', '비공개']) assert.ok(text.includes(part), part)
     assert.strictEqual(w.posts().length + w.log.chunks.length, 0)
     await w.click('취소', w.dialog)
     assert.ok(!w.dialog.open)
@@ -581,7 +593,7 @@ const tests = {
       assert.ok(!w.dialog.open && w.run('UP.cards.carousel.error').includes('2번'), change)
     }
     const w = await world(); await w.view('carousel'); w.pick('carousel', [image(1), image(2)])
-    w.nodes(n => n.tag === 'img')[0].attrs.onload({target: {naturalWidth: 1200, naturalHeight: 1200}})
+    w.nodes(n => n.tag === 'img' && !n.attrs['data-brand'])[0].attrs.onload({target: {naturalWidth: 1200, naturalHeight: 1200}})
     await w.upload('carousel'); assert.ok(w.run('UP.cards.carousel.error').includes('4:5'), '미리보기에서 읽은 크기로 확인한다')
   },
   async chunks_cover_the_file_in_order() {
