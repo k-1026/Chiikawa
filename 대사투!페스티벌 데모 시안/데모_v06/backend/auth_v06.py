@@ -11,6 +11,7 @@ import secrets
 import smtplib
 import sqlite3
 import struct
+import threading
 import time
 import unicodedata
 from contextlib import contextmanager
@@ -68,6 +69,9 @@ def totp_counter(secret,code,last=-1):
 TEST_ORG=('_mailtest','메일 테스트 도메인')
 # 유료 AI 를 허용한 계정 번호를 담는 숨은 줄(DB 구조를 바꾸지 않으려고 같은 표를 쓴다).
 PAID_ORG=('_paid_ai','유료 AI 허용 계정')
+
+_MARKETING_GUARD=threading.Lock();_MARKETING_LOCKS={}   # 사람마다 마케팅 결과 잠금 하나
+
 
 class Store:
     def __init__(self,path,url=None,schema='daesatu'):
@@ -431,8 +435,21 @@ class Store:
         if isinstance(w.get('plan'),dict):w['plan']=normalize_plan(w['plan'])
         return w
 
-    def save_workspace(self,uid,w):
+    def marketing_lock(self,uid):
+        """마케팅(SNS 영상) 결과를 읽고 쓰는 순간에만 잡는 잠금. 기획안 AI 가 몇 분 동안 잡는 잠금과 따로 둬서,
+        기획안을 만드는 동안에도 쇼츠·릴스 영상을 바로 만들 수 있게 한다."""
+        with _MARKETING_GUARD:return _MARKETING_LOCKS.setdefault(uid,threading.RLock())
+
+    def save_workspace(self,uid,w,own_marketing=False):
+        """마케팅 결과(marketing)는 marketing_v06 만 고친다(own_marketing=True).
+        다른 곳에서 저장할 때는 저장하는 순간 DB 에 있는 최신 마케팅 결과를 그대로 둔다.
+        그래야 기획안 AI 가 몇 분 전에 읽은 옛 자료로 저장해도, 그사이 만든 영상 기록이 지워지지 않는다."""
         if not isinstance(w,dict):raise Error('잘못된 작업 데이터입니다.')
+        with self.marketing_lock(uid):
+            if not own_marketing:w={**w,'marketing':self.workspace(uid).get('marketing')}
+            return self._save_workspace(uid,w)
+
+    def _save_workspace(self,uid,w):
         data={k:w.get(k,v) for k,v in {'messages':[],'conditions':{},'plan':None,'goods':[],'review':None,'agent':None,'archives':[],'condition_inputs':{}}.items()}
         if not isinstance(data['messages'],list) or not isinstance(data['conditions'],dict) or not isinstance(data['goods'],list) or not isinstance(data['plan'],(dict,type(None))):raise Error('작업 데이터 형식이 올바르지 않습니다.')
         data['messages']=[{'role':m['role'],'content':m['content'][:30000],**({'attachments':[{'id':str(a.get('id',''))[:100],'name':str(a.get('name',''))[:180],'size':a.get('size',0),'format':str(a.get('format',''))[:12],'truncated':bool(a.get('truncated'))} for a in m.get('attachments',[])[:5] if isinstance(a,dict)]} if isinstance(m.get('attachments'),list) and m['attachments'] else {})} for m in data['messages'][-200:] if isinstance(m,dict) and m.get('role') in ['user','assistant'] and isinstance(m.get('content'),str)]
