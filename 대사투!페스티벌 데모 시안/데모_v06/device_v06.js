@@ -69,116 +69,31 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'&&typeof MutationOb
  document.addEventListener('visibilitychange',kick);kick();
 })();
 /* ── 로고 밑 대키미·외지몽 영상 ─────────────────────────────────────────────
-   영상을 새로 만들어 바꿀 때는 아래 HERO_CFG 만 고치면 된다. (장면 번호 = 초 × fps)
-   · src     영상 주소 (배경은 옅은 단색: 네 귀퉁이 색을 재서 투명하게 빼고, 그림자는 옅게 남긴다)
-   · fps     영상의 초당 장면 수
-   · split   왼쪽 아이(대키미)와 오른쪽 아이(외지몽)를 나누는 세로선(영상 너비 비율). 두 아이가 이 선을 넘지 않아야 한다
-   · gait    걷는 장면 번호 [시작, 끝]: 시작 = 두 아이 몸(꼬리까지)이 영상 안에 다 들어온 장면, 끝 = 두 아이가 멈춰 선 장면
-   · cycle   아이별 걸음 되풀이 [a, b]: b 장면 자세가 a 장면과 가장 닮은 곳. 이 걸음을 되풀이하며 모니터 끝 밖에서부터 걸어온다.
-             몸은 영상 속 걸음만큼만 움직이므로 발이 미끄러지지 않는다
-   · skip    아이별 [앞, 뒤] 또는 null: 멈추는 순간 모양이 이상하게 바뀌는 장면들(지금 영상: 대키미 꼬리가 왼쪽→오른쪽으로 넘어감)을
-             건너뛰고 앞·뒤 장면을 부드럽게 섞는다
-   · walkSeconds 걸어 들어오는 시간(초). 화면이 넓으면 걸음을 조금 빠르게 해서 맞춘다(0.85~1.6배)
-   · loopFrom 반복 시작점(초): 인사가 끝난 뒤에서 영상 끝 장면과 가장 닮은 순간 (지금 영상: 8.78초 ≈ 끝 14.7초)
-   · fade    반복 이음매에서 두 장면을 섞는 시간(초)
-   흐름: 새로고침·홈에 다시 들어옴 → 걷는 장면을 한 장씩 떠 둠(같은 장면이 두 번 찍힌 곳은 빼고 시간을 바로잡음)
-         → 두 아이가 모니터 양 끝 밖에서 걸어 들어와 멈춤(장면 사이는 몸 위치를 맞춰 섞어 60프레임처럼 부드럽게)
-         → 멈춘 장면에서 영상으로 그대로 이어져 인사 → loopFrom~끝만 반복. 홈에 머무는 동안은 같은 장면이 그대로 이어진다.
-         '동작 줄이기'면 loopFrom 장면에 멈춰 있다.
-   다음 영상을 만들 때: 걷는 부분을 길게(4초 이상) 일정한 걸음으로, 꼬리 위치가 바뀌지 않게, 같은 장면이 겹치지 않게(24·30fps 그대로) 만들면 더 매끄럽다. */
-const HERO_CFG={src:'assets_v06/hero_mascots.mp4',fps:24,split:.494,gait:[48,72],cycle:[[48,56],[48,59]],skip:[null,null],walkSeconds:5,loopFrom:8.78,fade:.25};
-const HERO=(()=>{const C=HERO_CFG,PW=800,PH=450,SX=Math.round(PW*C.split),KW=480;
- const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const P={wrap:null,cv:null,ctx:null,v:[],img:[],mix:null,gc:null,kc:[],cur:0,fading:false,f0:0,away:true,raf:0,L:null,mode:'wait',W:null,plan:null,w0:0,tok:0};
- const mk=()=>{const v=document.createElement('video');v.className='c3-hero-video';v.src=C.src;v.muted=true;v.playsInline=true;v.preload='auto';
-  v.setAttribute('aria-hidden','true');v.setAttribute('tabindex','-1');return v};
- const cvs=(w=PW)=>{const c=document.createElement('canvas');c.width=w;c.height=PH;return {c,g:c.getContext('2d',{willReadFrequently:true})}};
- function build(){P.wrap=document.createElement('div');P.wrap.className='c3-hero-player';
-  P.cv=document.createElement('canvas');P.cv.className='c3-hero-canvas';P.cv.setAttribute('aria-hidden','true');P.ctx=P.cv.getContext('2d');
-  P.v=[mk(),mk()];P.img=[0,1].map(()=>({a:cvs(),b:cvs(),idx:-1,at:0}));P.mix=cvs();P.gc=cvs();P.kc=[cvs(KW),cvs(KW)];
-  P.wrap.append(P.cv,...P.v);new ResizeObserver(layout).observe(P.wrap);addEventListener('resize',layout)}
- /* 배경 빼기 */
- function keyInto(g,v){g.drawImage(v,0,0,PW,PH);const im=g.getImageData(0,0,PW,PH),d=im.data;
-  let br=0,bg=0,bb=0;for(const [x,y] of [[3,3],[PW-4,3],[3,PH-4],[PW-4,PH-4],[PW>>1,2]]){const o=(y*PW+x)*4;br+=d[o];bg+=d[o+1];bb+=d[o+2]}br/=5;bg/=5;bb/=5;
-  for(let o=0;o<d.length;o+=4){const m=Math.max(br-d[o],bg-d[o+1],bb-d[o+2]);d[o+3]=(m<=5?0:m>=27?1:(m-5)/22)*255}
-  /* 바닥 그림자 정리: 영상 속 그림자가 옆으로 길게 깔려 있어, 아이를 잘라 옮기면 끝이 뚝 잘린 회색 띠가 따라다닌다.
-     아이 몸(진한 부분) 양옆 바깥으로 갈수록 그림자를 부드럽게 지운다(몸은 그대로, 발밑 그림자만 남김) */
-  for(const [h0,h1] of [[0,SX],[SX,PW]]){let x0=h1,x1=h0;
-   for(let y=0;y<PH;y+=2)for(let x=h0;x<h1;x+=2)if(d[(y*PW+x)*4+3]>200){if(x<x0)x0=x;if(x>x1)x1=x}
-   if(x1<x0)continue;x0-=14;x1+=14;
-   for(let y=0;y<PH;y++)for(let x=h0;x<h1;x++){const k=x<x0?x0-x:x>x1?x-x1:0;if(!k)continue;const o=(y*PW+x)*4+3;if(!d[o])continue;
-    const t=Math.max(0,1-k/46);d[o]=d[o]*t*t*(3-2*t)}}
-  g.putImageData(im,0,0);return d}
- /* 새 장면이 나왔을 때만 배경을 뺀다(무거운 계산은 장면당 한 번). 직전 장면은 남겨 두어 부드럽게 섞는다 */
- function key(i){const v=P.v[i],m=P.img[i];if(v.readyState<2)return false;const idx=Math.floor(v.currentTime*C.fps+1e-3);
-  if(idx!==m.idx){const t=m.a;m.a=m.b;m.b=t;keyInto(m.b.g,v);if(m.idx<0)m.a.g.drawImage(m.b.c,0,0);m.idx=idx;m.at=performance.now()}return true}
- /* 두 그림을 정확히 섞기(더하기 섞기라 투명해지는 순간이 없다) */
- function lerp(A,B,t){const g=P.mix.g;g.globalCompositeOperation='copy';g.globalAlpha=1-t;g.drawImage(A,0,0);
-  g.globalCompositeOperation='lighter';g.globalAlpha=t;g.drawImage(B,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;return P.mix.c}
- function frame(i){const m=P.img[i],v=P.v[i],dur=1000/(C.fps*(v.playbackRate||1)),t=Math.min(1,(performance.now()-m.at)/dur);return t>=1?m.b.c:lerp(m.a.c,m.b.c,t)}
- function layout(){if(!P.wrap||!P.wrap.isConnected)return;const r=P.wrap.getBoundingClientRect(),vw=document.documentElement.clientWidth,dpr=Math.min(2,devicePixelRatio||1);
-  P.L={x:r.left,w:r.width,h:r.height,vw,dpr};const c=P.cv;c.style.left=(-r.left)+'px';c.style.width=vw+'px';c.style.height=r.height+'px';
-  const W=Math.round(vw*dpr),H=Math.round(r.height*dpr);if(c.width!==W||c.height!==H){c.width=W;c.height=H}draw()}
- /* 걷는 장면 떠 두기: 아이별로 잘라 두고, 머리 가운데(몸 위치)를 재 둔다 */
- function headX(d,x0,x1){let top=-1;for(let y=0;y<PH&&top<0;y++)for(let x=x0;x<x1;x+=2)if(d[(y*PW+x)*4+3]>128){top=y;break}
-  if(top<0)return null;let s=0,n=0;for(let y=top;y<Math.min(PH,top+28);y++)for(let x=x0;x<x1;x++)if(d[(y*PW+x)*4+3]>128){s+=x;n++}return n?s/n:null}
- async function grab(){const v=P.v[1],g=P.gc.g,out=[[],[]];await ready(v);let prev=null,lag=false;
-  for(let n=C.gait[0];n<=C.gait[1];n++){await seek(v,(n+.5)/C.fps);const d=keyInto(g,v);
-   if(prev){let s=0,c=0;for(let o=0;o<d.length;o+=4*37){s+=Math.abs(d[o]-prev[o])+Math.abs(d[o+1]-prev[o+1])+Math.abs(d[o+2]-prev[o+2]);c++}
-    if(s/c<1.5){lag=true;continue}}                 // 같은 장면이 한 번 더 찍힌 곳: 빼고, 다음 장면의 시간을 한 칸 당긴다
-   prev=d.slice();const tau=lag?n-1:n;lag=false;
-   [[0,SX],[SX,PW]].forEach(([x0,x1],k)=>{const cx=headX(d,x0,x1);if(cx==null)return;
-    const a=Math.max(x0,Math.floor(cx-190)),b=Math.min(x1,Math.ceil(cx+190)),c=document.createElement('canvas');c.width=b-a;c.height=PH;
-    c.getContext('2d').drawImage(P.gc.c,a,0,b-a,PH,0,0,b-a,PH);out[k].push({n,tau,cx,x0:a,c})})}
-  return out}
- /* 걸어올 길: 걸음 되풀이 → 마지막 걸음 → 멈춤. 몸 위치는 영상 속 걸음 그대로(되풀이할 때마다 한 걸음만큼 앞으로) */
- function plan(W){const L=P.L,s=L.w/PW;
-  const kids=[0,1].map(k=>{const F=W[k],[a,b]=C.cycle[k],sk=C.skip[k];
-   const fa=F.find(f=>f.n>=a),fb=F.find(f=>f.n>=b),cyc=F.filter(f=>f.n>=a&&f.n<b),T=fb.tau-fa.tau,D=fb.cx-fa.cx;
-   const fin=F.filter(f=>f.n>=a&&!(sk&&f.n>sk[0]&&f.n<sk[1]));
-   const ext=k?Math.min(...F.map(f=>f.x0-f.cx)):Math.max(...F.map(f=>f.x0+f.c.width-f.cx));
-   const goal=k?(L.vw-L.x)/s-ext+4:-L.x/s-ext-4;                       // 몸이 모니터 밖에 다 숨는 자리(영상 좌표)
-   const N=Math.max(0,Math.ceil((fa.cx-goal)/D)),keys=[];
-   for(let i=0;i<N;i++)for(const f of cyc)keys.push({f,g:(i-N)*T+f.tau-fa.tau,x:f.cx+(i-N)*D});
-   for(const f of fin)keys.push({f,g:f.tau-fa.tau,x:f.cx});
-   let g0=keys[0].g;for(let i=0;i+1<keys.length;i++){const p=keys[i],q=keys[i+1];if(p.x!==q.x&&(goal-p.x)*(goal-q.x)<=0){g0=p.g+(q.g-p.g)*(goal-p.x)/(q.x-p.x);break}}
-   return {keys,g0,g1:keys[keys.length-1].g}});
-  const span=Math.max(...kids.map(q=>q.g1-q.g0)),rate=Math.min(1.6,Math.max(.85,span/(C.fps*C.walkSeconds)));
-  return {kids,rate,T:span/(C.fps*rate)}}
- /* 한 아이 그리기: 앞뒤 장면을 몸 위치에 맞춰 겹쳐 섞는다(몸은 또렷, 팔다리만 자연스럽게 이어짐) */
- function drawKid(k,t){const Q=P.plan,q=Q.kids[k],g=q.g1-(Q.T-t)*C.fps*Q.rate;if(g<q.g0)return;const K=q.keys;
-  let i=0;while(i+1<K.length&&K[i+1].g<=g)i++;const A=K[i],B=K[Math.min(i+1,K.length-1)],u=B.g>A.g?Math.min(1,Math.max(0,(g-A.g)/(B.g-A.g))):0,x=A.x+(B.x-A.x)*u;
-  const m=P.kc[k],o=Math.floor(x)-KW/2,G=m.g;G.clearRect(0,0,KW,PH);
-  G.globalAlpha=1-u;G.drawImage(A.f.c,A.f.x0-A.f.cx+x-o,0);
-  if(u>0){G.globalCompositeOperation='lighter';G.globalAlpha=u;G.drawImage(B.f.c,B.f.x0-B.f.cx+x-o,0);G.globalCompositeOperation='source-over'}G.globalAlpha=1;
-  const L=P.L,s=L.w/PW,d=L.dpr;P.ctx.drawImage(m.c,0,0,KW,PH,(L.x+o*s)*d,0,KW*s*d,L.h*d)}
- function paint(c){const L=P.L,k=L.dpr;P.ctx.drawImage(c,0,0,PW,PH,L.x*k,0,L.w*k,L.h*k)}
- function draw(){if(!P.L)return;P.ctx.clearRect(0,0,P.cv.width,P.cv.height);if(P.mode==='wait')return;
-  if(P.mode==='walk'){const t=(performance.now()-P.w0)/1000;drawKid(0,t);drawKid(1,t);return}
-  const a=P.cur,b=1-a;
-  if(P.fading){const f=Math.min(1,(performance.now()-P.f0)/(C.fade*1000)),ka=key(a),kb=key(b);
-   if(ka&&kb)paint(lerp(P.img[a].b.c,P.img[b].b.c,f));else if(ka)paint(P.img[a].b.c)}
-  else if(key(a))paint(frame(a))}
+   영상 두 개를 이어서 튼다: intro(한 번) → idle(대기 화면에서 계속 반복).
+   · intro: 두 아이가 영상 양 끝에서 걸어 들어와 손 흔들고 앉는다
+   · idle : 앉아서 눈 깜빡이며 기다린다. 첫 장면이 intro 끝 장면과 같아서 바로 이어 붙이고, 끝 장면도 첫 장면과 같아 반복 이음매가 안 보인다
+   새로고침하거나 홈에 다시 들어오면 intro 부터. 홈에 머무는 동안은 idle 이 이어진다. 다른 화면으로 가면 멈춘다.
+   '동작 줄이기'면 idle 첫 장면에 멈춰 있다.
+   영상을 바꿀 때는 HERO_CFG 의 주소만 고친다. 배경은 흰색(사이트 바탕과 이어짐), idle 첫·끝 장면은 intro 끝 장면과 같게 만든다. */
+const HERO_CFG={intro:'assets_v06/hero_intro.mp4',idle:'assets_v06/hero_idle.mp4'};
+const HERO=(()=>{const C=HERO_CFG,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const P={wrap:null,a:null,b:null,mode:'',away:true,tok:0};
+ const mk=(src,loop)=>{const v=document.createElement('video');v.className='c3-hero-video';v.src=src;v.muted=true;v.defaultMuted=true;v.playsInline=true;v.loop=loop;v.preload='auto';
+  v.disablePictureInPicture=true;['muted','playsinline'].forEach(a=>v.setAttribute(a,''));v.setAttribute('aria-hidden','true');v.setAttribute('tabindex','-1');return v};
  const play=v=>{const p=v.play();p&&p.catch(()=>{})};
- function swap(){P.fading=true;P.f0=performance.now();const b=P.v[1-P.cur];b.playbackRate=1;b.currentTime=C.loopFrom;play(b);
-  setTimeout(()=>{P.v[P.cur].pause();P.cur=1-P.cur;P.fading=false;P.v[1-P.cur].currentTime=C.loopFrom},C.fade*1000+40)}
- function tick(){P.raf=0;if(!P.wrap||!P.wrap.isConnected)return;const a=P.v[P.cur];
-  if(P.mode==='walk'&&(performance.now()-P.w0)/1000>=P.plan.T){P.mode='play';P.img[P.cur].idx=-1;play(a)}   // 다 걸어와 멈춘 장면 → 영상으로 이어서 인사
-  else if(P.mode==='play'&&!P.fading&&!a.paused&&a.duration&&a.currentTime>=a.duration-C.fade-.08)swap();
-  draw();P.raf=requestAnimationFrame(tick)}
- const seek=(v,t)=>new Promise(r=>{v.addEventListener('seeked',()=>r(),{once:true});v.currentTime=t});
- const ready=v=>v.readyState>=2?Promise.resolve():new Promise(r=>v.addEventListener('loadeddata',r,{once:true}));
- async function restart(){const tok=++P.tok,[a,b]=P.v;P.cur=0;P.fading=false;a.pause();b.pause();P.mode='wait';P.img.forEach(m=>m.idx=-1);draw();
-  if(!P.W)P.W=grab();const W=await P.W;b.currentTime=C.loopFrom;
-  await ready(a);await seek(a,(C.gait[1]+.5)/C.fps);a.playbackRate=1;if(tok!==P.tok)return;
-  layout();P.plan=plan(W);P.w0=performance.now();P.mode='walk';if(!P.raf)P.raf=requestAnimationFrame(tick)}
- function mount(slot){if(!P.wrap)build();slot.append(P.wrap);layout();
-  if(still){const a=P.v[0];P.mode='play';ready(a).then(()=>seek(a,C.loopFrom)).then(()=>{P.img[0].idx=-1;draw()});return}
-  if(P.away){P.away=false;restart()}else if(P.mode==='play')play(P.v[P.cur]);
-  if(!P.raf)P.raf=requestAnimationFrame(tick)}
+ const show=v=>{P.a.classList.toggle('c3-on',v===P.a);P.b.classList.toggle('c3-on',v===P.b)};
+ function toIdle(){if(P.mode!=='intro')return;P.mode='idle';const b=P.b,tok=P.tok;b.currentTime=0;play(b);
+  const go=()=>{if(tok===P.tok&&P.mode==='idle')show(b)};                       // idle 첫 장면이 그려진 뒤에 바꿔 끼운다(빈 장면 없이)
+  if(b.requestVideoFrameCallback)b.requestVideoFrameCallback(go);else b.addEventListener('playing',go,{once:true})}
+ function build(){P.wrap=document.createElement('div');P.wrap.className='c3-hero-player';P.a=mk(C.intro,false);P.b=mk(C.idle,true);P.wrap.append(P.a,P.b);
+  P.a.addEventListener('ended',toIdle)}
+ function restart(){P.tok++;P.mode='intro';P.b.pause();P.b.currentTime=0;P.a.currentTime=0;show(P.a);play(P.a)}
+ function mount(slot){if(!P.wrap)build();slot.append(P.wrap);
+  if(still){P.mode='still';P.a.pause();P.b.pause();P.b.currentTime=0;show(P.b);return}
+  if(P.away){P.away=false;restart()}else play(P.mode==='idle'?P.b:P.a)}
  const page=()=>(location.hash.slice(1)||'home').split(/[?/&]/)[0];
- addEventListener('hashchange',()=>{if(page()!=='home')P.away=true});
- return {mount,get wrap(){return P.wrap},get debug(){return P},at(t){P.w0=performance.now()-t*1000;draw();return P.cv}}})();   // at: 점검용(그 순간 장면 그리기)
+ addEventListener('hashchange',()=>{if(page()!=='home'&&P.wrap){P.away=true;P.a.pause();P.b.pause()}});
+ return {mount,get wrap(){return P.wrap},get debug(){return P}}})();
 /* 캐릭터 무대: 첫 화면이 그려질 때마다 유리판 앞에 붙인다(화면을 다시 그려도 다시 붙음) */
 (()=>{const P='assets_v06/poses/';
  const CAST=[['oejimong_02',6,170,-4],['daekimi_01',18,195,3],['oejimong_06',30,160,-2],['daekimi_11',44,185,2],['oejimong_05',58,175,-3],['daekimi_10',71,180,4],['oejimong_08',84,165,-2],['daekimi_02',95,150,3]];
