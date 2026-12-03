@@ -138,8 +138,11 @@ const tests = {
     assert.deepStrictEqual(w.routes, ['motion'])
   },
   instagram_chooser_names_card_news() {
-    const w = world(); w.run('carouselStudio = () => el("div", {}); videoStudio = () => el("div", {})')
-    assert.deepStrictEqual(buttons(w.run('instagramStudio()')).map(text), ['릴스 (세로 영상)', '캐러셀 (카드뉴스)'])
+    const w = world(); w.run('carouselStudio = () => el("div", {}, el("h1", {}, "카드뉴스 만들기"), el("section", {}, "본문")); videoStudio = () => el("div", {}, el("h1", {}, "릴스 영상 만들기"), el("section", {}, "본문"))')
+    const view = w.run('instagramStudio()')
+    assert.deepStrictEqual(buttons(view).map(b => text(b).trim()), ['릴스 영상', '카드뉴스'])
+    assert.strictEqual(view.children[0].tag, 'h1', '제목이 맨 위')
+    assert.ok(text(view.children[1]).includes('다른 것 만들기'), '바꾸기 단추는 제목 바로 아래, 작게')
   },
   poster_studio_is_ready_but_waits_for_the_agent() {
     const w = world(); const v = w.run('posterStudio()')

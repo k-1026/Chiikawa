@@ -5,10 +5,10 @@ const UP_VIDEO_MAX = 100 * 1024 * 1024, UP_IMAGE_MAX = 8 * 1024 * 1024, UP_PIXEL
 const UP_POLL = 3000, UP_CHUNK_WAIT = 240000
 const UP_PROVIDERS = [['youtube', 'YouTube'], ['instagram', 'Instagram']]
 const UP_CARDS = {
-  ytvideo: {provider: 'youtube', kind: 'video', title: 'YouTube Shorts', label: '유튜브에 업로드'},
-  reel: {provider: 'instagram', kind: 'reel', title: 'Instagram Reels', label: '릴스 업로드'},
-  carousel: {provider: 'instagram', kind: 'carousel', title: 'Instagram Carousel', label: '캐러셀 업로드'}}
-// 업로드 화면의 세 갈래: [화면, 단추 글자, 보여 줄 게시 카드]. 플랫폼 이름은 영어로 쓰고 앞에 로고를 붙인다.
+  ytvideo: {provider: 'youtube', kind: 'video', title: 'YouTube Shorts', label: '유튜브에 올리기'},
+  reel: {provider: 'instagram', kind: 'reel', title: 'Instagram Reels', label: '릴스 올리기'},
+  carousel: {provider: 'instagram', kind: 'carousel', title: 'Instagram Carousel', label: '카드뉴스 올리기'}}
+// 올리기 화면의 세 갈래: [화면, 단추 글자, 보여 줄 게시 카드]. 플랫폼 이름은 영어로 쓰고 앞에 로고를 붙인다.
 const UP_TABS = [['shorts', 'YouTube Shorts', 'ytvideo'], ['reels', 'Instagram Reels', 'reel'], ['carousel', 'Instagram Carousel', 'carousel']]
 // 플랫폼 로고: 바깥 파일 없이 그림 글(SVG)로 넣는다. 글자 앞에 붙는 장식이라 대체 글은 비운다.
 const UP_LOGO = {
@@ -115,7 +115,7 @@ async function upFindJob(id) {
   catch (e) { if (e.status === 404) return null; throw e }
 }
 
-// 중단된 작업은 조회해야 정리되므로, 업로드 화면이 열려 있는 동안 진행 중인 작업을 3초마다 묻는다.
+// 중단된 작업은 조회해야 정리되므로, 올리기 화면이 열려 있는 동안 진행 중인 작업을 3초마다 묻는다.
 function upPoll() {
   const mine = UP
   if (mine.timer || S.page !== 'upload' || !mine.jobs.some(upActive)) return
@@ -194,10 +194,10 @@ function upHold(key) {
   if (UP.busy) return '게시물을 보내는 중이에요. 끝난 뒤에 눌러 주세요.'
   const dialog = $('#guide')
   if (dialog && dialog.open) return '열려 있는 창을 닫은 뒤에 눌러 주세요.'
-  if (UP.cards[key].unsure) return '앞서 보낸 게시 요청을 확인하지 못한 카드예요. 업로드 화면에서 파일을 그대로 두고 업로드를 다시 눌러 먼저 확인해 주세요.'
+  if (UP.cards[key].unsure) return '앞서 보낸 게시 요청을 확인하지 못한 카드예요. 올리기 화면에서 파일을 그대로 두고 올리기 단추를 다시 눌러 먼저 확인해 주세요.'
   const job = UP.cards[key].job
-  if (job && job.state === 'unknown') return '이 게시 카드의 결과를 먼저 확인해 주세요. 업로드 화면에서 확인한 뒤에 눌러 주세요.'
-  if (job && upActive(job)) return '이 게시 카드의 게시가 아직 끝나지 않았어요. 업로드 화면에서 끝난 것을 확인한 뒤에 눌러 주세요.'
+  if (job && job.state === 'unknown') return '이 게시 카드의 결과를 먼저 확인해 주세요. 올리기 화면에서 확인한 뒤에 눌러 주세요.'
+  if (job && upActive(job)) return '이 게시 카드의 게시가 아직 끝나지 않았어요. 올리기 화면에서 끝난 것을 확인한 뒤에 눌러 주세요.'
   return ''
 }
 // 카드의 파일을 통째로 바꾸고 그 화면을 연다. 넣기만 하고 보내지 않는다. 만든 결과물은 AI 를 쓴 것이라 AI 표시를 켠다.
@@ -686,7 +686,7 @@ function uploadView() {
   const [tab, , key] = upShown()
   const chooser = el('div', {class: 'ig-kinds', role: 'group', 'aria-label': '올릴 게시물 종류'}, ...UP_TABS.map(([id, text, card]) =>
     button([upLogo(UP_CARDS[card].provider), text + (UP.busy === card ? ' · 보내는 중' : '')], () => { if (UP.tab !== id) { UP.tab = id; render() } }, 'button' + (tab === id ? '' : ' secondary'), {'aria-pressed': String(tab === id)})))
-  const root = el('div', {}, heading('업로드', '게시물 종류를 골라요. 계정이 연결돼 있으면 확인 창을 거쳐 축제 공식 계정에 게시해요.', [button('새로고침', upLoad, 'button secondary')]),
+  const root = el('div', {}, heading('올리기', '게시물 종류를 골라요. 계정이 연결돼 있으면 확인 창을 거쳐 축제 공식 계정에 게시해요.', [button('새로고침', upLoad, 'button secondary')]),
     upAccounts(), chooser, tab === 'reels' ? upReelsMaterials() : tab === 'carousel' ? upCarouselMaterials() : upYoutubeByHand(), upCardView(key),
     el('section', {class: 'card up-card'}, el('h2', {}, '최근 작업'), el('div', {id: 'up-recent'}, ...upRecentList())))
   UP.root = root
