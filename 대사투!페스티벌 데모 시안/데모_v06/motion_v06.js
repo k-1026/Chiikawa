@@ -1,6 +1,7 @@
 /* 마스코트 챌린지 영상 (쇼츠·릴스 시연, 내 컴퓨터 전용). 마스코트 사진 + 따라 할 세로 9:16 영상 + 모델 고르기 → 영상 만들기 한 번(올리기와 생성 요청을 이어서 한다, 크레딧 씀).
    서버가 켜 둔 곳(LOCAL_MOTION=1, localhost)에서 최고관리자에게만 보인다. 도우미(el, api 등)는 app_v06.js 의 것을 쓴다. */
 const MO_STATE={ready:'보내기 전',submitting:'보내는 중',running:'만드는 중',completed:'완성',failed:'실패',unknown:'접수 확인 필요'};
+const MO_SEND_EXPECT=90,MO_MAKE_EXPECT=300;   // 올리고 보내기 약 1분 30초, 힉스필드가 만들기 약 5분(진행률 어림용)
 const MO_TIMEOUT=300000,MO_POLL_MS=15000,MO_MAX_SECONDS=50,MO_KLING_SECONDS=30;   // 따라 할 영상 50초까지. 한 캐릭터(Kling)는 30초까지만 받는다
 const MO_LIMITS={image:10*1024*1024,video:100*1024*1024},MO_MAX_IMAGES=10;   // 사진은 여러 장, 모두 합쳐 10MB
 function moMB(n){return (n/1048576).toFixed(1)+'MB'}
@@ -12,6 +13,10 @@ let MO=null,moTimer=null,moView=null,moPaint=null;
 
 function moState(){if(!MO||MO.user!==S.user.id)MO={user:S.user.id,video:null,seconds:null,width:null,height:null,link:'',consent:false,images:[],model:'genjutsu',resolution:'480p',prompt:'',jobs:null,busy:'',error:''};return MO}
 function moPut(job){const m=moState();m.jobs=[job,...(m.jobs||[]).filter(j=>j.id!==job.id)]}
+/* 진행률(%)의 기준. 화면·아래 '만드는 중' 표시가 같은 숫자를 보이게 한 곳에서 정한다. */
+function moClock(job){const m=moState(),t=m.started?.[job.id];return t?{since:t,expect:MO_SEND_EXPECT+MO_MAKE_EXPECT}:{since:(job.sent_at||job.at)*1000,expect:MO_MAKE_EXPECT}}
+/* 만드는 중인 영상을 화면 아래 '만드는 중' 표시에 올린다(다른 화면에 가도 진행률과 완성 여부가 보인다). */
+function moBg(){if(typeof bgStart!=='function')return;const job=moState().jobs?.find(j=>j.state==='running');if(!job||bgRunning('motion'))return;const c=moClock(job);bgStart('motion','마스코트 챌린지 영상','motion','만드는 중',{expect:c.expect,since:c.since})}
 function moFail(text){moState().error=text;moPaint?.()}
 
 async function moBase64(file){const bytes=new Uint8Array(await file.arrayBuffer());let out='';for(let i=0;i<bytes.length;i+=0x8000)out+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(out)}
@@ -27,8 +32,10 @@ async function moLoad(){const m=moState();try{const r=await api('/api/motion/lis
 
 /* 만드는 중인 영상이 있으면 이 칸이 화면에 있는 동안 15초마다 묻는다. */
 function moPoll(){clearTimeout(moTimer);const m=MO;if(!m?.jobs?.some(j=>j.state==='running'))return;
- moTimer=setTimeout(async()=>{if(MO!==m||!moView?.isConnected)return;const job=m.jobs.find(j=>j.state==='running');if(!job)return;
-  try{const r=await api('/api/motion/refresh',{id:job.id},MO_TIMEOUT);if(MO!==m)return;moPut(r.job);if(r.job.state==='completed')feedback('마스코트 챌린지 영상이 완성됐어요.');moPaint?.()}catch(e){}
+ moBg();moTimer=setTimeout(async()=>{const away=!moView?.isConnected;if(MO!==m||S.user?.id!==m.user||(away&&!(typeof bgRunning==='function'&&bgRunning('motion'))))return;const job=m.jobs.find(j=>j.state==='running');if(!job)return;
+  try{const r=await api('/api/motion/refresh',{id:job.id},MO_TIMEOUT);if(MO!==m)return;moPut(r.job);const st=r.job.state;
+   if(st!=='running'&&typeof bgEnd==='function'&&BG.has('motion'))bgEnd('motion',st==='completed'?'마스코트 챌린지 영상이 완성됐어요.':'마스코트 챌린지 영상을 만들지 못했어요. 영상 화면에서 확인해 주세요.','motion',st==='completed');
+   else if(st==='completed')feedback('마스코트 챌린지 영상이 완성됐어요.');moPaint?.()}catch(e){}
   moPoll()},MO_POLL_MS)}
 
 async function moMake(){const m=moState();if(m.busy)return;m.error='';const link=m.link.trim();
@@ -44,14 +51,14 @@ async function moMake(){const m=moState();if(m.busy)return;m.error='';const link
   if(!moVertical(m.width,m.height))return moFail('링크 영상은 가운데를 자를 수 없어요. 세로 9:16 영상 링크만 넣거나, 영상 파일로 첨부해 주세요.')}
  if(m.images.length>1&&m.model==='kling')return moFail('사진이 여러 장이면 한 캐릭터(Kling) 모델은 쓸 수 없어요. 다른 모델을 골라 주세요.');
  const prompt=moPrompt();
- m.busy='prepare';m.since=Date.now();moPaint?.();
+ m.busy='prepare';m.since=Date.now();moPaint?.();const bgOn=typeof bgStart==='function';if(bgOn)bgStart('motion','마스코트 챌린지 영상','motion','보내는 중',{expect:MO_SEND_EXPECT+MO_MAKE_EXPECT,since:m.since});let sent=false;
  try{const body={image_ids:[]};
   for(const f of m.images)body.image_ids.push((await api('/api/motion/file',{kind:'image',data:await moBase64(f)},MO_TIMEOUT)).file_id);
   if(m.video){body.video_id=(await api('/api/motion/file',{kind:'video',data:await moBase64(m.video)},MO_TIMEOUT)).file_id;body.seconds=m.seconds}else body.link=link;
   body.width=m.width;body.height=m.height;body.consent=true;Object.assign(body,{model:m.model,resolution:m.resolution},prompt?{prompt}:{});
-  const r=await api('/api/motion/make',body,MO_TIMEOUT);if(MO===m){moPut(r.job);feedback('영상 만들기를 보냈어요. 완성되면 오른쪽에 보여요.')}}
+  const r=await api('/api/motion/make',body,MO_TIMEOUT);if(MO===m){(m.started||={})[r.job.id]=m.since;moPut(r.job);sent=r.job.state==='running';if(sent&&bgOn){const j=BG.get('motion');if(j)j.doing='만드는 중'}if(moView?.isConnected)feedback('영상 만들기를 보냈어요. 완성되면 오른쪽에 보여요.')}}
  catch(e){m.error=e.message;if(MO===m)await moLoad()}   // 올린 뒤 보내기만 실패했으면 '보내기 전' 작업이 목록에 남는다
- finally{m.busy=''}
+ finally{m.busy='';if(bgOn&&!sent&&bgRunning('motion'))bgEnd('motion','마스코트 챌린지 영상을 보내지 못했어요. 영상 화면에서 확인해 주세요.','motion',false)}
  if(MO===m){moPaint?.();moPoll()}}
 
 // 고를 수 있는 생성 모델: [값, 쉬운 이름, 힉스필드 모델 이름, 설명, 화질들]. 크레딧 숫자는 화면에 보여 주지 않는다
@@ -118,7 +125,7 @@ function moJob(job){const m=moState();const busy=!!m.busy;const remove=()=>butto
   card.append(p('파일은 올렸는데 생성 요청을 보내지 못했어요. 다시 올리지 않고 바로 보낼 수 있어요.','hint'),moPicker(job),moRequest(job),
    el('div',{class:'row'},button(m.busy==='confirm'?'보내는 중…':'영상 만들기',()=>moConfirm(job),'button',{disabled:busy}),remove()))}
  else if(job.state==='submitting')card.append(el('p',{role:'status'},'힉스필드에 보내고 있어요. 이 화면을 닫지 말고 기다려 주세요.'))
- else if(job.state==='running')card.append(waitBox(job.sounding?'영상이 나왔어요. 따라 한 영상의 소리를 붙이고 있어요.':'마스코트 챌린지 영상을 만들고 있어요. 15초마다 확인해요.',(job.sent_at||job.at)*1000,{expect:300}))
+ else if(job.state==='running')card.append(waitBox(job.sounding?'영상이 나왔어요. 따라 한 영상의 소리를 붙이고 있어요.':'마스코트 챌린지 영상을 만들고 있어요. 15초마다 확인해요.',moClock(job).since,{expect:moClock(job).expect}))
  else if(job.state==='completed')card.append(el('video',{class:'up-preview',src:job.video_url,controls:true,playsinline:true,preload:'metadata',referrerpolicy:'no-referrer'}),
   el('div',{class:'info-box warning'},'올리기 전에 마스코트 생김새와 동작을 직접 확인해 주세요. 참고 영상의 안무·연출을 써도 되는지도 확인해 주세요.'),
   el('div',{class:'row'},button(m.busy==='upload'?'가져오는 중…':'유튜브에 올리기',()=>moToUpload(job),'button',{disabled:busy}),el('a',{class:'button secondary',href:job.video_url,target:'_blank',rel:'noopener noreferrer'},'새 창에서 열기·내려받기'),remove()))
@@ -151,7 +158,7 @@ function moForm(){const m=moState();const busy=!!m.busy;
   el('div',{class:'field'},el('label',{},'화면'),p('세로 9:16 · 배경은 참고 영상','mo-fixed')),
   el('label',{class:'check-label'},box,'직접 찍었거나 사용 허락을 받은 영상이에요. 파일이 힉스필드로 전송되는 것에 동의해요.'),
   el('div',{class:'row'},prep),
-  m.busy==='prepare'?waitBox('파일을 힉스필드에 올리고 바로 영상 만들기를 보내고 있어요. 한 번만 기다리면 돼요.',m.since||Date.now(),{expect:90}):null,
+  m.busy==='prepare'?waitBox('파일을 힉스필드에 올리고 바로 영상 만들기를 보내고 있어요. 한 번만 기다리면 돼요.',m.since||Date.now(),{expect:MO_SEND_EXPECT+MO_MAKE_EXPECT}):null,
   m.error?el('div',{class:'form-error',role:'alert'},m.error):null,
   p('영상 만들기를 누르면 바로 힉스필드 크레딧이 나가요. 한 번 보내면 취소할 수 없어요.','hint'))}
 
@@ -159,7 +166,7 @@ function moForm(){const m=moState();const busy=!!m.busy;
 function motionSection(){if(!S.status?.features?.local_motion||S.user?.role!=='owner')return null;const m=moState();
  const view=el('div',{class:'motion-studio'});moView=view;
  const paint=()=>{if(moView!==view)return;const jobs=m.jobs===null?[p('작업 목록을 불러오고 있어요.','hint')]:m.jobs.map(moJob);
-  view.replaceChildren(el('h2',{},'마스코트 챌린지 영상 (쇼츠·릴스 시연)'),p('미리 받아 둔 세로 9:16 영상과 마스코트 사진을 넣으면, 이 컴퓨터의 Claude 가 내 힉스필드 계정으로 마스코트가 같은 동작을 하는 쇼츠·릴스 영상을 만들어요. 내 컴퓨터에서만 보여요.','hint'),
+  view.replaceChildren(...(typeof bgSide==='function'?[bgSide(['motion'])]:[]),el('h2',{},'마스코트 챌린지 영상 (쇼츠·릴스 시연)'),p('미리 받아 둔 세로 9:16 영상과 마스코트 사진을 넣으면, 이 컴퓨터의 Claude 가 내 힉스필드 계정으로 마스코트가 같은 동작을 하는 쇼츠·릴스 영상을 만들어요. 내 컴퓨터에서만 보여요.','hint'),
   el('div',{class:'mo-grid'},moForm(),el('div',{class:'mo-jobs'},el('h3',{},'만든 영상'),...(m.jobs&&!m.jobs.length?[p('아직 만든 영상이 없어요. 왼쪽에서 영상 만들기를 눌러 시작하세요.','hint')]:jobs))))};
  moPaint=paint;paint();
  if(m.jobs===null)moLoad();else moPoll();

@@ -23,7 +23,7 @@ const choose = async (v, value) => { await radios(v).find(r => r.attrs.value ===
 const JOB = {id: 'j1', state: 'ready', at: 1, seconds: 6, balance: 1200, resolution: null, scene: null, estimate: {kling: {'720p': 12, '1080p': 18}, genjutsu: {'480p': 20, '720p': 42}, genjutsu_lite: {'480p': 6, '720p': 12}, seedance: {'480p': 23, '720p': 51}, seedance_flash: {'480p': 15, '720p': 36}}, request_id: null, video_url: null}
 
 function world({role = 'owner', on = true, jobs = [], answer = {}, ok = true} = {}) {
-  const log = {api: [], confirms: [], timers: 0}; let photos = 0
+  const log = {api: [], confirms: [], timers: 0, fns: []}; let photos = 0
   const ctx = {
     console, btoa, Uint8Array,
     S: {user: {id: 1, role}, status: {features: {local_motion: on}}},
@@ -31,7 +31,7 @@ function world({role = 'owner', on = true, jobs = [], answer = {}, ok = true} = 
     button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
     feedback() {}, confirm: msg => { log.confirms.push(msg); return ok },
     waitBox: (text) => node('div', {class: 'wait-box'}, text),
-    setTimeout: () => ++log.timers, clearTimeout() {},
+    setTimeout: fn => { log.fns.push(fn); return ++log.timers }, clearTimeout() {},
     api: async (path, body, ms) => {
       log.api.push({path, body, ms})
       if (answer[path] instanceof Error) throw answer[path]
@@ -277,6 +277,36 @@ const tests = {
     w.run('Object.assign(moState(), {consent: true, images: [img], video: vid, seconds: 6, width: 1080, height: 1920})')
     await w.run('moMake()'); await settle()
     assert.ok(text(w.view()).includes('만들고 있는 영상이 있어요.')); assert.strictEqual(paths(w).filter(x => x === '/api/motion/list').length, 2)
+  },
+  // 시연 때 쇼츠를 보내 놓고 카드뉴스 화면으로 가도, 영상 상태(와 소리 붙이기)를 계속 확인하고 끝나면 알린다
+  async keeps_checking_while_on_another_screen() {
+    const running = {...JOB, state: 'running', sent_at: 100}
+    const w = world({jobs: [running], answer: {'/api/motion/refresh': {job: {...running, state: 'completed', video_url: 'https://x/v.mp4'}}}})
+    const bg = []; w.ctx.BG = new Map()
+    w.ctx.bgStart = (key, ...a) => { w.ctx.BG.set(key, {state: 'running', opts: a[3]}); bg.push(['start', key, ...a]) }
+    w.ctx.bgRunning = key => w.ctx.BG.get(key)?.state === 'running'
+    w.ctx.bgEnd = (key, ...a) => { w.ctx.BG.get(key).state = 'done'; bg.push(['end', key, ...a]) }
+    w.view(); await settle()
+    assert.strictEqual(bg[0][1], 'motion', '만드는 중인 영상은 아래 표시에 올라간다'); assert.strictEqual(bg[0][5].expect, 300); assert.strictEqual(bg[0][5].since, 100000)
+    w.run('moView.isConnected = false')   // 다른 화면(카드뉴스)으로 갔다
+    await w.log.fns[w.log.fns.length - 1](); await settle()
+    assert.ok(paths(w).includes('/api/motion/refresh'), '다른 화면에서도 상태를 묻는다')
+    const end = bg.find(x => x[0] === 'end'); assert.ok(end && end[1] === 'motion' && end[4] === true, '완성되면 아래 표시가 완료로 바뀐다')
+  },
+  async stops_checking_away_without_background_mark() {
+    const running = {...JOB, state: 'running', sent_at: 100}
+    const w = world({jobs: [running]}); w.view(); await settle()
+    w.run('moView.isConnected = false')
+    await w.log.fns[w.log.fns.length - 1](); await settle()
+    assert.ok(!paths(w).includes('/api/motion/refresh'))
+  },
+  // 이 화면에서 보낸 영상은 보내기를 누른 때부터 재서, 보내는 중→만드는 중의 %가 거꾸로 가지 않는다
+  async percent_clock_starts_when_make_is_pressed() {
+    const w = world({answer: {'/api/motion/make': {job: {...JOB, id: 'j9', state: 'running', sent_at: 5000}}}}); w.view(); await settle()
+    w.ctx.img = file('m.png'); w.ctx.vid = file('d.mp4')
+    w.run('Object.assign(moState(), {consent: true, images: [img], video: vid, seconds: 6, width: 1080, height: 1920})')
+    await w.run('moMake()'); await settle()
+    const since = w.run('MO.since'); same(w.run("moClock(MO.jobs[0])"), {since, expect: 390})
   },
 }
 

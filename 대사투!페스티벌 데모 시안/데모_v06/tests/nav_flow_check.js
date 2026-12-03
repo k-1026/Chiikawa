@@ -44,7 +44,29 @@ function world(page, {max = 2, done = false, mktMax = 3, S = {}, narrow = false}
 const click = b => b.attrs.onclick()
 const find = (list, label) => buttons(list).find(b => text(b).includes(label))
 
+// 진짜 진행률 계산(docs_v06.js 의 waitPercent)
+const WAIT_PERCENT = (fs.readFileSync(__dirname + '/../docs_v06.js', 'utf8').match(/function waitPercent[\s\S]*?\n\s*return Math\.min\(95[^\n]*/) || [''])[0]
 const tests = {
+  // 시연 때 쇼츠와 캐러셀을 번갈아 만들 때, 아래 표시와 '옆에서 만들고 있는 작업'에 몇 %인지 보인다
+  background_work_shows_percent() {
+    const w = world('insta'); w.run(WAIT_PERCENT)
+    const now = Date.now()
+    w.run(`bgStart('motion', '마스코트 챌린지 영상', 'motion', '만드는 중', {expect: 300, since: ${now - 150000}})`)
+    w.run("var prog = {done: 3, total: 4}; bgStart('instagram', '카드뉴스', 'insta', '만드는 중', {expect: 780, progress: () => prog})")
+    w.run("bgStart('poster', '포스터', 'insta')")   // 예상 시간도 진행도 모르면 %를 붙이지 않는다
+    const chips = w.dom.bg.children.map(text)
+    const pct = Number((chips[0].match(/(\d+)%/) || [])[1])
+    assert.ok(pct > 40 && pct < 95, '보낸 지 2분 30초면 그만큼 찬다: ' + chips[0])
+    assert.ok(chips[1].includes('카드뉴스 만드는 중 75%'), '실제 진행 단계를 알면 그것으로: ' + chips[1])
+    assert.ok(!/%/.test(chips[2]), chips[2])
+    const side = w.run("bgSide(['poster'])")
+    assert.ok(text(side).includes('카드뉴스 만드는 중 75%') && /마스코트 챌린지 영상 만드는 중 \d+%/.test(text(side)), text(side))
+    w.run("prog.done = 4")
+    assert.ok(w.run("bgChipText(BG.get('instagram'))").includes('100%'), '진행이 바뀌면 % 도 바뀐다')
+    assert.strictEqual(typeof w.run("BG.get('instagram').chip"), 'object', '1초마다 글자만 고칠 수 있게 단추 글자를 기억한다')
+    w.run("bgEnd('instagram', '', 'insta')")
+    assert.ok(!/%/.test(text(side).split('카드뉴스')[1] || ''), '끝나면 %를 지운다')
+  },
   background_work_shows_on_every_screen_and_marks_when_done() {
     // 유튜브 영상을 만드는 동안 다른 화면에 가도 작게 보이고, 끝나면 '완료'로 바뀐다. 누르면 그 화면으로 간다.
     const w = world('insta'), chips = () => w.dom.bg.children.map(text).join(' | ')

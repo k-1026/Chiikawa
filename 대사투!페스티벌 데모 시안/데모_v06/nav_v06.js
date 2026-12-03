@@ -53,8 +53,15 @@ const BG=new Map();
 const BG_STATE={running:['⏳','만드는 중'],done:['✅','완료'],failed:['⚠️','실패']};
 function bgPaint(){for(const box of BG_SIDES){if(box.isConnected)bgSidePaint(box);else BG_SIDES.delete(box)}const n=$('#bg-work');if(!n)return;n.hidden=!BG.size;
  n.replaceChildren(...[...BG].map(([key,j])=>{const [icon,w]=BG_STATE[j.state],word=j.state==='running'?j.doing:w;
-  return button(el('span',{},icon+' '+j.label+' '+word),()=>{if(j.state==='running'){route(j.page);return}BG.delete(key);bgPaint();route(j.page)},'bg-chip is-'+j.state,{title:j.state==='running'?'그 화면 보기':'눌러서 확인하기'})}))}
-function bgStart(key,label,page,doing='만드는 중',opts={}){BG.set(key,{label,page,doing,state:'running',at:Date.now(),expect:opts.expect||0,detail:opts.detail||null});bgPaint()}
+  const text=el('span',{},bgChipText(j));j.chip=text;
+  return button(text,()=>{if(j.state==='running'){route(j.page);return}BG.delete(key);bgPaint();route(j.page)},'bg-chip is-'+j.state,{title:j.state==='running'?'그 화면 보기':'눌러서 확인하기'})}))}
+function bgStart(key,label,page,doing='만드는 중',opts={}){BG.set(key,{label,page,doing,state:'running',at:opts.since||Date.now(),expect:opts.expect||0,detail:opts.detail||null,progress:opts.progress||null});bgPaint()}
+/* 진행률(%). 실제 진행(몇 단계 중 몇 단계)을 알면 그것을, 모르면 예상 시간으로 어림한다(waitBox 와 같은 계산). 예상 시간도 진행도 없으면 '' */
+function bgPct(j){if(j.state!=='running'||typeof waitPercent!=='function')return '';const pr=j.progress?j.progress():null;if(!j.expect&&!(pr&&pr.total))return '';
+ return waitPercent(Math.max(0,Math.floor((Date.now()-j.at)/1000)),j.expect,pr)+'%'}
+function bgChipText(j){const [icon,w]=BG_STATE[j.state],pct=bgPct(j);return icon+' '+j.label+' '+(j.state==='running'?j.doing:w)+(pct?' '+pct:'')}
+/* 화면 아래 표시의 %를 1초마다 고친다. 단추는 다시 만들지 않고 글자만 바꾼다(누르는 중에 단추가 사라지지 않게). */
+if(typeof setInterval==='function')setInterval(()=>{for(const j of BG.values())if(j.state==='running'&&j.chip?.isConnected){const t=bgChipText(j);if(j.chip.textContent!==t)j.chip.textContent=t}},1000)
 function bgEnd(key,done,page,ok=true){page=page||BG.get(key)?.page;const j=BG.get(key),here=S.page===page;if(j){j.state=ok?'done':'failed';if(page)j.page=page;if(here)BG.delete(key)}bgPaint();if(done&&!here)feedback(done,!ok)}   // 지금 그 화면이면 결과가 바로 보이니 표시를 치운다
 function bgRunning(key){return BG.get(key)?.state==='running'}
 /* 작업 화면 위쪽 '옆에서 만들고 있는 작업': 먼저 시작해 다른 곳에서 돌고 있는 작업의 진행 상태(지난 시간·남은 시간·서비스 상태)를 보여 준다.
@@ -63,9 +70,9 @@ const BG_SIDES=new Set();
 function bgSide(skip=[]){const box=el('section',{class:'card bg-side','aria-live':'polite'});box.bgSkip=skip;BG_SIDES.add(box);bgSidePaint(box);
  let shown=false;const timer=typeof setInterval==='function'&&setInterval(()=>{if(!box.isConnected){if(shown||!BG_SIDES.has(box))clearInterval(timer);return}shown=true;bgSidePaint(box)},1000);return box}   // 1초마다 지난 시간·남은 시간을 고친다
 function bgTime(j){if(j.state!=='running')return '';const s=Math.max(0,Math.floor((Date.now()-j.at)/1000));
- return (s<60?'':Math.floor(s/60)+'분 ')+(s%60)+'초 지났어요'+(typeof waitEstimate==='function'?waitEstimate(s,j.expect,null):'')}
+ return (s<60?'':Math.floor(s/60)+'분 ')+(s%60)+'초 지났어요'+(typeof waitEstimate==='function'?waitEstimate(s,j.expect,j.progress?j.progress():null):'')}
 function bgSidePaint(box){const skip=box.bgSkip||[];const items=[...BG].filter(([key])=>!skip.includes(key));box.hidden=!items.length;
  box.replaceChildren(...(items.length?[el('h2',{class:'bg-side-title'},'옆에서 만들고 있는 작업'),p('먼저 시작한 작업은 뒤에서 계속 돌아요. 그동안 여기서 다른 것을 만들어도 돼요.','hint'),
   ...items.map(([key,j])=>{const [icon,w]=BG_STATE[j.state],word=j.state==='running'?j.doing:w,detail=j.state==='running'&&j.detail?j.detail():'';
-   return el('div',{class:'bg-side-item is-'+j.state},el('div',{class:'bg-side-text'},el('strong',{},icon+' '+j.label+' '+word+(detail?' · '+detail:'')),el('small',{class:'hint'},bgTime(j))),
+   return el('div',{class:'bg-side-item is-'+j.state},el('div',{class:'bg-side-text'},el('strong',{},icon+' '+j.label+' '+word+(bgPct(j)?' '+bgPct(j):'')+(detail?' · '+detail:'')),el('small',{class:'hint'},bgTime(j))),
     button(j.state==='running'?'그 화면 보기':'확인하기',()=>{if(j.state!=='running')BG.delete(key);bgPaint();route(j.page)},'button small secondary'))})]:[]))}

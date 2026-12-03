@@ -98,8 +98,8 @@ function carouselStudio(){const c=carState();const status=el('div',{role:'status
    el('div',{class:'row'},button('카드뉴스 올리기',carToUpload,'button'),button('전부 내려받기',()=>carSaveAll(c.files)),button('게시 글 복사',()=>carCopy(carPostText(c))),c.draft?button('대체 글 복사',()=>carCopy(c.draft.alt)):null),
    p('올리기 화면에서 연결된 인스타그램 계정에 게시할 수 있어요. 계정 연결 전이면 내려받아 번호 순서대로 직접 올리고, AI 를 썼다는 표시를 켜 주세요. 이 결과는 저장되지 않아서 새로고침하면 사라져요.','hint')))}
  async function generate(){if(c.busy)return;c.error='';if(c.input.topic.trim().length<2){c.error='알리고 싶은 주제를 2자 이상 적어 주세요.';paintStatus();return}
-  if(c.draft&&!confirm('지금 문구를 버리고 새로 만들까요?'))return;c.busy='write';c.since=Date.now();paintStatus();check();const sent={...c.input};
-  try{const r=await api('/api/marketing/carousel',sent,100000);carDropFiles(c);c.draft=r;c.used=sent;c.agentCaption=null}catch(e){c.error=e.message}finally{c.busy=''}
+  if(c.draft&&!confirm('지금 문구를 버리고 새로 만들까요?'))return;c.busy='write';c.since=Date.now();paintStatus();check();const sent={...c.input};const bgOn=typeof bgStart==='function';if(bgOn)bgStart('instagram','캐러셀 문구','insta','쓰는 중',{expect:60,since:c.since});
+  try{const r=await api('/api/marketing/carousel',sent,100000);carDropFiles(c);c.draft=r;c.used=sent;c.agentCaption=null}catch(e){c.error=e.message}finally{c.busy='';if(bgOn)bgEnd('instagram',c.error?'캐러셀 문구를 쓰지 못했어요: '+c.error:'캐러셀 문구가 다 됐어요. 인스타그램 화면에서 확인해 주세요.','insta',!c.error)}   // 쇼츠를 만드는 동안에도 따로 돈다
   if(!here())return;if(editor.isConnected){paintStatus();paintEditor();paintOutput()}else if(S.page==='insta')render()}
  async function draw(){if(c.busy||carProblems(c.draft,c.used).length)return;c.busy='draw';c.error='';carDropFiles(c);paintOutput();paintStatus();check();const draft=c.draft,before=JSON.stringify([draft,c.handle]);
   try{const files=await carRender(c);if(c.draft!==draft||JSON.stringify([draft,c.handle])!==before){for(const f of files)URL.revokeObjectURL(f.url)}else c.files=files}catch(e){c.error=e.message}finally{c.busy=''}
@@ -107,7 +107,7 @@ function carouselStudio(){const c=carState();const status=el('div',{role:'status
  /* 이미지 에이전트(king 브랜치에서 가져온 디자인 스튜디오): 문구·디자인·캡션을 한 번에. 끝나면 바로 업로드할 수 있다. */
  async function runAgent(){if(c.busy)return;c.error='';if(c.input.topic.trim().length<2){c.error='알리고 싶은 주제를 2자 이상 적어 주세요.';paintStatus();return}
   if((c.draft||c.files.length)&&!confirm('지금 만든 내용을 버리고 이미지 에이전트로 새로 만들까요?'))return;
-  c.busy='agent';c.since=Date.now();c.agentProgress=null;c.agentPreview=null;paintStatus();check();const sent={...c.input};if(typeof bgStart==='function')bgStart('instagram','카드뉴스','insta');
+  c.busy='agent';c.since=Date.now();c.agentProgress=null;c.agentPreview=null;paintStatus();check();const sent={...c.input};if(typeof bgStart==='function')bgStart('instagram','카드뉴스','insta','만드는 중',{expect:carAgentLocal()?100:780,since:c.since,progress:()=>c.agentProgress});
   const onProgress=p=>{c.agentProgress=p;if(p?.preview&&!c.agentPreview){c.agentPreview=p.preview;paintStatus()}};   // 미리보기는 한 번만 그린다
   try{const r=await api('/api/marketing/cardnews-agent',sent,100000,{onProgress});const files=await carFromAgent(r.slides||[]);if(!files.length)throw new Error('카드 이미지를 받지 못했어요. 다시 눌러 주세요.');
    carDropFiles(c);c.draft=null;c.used=sent;c.files=files;c.agentCaption=String(r.caption||'')}
