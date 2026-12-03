@@ -611,3 +611,12 @@ input[type=checkbox]:checked{background-color:rgba(var(--t2),.75)!important}
 .guide-head>.c3-lights::before{left:0;background:#febc2e}
 .guide-head>.c3-lights::after{left:24px;background:#28c840}
 
+
+/* 옆에서 만들고 있는 작업(쇼츠를 만드는 동안 인스타그램 화면 등) */
+.bg-side[hidden]{display:none}
+.bg-side{padding:14px 18px}
+.bg-side-title{font-size:16px;margin:0 0 4px}
+.bg-side-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.bg-side-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bg-side-item.is-done strong{color:#1f5f52}
+.bg-side-item.is-failed strong{color:#8a4b0f}

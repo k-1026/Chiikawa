@@ -217,6 +217,21 @@ class Confirm(Base):
             self.confirm(job, studio)
         self.assertEqual(len(studio.submits), 1)
 
+    def test_shorts_and_reels_run_side_by_side(self):
+        # 쇼츠를 만드는 동안 릴스는 보낼 수 있다. 같은 곳(쇼츠끼리)은 한 번에 하나다
+        studio = Studio(reply={'status': 'in_progress'})
+        shorts, _s = self.prepare(studio=studio)
+        reels, _s = self.prepare(studio=studio, where='reels')
+        more_shorts, _s = self.prepare(studio=studio, where='shorts')
+        self.confirm(shorts, studio)
+        self.confirm(reels, studio)
+        with self.assertRaises(Error) as caught:
+            self.confirm(more_shorts, studio)
+        self.assertEqual(caught.exception.status, 409)
+        self.assertEqual({j['id']: (j['where'], j['state']) for j in self.jobs()},
+                         {shorts: ('shorts', 'queued'), reels: ('reels', 'queued'), more_shorts: ('shorts', 'ready')})
+        self.assertEqual(len(studio.submits), 2)
+
     def test_only_one_video_at_a_time_and_three_a_day(self):
         studio = Studio(reply={'status': 'completed', 'video': {'url': 'https://cdn.example/r.mp4'}})
         first, _s = self.prepare(studio=studio)
