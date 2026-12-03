@@ -208,7 +208,6 @@ class Handler(BaseHTTPRequestHandler):
         if p.startswith('/api/'):
             STORE.require_access(u)
             if p.startswith('/api/sns/') and sns_app().get(self,p,u,session):return
-            if p=='/api/agency':return self.output({'members':STORE.agency_members(u)})
             if p=='/api/workspace':return self.output(STORE.workspace(u['id']))
             if p=='/api/feedback/mine':return self.output({'items':feedback_app().mine(u)})
             if p=='/api/plans':
@@ -256,10 +255,10 @@ class Handler(BaseHTTPRequestHandler):
                 page_cookie=self.raw_session();STORE.renew_session(page_cookie)
             else:page_cookie,_=STORE.new_session(old=self.raw_session())
             f=ROOT/'index_v06.html'
-        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/upload_v06.js','/docs_v06.js','/marketing_v06.js','/motion_v06.js','/carousel_v06.js','/nav_v06.js','/mywork_v06.js','/myplans_v06.js','/agency_v06.js','/opinion_v06.js','/device_v06.js','/ai_choice_v06.js','/plan_paper_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
+        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/upload_v06.js','/docs_v06.js','/marketing_v06.js','/motion_v06.js','/carousel_v06.js','/nav_v06.js','/mywork_v06.js','/myplans_v06.js','/opinion_v06.js','/device_v06.js','/ai_choice_v06.js','/plan_paper_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
         elif p.startswith('/assets_v06/'):
             f=(ROOT/p[1:]).resolve()
-            if not f.is_relative_to((ROOT/'assets_v06').resolve()) or f.suffix.lower() not in ['.png','.jpg','.webp','.svg','.mp4','.vtt']:raise Error('찾을 수 없습니다.',404)
+            if not f.is_relative_to((ROOT/'assets_v06').resolve()) or f.suffix.lower() not in ['.png','.jpg','.webp','.svg','.mp4','.vtt','.docx']:raise Error('찾을 수 없습니다.',404)
         elif p=='/reference_v06.html':
             STORE.require_access(u);f=ROOT/'reference_v06.html'
         else:raise Error('찾을 수 없습니다.',404)
@@ -310,7 +309,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get('Content-Type','').split(';')[0]!='application/json':raise Error('JSON 형식의 요청이 필요합니다.',415)
             try:length=int(self.headers.get('Content-Length','0'))
             except ValueError:raise Error('잘못된 요청입니다.')
-            is_upload=path=='/api/attachments'
+            is_upload=path in ('/api/attachments','/api/agency-form')
             if is_upload:STORE.require_access(u)
             limit=12*1024*1024 if is_upload else 70*1024*1024 if path=='/api/motion/file' else 1200000   # 70MB: 50MB 영상을 base64 로 보낸 크기
             if not 0<=length<=limit:raise Error('요청이 너무 큽니다.',413)
@@ -336,7 +335,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.output({'file_id':MO.save_file(root,uid,b.get('kind'),raw)})
         if name=='list':return self.output({'jobs':MO.listing(root,uid)})
         if name=='delete':return self.output({'jobs':MO.delete(root,uid,b)})
-        if name in ('prepare','confirm','refresh'):return self.output({'job':getattr(MO,name)(root,uid,b)})
+        if name in ('prepare','confirm','refresh','make'):return self.output({'job':getattr(MO,name)(root,uid,b)})
         raise Error('요청한 기능을 찾을 수 없습니다.',404)
     def job_work(self,p,b,u):
         """같은 처리를 뒤에서 돌린다. 응답으로 보낼 값을 작업 결과로 받는다."""
@@ -355,9 +354,6 @@ class Handler(BaseHTTPRequestHandler):
     def post(self,p,b,u):
         ip=self.client_address[0]
         if p=='/api/register':STORE.limit('register:'+ip,10,3600);return self.signin(STORE.register(b))
-        if p=='/api/invite':   # 초대 링크 화면(로그인 전): 기관·업체 이름과 이용 기간만 알려 준다
-            # 서버 앞 프록시 때문에 접속 IP 가 모두 같게 보일 수 있어, 링크마다 횟수를 센다(코드는 192비트라 맞혀 볼 수 없다)
-            STORE.limit('invite-view:'+__import__('auth_v06').digest(str(b.get('code','')))[:24],20,3600);return self.output(STORE.invite_info(b.get('code')))
         if p=='/api/login':
             if not b.get('org_id'):
                 person=STORE.direct_password(b,ip)
@@ -402,6 +398,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.output(Y.handle(STORE,u,b))
         if p.startswith('/api/marketing/'):
             import marketing_v06 as M
+            # 분석(약 70초)과 생성 요청을 한 번에 하므로 웹 프록시(120초)에 끊기지 않게 늘 뒤에서 돌린다
+            if p=='/api/marketing/make' and not getattr(self,'in_job',False):
+                if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다.',503)
+                return self.output({'job':JOBS.start(u['id'],self.job_work(p,b,u))},202)
             if p in ['/api/marketing/confirm','/api/marketing/status','/api/marketing/delete']:
                 if p.endswith('status'):STORE.limit('vstat:'+str(u['id']),600,3600)
                 return self.output(getattr(M,p.rsplit('/',1)[1])(STORE,u,b,user_lock(u['id'])))
@@ -425,11 +425,14 @@ class Handler(BaseHTTPRequestHandler):
                     model=AC.start(STORE,u,b,p)
                     return self.output(C.create(b,model=model) if model else C.create(b))
                 finally:slots.release()
-            if p in ['/api/marketing/prepare','/api/marketing/free']:
+            if p in ['/api/marketing/prepare','/api/marketing/free','/api/marketing/make']:
                 if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다.',503)
                 STORE.limit('ai:'+str(u['id']),30,3600)
                 if not _SEM.acquire(blocking=False):raise Error('다른 기획 작업을 처리 중입니다. 잠시 후 다시 시도해 주세요.',429)
-                try:return self.output(M.prepare_free(STORE,u,b) if p.endswith('/free') else M.prepare(STORE,u,b,user_lock(u['id'])))
+                try:
+                    if p.endswith('/free'):return self.output(M.prepare_free(STORE,u,b))
+                    if p.endswith('/make'):return self.output(M.make(STORE,u,b,user_lock(u['id'])))   # 분석·생성 요청을 한 번에
+                    return self.output(M.prepare(STORE,u,b,user_lock(u['id'])))
                 finally:_SEM.release()
         if p.startswith('/api/admin/'):
             STORE.require_owner(u)
@@ -469,14 +472,10 @@ class Handler(BaseHTTPRequestHandler):
                 w['review']={'signature':signature(w),'checks':{k:checks.get(k) is True for k in CHECKS},'responsible':responsible[:100],'note':str(b.get('note',''))[:2000],'at':now(),'goods_ids':goods_ids(u['id'])}
                 w=STORE.save_workspace(u['id'],w);STORE.event(u['id'],'plan_review',detail='complete' if report_for(u['id'],w)['complete'] else 'partial')
                 return self.output({'workspace':w,'report':report_for(u['id'],w)})
-        if p=='/api/agency/invite':
-            return self.output(STORE.create_invite(u,b))   # 링크는 화면이 지금 주소 + #join= 으로 만든다(코드가 서버 기록에 남지 않게)
-        if p=='/api/agency/end':
-            STORE.end_agency(u,b.get('user_id') if type(b.get('user_id')) is int else 0);return self.output({'members':STORE.agency_members(u)})
-        if p=='/api/plans/delegate':
+        if p=='/api/plans/view':   # 버전 나란히 비교: 읽기만 한다
             import plans_v06 as P
-            STORE.limit('plans:'+str(u['id']),120,3600)
-            return self.output(P.delegate(STORE,u,b.get('plan_id'),b.get('user_id')))
+            STORE.limit('plans-view:'+str(u['id']),300,3600)
+            return self.output(P.view(STORE,u,b.get('version_id')))
         if p in ['/api/plans/save','/api/plans/open','/api/plans/final','/api/plans/assign']:
             import plans_v06 as P
             import goods_v06 as G
@@ -496,12 +495,17 @@ class Handler(BaseHTTPRequestHandler):
                     return self.output(out)
                 out=P.assign(STORE,u,b.get('plan_id'),b.get('user_id'));STORE.event(u['id'],'plan_assign',out['owner_id'])
                 return self.output(out)
+        if p=='/api/agency-form':   # 기관 양식 읽기(AI 안 씀). 저장은 /api/workspace 의 agency_form 으로 한다
+            STORE.limit('agency-form:'+str(u['id']),30,3600)
+            import agency_form_v06 as AF
+            try:return self.output({'form':AF.from_upload(b)})
+            except AF.FormError as e:raise Error(str(e),e.status) from None
         if p in ['/api/workspace','/api/conditions']:
             with user_lock(u['id']):
                 w=STORE.workspace(u['id'])
                 if p=='/api/conditions':w['conditions']=b.get('conditions',{});w['condition_inputs']=w['conditions']
                 else:
-                    for key in ['conditions','plan','goods','flow']:
+                    for key in ['conditions','plan','goods','flow','agency_form']:
                         if key in b:w[key]=b[key]
                     if isinstance(b.get('plan'),dict):w['plan']=apply_fixed(normalize_plan(w['plan']))
                     if 'conditions' in b:w['condition_inputs']=w['conditions']
@@ -618,7 +622,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.output({'workspace':saved,'failed':failed})
         if p=='/api/plan/narrative':
             if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다. 설명 글은 직접 적을 수 있습니다.',503)
-            keys=[k for k in (b.get('keys') or []) if isinstance(k,str) and k in dict(NARRATIVE_CHAPTERS)]
+            import agency_form_v06 as AF
+            custom=AF.custom_guides((STORE.workspace(u['id']).get('plan') or {}).get('form'))   # 기관 양식에만 있는 목차
+            keys=[k for k in (b.get('keys') or []) if isinstance(k,str) and (k in dict(NARRATIVE_CHAPTERS) or k in custom)]
             if not keys:raise Error('작성할 장을 골라 주세요.')
             STORE.limit('ai:'+str(u['id']),30,3600)
             slots=self.slots()
@@ -632,7 +638,7 @@ class Handler(BaseHTTPRequestHandler):
                     try:
                         ai_modules()
                         import narrative_v06 as N
-                        written=N.write(w['plan'],w['conditions'],G.selected_designs(STORE,u['id']),keys,**({'model':model} if model else {}))
+                        written=N.write(w['plan'],w['conditions'],G.selected_designs(STORE,u['id']),keys,custom=AF.custom_guides(w['plan'].get('form')),**({'model':model} if model else {}))
                     except Exception as e:
                         STORE.event(u['id'],'ai_error',detail=p+' '+type(e).__name__)
                         raise Error('AI가 설명 글을 쓰지 못했습니다. 사용 한도를 확인한 뒤 다시 시도해 주세요. 작성한 내용은 유지됩니다.',503)
@@ -644,14 +650,14 @@ class Handler(BaseHTTPRequestHandler):
             finally:slots.release()
         if p=='/api/plan-pages':
             STORE.limit('pages:'+str(u['id']),40,3600)
-            fields=b.get('fields') or STORE.workspace(u['id'])['plan']
+            fields=with_form(b.get('fields'),u) or STORE.workspace(u['id'])['plan']
             if not isinstance(fields,dict):raise Error('먼저 기획안을 작성해 주세요.')
             import goods_v06 as G,plan_export_v06 as X,plan_form_v06 as F
             try:_,pages=F.fit_density(plan_model(fields,goods=G.selected_designs(STORE,u['id'])),X._print_pdf)
             except Exception:raise Error('쪽수를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.',503)
             return self.output({'pages':pages,'target':F.FORM['body_pages']})
         if p=='/api/plan-preview':
-            fields=b.get('fields')
+            fields=with_form(b.get('fields'),u)
             if not isinstance(fields,dict):raise Error('기획안 항목이 필요합니다.')
             import goods_v06 as G
             model=plan_model(fields,goods=G.selected_designs(STORE,u['id']),part='summary' if b.get('part')=='summary' else 'full')
@@ -663,7 +669,7 @@ class Handler(BaseHTTPRequestHandler):
             STORE.limit('export:'+str(u['id']),40,3600)  # 미리보기·다운로드가 모두 세어지므로 넉넉하게
             final=None
             if b.get('final') is True:fields,final=final_info(u['id'])
-            else:fields=b.get('fields') or STORE.workspace(u['id'])['plan']
+            else:fields=with_form(b.get('fields'),u) or STORE.workspace(u['id'])['plan']
             if not isinstance(fields,dict):raise Error('먼저 기획안을 작성해 주세요.')
             from urllib.parse import parse_qs
             fmt=parse_qs(urlsplit(self.path).query).get('fmt',['pdf'])[0]
@@ -681,6 +687,12 @@ class Handler(BaseHTTPRequestHandler):
             STORE.require_access(STORE.user(u['id']));STORE.event(u['id'],'plan_export',detail=fmt)
             self.send_response(200);self.send_header('Content-Type',{'pdf':'application/pdf','docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','hwpx':'application/hwp+zip'}[fmt]);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Content-Disposition',"attachment; filename*=UTF-8''"+quote('대사투_기획안_'+('요약본' if b.get('part')=='summary' else '본문')+('_제출본.' if final else '_초안.')+fmt));self.send_header('X-Doc-Key',key);self.send_header('X-Doc-Same','1' if same else '0');self.end_headers();self.wfile.write(data);return
         raise Error('요청한 기능을 찾을 수 없습니다.',404)
+
+def with_form(fields,u):
+    """화면에서 고치던 기획안 값(fields)에는 기관 양식 목차가 없을 수 있어, 지금 작업의 양식을 붙인다."""
+    if not isinstance(fields,dict) or fields.get('form'):return fields
+    form=(STORE.workspace(u['id']).get('plan') or {}).get('form')
+    return dict(fields,form=form) if form else fields
 
 def count_once(paint,consume):
     """그림 함수를 감싸 처음 그릴 때 한 번만 사용 횟수를 센다. 실물 시안 모드(photo)도 그대로 넘긴다."""

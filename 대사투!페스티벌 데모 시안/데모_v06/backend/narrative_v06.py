@@ -78,38 +78,47 @@ def _as_text(value):
     return str(value or '').replace('**', '').strip()[:NARR_MAX]
 
 
-def groups(keys):
+CUSTOM_GROUP, CUSTOM_LENGTH = 5, 1100   # 기관 양식에만 있는 목차
+
+
+def groups(keys, custom=None):
     out = {}
     for key, _ in NARRATIVE_CHAPTERS:
         if key in keys:
             out.setdefault(GUIDE[key][0], []).append(key)
+    for key in (custom or {}):
+        if key in keys:
+            out.setdefault(CUSTOM_GROUP, []).append(key)
     return [out[g] for g in sorted(out)]
 
 
 SHORT = 0.75   # 목표의 이 비율보다 짧으면 한 번 더 보강한다
 
 
-def _expand(data, keys, drafts, call):
-    titles = dict(NARRATIVE_CHAPTERS)
-    ask = '\n\n'.join('- %s (%s): 지금 %d자 → %d자 이상으로 보강. 써야 할 내용: %s\n[지금 글]\n%s' % (k, titles[k], len(drafts[k]), GUIDE[k][1], GUIDE[k][2], drafts[k]) for k in keys)
+def _expand(data, keys, drafts, call, guide=GUIDE, titles=None):
+    titles = titles or dict(NARRATIVE_CHAPTERS)
+    ask = '\n\n'.join('- %s (%s): 지금 %d자 → %d자 이상으로 보강. 써야 할 내용: %s\n[지금 글]\n%s' % (k, titles[k], len(drafts[k]), guide[k][1], guide[k][2], drafts[k]) for k in keys)
     return _parse(call('## 자료\n%s\n\n## 보강할 장\n아래 글의 구조와 사실을 유지하면서, 각 ○ 의 이유·실행 방법·확인 방법을 구체적으로 늘리고 빠진 항목을 더한다. 같은 말을 반복하지 않고 새 사실·수치·기관명을 만들지 않는다. 각 장의 전체 글을 다시 준다.\n%s' % (data, ask), SYSTEM))
 
 
-def write(plan, conditions, goods, keys, call=_call, model=None):
-    """keys 에 있는 장의 설명 글을 {키: 글}로 돌려준다. model 은 화면에서 고른 모델."""
+def write(plan, conditions, goods, keys, call=_call, model=None, custom=None):
+    """keys 에 있는 장의 설명 글을 {키: 글}로 돌려준다. model 은 화면에서 고른 모델.
+    custom 은 기관 양식에만 있는 목차 {키: (제목, 써야 할 내용)}."""
     if model:
         def call(prompt, system):
             return model.ask(prompt, system=system, json_mode=True, max_tokens=16000)
-    titles = dict(NARRATIVE_CHAPTERS)
+    custom = custom or {}
+    titles = dict(NARRATIVE_CHAPTERS, **{k: t for k, (t, _) in custom.items()})
+    guide = dict(GUIDE, **{k: (CUSTOM_GROUP, CUSTOM_LENGTH, want) for k, (_, want) in custom.items()})
     data = json.dumps(facts(plan, conditions, goods), ensure_ascii=False)
     def write_group(group):
-        ask = '\n'.join('- %s (%s, 약 %d자): %s' % (k, titles[k], GUIDE[k][1], GUIDE[k][2]) for k in group)
+        ask = '\n'.join('- %s (%s, 약 %d자): %s' % (k, titles[k], guide[k][1], guide[k][2]) for k in group)
         result = _parse(call('## 자료\n%s\n\n## 이번에 쓸 장\n%s' % (data, ask), SYSTEM))
         drafts = {k: _as_text(result.get(k)) for k in group if _as_text(result.get(k))}
-        short = [k for k, v in drafts.items() if len(v) < GUIDE[k][1] * SHORT]
+        short = [k for k, v in drafts.items() if len(v) < guide[k][1] * SHORT]
         if short:
             try:
-                longer = _expand(data, short, drafts, call)
+                longer = _expand(data, short, drafts, call, guide, titles)
                 drafts.update({k: _as_text(longer.get(k)) for k in short if len(_as_text(longer.get(k))) > len(drafts[k])})
             except Exception:
                 pass   # 보강에 실패해도 먼저 쓴 글은 남긴다
@@ -117,7 +126,7 @@ def write(plan, conditions, goods, keys, call=_call, model=None):
 
     # 장 묶음끼리는 서로의 글이 필요 없으므로 동시에 쓴다. 일부가 실패해도 성공한 장은 돌려준다.
     _, parallel = _core()
-    results = parallel.run_all([(lambda g=g: write_group(g)) for g in groups(set(keys))])
+    results = parallel.run_all([(lambda g=g: write_group(g)) for g in groups(set(keys), custom)])
     out, errors = {}, []
     for ok, value in results:
         if ok:

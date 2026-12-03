@@ -141,7 +141,47 @@ def appendix_sections(f, goods, final, festival=None):
     return sections
 
 
+def _short(title):
+    """'4. 프로그램 운영 계획' → '프로그램 운영 계획' (기관 양식의 목차 아래 소제목으로 쓴다)"""
+    return re.sub(r'^\d{1,2}\.\s*', '', title)
+
+
+def build_agency(fields, form, goods=None, final=None, with_appendix=True):
+    """우리 기관 양식: 목차 순서·제목은 기관 양식을 따르고, 각 목차에 짝지은 장의 글·표를 넣는다."""
+    narr = fields.get('narr') or {}
+    sections = []
+    for s in form['sections']:
+        blocks = []
+        if s['custom']:
+            blocks = narrative_blocks(narr.get(s['custom']), bool(final))
+        for key in s['keys']:
+            if len(s['keys']) > 1:
+                blocks.append({'t': 'h3', 'text': '■ ' + _short(CHAPTER_TITLES[key])})
+            blocks += narrative_blocks(narr.get(key), bool(final)) + chapter_tables(key, fields, goods, bool(final))
+        sections.append({'h': s['title'], 'break': True, 'blocks': blocks})
+    left = [k for k in form['left'] if k != 'goods' or goods or narr.get('goods')]
+    if left:   # 양식 목차에 들어가지 않은 장은 붙임으로 모아 내용을 잃지 않게 한다
+        blocks = [{'t': 'note', 'text': '기관 양식 목차에 없는 내용이에요. 제출하지 않으려면 이 붙임을 빼 주세요.'}] if not final else []
+        for key in left:
+            blocks += [{'t': 'h3', 'text': '■ ' + _short(CHAPTER_TITLES[key])}] + narrative_blocks(narr.get(key), bool(final)) + chapter_tables(key, fields, goods, bool(final))
+        sections.append({'h': '붙임. 참고 내용', 'break': True, 'blocks': blocks})
+    toc = [['순서', '내용']] + [[str(i + 1), s['h']] for i, s in enumerate(sections)]
+    appendix = appendix_sections(fields, goods, bool(final)) if with_appendix else []
+    if goods:
+        toc += [['별첨 %d' % (n + 1), '%s 제작 계획서' % g['item_name']] for n, g in enumerate(goods[:MAX_APPENDIX])]
+    cover = [{'h': '', 'blocks': [{'t': 'cover', 'rows': [x for x in (fields['festival_name'], fields['period'], fields['place'], fields['host']) if x]}]},
+             {'h': '목차', 'break': True, 'blocks': [{'t': 'table', 'hdr': 'col', 'rows': toc}]}]
+    name = form.get('name') or '기관 양식'
+    model = {'title': name, 'subtitle': '검토용 초안 · 우리 기관 양식 · 본문',
+             'warn': ['기관 양식의 목차에 맞춘 검토용 초안입니다. 미정·가정·추정 항목과 해당 공고의 제출 양식을 확인해 주세요.'],
+             'sections': cover + sections + appendix, 'foot': '대사투! 페스티벌 · ' + name}
+    model['form'] = True
+    return mark_final(model, final) if final else model
+
+
 def build(fields, goods=None, final=None, with_appendix=True):
+    if fields.get('form'):
+        return build_agency(fields, fields['form'], goods, final, with_appendix)
     narr = fields.get('narr') or {}
     sections = []
     for key, title in NARRATIVE_CHAPTERS:

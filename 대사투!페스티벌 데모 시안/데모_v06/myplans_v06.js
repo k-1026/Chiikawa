@@ -24,4 +24,44 @@ function myPlans(){const src=S.w.source;const now=el('section',{class:'card'},el
   const groups=new Map();for(const pl of shown){const name=(S.status.orgs.find(o=>o.id===pl.org_id)||{}).name||pl.org_id;if(!groups.has(name))groups.set(name,[]);groups.get(name).push(pl)}
   list.replaceChildren(...[...groups].map(([name,items])=>el('div',{},el('h2',{},name),items.map(pl=>planCard(pl,data,q)))))};
  api('/api/plans').then(d=>{if(!list.isConnected)return;data=d;paint()}).catch(e=>list.replaceChildren(p(e.message)));
- return el('div',{},heading('내 기획안',isAgency()?'기관에서 맡긴 기획안과 내가 만든 기획안만 보여요. 최종 선정은 기관 담당자가 해요.':'우리 기관의 기획안을 연도별·버전별로 보관해요. 저장한 버전은 같은 기관이 함께 보고, 임시저장은 담당자만 봐요.'),now,isAgency()?'':agencyPanel(()=>{if(data)paint()}),el('div',{class:'plan-find'},search,years,hint),list)}
+ return el('div',{},heading('내 기획안','우리 기관의 기획안을 연도별·버전별로 보관해요. 저장한 버전은 같은 기관이 함께 보고, 임시저장은 담당자만 봐요.'),now,el('div',{class:'plan-find'},search,years,hint),list)}
+
+/* 버전 나란히 비교: 왼쪽은 고른 버전(읽기만), 오른쪽은 다른 버전이나 '지금 작업 중인 내용'.
+   오른쪽이 지금 작업 중인 내용이면 그 자리에서 바로 고치고 저장할 수 있다. 달라진 칸에는 '달라짐' 표시와 '왼쪽 내용으로 바꾸기' 단추가 붙는다. */
+const CMP_WORK='work';
+function startCompare(pl){const vs=pl.versions;if(vs.length<1)return;
+ const working=S.w.source?.plan_id===pl.id;   // 이 기획안을 작업 화면에 열어 둔 상태면 오른쪽은 바로 고칠 수 있는 '지금 작업 중'
+ const last=vs[vs.length-1];
+ S.compare={plan:pl,left:(working?last:vs[vs.length-2]||last).id,right:working?CMP_WORK:last.id,only:true,cache:{}};route('compare')}
+function cmpText(v){if(Array.isArray(v))return v.map(r=>Array.isArray(r)?r.join(' | '):r&&typeof r==='object'?Object.values(r).filter(Boolean).join(' — '):String(r??'')).filter(x=>x.trim()).join('\n');return String(v??'').trim()}
+function cmpRows(a,b){const tables=S.template.tables||{};const keys=S.template.sections.flatMap(s=>s.fields);
+ const narr=[...NARR_BASE,...[a,b].flatMap(x=>(x?.form?.sections||[]).filter(s=>s.custom).map(s=>[s.custom,s.title]))].filter((c,i,all)=>all.findIndex(d=>d[0]===c[0])===i);
+ return [...keys.map(k=>({key:k,label:LABELS[k]||k,table:!!tables[k],left:cmpText(a?.[k]),right:cmpText(b?.[k])})),
+  ...narr.map(([k,t])=>({key:'narr.'+k,narr:k,label:'설명 글 · '+t,left:cmpText(a?.narr?.[k]),right:cmpText(b?.narr?.[k])}))]}
+async function cmpLoad(id){const c=S.compare;if(id===CMP_WORK)return S.w.plan;if(!c.cache[id])c.cache[id]=(await api('/api/plans/view',{version_id:id})).plan;return c.cache[id]}
+function cmpName(id){const v=S.compare.plan.versions.find(x=>x.id===id);return id===CMP_WORK?'지금 작업 중인 내용':v?'v'+v.number+(v.state==='saved'?' 저장':' 임시저장')+(v.final?' ★':''):'버전'}
+async function cmpSave(box){const plan=JSON.parse(JSON.stringify(S.w.plan||{}));plan.narr=plan.narr||{};
+ for(const t of box.querySelectorAll('textarea[data-cmp]')){const k=t.dataset.cmp;if(k.startsWith('narr.'))plan.narr[k.slice(5)]=t.value;else plan[k]=t.value}
+ try{S.w=await api('/api/workspace',{plan});S.planDraft=null;feedback('고친 내용을 지금 작업에 저장했어요. 새 버전으로 남기려면 저장을 눌러 주세요.');render()}catch(e){feedback(e.message,true)}}
+function compareView(){const c=S.compare;if(!c)return el('div',{},heading('버전 비교','내 기획안에서 비교할 기획안을 골라 주세요.'),button('내 기획안으로',()=>route('myplans'),'button'));
+ const working=S.w.source?.plan_id===c.plan.id;
+ const options=(chosen,withWork)=>[...(withWork&&working?[el('option',{value:CMP_WORK,selected:chosen===CMP_WORK},'지금 작업 중인 내용 (바로 고칠 수 있어요)')]:[]),...[...c.plan.versions].reverse().map(v=>el('option',{value:v.id,selected:v.id===chosen},cmpName(v.id)+' · '+planDate(v.updated_at)+(v.note?' · '+v.note:'')))];
+ const pickL=el('select',{'aria-label':'왼쪽 버전',onchange:e=>{c.left=e.target.value;render()}},...options(c.left,false));
+ const pickR=el('select',{'aria-label':'오른쪽 버전',onchange:e=>{c.right=e.target.value;render()}},...options(c.right,true));
+ const only=el('label',{class:'check-label'},el('input',{type:'checkbox',checked:c.only,onchange:e=>{c.only=e.target.checked;render()}}),'달라진 칸만 보기');
+ const body=el('div',{class:'cmp-body'},p('두 버전을 불러오고 있어요…','hint'));
+ const editable=c.right===CMP_WORK&&!!S.w.plan;
+ (async()=>{try{const [a,b]=await Promise.all([cmpLoad(c.left),cmpLoad(c.right)]);if(!body.isConnected)return;
+  const rows=cmpRows(a,b),shown=rows.filter(r=>!c.only||r.left!==r.right),diff=rows.filter(r=>r.left!==r.right).length;
+  const cell=(text)=>text?el('div',{class:'cmp-text'},text):el('div',{class:'cmp-text is-empty'},'비어 있음');
+  body.replaceChildren(p(diff?'달라진 칸 '+diff+'개 · 전체 '+rows.length+'칸':'두 버전의 내용이 같아요.','hint cmp-count'),
+   el('div',{class:'cmp-grid cmp-head'},el('strong',{},'왼쪽 · '+cmpName(c.left)),el('strong',{},'오른쪽 · '+cmpName(c.right)+(editable?' (고칠 수 있어요)':''))),
+   ...shown.map(r=>{const changed=r.left!==r.right;const edit=editable&&!r.table;
+    const box=edit?el('textarea',{'data-cmp':r.narr?'narr.'+r.narr:r.key,'aria-label':r.label+' 고치기',rows:r.narr?10:3,maxlength:r.narr?7000:4000,value:r.right}):cell(r.right);
+    return el('section',{class:'cmp-row'+(changed?' is-changed':'')},el('div',{class:'cmp-label'},el('b',{},r.label),changed?el('span',{class:'pill warn'},'달라짐'):null,r.table&&editable?el('small',{class:'muted'},' 표는 「내용 고치기」에서 고쳐요'):null),
+     el('div',{class:'cmp-grid'},cell(r.left),el('div',{},box,edit&&changed?button('← 왼쪽 내용으로 바꾸기',()=>{box.value=r.left;box.focus()},'button subtle small'):null)))}),
+   editable?el('div',{class:'plan-actions'},el('span',{class:'save-status'},'오른쪽에서 고친 내용은 지금 작업에 저장돼요.'),el('div',{class:'row'},button('고친 내용 저장',()=>cmpSave(body),'button'),button('임시저장(새 버전)',()=>saveVersion('draft'),'button secondary small'),button('저장(새 버전)',()=>saveVersion('saved'),'button secondary small'))):
+   el('div',{class:'info-box'},working?'오른쪽에서 「지금 작업 중인 내용」을 고르면 그 자리에서 바로 고칠 수 있어요.':'바로 고치려면 오른쪽 버전을 작업 화면에 열어 주세요. ',!working&&c.right!==CMP_WORK?button(cmpName(c.right)+' 열어서 고치기',async()=>{const v=c.plan.versions.find(x=>x.id===c.right);if(!v)return;await openVersion(v,c.plan.mine);if(S.w.source?.plan_id===c.plan.id){c.right=CMP_WORK;route('compare')}},'button small'):null))}
+  catch(e){if(body.isConnected)body.replaceChildren(el('div',{class:'form-error',role:'alert'},e.message))}})();
+ return el('div',{},heading('버전 나란히 비교',c.plan.title+' · 두 버전을 양쪽에 띄워 무엇이 바뀌었는지 보고, 오른쪽에서 바로 고쳐요.',[button('← 내 기획안',()=>route('myplans'),'button secondary small')]),
+  el('section',{class:'card cmp-pick'},el('div',{class:'cmp-grid'},el('label',{},'왼쪽 (비교 기준)',pickL),el('label',{},'오른쪽',pickR)),only),body)}

@@ -241,6 +241,17 @@ def confirm(store, user, body, lock, studio=None):
     return {'id': job_id, 'marketing': marketing}
 
 
+def make(store, user, body, lock, watch=None, studio=None):
+    """한 번 눌러 분석부터 생성 요청까지 보낸다. 모델·화질은 미리 골라 오고, 비용 확인 단계는 없다.
+    생성 요청이 거절되면 분석한 작업은 'ready' 로 남아, 다시 분석하지 않고 만들기만 다시 누를 수 있다."""
+    model, resolution = body.get('model', H.DEFAULT_MODEL), body.get('resolution', H.DEFAULT_RESOLUTION)
+    if not isinstance(model, str) or model not in H.MODELS or resolution not in H.MODELS[model][1]:
+        raise Error('생성 모델과 화질을 다시 골라 주세요.')   # 분석(AI 사용) 전에 멈춘다
+    studio = _studio(studio)
+    made = prepare(store, user, body, lock, watch=watch, studio=studio)
+    return confirm(store, user, {'id': made['id'], 'model': model, 'resolution': resolution}, lock, studio=studio)
+
+
 def status(store, user, body, lock, studio=None):
     job = _find(stored(store.workspace(user['id'])), body.get('id'))
     if job['state'] not in RUNNING:

@@ -168,7 +168,6 @@ strong>.brand-logo{margin-right:6px}
 .phone-block{max-width:420px;margin:40px auto;text-align:center}.phone-block h1{font-size:22px;margin:0 0 12px}.phone-address{font-weight:700;word-break:break-all;color:var(--purple-dark)}
 .car-preview{margin-top:12px}.car-preview-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.car-preview-row img{width:120px;flex:0 0 auto;border-radius:8px;border:1px solid var(--line,#ddd);opacity:.92}
 .goods-card small.goods-quick{color:var(--purple);font-weight:700}
-.agency-panel{margin-bottom:18px}.agency-invite{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px;align-items:end}.agency-invite .button{margin-bottom:18px}.agency-panel .info-box input{margin:8px 0}.agency-list{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}.agency-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;border-bottom:1px solid var(--line);padding-bottom:8px}
 
 /* ===== C3 유리 디자인 (원본: design_lab/glass_index_c3.html) ===== */
 /* ── C3 유리를 사이트에: 맑은 유리판 + 연한 테 + 테를 따라 흐르는 반짝임(마우스를 따라옴). 뒤의 색은 제자리.
@@ -531,6 +530,30 @@ input[type=checkbox]:checked{background-color:rgba(var(--t2),.75)!important}
  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 2%,#000 98%,transparent 100%)!important;-webkit-mask-composite:source-over!important;
  mask-image:linear-gradient(90deg,transparent 0,#000 2%,#000 98%,transparent 100%)!important;mask-composite:add!important}
 .c3-hero-player>.c3-hero-video.c3-on{opacity:1!important}
+
+/* 우리 기관 양식: 읽은 목차와 들어갈 내용 */
+.agency-map{margin-top:10px}
+.agency-map th[scope=row]{min-width:180px;text-align:left}
+.agency-items{display:block;margin-top:4px;font-weight:400;color:var(--muted,#667085);line-height:1.45}
+.agency-map .choice-chips{gap:6px}
+.final-doc h4{margin:14px 0 4px;font-size:1rem}
+.agency-badge{margin:10px 0}
+
+/* 버전 나란히 비교 */
+.cmp-pick{margin-bottom:16px}
+.cmp-pick select{margin-top:6px}
+.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.cmp-head{position:sticky;top:86px;z-index:2;background:#fffffff2;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:10px 0}
+.cmp-row{border-bottom:1px solid var(--line);padding:14px 0}
+.cmp-row.is-changed .cmp-grid>div:first-child .cmp-text{background:#fff4f4;border-color:#f2d0d0}
+.cmp-row.is-changed textarea,.cmp-row.is-changed .cmp-grid>div:last-child .cmp-text{background:#f1fbf3;border-color:#bfe5c8}
+.cmp-label{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.cmp-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.7;background:#f7fbfa;border:1px solid var(--line);border-radius:8px;padding:10px 12px;max-height:360px;overflow:auto}
+.cmp-text.is-empty{color:var(--muted);font-style:italic}
+.plan-compare{margin-top:10px}
+@media (max-width:760px){.cmp-grid{grid-template-columns:1fr}.cmp-head{position:static}}
+.agency-result{margin-top:18px}
+.agency-result h2{margin:8px 0 2px}
 .c3-hero-player>.c3-hero-video.c3-on.c3-fade{transition:opacity .3s linear!important}
 .c3-hero-canvas{position:absolute!important;top:0;z-index:3;pointer-events:none;display:block!important}
 /* 홈 로고: 두 아이 사이(영상 위 가운데)에서 더 크게 */

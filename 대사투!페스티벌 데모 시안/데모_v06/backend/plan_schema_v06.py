@@ -70,7 +70,11 @@ def normalize_plan(fields):
         elif spec['kind']=='array':result[key]=[[text(row[i]) if i<len(row) else '' for i in range(len(spec['keys']))] for row in rows if isinstance(row,list)]
         else:result[key]=[{col:text(row.get(col)) for col in spec['keys']} for row in rows if isinstance(row,dict)]
     narr=source.get('narr') if isinstance(source.get('narr'),dict) else {}
-    written={k:str(narr[k])[:NARR_MAX] for k,_ in NARRATIVE_CHAPTERS if isinstance(narr.get(k),str) and narr[k].strip()}
+    import agency_form_v06 as AF   # 우리 기관 양식: 목차 구조와 짝이 없는 목차의 설명 글(x1..)을 함께 둔다
+    form=AF.clean(source.get('form'))
+    if form:result['form']=form
+    extra=tuple(s['custom'] for s in form['sections'] if s['custom']) if form else ()
+    written={k:str(narr[k])[:NARR_MAX] for k in tuple(k for k,_ in NARRATIVE_CHAPTERS)+extra if isinstance(narr.get(k),str) and narr[k].strip()}
     if written:result['narr']=written
     public=clean_public(source.get('public'))
     if public:result['public']=public

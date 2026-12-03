@@ -4,7 +4,7 @@
   계정을 사용 중지해도 기획안은 남고, 최고관리자가 담당자를 바꿀 수 있다. 삭제 기능은 없다.
 - 저장본은 고치지 않는다. 고치면 새 버전이 생긴다. 임시저장은 같은 버전에 덮어쓴다.
 - 보기: 저장본은 같은 기관 모두, 임시저장은 담당자만. 수정: 담당자만. 다른 사람은 복사해서 새로 만든다.
-- 외주업체 계정은 자기가 담당자인 기획안만 본다. 기관 직원이 맡기거나(delegate) 되찾는다. 최종 선정은 못 한다.
+- 외주업체 초대·맡기기 기능은 웹에서 뺐다(2026-12-03). 예전에 만든 외주 계정이 남아 있으면 자기가 담당자인 기획안만 보고, 최종 선정은 못 한다.
 - 지금 작업 중인 내용은 기존 workspaces 표에 그대로 두고, 저장할 때 그 사본을 버전으로 남긴다.
 """
 import json
@@ -151,6 +151,15 @@ def listing(store, u):
     return result
 
 
+def view(store, u, version_id):
+    """버전 내용을 읽기만 한다(작업 화면은 바꾸지 않는다). 버전 나란히 비교에 쓴다."""
+    from plan_schema_v06 import normalize_plan
+    plan, v = _version(store, u, version_id)
+    snap = json.loads(v['data'])
+    return {'plan_id': plan['id'], 'version_id': v['id'], 'number': v['number'], 'state': v['state'],
+            'note': v['change_note'], 'updated_at': v['updated_at'], 'plan': normalize_plan(snap.get('plan')) if snap.get('plan') else None}
+
+
 def open_version(store, u, version_id, current):
     """버전을 작업 화면으로 가져온다. 담당자면 이어서 작성, 아니면 복사본(새 기획안)이 된다."""
     plan, v = _version(store, u, version_id)
@@ -219,38 +228,3 @@ def _withdraw(store, holder, plan_id):
     hw = store.workspace(holder['id'])
     if (hw.get('source') or {}).get('plan_id') == plan_id:
         store.save_workspace(holder['id'], {'messages': [], 'conditions': {}, 'plan': None, 'goods': [], 'archives': hw.get('archives', []), 'source': None})
-
-
-def delegate(store, u, plan_id, user_id):
-    """기관 직원이 기획안을 같은 기관의 외주 계정에 맡기거나, 외주에게 맡긴 기획안을 되찾는다."""
-    store.require_staff(u)
-    target = store.user(user_id if type(user_id) is int else 0)
-    with store.db() as db:
-        db.execute('BEGIN IMMEDIATE')
-        plan = _plan(db, plan_id)
-        if not plan or (u['role'] != 'owner' and plan['org_id'] != u['org_id']):
-            raise Error('기획안을 찾을 수 없습니다.', 404)
-        holder = store.user(plan['owner_id']) or {}
-        held_by_agency = bool(holder.get('agency'))
-        # 맡긴 기획안은 맡긴 사람(또는 최고관리자)만 되찾거나 다른 외주로 옮긴다. 외주가 직접 만든 기획안은 같은 기관 직원 누구나.
-        delegator = plan.get('delegated_by') or 0
-        may_move = u['role'] == 'owner' or (held_by_agency and delegator in (0, u['id']))
-        if not (plan['owner_id'] == u['id'] or may_move):
-            raise Error('내가 담당하거나 내가 맡긴 기획안만 옮길 수 있어요.', 403)
-        handing = bool(target and target.get('agency'))
-        taking_back = bool(target and target['id'] == u['id'] and held_by_agency)
-        if not target or target['org_id'] != plan['org_id'] or not (handing or taking_back):
-            raise Error('같은 기관의 외주 계정을 선택해 주세요.')
-        if handing:
-            try:
-                store.require_access(target)
-            except Error:
-                raise Error('이용 기간이 남은 승인된 외주 계정에만 맡길 수 있어요.') from None
-        t = now()
-        db.execute('UPDATE plans SET owner_id=?,delegated_by=?,updated_at=? WHERE id=?',
-                   (target['id'], (delegator if held_by_agency and delegator else u['id']) if handing else 0, t, plan['id']))
-        db.execute("UPDATE plan_versions SET updated_at=? WHERE plan_id=? AND state='draft'", (t, plan['id']))
-    if held_by_agency:
-        _withdraw(store, holder, plan['id'])
-    store.event(u['id'], 'plan_delegate' if handing else 'plan_take_back', target['id'], plan['id'])
-    return {'plan_id': plan['id'], 'owner_id': target['id']}
