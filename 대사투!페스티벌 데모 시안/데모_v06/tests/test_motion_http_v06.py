@@ -188,6 +188,34 @@ class RouteTests(unittest.TestCase):
         self.confirm.side_effect = Error('이미 보낸 작업이에요.', 409)
         self.assertEqual(self.owner.call('/api/motion/confirm', {'id': 'a'}), (409, {'error': '이미 보낸 작업이에요.'}))
 
+    def get_raw(self, client, path, extra=None):
+        request = Request(client.base + path, headers=dict({'Origin': client.base}, **(extra or {})))
+        try:
+            with client.opener.open(request) as response:
+                return response.status, response.read(), response.headers
+        except HTTPError as error:
+            try:
+                return error.code, error.read(), error.headers
+            finally:
+                error.close()
+
+    def test_merged_video_is_served_only_to_the_local_owner(self):
+        name = 'ab' * 16 + '.mp4'
+        folder = self.root / str(self.owner_id)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_bytes(b'0123456789')
+        path = '/api/motion/video/' + name
+        status, raw, headers = self.get_raw(self.owner, path)
+        self.assertEqual((status, raw, headers['Content-Type']), (200, b'0123456789', 'video/mp4'))
+        status, raw, headers = self.get_raw(self.owner, path, {'Range': 'bytes=2-4'})
+        self.assertEqual((status, raw, headers['Content-Range']), (206, b'234', 'bytes 2-4/10'))
+        for client, extra in ((self.anonymous, None), (self.manager, None), (self.owner, {'X-Forwarded-For': '203.0.113.9'})):
+            self.assertIn(self.get_raw(client, path, extra)[0], (401, 403, 404))
+        for bad in ('/api/motion/video/' + 'cd' * 16 + '.mp4', '/api/motion/video/..%2Fjobs.json', '/api/motion/video/jobs.json'):
+            self.assertEqual(self.get_raw(self.owner, bad)[0], 404, bad)
+        self.switch('')
+        self.assertEqual(self.get_raw(self.owner, path)[0], 404)
+
     def test_status_flag(self):
         self.assertIs(self.owner.call('/api/status')[1]['features']['local_motion'], True)
         self.assertIs(self.owner.call('/api/status', extra={'X-Forwarded-For': '203.0.113.9'})[1]['features']['local_motion'], False)

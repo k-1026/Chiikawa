@@ -72,6 +72,33 @@ class Fake:
         return answer(params) if callable(answer) else answer
 
 
+class Runner:
+    """subprocess.run 대신. curl 은 -o 파일에 영상을 쓰고, swift(소리 붙이기)는 결과 파일을 쓴다."""
+
+    def __init__(self, swift=0, curl=0):
+        self.log, self.swift, self.curl = [], swift, curl
+
+    def __call__(self, args, **kw):
+        self.log.append(args)
+        if args[0] == 'curl':
+            code = self.curl
+            if code == 0:
+                Path(args[args.index('-o') + 1]).write_bytes(b'downloaded:' + args[-1].encode())
+        else:
+            code = self.swift
+            if code == 0:
+                Path(args[-1]).write_bytes(b'merged:' + Path(args[-2]).name.encode())
+        return subprocess.CompletedProcess(args, code, '', '')
+
+    @property
+    def urls(self):
+        return [a[-1] for a in self.log if a[0] == 'curl']
+
+
+def must_not_be_called(params):
+    raise AssertionError('부르면 안 된다')
+
+
 class Puts:
     def __init__(self):
         self.sent = []
@@ -465,9 +492,13 @@ class RefreshTests(Base):
     def running(self):
         return self.confirm(self.ready())
 
-    def refresh(self, job, answer):
+    def refresh(self, job, answer, runner=None):
         call = Fake(jobs_wait=answer)
-        return M.refresh(self.root, 1, {'id': job['id']}, call), call
+        self.runner = runner or Runner()
+        return M.refresh(self.root, 1, {'id': job['id']}, call, self.runner), call
+
+    def done_answer(self):
+        return {'jobs': [{'job_id': JOB, 'status': 'completed', 'results': {'raw': {'url': OUT}}}]}
 
     def test_refresh_completed_stores_https_video_url(self):
         job = self.running()
@@ -479,7 +510,73 @@ class RefreshTests(Base):
         done, _ = self.refresh(job, {'jobs': [{'job_id': JOB, 'status': 'completed',
                                               'params': {'motion': 'https://cdn.example.com/my-input.mp4'},
                                               'results': {'raw': {'url': OUT}}}]})
-        self.assertEqual((done['state'], done['video_url']), ('completed', OUT))
+        self.assertEqual((done['state'], done['sound']), ('completed', 'original'))
+        self.assertEqual(self.runner.urls, [OUT])   # 결과 영상만 내려받는다(첨부 원본은 이미 있다)
+
+    def test_original_sound_is_added_before_completed(self):
+        done, _ = self.refresh(self.running(), self.done_answer())
+        name = done['video_url'].rsplit('/', 1)[1]
+        self.assertEqual(done['video_url'], '/api/motion/video/' + name)
+        merged = self.root / '1' / name
+        self.assertEqual(merged.read_bytes(), b'merged:' + self.video.encode())   # 소리는 첨부한 원본 영상에서
+        self.assertEqual(merged.stat().st_mode & 0o777, 0o600)
+        swift = [a for a in self.runner.log if a[0] == 'swift'][0]
+        self.assertEqual((Path(swift[1]).name, Path(swift[3]).name), ('add_audio.swift', self.video))
+        for key in ('hf_url', 'link', 'audio_file', 'sound_file', 'sound_tries'):
+            self.assertNotIn(key, done)
+        self.assertEqual(M.sound_file(self.root, 1, name), merged)
+        leftovers = sorted(p.name for p in (self.root / '1').glob('*.mp4'))
+        self.assertEqual(leftovers, sorted([self.video, name]))   # 내려받은 소리 없는 영상은 지운다
+
+    def test_source_without_sound_keeps_the_plain_video(self):
+        done, _ = self.refresh(self.running(), self.done_answer(), Runner(swift=M.NO_SOUND))
+        self.assertEqual((done['state'], done['sound']), ('completed', 'none'))
+        name = done['video_url'].rsplit('/', 1)[1]
+        self.assertEqual((self.root / '1' / name).read_bytes(), b'downloaded:' + OUT.encode())
+
+    def test_merge_failure_retries_then_shows_video_without_sound(self):
+        job = self.running()
+        first, _ = self.refresh(job, self.done_answer(), Runner(swift=5))
+        self.assertEqual((first['state'], first.get('sounding')), ('running', True))
+        call = Fake(jobs_wait=must_not_be_called)
+        second = M.refresh(self.root, 1, {'id': job['id']}, call, Runner(curl=22))
+        self.assertEqual(second['state'], 'running')
+        third = M.refresh(self.root, 1, {'id': job['id']}, call, Runner(swift=5))
+        self.assertEqual((third['state'], third['video_url'], third['sound']), ('completed', OUT, 'failed'))
+        self.assertEqual(call.log, [])   # 완성 뒤에는 힉스필드에 다시 묻지 않는다
+
+    def test_link_job_takes_sound_from_the_link(self):
+        link = 'https://www.youtube.com/shorts/abcdefghijk'
+        with patch.object(M, 'check_link', return_value=link):
+            job = M.prepare(self.root, 1, {'image_id': self.image, 'link': link, 'width': 1080, 'height': 1920, 'consent': True}, self.call, self.put)
+        done, _ = self.refresh(self.confirm(job), self.done_answer())
+        self.assertEqual(self.runner.urls, [OUT, link])
+        self.assertEqual(done['sound'], 'original')
+        self.assertEqual(len(list((self.root / '1').glob('*.mp4'))), 2)   # 원본 첨부 + 결과(링크 영상 임시 파일은 지운다)
+
+    def test_old_completed_job_gets_sound_on_next_refresh(self):
+        job = self.running()
+        jobs = self.stored()
+        jobs[0].update(state='completed', video_url=OUT)
+        for key in ('audio_file', 'link'):
+            jobs[0].pop(key)
+        (self.root / '1' / 'jobs.json').write_text(json.dumps(jobs), encoding='utf-8')
+        listed = M.listing(self.root, 1)[0]
+        self.assertEqual((listed['state'], listed['video_url'], listed['sounding']), ('running', None, True))
+        done = M.refresh(self.root, 1, {'id': job['id']}, Fake(jobs_wait=must_not_be_called), Runner())
+        self.assertEqual(done['sound'], 'original')
+        self.assertEqual(M.listing(self.root, 1)[0]['state'], 'completed')   # 한 번만 옮긴다
+
+    def test_delete_removes_the_merged_video(self):
+        done, _ = self.refresh(self.running(), self.done_answer())
+        merged = self.root / '1' / done['video_url'].rsplit('/', 1)[1]
+        M.delete(self.root, 1, {'id': done['id']})
+        self.assertFalse(merged.exists())
+
+    def test_sound_file_rejects_other_names(self):
+        for name in ('../jobs.json', 'jobs.json', 'a' * 32 + '.png', None):
+            with self.assertRaises(Error):
+                M.sound_file(self.root, 1, name)
 
     def test_input_video_address_is_not_taken_as_result(self):
         done, _ = self.refresh(self.running(), {'jobs': [{'job_id': JOB, 'status': 'completed',

@@ -118,7 +118,7 @@ function moJob(job){const m=moState();const busy=!!m.busy;const remove=()=>butto
   card.append(p('파일은 올렸는데 생성 요청을 보내지 못했어요. 다시 올리지 않고 바로 보낼 수 있어요.','hint'),moPicker(job),moRequest(job),
    el('div',{class:'row'},button(m.busy==='confirm'?'보내는 중…':'영상 만들기',()=>moConfirm(job),'button',{disabled:busy}),remove()))}
  else if(job.state==='submitting')card.append(el('p',{role:'status'},'힉스필드에 보내고 있어요. 이 화면을 닫지 말고 기다려 주세요.'))
- else if(job.state==='running')card.append(waitBox('마스코트 챌린지 영상을 만들고 있어요. 15초마다 확인해요.',(job.sent_at||job.at)*1000,{expect:300}))
+ else if(job.state==='running')card.append(waitBox(job.sounding?'영상이 나왔어요. 따라 한 영상의 소리를 붙이고 있어요.':'마스코트 챌린지 영상을 만들고 있어요. 15초마다 확인해요.',(job.sent_at||job.at)*1000,{expect:300}))
  else if(job.state==='completed')card.append(el('video',{class:'up-preview',src:job.video_url,controls:true,playsinline:true,preload:'metadata',referrerpolicy:'no-referrer'}),
   el('div',{class:'info-box warning'},'올리기 전에 마스코트 생김새와 동작을 직접 확인해 주세요. 참고 영상의 안무·연출을 써도 되는지도 확인해 주세요.'),
   el('div',{class:'row'},button(m.busy==='upload'?'가져오는 중…':'유튜브에 올리기',()=>moToUpload(job),'button',{disabled:busy}),el('a',{class:'button secondary',href:job.video_url,target:'_blank',rel:'noopener noreferrer'},'새 창에서 열기·내려받기'),remove()))
