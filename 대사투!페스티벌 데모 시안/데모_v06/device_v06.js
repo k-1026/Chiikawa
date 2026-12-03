@@ -48,7 +48,10 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'&&typeof MutationOb
    items.set(el,{a:310,sx:30,sy:20,kind});io.observe(el)}
   if(kind==='seg')return;set(el,'c3-on',on(el));
   if(kind==='pill')set(el,'c3-primary',el.matches('.button')&&!el.matches('.secondary,.subtle,.ghost,.link'))}
- function scan(){for(const [k,s] of KINDS)document.querySelectorAll(s).forEach(el=>{if(!el.closest('#lg-svg'))tag(el,k)});
+ /* 창 위 '닫기' 단추 → 맥 창처럼 왼쪽 위 빨간 동그라미 ×(글자는 화면 읽기용으로 남김). 유리 단추로 꾸미기 전에 바꾼다 */
+ function closers(){document.querySelectorAll('.guide-head>button').forEach(b=>{if(b.classList.contains('c3-close')||b.textContent.trim()!=='닫기')return;
+  b.className='c3-close';b.setAttribute('aria-label','닫기');b.title='닫기';b.parentElement.classList.add('c3-has-close')})}
+ function scan(){closers();for(const [k,s] of KINDS)document.querySelectorAll(s).forEach(el=>{if(!el.closest('#lg-svg'))tag(el,k)});
   for(const el of items.keys())if(!el.isConnected){items.delete(el);seen.delete(el);io.unobserve(el)}}
  let q=0;new MutationObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;scan();kick()})})
   .observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current','aria-pressed','aria-selected','open','hidden']});
@@ -81,8 +84,8 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'&&typeof MutationOb
    · walk   [걷는 장면 시작, 멈춘 장면]: 멈춘 장면에서 영상으로 넘어간다
    · cycle  아이별 [a, b]: b 장면 자세가 a 장면과 같은 한 걸음
    · walkSeconds 걸어 들어오는 시간(초). 화면 너비에 따라 걸음 빠르기를 0.9~1.2배 안에서 맞춘다
-   · slow   [시작 장면, 끝 장면, 빠르기]: 앉는 동작이 갑자기 작아져 보이지 않게 그 구간만 천천히 튼다(지금 영상: 123~146장면, 털썩 앉는 137~144장면은 더 천천히) */
-const HERO_CFG={intro:'assets_v06/hero_intro.mp4',idle:'assets_v06/hero_idle.mp4',fps:24,split:.5,walk:[36,62],cycle:[[36,46],[37,47]],walkSeconds:5,fade:.3,slow:[[122,148,.5],[137,144,.35]]};
+   · slow   [시작 장면, 끝 장면, 빠르기]: 앉는 동작이 갑자기 작아져 보이지 않게 그 구간만 천천히 튼다(지금 영상: 123~146장면을 0.75배, 털썩 앉는 137~144장면은 0.55배) */
+const HERO_CFG={intro:'assets_v06/hero_intro.mp4',idle:'assets_v06/hero_idle.mp4',fps:24,split:.5,walk:[36,62],cycle:[[36,46],[37,47]],walkSeconds:5,fade:.3,slow:[[122,148,.75],[137,144,.55]]};
 const HERO=(()=>{const C=HERO_CFG,PW=800,PH=450,SX=Math.round(PW*C.split),KW=380,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const P={wrap:null,cv:null,ctx:null,a:null,b:null,gc:null,kc:[],mode:'',away:true,tok:0,raf:0,L:null,W:null,plan:null,w0:0,h0:0};
  const mk=(src,loop)=>{const v=document.createElement('video');v.className='c3-hero-video';v.src=src;v.muted=true;v.defaultMuted=true;v.playsInline=true;v.loop=loop;v.preload='auto';

@@ -25,14 +25,15 @@ const MKT = [{label: '만들 것 고르기', hint: '영상 · 캐러셀', pages:
 function fakeDom() {
   const classes = new Set(), toggle = {attrs: {}, textContent: '', setAttribute(k, v) { this.attrs[k] = v }}
   const layout = {classList: {toggle(c, on) { on ? classes.add(c) : classes.delete(c) }, contains: c => classes.has(c)}}
-  return {layout, toggle, $: sel => sel === '#layout' ? layout : sel === '#lnb .lnb-toggle' ? toggle : null}
+  const bg = {hidden: true, textContent: ''}
+  return {layout, toggle, bg, $: sel => sel === '#layout' ? layout : sel === '#lnb .lnb-toggle' ? toggle : sel === '#bg-work' ? bg : null}
 }
 function world(page, {max = 2, done = false, mktMax = 3, S = {}, narrow = false} = {}) {
   const routes = [], said = [], dom = fakeDom()
   const stepOf = p => PLAN_STEPS.findIndex(s => s.pages.some(([id]) => id === p)) + 1
   const ctx = {console, matchMedia: q => ({matches: narrow && /max-width/.test(q)}), S: {page, ...S}, el: node, route: p => routes.push(p), $: dom.$, feedback: (...a) => said.push(a), mktFlowStep: () => mktMax,
     button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
-    PLAN_STEPS, stepOf, flowStep: () => max, flowDone: () => done, entryPage: () => 'chat', mktSteps: () => MKT,
+    PLAN_STEPS, stepOf, flowStep: () => max, flowDone: () => done, entryPage: () => 'chat', newWork: () => routes.push('NEW'), mktSteps: () => MKT,
     areaOf: p => p === 'admin' ? 'admin' : p === 'home' ? 'home' : p === 'mywork' ? 'mywork' : ['refs', 'upload', 'insta', 'mktmine', 'mktstart', 'motion'].includes(p) ? 'mkt' : 'plan'}
   vm.createContext(ctx); vm.runInContext(code, ctx)
   const run = c => vm.runInContext(c, ctx)
@@ -42,6 +43,18 @@ const click = b => b.attrs.onclick()
 const find = (list, label) => buttons(list).find(b => text(b).includes(label))
 
 const tests = {
+  background_work_shows_on_every_screen_and_says_when_done() {
+    // 유튜브 영상을 만드는 동안 다른 화면에 가도 '뒤에서 만드는 중'이 보이고, 끝나면 알려 준다
+    const w = world('insta')
+    w.run("bgStart('youtube', '유튜브 영상')"); w.run("bgStart('instagram', '카드뉴스')")
+    assert.strictEqual(w.dom.bg.hidden, false); assert.ok(w.dom.bg.textContent.includes('유튜브 영상') && w.dom.bg.textContent.includes('카드뉴스'), w.dom.bg.textContent)
+    w.run("bgEnd('youtube', '유튜브 영상을 보냈어요.', 'refs')")
+    assert.ok(w.said.some(a => a[0] === '유튜브 영상을 보냈어요.'), '다른 화면에 있으면 끝났다고 알려 준다')
+    assert.ok(!w.dom.bg.textContent.includes('유튜브'), w.dom.bg.textContent)
+    w.run("bgEnd('instagram', '카드뉴스가 다 됐어요.', 'insta')")
+    assert.strictEqual(w.said.length, 1, '그 화면에 있으면 화면이 직접 보여 주므로 또 알리지 않는다')
+    assert.strictEqual(w.dom.bg.hidden, true)
+  },
   top_menu_has_only_the_areas() {
     const w = world('chat'); const areas = buttons(w.areas())
     assert.deepStrictEqual(areas.map(text), ['홈', '축제 기획 AI', 'SNS 마케팅 AI', '내 작업'])
@@ -148,6 +161,15 @@ const tests = {
     assert.strictEqual(text(world('insta').crumb()).replace(/\s+/g, ' ').trim(), 'SNS 마케팅 AI › 2단계 만들기 › 인스타그램')
     assert.strictEqual(text(world('mktmine').crumb()).replace(/\s+/g, ' ').trim(), 'SNS 마케팅 AI › 내 결과물')
     assert.strictEqual(text(world('myplans').crumb()).replace(/\s+/g, ' ').trim(), '축제 기획 AI › 내 기획안')
+  },
+  new_plan_tab_really_starts_a_new_plan() {
+    // '새 기획 만들기' 탭은 이름대로 새 기획을 시작한다(지우기 전 확인은 newWork 가 한다). 하던 작업은 '축제 기획 AI' 메뉴로 이어 간다.
+    for (const page of ['myplans', 'chat', 'final']) {
+      const w = world(page); const [[label, on, go], [label2, on2, go2]] = w.run('planTabs(S.page)')
+      assert.strictEqual(label, '새 기획 만들기'); assert.strictEqual(on, page !== 'myplans')
+      assert.strictEqual(typeof go, 'function'); go(); assert.deepStrictEqual(w.routes, ['NEW'])
+      assert.deepStrictEqual([label2, on2, go2], ['내 기획안', page === 'myplans', 'myplans'])
+    }
   },
   crumb_does_not_repeat_the_step_name() {
     // 단계 이름과 화면 이름이 같으면 한 번만: "4단계 최종 기획안 › 최종 기획안" 이 아니라 "4단계 최종 기획안"

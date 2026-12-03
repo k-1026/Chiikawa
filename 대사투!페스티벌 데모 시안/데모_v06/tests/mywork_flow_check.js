@@ -20,14 +20,15 @@ const GOODS = {designs: [{id: 'g1', item_name: '키링', concept: '여름밤', s
 const JOBS = [{id: 'j1', state: 'completed', character: 'daekimi', festival_name: '대구 여름 축제', at: 25 * DAY, video_url: 'https://example.test/v.mp4'},
   {id: 'j2', state: 'in_progress', character: 'both', festival_name: '', at: 5 * DAY}]
 
-function world({current = false, plans = PLANS, goods = GOODS, jobs = JOBS, goodsFails = false} = {}) {
+const MOTION = [{id: 'm1', state: 'completed', at: 28 * DAY, seconds: 8.2, video_url: 'https://example.test/m.mp4'}, {id: 'm2', state: 'failed', at: 2 * DAY}]
+function world({current = false, plans = PLANS, goods = GOODS, jobs = JOBS, goodsFails = false, motion = null} = {}) {
   const routes = [], opened = []
   const ctx = {console, Promise, Date, S: {page: 'mywork', user: {id: 1}, w: {marketing: {jobs}}}, el: node, routes, opened,
     button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
     p: (t, c) => node('p', {class: c}, t), heading: (t, d) => node('header', {}, node('h1', {}, t), node('p', {}, d)),
     route: p => routes.push(p), openVersion: (v, mine) => opened.push([v.id, mine]), entryPage: () => 'chat', flowStep: () => 3,
-    hasWork: () => current, mktName: id => ({daekimi: '대키미', both: '둘 다'})[id] || id, feedback: () => {},
-    api: url => url === '/api/plans' ? Promise.resolve(plans) : url === '/api/goods/list' ? (goodsFails ? Promise.reject(new Error('x')) : Promise.resolve(goods)) : Promise.reject(new Error(url))}
+    hasWork: () => current, mktMotionOn: () => motion !== null, mktName: id => ({daekimi: '대키미', both: '둘 다'})[id] || id, feedback: () => {},
+    api: url => url === '/api/plans' ? Promise.resolve(plans) : url === '/api/goods/list' ? (goodsFails ? Promise.reject(new Error('x')) : Promise.resolve(goods)) : url === '/api/motion/list' && motion !== null ? Promise.resolve({jobs: motion}) : Promise.reject(new Error(url))}
   vm.createContext(ctx); vm.runInContext(code, ctx)
   return {ctx, routes, opened, run: c => vm.runInContext(c, ctx)}
 }
@@ -35,6 +36,21 @@ const settle = () => new Promise(r => setImmediate(r))
 const rows = view => all(view, x => cls(x, 'work-row'))
 
 const tests = {
+  async challenge_videos_are_listed_on_my_computer() {
+    // 내 컴퓨터(시뮬레이션)에서 만든 마스코트 챌린지 영상도 영상 목록에 함께 보인다
+    const w = world({motion: MOTION}); const view = w.run('myWork()'); await settle(); await settle()
+    const t = text(view)
+    assert.ok(t.includes('영상 4'), t)
+    assert.ok(t.includes('마스코트 챌린지 영상'), t)
+    const items = w.ctx.workItems({plans: [], goods: [], jobs: [], motion: MOTION, current: null})
+    assert.strictEqual(JSON.stringify(items.map(i => [i.kind, i.act])), JSON.stringify([['video', 'motion'], ['video', 'motion']]))
+    const acts = w.ctx.workActions(items[0], true); acts[0].attrs.onclick(); assert.strictEqual(w.routes.join(), 'motion')
+    assert.ok(acts.some(a => a.attrs.href === 'https://example.test/m.mp4'), '완성된 영상은 내려받기')
+  },
+  async no_challenge_list_on_the_deployed_site() {
+    const w = world(); const view = w.run('myWork()'); await settle(); await settle()
+    assert.ok(!text(view).includes('마스코트 챌린지 영상'))
+  },
   async only_my_work_newest_first() {
     const w = world(); const items = w.ctx.workItems({plans: PLANS.plans, goods: GOODS.designs, jobs: JOBS, current: null})
     assert.deepStrictEqual([...items].map(i => i.kind), ['plan', 'video', 'goods', 'video'], '최근 순서(기획 30일 > 영상 25일 > 굿즈 20일 > 영상 5일)')

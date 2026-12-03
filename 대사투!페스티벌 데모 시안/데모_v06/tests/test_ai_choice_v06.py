@@ -168,6 +168,26 @@ class JobsTest(unittest.TestCase):
         jobs.start(1, dict)
         self.assertEqual(status_of(lambda: jobs.get(2, other)), 404)
 
+    def test_youtube_and_instagram_run_at_the_same_time(self):
+        # 유튜브 영상을 만드는 동안 인스타그램을 만들 수 있다. 같은 종류는 한 번에 하나.
+        jobs, release = J.Jobs(), threading.Event()
+        video = jobs.start(1, lambda: release.wait(5) and {}, kind='youtube')
+        insta = jobs.start(1, lambda: release.wait(5) and {}, kind='instagram')
+        self.assertEqual(status_of(lambda: jobs.start(1, dict, kind='youtube')), 409)
+        self.assertEqual(status_of(lambda: jobs.start(1, dict, kind='instagram')), 409)
+        plan = jobs.start(1, dict)   # 축제 기획도 따로
+        release.set()
+        for job in (video, insta, plan):
+            self.assertEqual(self.wait(jobs, 1, job)['state'], 'done')
+
+    def test_routes_get_their_own_kind(self):
+        import server_v06 as SV
+        self.assertEqual(SV.job_kind('/api/marketing/make'), 'youtube')
+        self.assertEqual(SV.job_kind('/api/marketing/cardnews-agent'), 'instagram')
+        self.assertEqual(SV.job_kind('/api/marketing/carousel'), 'instagram')
+        for p in ('/api/chat', '/api/plan', '/api/goods/design'):
+            self.assertEqual(SV.job_kind(p), 'ai')
+
 
 SLIDES = json.dumps({'slides': [{'headline': '제목%d' % i, 'body': '글'} for i in range(6)],
                      'caption': {'text': '게시 글', 'hashtags': []}, 'alt': '설명'})

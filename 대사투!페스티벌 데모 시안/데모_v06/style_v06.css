@@ -569,3 +569,18 @@ input[type=checkbox]:checked{background-color:rgba(var(--t2),.75)!important}
 .sp-main{display:flex;flex-direction:column;gap:2px;min-width:0}
 .sp-main strong{overflow-wrap:anywhere}
 @media (max-width:650px){.sp-row{grid-template-columns:1fr}}
+/* 창 닫기: 맥 창처럼 왼쪽 위 빨간 동그라미 × (누르는 곳은 32px, 보이는 동그라미는 16px) */
+.guide-head.c3-has-close{justify-content:flex-start!important;gap:10px!important}
+.guide-head>.c3-close{order:-1;flex:0 0 auto;position:relative;width:32px;height:32px;min-width:0;min-height:0;margin:-6px 0 -6px -8px;padding:0;border:0;border-radius:50%;
+ background:transparent;box-shadow:none;font-size:0;line-height:0;color:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.guide-head>.c3-close::before{content:'';position:absolute;inset:8px;border-radius:50%;background:#ff5f57;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.2);transition:background .15s}
+.guide-head>.c3-close::after{content:'';position:absolute;inset:8px;border-radius:50%;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 5l6 6M11 5l-6 6' stroke='%237a1410' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center/100% no-repeat}
+.guide-head>.c3-close:hover::before{background:#f2463c}
+.guide-head>.c3-close:active::before{background:#d63b32}
+.guide-head>.c3-close:focus-visible{outline:2px solid var(--green,#2f7d6d);outline-offset:0}
+
+
+/* 뒤에서 만드는 중(유튜브 영상·카드뉴스). AI 선택 단추 위에 작게 */
+.bg-work{position:fixed;left:12px;bottom:58px;z-index:99;max-width:calc(100vw - 24px);border:1px solid var(--line);border-radius:999px;padding:7px 13px;background:var(--white);color:var(--ink);font-size:13px;font-weight:700;box-shadow:0 4px 18px #192a2826}
+.bg-work[hidden]{display:none}

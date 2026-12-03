@@ -26,10 +26,10 @@ function world({photoMode = true} = {}) {
     render() {}, feedback() {}, confirm: () => true, route() {}, saveFile() {}, document: {createElement: () => ({click() {}})}, URL: {createObjectURL: () => ''},
     designs: [DESIGN('a', true), DESIGN('b', false)],
   }
-  ctx.api = async (path, body) => {
+  ctx.api = async (path, body, ms, opts = {}) => {
     log.api.push({path, body})
     if (path === '/api/goods/list') { log.loads++; return {items: {keyring: '아크릴 키링'}, groups: {}, designs: ctx.designs, enabled: true} }
-    if (path === '/api/goods/design' && !body.redo) { vm.runInContext('AIC', ctx).onProgress?.({done: 1, total: 2, ids: ['n1']}); log.loadsAtProgress = log.loads; return {designs: [{id: 'n1'}, {id: 'n2'}]} }
+    if (path === '/api/goods/design' && !body.redo) { opts.onProgress?.({done: 1, total: 2, ids: ['n1']}); log.loadsAtProgress = log.loads; return {designs: [{id: 'n1'}, {id: 'n2'}]} }
     if (path === '/api/goods/design' && body.redo) return {designs: [{id: 'r1'}]}
     return {}
   }
@@ -59,7 +59,7 @@ const tests = {
     await w.run('goodsLoad()'); const before = w.log.loads
     await w.run('goodsMake()')
     assert.strictEqual(w.log.loadsAtProgress, before + 1)   // 첫 시안이 끝나자마자 목록을 다시 읽는다
-    assert.strictEqual(w.run('AIC.onProgress'), null)        // 끝나면 진행 알림을 끊는다
+    assert.ok(!w.run('AIC.onProgress'), '진행 알림은 작업마다 따로 받는다(함께 쓰는 칸을 쓰지 않는다)')
   },
   async progress_panel_shows_steps_and_count() {
     const w = world()

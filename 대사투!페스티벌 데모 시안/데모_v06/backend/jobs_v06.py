@@ -30,16 +30,17 @@ class Jobs:
     def __init__(self, clock=time.time):
         self._clock, self._lock, self._jobs = clock, threading.Lock(), {}
 
-    def start(self, uid, work):
-        """work() 를 뒤에서 돌리고 작업 번호를 돌려준다. 한 사람은 한 번에 하나만 돌린다."""
+    def start(self, uid, work, kind='ai'):
+        """work() 를 뒤에서 돌리고 작업 번호를 돌려준다. 한 사람은 종류(kind)마다 한 번에 하나만 돌린다.
+        그래서 유튜브 영상을 만드는 동안 인스타그램을 만들 수 있지만, 같은 것을 두 번 눌러 두 번 만들지는 않는다."""
         job_id = secrets.token_urlsafe(18)
         with self._lock:
             old = self._clock() - KEEP_SECONDS
             for key in [k for k, j in self._jobs.items() if j['ended'] is not None and j['ended'] < old]:
                 del self._jobs[key]
-            if any(j['uid'] == uid and j['ended'] is None for j in self._jobs.values()):
+            if any(j['uid'] == uid and j.get('kind', 'ai') == kind and j['ended'] is None for j in self._jobs.values()):
                 raise Error('이미 처리 중인 AI 작업이 있어요. 끝난 뒤 다시 시도해 주세요.', 409)
-            job = self._jobs[job_id] = {'uid': uid, 'ended': None, 'out': {'state': 'running'}}
+            job = self._jobs[job_id] = {'uid': uid, 'kind': kind, 'ended': None, 'out': {'state': 'running'}}
 
         def run():
             _current.job = (self, job)

@@ -4,6 +4,9 @@
    단계·잠금·이동 규칙은 본문 위 단계 표시와 같다. 두 영역 모두 앞 단계를 마쳐야 다음 단계가 열리고,
    잠긴 단계를 누르면 붉은 안내가 살짝 흔들리며 잠깐(1.2초) 떴다가 사라진다. 왼쪽 메뉴는 화살표로 접을 수 있고, 영역에 들어올 때마다 다시 펴진다. */
 const NAV_AREAS=[['home','홈'],['plan','축제 기획 AI'],['mkt','SNS 마케팅 AI'],['mywork','내 작업']];
+/* 축제 기획 AI 본문 위 탭. '새 기획 만들기'는 이름대로 새 기획을 시작한다(저장 안 한 내용이 있으면 newWork 가 먼저 묻는다).
+   하던 작업으로 돌아갈 때는 위쪽 '축제 기획 AI' 메뉴나 홈의 '이전 기획 이어하기'를 쓴다. */
+function planTabs(page){const list=page==='myplans'||page==='compare';return [['새 기획 만들기',!list,()=>newWork()],['내 기획안',list,'myplans']]}
 function navAreas(){const area=areaOf(S.page);return NAV_AREAS.map(([id,label])=>button(label,()=>route(id==='plan'?entryPage():id==='mkt'?'mktstart':id==='mywork'?'mywork':'home'),'nav-button',{'aria-current':area===id?'page':false}))}
 const STEP_NOTICE_MS=1200;
 /* 잠긴 단계를 눌렀을 때 붉은 작은 안내. */
@@ -43,3 +46,9 @@ function navCrumb(){const area=areaOf(S.page);if(area!=='plan'&&area!=='mkt')ret
  if(i<0)parts.push(S.page==='myplans'?'내 기획안':S.page==='compare'?'내 기획안 › 버전 비교':S.page==='mktmine'?'내 결과물':'');
  else{const s=steps[i],page=s.pages.find(([id])=>id===S.page)[1];parts.push((i+1)+'단계 '+s.label);if(s.pages.length>1&&page!==s.label)parts.push(page)}
  return el('nav',{class:'crumb','aria-label':'지금 위치'},parts.filter(Boolean).join(' › '))}
+/* 뒤에서 만드는 작업(유튜브 영상·카드뉴스). 다른 화면에 가도 계속 돌고, 화면 아래에 '뒤에서 만드는 중'을 보여 준다.
+   끝났을 때 그 작업 화면(page)이 아니면 알림으로 알려 준다. */
+const BG=new Map();
+function bgPaint(){const n=$('#bg-work');if(!n)return;n.hidden=!BG.size;n.textContent=BG.size?'⏳ 뒤에서 만드는 중: '+[...BG.values()].join(' · '):''}
+function bgStart(key,label){BG.set(key,label);bgPaint()}
+function bgEnd(key,done,page){BG.delete(key);bgPaint();if(done&&S.page!==page)feedback(done)}

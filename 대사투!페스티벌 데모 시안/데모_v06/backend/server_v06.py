@@ -92,6 +92,11 @@ LONG_AI={'/api/chat','/api/chat/edit','/api/plan','/api/plan/narrative'}  # 어�
 _PAID_SEM=threading.BoundedSemaphore(3)  # 오래 걸리는 유료 작업이 무료 사용자의 자리를 막지 않게 따로 둔다
 # 고른 AI 로 결과를 만드는 요청. 유료 모델을 고르면 뒤에서 처리하고 화면이 결과를 확인한다.
 JOBS=jobs_v06.Jobs()
+def job_kind(path):
+    """뒤에서 도는 작업의 종류. 종류가 다르면 동시에 돌 수 있다(유튜브 영상 만드는 동안 인스타그램 만들기)."""
+    if path=='/api/marketing/make':return 'youtube'
+    if path in ('/api/marketing/cardnews-agent','/api/marketing/carousel'):return 'instagram'
+    return 'ai'
 
 def user_lock(uid):
     with _LOCK:return _USER_LOCKS.setdefault(uid,threading.Lock())
@@ -389,10 +394,10 @@ class Handler(BaseHTTPRequestHandler):
             paid=AC.for_route(AC.parse(b.get('ai')),p)
             if paid:
                 AC.check(STORE,u,paid)
-                return self.output({'job':JOBS.start(u['id'],self.job_work(p,b,u))},202)
+                return self.output({'job':JOBS.start(u['id'],self.job_work(p,b,u),job_kind(p))},202)
             # 기획봇 대화·기획안·설명 글은 무료 API 로도 몇 분 걸린다. 화면이 background 를 보내면 뒤에서 돌려 중간에 끊기지 않게 한다.
             if p in LONG_AI and b.get('background') is True:
-                return self.output({'job':JOBS.start(u['id'],self.job_work(p,b,u))},202)
+                return self.output({'job':JOBS.start(u['id'],self.job_work(p,b,u),job_kind(p))},202)
         if p=='/api/references':
             import youtube_v06 as Y
             return self.output(Y.handle(STORE,u,b))
@@ -401,7 +406,7 @@ class Handler(BaseHTTPRequestHandler):
             # 분석(약 70초)과 생성 요청을 한 번에 하므로 웹 프록시(120초)에 끊기지 않게 늘 뒤에서 돌린다
             if p=='/api/marketing/make' and not getattr(self,'in_job',False):
                 if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다.',503)
-                return self.output({'job':JOBS.start(u['id'],self.job_work(p,b,u))},202)
+                return self.output({'job':JOBS.start(u['id'],self.job_work(p,b,u),job_kind(p))},202)
             if p in ['/api/marketing/confirm','/api/marketing/status','/api/marketing/delete']:
                 if p.endswith('status'):STORE.limit('vstat:'+str(u['id']),600,3600)
                 return self.output(getattr(M,p.rsplit('/',1)[1])(STORE,u,b,user_lock(u['id'])))
@@ -412,7 +417,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not getattr(self,'in_job',False):
                     CA.clean_input(b);CA.agent_env()   # 입력·연결이 잘못됐으면 바로 알린다
                     STORE.limit('cardnews:'+str(u['id']),10,3600)
-                    return self.output({'job':JOBS.start(u['id'],self.job_work(p,b,u))},202)
+                    return self.output({'job':JOBS.start(u['id'],self.job_work(p,b,u),job_kind(p))},202)
                 return self.output(CA.create(b,report=jobs_v06.report))
             if p=='/api/marketing/carousel':
                 if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다.',503)

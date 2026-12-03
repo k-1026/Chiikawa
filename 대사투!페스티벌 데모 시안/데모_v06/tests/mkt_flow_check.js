@@ -13,14 +13,14 @@ const text = n => n == null ? '' : typeof n === 'object' ? n.children.map(text).
 const all = (n, pred, out = []) => { if (n && typeof n === 'object') { if (pred(n)) out.push(n); n.children.forEach(c => all(c, pred, out)) } return out }
 const buttons = n => all(n, x => x.tag === 'button')
 
-function world({local = false, role = 'owner', jobs, car, up} = {}) {
+function world({local = false, role = 'owner', jobs, car, up, motion = []} = {}) {
   const routes = [], said = []
-  const ctx = {console, S: {user: {id: 1, role}, status: {features: {local_motion: local}}, w: jobs ? {marketing: {jobs}} : {}, ...(car ? {car: {user: 1, files: car}} : {})},
+  const ctx = {console, setTimeout, clearTimeout, snsPostedCard: () => null, S: {user: {id: 1, role}, status: {features: {local_motion: local}}, w: jobs ? {marketing: {jobs}} : {}, ...(car ? {car: {user: 1, files: car}} : {})},
     ...(up ? {UP: {cards: {ytvideo: {items: up}, reel: {items: []}, carousel: {items: []}}}} : {}),
     el: node, p: (t, c = '') => node('p', {class: c}, t), heading: (t, d) => node('div', {class: 'page-heading'}, node('h1', {}, t), node('p', {}, d)),
     button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
     areaTabs: (label, items) => node('div', {class: 'area-tabs', 'aria-label': label}, ...items.map(([t, on, target]) => node('button', {'aria-selected': String(on), onclick: () => routes.push(target)}, t))),
-    render: () => {}, route: page => routes.push(page), feedback: (...a) => said.push(a), motionSection: () => node('div', {class: 'motion-studio'}, '마스코트 챌린지 영상 (쇼츠·릴스 시연)')}
+    render: () => {}, api: url => url === '/api/motion/list' ? Promise.resolve({jobs: motion}) : Promise.reject(new Error(url)), route: page => routes.push(page), feedback: (...a) => said.push(a), motionSection: () => node('div', {class: 'motion-studio'}, '마스코트 챌린지 영상 (쇼츠·릴스 시연)')}
   vm.createContext(ctx); vm.runInContext(code, ctx); vm.runInContext(navCode, ctx)
   return {routes, said, run: c => vm.runInContext(c, ctx)}
 }
@@ -29,6 +29,24 @@ const press = (view, label) => { const b = buttons(view).find(x => text(x).trim(
 const pickSns = (w, name) => { press(w.run('mktStart()'), name + ' 고르기 →'); return w.run('mktStart()') }
 
 const tests = {
+  youtube_video_is_shown_as_background_work() {
+    assert.ok(code.includes("bgStart('youtube','유튜브 영상')") && code.includes("bgEnd('youtube'"), '유튜브 영상 만들기는 뒤에서 만드는 중으로 보인다')
+  },
+  async my_results_show_challenge_videos_on_my_computer() {
+    // 내 컴퓨터(시뮬레이션)에서 만든 마스코트 챌린지 영상이 '내 결과물'에도 보인다
+    const motion = [{id: 'm1', state: 'completed', at: 1796214209, video_url: 'https://example.test/m.mp4'}, {id: 'm2', state: 'failed', at: 1796206811}]
+    const w = world({local: true, motion}); const view = w.run('marketingResults()')
+    await new Promise(r => setTimeout(r, 0)); await new Promise(r => setTimeout(r, 0))
+    const t = text(view)
+    assert.ok(t.includes('마스코트 챌린지 영상'), t)
+    assert.ok(!t.includes('아직 만든 영상이 없어요'), '영상이 있으면 비었다고 하지 않는다: ' + t)
+    assert.ok(all(view, n => n.tag === 'video' && n.attrs.src === 'https://example.test/m.mp4').length === 1, '완성 영상은 바로 보여 준다')
+    press(view, '챌린지 영상 화면으로'); assert.strictEqual(w.routes.join(), 'motion')
+  },
+  async my_results_without_motion_stay_as_before() {
+    const w = world(); const view = w.run('marketingResults()'); await new Promise(r => setTimeout(r, 0))
+    assert.ok(text(view).includes('아직 만든 영상이 없어요')); assert.ok(!text(view).includes('챌린지'))
+  },
   steps_open_one_after_another() {
     const w = world(); assert.strictEqual(w.run('mktFlowStep()'), 1, '처음에는 1단계만')
     press(pickSns(w, 'YouTube'), '쇼츠 영상 만들기 →')
