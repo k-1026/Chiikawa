@@ -30,8 +30,6 @@ class Error(Exception):
 
 def now(): return int(time.time())
 KST=__import__('datetime').timezone(__import__('datetime').timedelta(hours=9))
-INVITE_DAYS=7
-INVITE_GONE='초대 링크가 만료되었거나 이미 사용되었어요. 기관 담당자에게 새 링크를 요청해 주세요.'
 def day_end(text):
     """'YYYY-MM-DD' → 그날 한국 시간 끝(23:59:59)의 시각."""
     import datetime as D
@@ -197,7 +195,6 @@ class Store:
         with self.db() as db:db.execute('DELETE FROM sessions WHERE token=?',(digest(raw),))
 
     def register(self,b):
-        if b.get('invite'):return self.register_invited(b)
         org=str(b.get('org_id',''))
         if org not in dict(ORGS): raise Error('소속 기관을 선택해 주세요.')
         eid,name,method,contact,hashed=self._applicant(b)
@@ -240,77 +237,6 @@ class Store:
         self.require_access(u)
         if u.get('agency'):raise Error('기관 담당자만 할 수 있어요.',403)
         return u
-
-    def create_invite(self,u,b):
-        self.require_staff(u)
-        if u['role']=='manager':raise Error('외주업체 초대는 기관 담당자나 최고관리자가 해요.',403)
-        if u['role']=='owner':
-            org=str(b.get('org_id',''))
-            if org not in dict(ORGS):raise Error('외주업체를 맡길 기관을 선택해 주세요.')
-        else:
-            org=u['org_id']
-            if org not in dict(ORGS):raise Error('기관 소속 계정만 외주업체를 초대할 수 있어요.',403)
-        agency=unicodedata.normalize('NFC',str(b.get('agency','')).strip())
-        if not re.fullmatch(r'[^\x00-\x1f<>"\'`]{2,60}',agency) or not agency.strip():raise Error('외주업체 이름을 2~60자로 입력해 주세요.')
-        until=day_end(b.get('access_until'))
-        if until<=now():raise Error('계약 종료일은 오늘 이후로 입력해 주세요.')
-        if until>now()+366*86400:raise Error('이용 기간은 최대 1년까지 정할 수 있어요. 계약이 길면 나중에 다시 초대해 주세요.')
-        self.limit('invite:%d'%u['id'],20,86400)
-        code=secrets.token_urlsafe(24);t=now()
-        with self.db() as db:
-            db.execute('INSERT INTO invites(code,org_id,agency,access_until,created_by,created_at,expires_at) VALUES(?,?,?,?,?,?,?)',(digest(code),org,agency,until,u['id'],t,t+INVITE_DAYS*86400))
-        self.event(u['id'],'agency_invite',detail='%s · %s · ~%s'%(org,agency,day_text(until)))
-        return {'code':code,'org_name':dict(ORGS)[org],'agency':agency,'access_until':day_text(until),'expires_in_days':INVITE_DAYS}
-
-    def _invite(self,db,code):
-        code=str(code or '')
-        if not re.fullmatch(r'[A-Za-z0-9_-]{20,64}',code):return None
-        r=db.execute('SELECT * FROM invites WHERE code=? AND used_by=0 AND expires_at>?',(digest(code),now())).fetchone()
-        return dict(r) if r and r['access_until']>now() else None
-
-    def invite_info(self,code):
-        with self.db() as db:inv=self._invite(db,code)
-        if not inv:raise Error(INVITE_GONE,404)
-        return {'org_name':dict(ORGS).get(inv['org_id'],inv['org_id']),'agency':inv['agency'],'access_until':day_text(inv['access_until'])}
-
-    def register_invited(self,b):
-        eid,name,method,contact,hashed=self._applicant(b,agency=True)
-        try:
-            with self.db() as db:
-                db.execute('BEGIN IMMEDIATE')
-                inv=self._invite(db,b.get('invite'))
-                if not inv:raise Error(INVITE_GONE,404)
-                uid=db.execute('INSERT INTO users(org_id,employee_id,name,password,method,contact,consent_at,created_at,agency,access_until,invited_by) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
-                               (inv['org_id'],eid,name,hashed,method,contact,now(),now(),inv['agency'],inv['access_until'],inv['created_by'])).lastrowid
-                db.execute('UPDATE invites SET used_by=? WHERE code=?',(uid,inv['code']))
-        except sqlite3.IntegrityError: raise Error('이 아이디는 쓸 수 없어요. 다른 아이디를 입력해 주세요.',409)
-        self.event(uid,'registration',uid,'외주 초대로 가입 · 운영자 열람·처리 안내 동의');return self.user(uid)
-
-    def _approve_invited(self,u):
-        """초대받은 외주 계정은 연락처 인증을 마치면 승인한다. 초대한 사람이 그사이 막혔으면 최고관리자 승인을 기다린다."""
-        if not u.get('agency') or u['status']!='pending' or not u.get('invited_by'):return
-        inviter=self.user(u['invited_by'])
-        if not inviter or inviter.get('agency') or not inviter['verified'] or inviter['status']!='approved':return
-        note='초대: %s(%s) · 외주 %s · 이용 ~%s'%(inviter['name'],dict(ORGS).get(u['org_id'],u['org_id']),u['agency'],day_text(u['access_until']))
-        with self.db() as db:db.execute("UPDATE users SET status='approved',affiliation_note=? WHERE id=? AND status='pending'",(note,u['id']))
-        self.event(inviter['id'],'agency_approved',u['id'],note)
-
-    def agency_members(self,u):
-        self.require_staff(u)
-        everything=u['role']=='owner'
-        with self.db() as db:
-            rows=[dict(r) for r in db.execute("SELECT * FROM users WHERE agency<>''"+('' if everything else ' AND org_id=?')+' ORDER BY created_at DESC',() if everything else (u['org_id'],)).fetchall()]
-            names={r['id']:r['name'] for r in db.execute('SELECT id,name FROM users').fetchall()}
-        return [{'id':r['id'],'name':r['name'],'agency':r['agency'],'org_id':r['org_id'],'org_name':dict(ORGS).get(r['org_id'],r['org_id']),'status':r['status'],'verified':r['verified'],
-                 'access_until':day_text(r['access_until']),'active':r['status']=='approved' and bool(r['verified']) and r['access_until']>now(),'invited_by':names.get(r['invited_by'],'')} for r in rows]
-
-    def end_agency(self,u,target):
-        self.require_staff(u);t=self.user(target)
-        if not t or not t.get('agency') or (u['role']!='owner' and t['org_id']!=u['org_id']):raise Error('같은 기관의 외주 계정만 정리할 수 있어요.',404)
-        with self.db() as db:
-            db.execute("UPDATE users SET status='suspended',reason=? WHERE id=?",('기관 담당자가 이용을 끝냈어요.',t['id']))
-            db.execute('DELETE FROM sessions WHERE user_id=?',(t['id'],))
-        self.event(u['id'],'agency_ended',t['id'],t['agency'])
 
     def login(self,b,ip):
         self.limit('login:'+ip,12,900)
@@ -475,7 +401,7 @@ class Store:
             if ok:
                 db.execute('UPDATE users SET verified=1 WHERE id=?',(u['id'],));db.execute('DELETE FROM challenges WHERE user_id=?',(u['id'],))
         if not ok:raise Error('인증번호가 일치하지 않습니다.')
-        self.event(u['id'],'contact_verified');self._approve_invited(self.user(u['id']));return self.user(u['id'])
+        self.event(u['id'],'contact_verified');return self.user(u['id'])
 
     def require_access(self,u):
         if not u:raise Error('로그인이 필요합니다.',401)
