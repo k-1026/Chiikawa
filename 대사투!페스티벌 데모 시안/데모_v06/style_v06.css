@@ -153,3 +153,10 @@ strong>.brand-logo{margin-right:6px}
 @media(prefers-reduced-motion:reduce){.notice.brief{animation:none}}
 /* 조건 칸 '?' 도움말: 누르기 쉽게 28px */
 .cond-q{width:28px;height:28px;font-size:15px}
+/* 의견 보내기 창과 받은 의견 표 */
+.opinion-form{display:grid;gap:12px;margin:6px 0 18px}.opinion-form textarea{width:100%;min-height:120px}
+.opinion-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}.opinion-list li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--white)}
+.opinion-list li p,.opinion-text{margin:6px 0 0;white-space:pre-wrap;word-break:break-word}.opinion-text{max-width:360px}
+.opinion-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.opinion-meta small{color:var(--muted)}
+.pill.opinion-new{background:var(--lavender);color:var(--purple-dark)}.pill.opinion-seen{background:#e7effd;color:#1f4a9c}.pill.opinion-done{background:#e4f4ec;color:var(--green)}
+.opinion-sent{color:var(--green);font-weight:700}.opinion-filter{margin:4px 0 12px}
