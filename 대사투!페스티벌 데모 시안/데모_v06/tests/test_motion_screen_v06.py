@@ -47,6 +47,16 @@ class MotionScreenTests(unittest.TestCase):
         done = subprocess.run(['node', str(ROOT / 'tests' / 'dreamina_free_check.js')], capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    def test_phone_is_blocked(self):
+        done = subprocess.run(['node', str(ROOT / 'tests' / 'device_check.js')], capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        html = (ROOT / 'index_v06.html').read_text(encoding='utf-8')
+        self.assertLess(html.index('device_v06.js'), html.index('app_v06.js'))
+        self.assertIn("'/device_v06.js'", (ROOT / 'backend' / 'server_v06.py').read_text(encoding='utf-8'))
+        self.assertIn("'device_v06.js'", (ROOT / 'tools' / 'package_vercel.py').read_text(encoding='utf-8'))
+        boot = next(line for line in (ROOT / 'app_v06.js').read_text(encoding='utf-8').splitlines() if line.startswith('(async()=>{'))
+        self.assertTrue(boot.startswith('(async()=>{if(isPhone()){phoneScreen();return}'), '서버를 부르기 전에 휴대폰이면 멈춘다')
+
     def test_opinion_flow(self):
         done = subprocess.run(['node', str(ROOT / 'tests' / 'opinion_flow_check.js')], capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)

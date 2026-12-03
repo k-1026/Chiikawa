@@ -164,3 +164,5 @@ strong>.brand-logo{margin-right:6px}
 .mkt-sns-card h2{display:flex;align-items:center;gap:8px}.mkt-sns-card .brand-logo{width:28px;height:28px}
 .mkt-sns-picked{align-items:center;gap:10px;margin:0 0 14px}.mkt-sns-picked .pill{display:inline-flex;align-items:center;gap:6px}.mkt-sns-picked .brand-logo{width:16px;height:16px}
 .ig-switch{align-items:center;gap:10px;margin:-6px 0 16px}.ig-switch .ig-kinds{display:flex;gap:6px}
+/* 휴대폰 접속 안내 */
+.phone-block{max-width:420px;margin:40px auto;text-align:center}.phone-block h1{font-size:22px;margin:0 0 12px}.phone-address{font-weight:700;word-break:break-all;color:var(--purple-dark)}
