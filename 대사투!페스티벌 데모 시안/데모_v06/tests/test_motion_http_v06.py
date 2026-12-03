@@ -154,7 +154,7 @@ class RouteTests(unittest.TestCase):
         with patch.object(M, 'save_file', side_effect=must_not_run) as save:
             for client in (self.anonymous, self.manager):
                 self.assertEqual(self.head_only(client, 'file', 60 * 1024 * 1024), 404)
-            self.assertEqual(self.head_only(self.owner, 'file', 71 * 1024 * 1024), 413)
+            self.assertEqual(self.head_only(self.owner, 'file', 141 * 1024 * 1024), 413)
             self.assertEqual(self.head_only(self.owner, 'prepare', 1300000), 413)
         save.assert_not_called()
 

@@ -120,7 +120,7 @@ class FileTests(Base):
                 M.save_file(self.root, 1, kind, raw)
 
     def test_rejects_too_big_files(self):
-        for kind, head, limit in (('image', PNG, 10), ('video', MP4, 50)):
+        for kind, head, limit in (('image', PNG, 10), ('video', MP4, 100)):
             with self.assertRaises(Error):
                 M.save_file(self.root, 1, kind, head + b'0' * (limit * 1024 * 1024))
 
@@ -141,6 +141,11 @@ class FileTests(Base):
                           M.estimate(5, 'genjutsu', '480p'), M.estimate(6, 'genjutsu', '480p'), M.estimate(5, 'genjutsu', '720p'),
                           M.estimate(None, 'genjutsu', '480p')),
                          (10, 30, 18, 17, 20, 35, None))
+
+    def test_estimate_caps_by_output_length(self):
+        # 50초 영상: Genjutsu Lite 는 15초만, Seedance 는 30초만 만들어 그만큼만 든다
+        self.assertEqual((M.estimate(50, 'genjutsu_lite', '480p'), M.estimate(50, 'seedance', '480p'), M.estimate(50, 'genjutsu', '480p')),
+                         (15, 113, 163))
 
 
 class PutTests(unittest.TestCase):
@@ -215,7 +220,7 @@ class PrepareTests(Base):
 
     def test_bad_requests_are_refused_before_any_upload(self):
         link = 'https://cdn.example.com/a.mp4'
-        for changes in ({'seconds': 15.5}, {'seconds': None}, {'seconds': 0}, {'seconds': float('nan')}, {'seconds': True},
+        for changes in ({'seconds': 50.5}, {'seconds': None}, {'seconds': 0}, {'seconds': float('nan')}, {'seconds': True},
                         {'seconds': '6'}, {'link': link}, {'video_id': None}, {'video_id': self.image},
                         {'image_id': self.video}, {'video_id': None, 'link': 'http://cdn.example.com/a.mp4'}):
             with self.assertRaises(Error, msg=changes):
@@ -318,6 +323,15 @@ class ManyPhotoTests(Base):
         self.refused(400, self.confirm, job)
         self.assertNotIn('motion_control', self.call.tools)
         self.assertEqual(self.stored()[0]['state'], 'ready')
+
+    def test_long_video_accepted_but_kling_refused_over_30s(self):
+        self.body['seconds'] = 50
+        job = self.ready()
+        self.refused(400, lambda: self.confirm(job, model='kling'))
+        self.assertNotIn('motion_control', self.call.tools)
+        call = Fake(generate_video={'jobs': [{'job_id': JOB}]})
+        self.confirm(job, call, model='genjutsu', resolution='480p')
+        self.assertIn('generate_video', call.tools)
 
 
 class ConfirmTests(Base):
