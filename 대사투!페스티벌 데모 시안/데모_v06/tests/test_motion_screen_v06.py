@@ -43,6 +43,23 @@ class MotionScreenTests(unittest.TestCase):
         done = subprocess.run(['node', str(ROOT / 'tests' / 'wait_flow_check.js')], capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    def test_opinion_flow(self):
+        done = subprocess.run(['node', str(ROOT / 'tests' / 'opinion_flow_check.js')], capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_opinion_is_wired_served_and_packaged(self):
+        html = (ROOT / 'index_v06.html').read_text(encoding='utf-8')
+        self.assertLess(html.index('opinion_v06.js'), html.index('app_v06.js'))
+        self.assertIn("'/opinion_v06.js'", (ROOT / 'backend' / 'server_v06.py').read_text(encoding='utf-8'))
+        self.assertIn("'opinion_v06.js'", (ROOT / 'tools' / 'package_vercel.py').read_text(encoding='utf-8'))
+        app = (ROOT / 'app_v06.js').read_text(encoding='utf-8')
+        shell = next(line for line in app.splitlines() if line.startswith('function shell()'))
+        self.assertLess(shell.index('opinionButton()'), shell.index("button('로그아웃'"), '로그아웃 바로 옆(앞)에 있어야 해요')
+        admin = next(line for line in app.splitlines() if line.startswith('function admin()'))
+        self.assertIn("feedback:'받은 의견'", admin)
+        self.assertIn('opinionAdmin(content)', app)
+        self.assertIn("feedback_status:'의견 상태 변경'", app)
+
     def test_script_is_served_and_packaged(self):
         html = (ROOT / 'index_v06.html').read_text(encoding='utf-8')
         self.assertLess(html.index('marketing_v06.js'), html.index('motion_v06.js'))

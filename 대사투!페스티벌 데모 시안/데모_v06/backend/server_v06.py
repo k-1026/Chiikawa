@@ -96,6 +96,15 @@ def user_lock(uid):
     with _LOCK:return _USER_LOCKS.setdefault(uid,threading.Lock())
 
 _SNS=None;_SNS_LOCK=threading.Lock()
+_FEEDBACK=None
+def feedback_app():
+    """현재 STORE 에 대한 '의견 보내기' 저장소 하나. 표가 없어도 서버 시작에는 영향이 없다."""
+    global _FEEDBACK
+    with _SNS_LOCK:
+        if _FEEDBACK is None or _FEEDBACK.store is not STORE:
+            import feedback_v06
+            _FEEDBACK=feedback_v06.Feedback(STORE)
+        return _FEEDBACK
 def sns_app():
     """현재 STORE 에 대한 SNS 앱 하나. SNS 쪽 문제가 서버 시작이나 다른 기능에 번지지 않도록 처음 쓸 때 불러와 만든다."""
     global _SNS
@@ -199,6 +208,7 @@ class Handler(BaseHTTPRequestHandler):
             STORE.require_access(u)
             if p.startswith('/api/sns/') and sns_app().get(self,p,u,session):return
             if p=='/api/workspace':return self.output(STORE.workspace(u['id']))
+            if p=='/api/feedback/mine':return self.output({'items':feedback_app().mine(u)})
             if p=='/api/plans':
                 import plans_v06 as P
                 return self.output(P.listing(STORE,u))
@@ -227,6 +237,7 @@ class Handler(BaseHTTPRequestHandler):
                     paid=STORE.paid_users();users=[{**STORE.public(r),'paid_ai':r['role']=='owner' or r['id'] in paid} for r in rows]
                     return self.output({'users':with_poster_flags(users)})
                 if p=='/api/admin/test-domains':return self.output({'domains':STORE.test_domains()})
+                if p=='/api/admin/feedback':return self.output(feedback_app().listing(u))
                 if p=='/api/admin/audit':
                     with STORE.db() as db:events=[dict(r) for r in db.execute('SELECT a.*,u.name as actor_name FROM audit a LEFT JOIN users u ON u.id=a.actor ORDER BY a.id DESC LIMIT 300')]
                     return self.output({'events':events})
@@ -243,7 +254,7 @@ class Handler(BaseHTTPRequestHandler):
                 page_cookie=self.raw_session();STORE.renew_session(page_cookie)
             else:page_cookie,_=STORE.new_session(old=self.raw_session())
             f=ROOT/'index_v06.html'
-        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/upload_v06.js','/docs_v06.js','/marketing_v06.js','/motion_v06.js','/carousel_v06.js','/nav_v06.js','/mywork_v06.js','/myplans_v06.js','/ai_choice_v06.js','/plan_paper_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
+        elif p in ['/style_v06.css','/app_v06.js','/journey_v06.js','/goods_v06.js','/upload_v06.js','/docs_v06.js','/marketing_v06.js','/motion_v06.js','/carousel_v06.js','/nav_v06.js','/mywork_v06.js','/myplans_v06.js','/opinion_v06.js','/ai_choice_v06.js','/plan_paper_v06.js','/plan_template_v06.json']:f=ROOT/p[1:]
         elif p.startswith('/assets_v06/'):
             f=(ROOT/p[1:]).resolve()
             if not f.is_relative_to((ROOT/'assets_v06').resolve()) or f.suffix.lower() not in ['.png','.jpg','.webp','.svg','.mp4','.vtt']:raise Error('찾을 수 없습니다.',404)
@@ -371,6 +382,7 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/api/verify/confirm':return self.output({'user':STORE.public(STORE.verify(u,b.get('code')))})
         STORE.require_access(u)
         if p.startswith('/api/sns/') and sns_app().post(self,p,b,u):return
+        if p=='/api/feedback':return self.output({'item':feedback_app().send(u,b)})
         if p.startswith('/api/motion/'):return self.motion(p,b,u['id'])
         if p in AC.AREA and not getattr(self,'in_job',False):
             paid=AC.for_route(AC.parse(b.get('ai')),p)
@@ -414,6 +426,8 @@ class Handler(BaseHTTPRequestHandler):
         if p.startswith('/api/admin/'):
             STORE.require_owner(u)
             if p=='/api/admin/mail-test':return self.output(STORE.mail_test(u,b.get('to')))
+            m=re.fullmatch(r'/api/admin/feedback/(\d{1,12})',p)
+            if m:feedback_app().set_status(u,int(m[1]),b.get('status'));return self.output({'ok':True})
             m=re.fullmatch(r'/api/admin/users/(\d+)/paid-ai',p)
             if m:
                 target=int(m[1])
