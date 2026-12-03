@@ -198,6 +198,16 @@ const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
   assert.ok(text(host).includes('이 컴퓨터의 구독 사용'));
   assert.ok(!text(host).includes('유료 API'));
   assert.ok(text(toggle()).includes('Claude + API (내 구독 포함)'));
+  assert.ok(text(host).includes('남은 횟수 9 / 10'));
+  // 서버가 횟수 제한 없음(unlimited)이라고 알리면 남은 횟수 대신 그렇게 보인다
+  aiForget();
+  box.api = async () => ({ local: true, unlimited: ['claude', 'gpt'], options: [{ id: 'claude', connected: true }, { id: 'gpt', connected: true }], allowed: true, limit: 10, remaining: 0 });
+  aiDock(host);
+  await settle();
+  toggle().attrs.onclick();
+  opt('claude', 'paid').attrs.onclick();
+  assert.ok(text(host).includes('횟수 제한 없음'));
+  assert.ok(!text(host).includes('남은 횟수'));
   AIC.picked = ['claude', 'gpt'];
   assert.strictEqual(vm.runInContext('aiNames()', box), 'Google Gemini');
   console.log('ai_choice_check OK');

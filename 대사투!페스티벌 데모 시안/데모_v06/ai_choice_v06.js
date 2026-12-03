@@ -15,6 +15,8 @@ function aiLocal(){return !!AIC.info?.local}
 /* 내 구독·계정으로 쓰는가(시뮬레이션). 이때는 유료·기관 비용이라고 보이지 않는다. */
 function aiMine(id){return aiLocal()||AIC.info?.options?.find(o=>o.id===id)?.via==='subscription'}
 function aiAllMine(ids=AIC.picked){return ids.length>0&&ids.every(aiMine)}
+/* 시뮬레이션에서 내 구독·계정으로 쓰면 횟수를 세지 않는다(서버가 unlimited 로 알려 준다). */
+function aiCount(info,ids=AIC.picked){return !info?'확인 중':ids.every(id=>info.unlimited?.includes(id))?'횟수 제한 없음':'24시간 안에 남은 횟수 '+info.remaining+' / '+info.limit}
 const AI_COMMAND={claude:'Claude Code',gpt:'Codex'};
 /* 기획봇 대화·기획안·설명 글은 무료 API 로도 몇 분 걸려서 언제나 서버가 뒤에서 처리하게 한다(화면 대기 시간에 끊기지 않게). */
 const AI_LONG=['/api/chat','/api/chat/edit','/api/plan','/api/plan/narrative'];
@@ -55,9 +57,9 @@ function aiRow({id,label}){
 function aiPanelRows(){
  const info=AIC.info,rows=AI_ROWS.map(aiRow);
  if(!AIC.picked.length)rows.push(p('지금은 무료 API 만 써요.','hint'));
- else if(aiLocal())rows.push(p('이 컴퓨터의 구독 사용 · 24시간 안에 남은 횟수 '+info.remaining+' / '+info.limit,'hint'),
+ else if(aiLocal())rows.push(p('이 컴퓨터의 구독 사용 · '+aiCount(info),'hint'),
   p('구독 사용 한도를 함께 써요. GPT 는 굿즈 시안 이미지에만 써요. 캐러셀 문구, 웹 검색, 지침 문서 검색, 첨부 PDF·이미지 읽기, 영상 분석, 굿즈 추천은 무료 API 를 써요.','hint'));
- else rows.push(p((aiAllMine()?AIC.picked.map(id=>id==='claude'?'Claude 는 내 Claude 구독':'GPT 는 내 ChatGPT 계정').join(', ')+'으로 무료 시연(배포 사이트는 기관 API 비용)':AIC.picked.includes('claude')&&aiMine('claude')?'Claude 는 내 Claude 구독으로 무료 시연(배포 사이트는 기관 API 비용)':'유료 API(기관 비용)')+' · 24시간 안에 남은 횟수 '+(info?info.remaining+' / '+info.limit:'확인 중'),'hint'),
+ else rows.push(p((aiAllMine()?AIC.picked.map(id=>id==='claude'?'Claude 는 내 Claude 구독':'GPT 는 내 ChatGPT 계정').join(', ')+'으로 무료 시연(배포 사이트는 기관 API 비용)':AIC.picked.includes('claude')&&aiMine('claude')?'Claude 는 내 Claude 구독으로 무료 시연(배포 사이트는 기관 API 비용)':'유료 API(기관 비용)')+' · '+aiCount(info),'hint'),
   p((info?.options.find(o=>o.id==='gpt')?.via==='subscription'?'GPT 는 내 ChatGPT 계정으로 굿즈 시안 그림에만 무료 시연해요(캐러셀 문구는 무료 API, 배포 사이트는 기관 API 비용).':'GPT 는 캐러셀 문구와 굿즈 시안 이미지에만 써요.')+' 웹 검색, 지침 문서 검색, 첨부 PDF·이미지 읽기, 영상 분석, 굿즈 추천은 무료 API 를 써요.','hint'));
  return rows}
 /* 화면 왼쪽 아래의 선택 창. 평소에는 한 줄로 접혀 있고 화살표를 누르면 열린다.
