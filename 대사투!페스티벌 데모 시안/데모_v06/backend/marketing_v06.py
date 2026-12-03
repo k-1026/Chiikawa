@@ -22,7 +22,8 @@ KOREAN = {'daekimi': '대키미', 'oejimong': '외지몽'}
 DEFAULT_NAME = '대사투! 페스티벌'
 JOBS_MAX = 10
 RUNNING = ('queued', 'in_progress')
-ENDED = ('completed', 'failed', 'nsfw', 'canceled')
+ENDED = ('completed', 'failed', 'nsfw', 'ip_detected', 'canceled')   # ip_detected: 저작권 제한으로 거부
+REASON_MAX = 160
 # Higgsfield 가 접수하지 않았다고 볼 수 있는 상태 코드와 안내
 REFUSED = {400: '영상 서비스가 요청 형식을 받지 않았어요. 운영자에게 알려 주세요.', 401: '영상 서비스 키가 올바르지 않아요. 운영자에게 알려 주세요.',
            403: '영상 서비스의 잔액이 부족해요. 운영자에게 알려 주세요.', 422: '영상 서비스가 요청 내용을 받지 않았어요. 운영자에게 알려 주세요.',
@@ -62,6 +63,19 @@ def video_id(link):
 def limit_value(name, default):
     value = os.getenv(name, '')
     return int(value) if value.isdigit() else default
+
+
+def fail_reason(reply):
+    """영상 서비스가 알려 준 실패 이유(글자만, 짧게). 주소가 섞인 글은 보여 주지 않는다."""
+    for key in ('error', 'message', 'reason', 'detail'):
+        value = reply.get(key) if isinstance(reply, dict) else None
+        if isinstance(value, dict):
+            value = value.get('message')
+        if isinstance(value, str):
+            text = ' '.join(value.split())[:REASON_MAX]
+            if text and '://' not in text:
+                return text
+    return ''
 
 
 def stored(workspace):
@@ -271,6 +285,8 @@ def status(store, user, body, lock, studio=None):
             pass
     elif state in ENDED + RUNNING:
         changes = {'state': state}
+        if state in ENDED:
+            changes['reason'] = fail_reason(reply)
     marketing = _update(store, user, lock, job['id'], **changes) if changes else stored(store.workspace(user['id']))
     return {'id': job['id'], 'marketing': marketing}
 
