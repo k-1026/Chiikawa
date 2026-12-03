@@ -581,11 +581,14 @@ input[type=checkbox]:checked{background-color:rgba(var(--t2),.75)!important}
 .guide-head>.c3-close:focus-visible{outline:2px solid var(--green,#2f7d6d);outline-offset:0}
 
 
-/* 뒤에서 만드는 중(유튜브 영상·카드뉴스). AI 선택 단추 위에 작게 */
-.bg-work{position:fixed;left:12px;bottom:58px;z-index:99;max-width:calc(100vw - 24px);border:1px solid var(--line);border-radius:999px;padding:7px 13px;background:var(--white);color:var(--ink);font-size:13px;font-weight:700;box-shadow:0 4px 18px #192a2826}
+/* 뒤에서 만드는 중(유튜브 영상·카드뉴스). AI 선택 단추 위에 작은 표시로, 완료되면 초록으로 바뀐다 */
+.bg-work{position:fixed;left:12px;bottom:58px;z-index:99;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100vw - 24px)}
 .bg-work[hidden]{display:none}
 
 /* 기획봇: 첨부 파일을 우리 기관 양식으로 쓰기 */
 .attachment-chip .chip-form{margin-left:6px;white-space:nowrap}
 .chat-form-bar{margin:0 0 10px}
 .chat-form-bar .row{gap:6px;margin-top:6px}
+.bg-chip{border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--white);color:var(--ink);font-size:12px;font-weight:700;box-shadow:0 4px 18px #192a2826;cursor:pointer;min-height:0}
+.bg-chip.is-done{border-color:#2f7d6d;color:#1f5f52;background:#eef8f4}
+.bg-chip.is-failed{border-color:#d9822b;color:#8a4b0f;background:#fff6ec}

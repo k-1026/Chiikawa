@@ -51,7 +51,7 @@ assert.strictEqual(run('carPostText(c)', {c: {agentCaption: '에이전트 캡션
 assert.strictEqual(run('carPostText(c)', {c: {agentCaption: null, draft: {caption: {text: '초안', hashtags: ['#대구']}}}}), '초안\n\n#대구')
 // 화면에 이미지 에이전트 단추가 있고, 그 요청은 서버의 카드뉴스 에이전트로 간다
 const src = fs.readFileSync(__dirname + '/../carousel_v06.js', 'utf8')
-assert.ok(src.includes("'이미지 에이전트로 디자인까지 자동 만들기'")); assert.ok(src.includes("api('/api/marketing/cardnews-agent'")); assert.ok(src.includes("bgStart('instagram','카드뉴스')") && src.includes("bgEnd('instagram'"), '카드뉴스는 뒤에서 만드는 중으로 보인다')
+assert.ok(src.includes("'이미지 에이전트로 디자인까지 자동 만들기'")); assert.ok(src.includes("api('/api/marketing/cardnews-agent'")); assert.ok(src.includes("bgStart('instagram','카드뉴스','insta')") && src.includes("bgEnd('instagram'"), '카드뉴스는 뒤에서 만드는 중으로 보인다')
 // 보내는 곳 안내: 배포 사이트는 문구 AI 하나, 시뮬레이션(내 Claude 구독)은 이미지 에이전트가 Claude·GPT 를 쓴다고 따로 알린다
 ctx.aiNames = () => 'Google Gemini'
 ctx.AIC = {info: {options: [{id: 'claude', connected: false}]}}

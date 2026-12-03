@@ -107,11 +107,11 @@ function carouselStudio(){const c=carState();const status=el('div',{role:'status
  /* 이미지 에이전트(king 브랜치에서 가져온 디자인 스튜디오): 문구·디자인·캡션을 한 번에. 끝나면 바로 업로드할 수 있다. */
  async function runAgent(){if(c.busy)return;c.error='';if(c.input.topic.trim().length<2){c.error='알리고 싶은 주제를 2자 이상 적어 주세요.';paintStatus();return}
   if((c.draft||c.files.length)&&!confirm('지금 만든 내용을 버리고 이미지 에이전트로 새로 만들까요?'))return;
-  c.busy='agent';c.since=Date.now();c.agentProgress=null;c.agentPreview=null;paintStatus();check();const sent={...c.input};if(typeof bgStart==='function')bgStart('instagram','카드뉴스');
+  c.busy='agent';c.since=Date.now();c.agentProgress=null;c.agentPreview=null;paintStatus();check();const sent={...c.input};if(typeof bgStart==='function')bgStart('instagram','카드뉴스','insta');
   const onProgress=p=>{c.agentProgress=p;if(p?.preview&&!c.agentPreview){c.agentPreview=p.preview;paintStatus()}};   // 미리보기는 한 번만 그린다
   try{const r=await api('/api/marketing/cardnews-agent',sent,100000,{onProgress});const files=await carFromAgent(r.slides||[]);if(!files.length)throw new Error('카드 이미지를 받지 못했어요. 다시 눌러 주세요.');
    carDropFiles(c);c.draft=null;c.used=sent;c.files=files;c.agentCaption=String(r.caption||'')}
-  catch(e){c.error=e.message}finally{c.busy='';c.agentPreview=null;if(typeof bgEnd==='function')bgEnd('instagram',c.error?'카드뉴스를 만들지 못했어요: '+c.error:'카드뉴스가 다 됐어요. 인스타그램 화면에서 확인해 주세요.','insta')}   // 유튜브 영상을 만드는 동안에도 따로 돈다
+  catch(e){c.error=e.message}finally{c.busy='';c.agentPreview=null;if(typeof bgEnd==='function')bgEnd('instagram',c.error?'카드뉴스를 만들지 못했어요: '+c.error:'카드뉴스가 다 됐어요. 인스타그램 화면에서 확인해 주세요.','insta',!c.error)}   // 유튜브 영상을 만드는 동안에도 따로 돈다
   if(!here())return;if(editor.isConnected){paintStatus();paintEditor();paintOutput();if(c.files.length)output.scrollIntoView({block:'start'})}else if(S.page==='insta')render()}
  paintStatus();paintEditor();paintOutput();
  const sendNote=el('p',{class:'hint'});
