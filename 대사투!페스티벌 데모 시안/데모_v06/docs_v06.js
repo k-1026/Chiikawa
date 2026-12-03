@@ -147,6 +147,54 @@ function runnerShip(stage,me,them,fromMe,fromThem){
   at(()=>cls(ship,'is-flying',true),SHIP_MS*.36);at(()=>cls(ship,'is-empty',true),SHIP_MS*.55);at(()=>{cls(ship,'is-flying',false);cls(ship,'is-empty',false)},SHIP_MS*.74);
   at(()=>runnerRecover(stage),SHIP_MS)})}
 function runnerLoop(stage,alive){runnerPlace(stage,['daekimi','oejimong']);const next=()=>setTimeout(()=>{if(!alive())return;runnerMishap(stage);next()},6000+Math.random()*6000);next()}
+/* ── 결승선: 기다림이 끝나 결과가 나오면, 달리던 자리 그대로 약 2초 동안 'FINISH!' 결승 테이프가 다가오고
+   대키미·외지몽 중 한 명(각각 50%, 달리던 순서와 상관없음)이 먼저 지나가 테이프를 끊는다. 이긴 아이는 글로 보여 준다.
+   결과 화면은 그 밑에 이미 그려져 있고, 결승 장면은 그 위에 잠깐 떠 있다가 사라진다(누를 수 없음).
+   3초도 안 걸린 짧은 작업, 다른 화면으로 간 경우, 같은 작업을 다시 그린 경우(15초마다 새로 그리는 화면), 오류가 뜬 경우에는 보여 주지 않는다. */
+const RUN_NAMES={daekimi:'대키미',oejimong:'외지몽'};
+const FINISH_MS=2200,FINISH_MIN=3000,FINISH_AT=78;   // 보여 주는 시간·최소 기다림(ms)·결승선 자리(%)
+function runnerWinner(rand=Math.random){return rand()<0.5?'daekimi':'oejimong'}
+function runnerWinText(who){return RUN_NAMES[who]+' 승리!'}
+function waitShouldFinish(s){return !!(s&&s.elapsed>=FINISH_MIN&&s.sameView&&!s.redrawn&&s.visible&&!s.alert)}
+function finishStage(order,winner){
+ const tape=el('div',{class:'run-tape'},el('span',{class:'run-tape-flag'},'FINISH!'),el('span',{class:'run-tape-line top'}),el('span',{class:'run-tape-line bottom'}));
+ const runner=(who,i)=>{const n=el('span',{class:'run-frames run-'+who+(who===winner?' is-win':' is-lose')},el('img',{src:'assets_v06/run/'+who+'_run_sprite.png',alt:''}));n.style.left=(i?RUN_SLOTS.front:RUN_SLOTS.back)+'%';return n};
+ return el('div',{class:'run-stage run-finish'},el('div',{class:'run-sky'}),el('div',{class:'run-ground'}),tape,el('div',{class:'run-pack'},...order.map(runner)),
+  el('div',{class:'run-win',role:'status'},runnerWinText(winner)))}
+/* 결승 장면 틀기(브라우저에서만). rect = 사라진 달리기 칸이 있던 자리(화면 좌표), host = 그 칸이 들어 있던 곳(창 안이면 그 창) */
+function finishPlay(rect,order,host,rand=Math.random){
+ const winner=runnerWinner(rand),loser=winner==='daekimi'?'oejimong':'daekimi',g=finishStage(order,winner),W=rect.width;
+ if(host===document.body){g.style.left=rect.left+'px';g.style.top=rect.top+'px'}
+ else{const h=host.getBoundingClientRect();g.style.position='absolute';g.style.left=(rect.left-h.left-host.clientLeft+host.scrollLeft)+'px';g.style.top=(rect.top-h.top-host.clientTop+host.scrollTop)+'px'}
+ g.style.width=W+'px';g.style.height=rect.height+'px';host.append(g);
+ const tape=g.querySelector('.run-tape'),win=g.querySelector('.run-win'),me=g.querySelector('.run-'+winner),them=g.querySelector('.run-'+loser);
+ const done=()=>{g.classList.add('is-out');setTimeout(()=>g.remove(),350)};
+ if(runnerCalm()||typeof me.animate!=='function'){tape.classList.add('is-broken');win.classList.add('is-on');setTimeout(done,FINISH_MS);return winner}
+ const line=W*FINISH_AT/100,x0=me.offsetLeft,mw=me.offsetWidth||60,dx=W*1.1-x0,y0=them.offsetLeft,tw=them.offsetWidth||60;
+ tape.animate([{transform:`translateX(${W*(100-FINISH_AT)/100+20}px)`},{transform:'translateX(0)'}],{duration:700,easing:'ease-out',fill:'backwards'});
+ const START=450,RUN=1100;me.classList.add('is-sprint');
+ me.animate([{transform:'translateX(0)'},{transform:`translateX(${dx}px)`}],{duration:RUN,delay:START,easing:'linear',fill:'forwards'});      // 이긴 아이: 쌩 달려 결승선을 지나 화면 밖으로
+ them.animate([{transform:'translateX(0)'},{transform:`translateX(${Math.max(0,line-tw-10-y0)}px)`}],{duration:RUN+500,delay:START,easing:'ease-out',fill:'forwards'});   // 진 아이: 결승선 바로 앞까지
+ const cross=START+RUN*Math.min(1,Math.max(0,(line-(x0+mw*.8))/dx));   // 이긴 아이 코끝이 결승선에 닿는 때
+ setTimeout(()=>{tape.classList.add('is-broken');win.classList.add('is-on')},cross);
+ setTimeout(done,FINISH_MS);return winner}
+/* 기다림 표시를 지켜보다가 사라지면(결과로 바뀌면) 결승 장면을 띄운다 */
+const WAITS=new Set();let waitWatch=null;
+function waitTrack(node,stage,since){
+ if(typeof MutationObserver==='undefined'||typeof document==='undefined'||!document.body||typeof requestAnimationFrame!=='function')return;
+ const w={node,stage,since,rect:null,host:null,view:location.hash,at:0};WAITS.add(w);
+ const look=()=>{if(!WAITS.has(w)||!node.isConnected)return;const r=stage.getBoundingClientRect();if(r.width&&r.height){w.rect=r;w.host=stage.closest('dialog[open]')||document.body;w.view=location.hash;w.at=Date.now()}requestAnimationFrame(look)};
+ requestAnimationFrame(look);
+ if(waitWatch)return;
+ waitWatch=new MutationObserver(()=>{for(const x of [...WAITS]){if(x.node.isConnected)continue;WAITS.delete(x);waitEnded(x)}});
+ waitWatch.observe(document.body,{childList:true,subtree:true})}
+function waitEnded(w){if(w.node._noFinish)return;   // 사용자가 대기 화면만 닫음(작업은 계속) → 결승 아님
+ const r=w.rect,live=[...WAITS].filter(x=>x.node.isConnected);
+ const alert=!!r&&[...document.querySelectorAll('[role=alert],.error')].some(a=>{const b=a.getBoundingClientRect();return b.width&&b.bottom>r.top-40&&b.top<r.bottom+240&&b.right>r.left&&b.left<r.right});
+ const s={elapsed:Date.now()-w.since,sameView:location.hash===w.view,redrawn:live.some(x=>x.since===w.since),
+  visible:!!r&&document.visibilityState!=='hidden'&&Date.now()-w.at<1500&&r.bottom>0&&r.top<innerHeight&&(w.host===document.body||w.host.isConnected&&w.host.open),alert};
+ if(!waitShouldFinish(s))return;
+ finishPlay(r,w.stage._order||['daekimi','oejimong'],w.host)}
 function waitBox(text,since=Date.now(),opts={}){
  const stage=runnerStage(),num=el('span',{class:'wait-ring-num'},'0%');
  const ring=el('div',{class:'wait-ring',role:'progressbar','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':'0','aria-label':'진행률'},num);
@@ -157,6 +205,7 @@ function waitBox(text,since=Date.now(),opts={}){
   num.textContent=pct+'%';ring.setAttribute('aria-valuenow',pct);ring.style.setProperty('--p',pct)};
  let shown=false;tick();const timer=setInterval(()=>{if(node.isConnected){shown=true;tick()}else if(shown||Date.now()-since>600000)clearInterval(timer)},1000);
  runnerLoop(stage,()=>node.isConnected||(!shown&&Date.now()-since<600000));
+ waitTrack(node,stage,since);
  return node;
 }
 /* 예상 시간 안내: '보통 약 N · 남은 시간 약 M'. 실제 진행(몇 개 중 몇 개)을 알면 지금까지 속도로 남은 시간을 다시 잰다. */
@@ -167,4 +216,4 @@ function waitEstimate(s,expect,progress){if(!expect)return '';
 function waitLabel(sec){return sec<60?'약 '+sec+'초':sec%60?'약 '+Math.floor(sec/60)+'분 '+(sec%60)+'초':'약 '+sec/60+'분'}
 /* 화면을 덮는 대기 표시. 돌려주는 함수를 부르면 사라진다. 응답이 늦어도 빠져나갈 수 있게 닫기 버튼을 둔다(작업은 계속된다). */
 function waitOverlay(text){return waitOverlayIn(document.body,text)}
-function waitOverlayIn(host,text){const box=waitBox(text);const node=el('div',{class:'wait-overlay'},box);box.append(button('대기 화면 닫기 (파일 준비는 계속돼요)',()=>node.remove(),'button secondary small'));host.append(node);return ()=>node.remove()}
+function waitOverlayIn(host,text){const box=waitBox(text);const node=el('div',{class:'wait-overlay'},box);box.append(button('대기 화면 닫기 (파일 준비는 계속돼요)',()=>{box._noFinish=true;node.remove()},'button secondary small'));host.append(node);return ()=>node.remove()}

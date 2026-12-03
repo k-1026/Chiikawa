@@ -620,3 +620,19 @@ input[type=checkbox]:checked{background-color:rgba(var(--t2),.75)!important}
 .bg-side-text{display:flex;flex-direction:column;gap:2px;min-width:0}
 .bg-side-item.is-done strong{color:#1f5f52}
 .bg-side-item.is-failed strong{color:#8a4b0f}
+/* 결승선: 기다림이 끝나면 약 2초 동안 'FINISH!' 테이프를 한 명이 먼저 지나가고 이긴 아이를 글로 보여 준다(docs_v06.js finishPlay). 누를 수 없음 */
+.run-stage.run-finish{position:fixed;z-index:1200;margin:0;pointer-events:none;transition:opacity .3s ease;box-shadow:0 8px 24px #192a281f}
+.run-stage.run-finish.is-out{opacity:0}
+.run-finish .run-pack{animation:none}
+.run-finish .run-frames.is-win{z-index:2}
+.run-tape{position:absolute;left:78%;top:8px;bottom:22px;width:12px;z-index:3}
+.run-tape-flag{position:absolute;top:0;left:50%;transform:translateX(-50%);padding:3px 9px;border-radius:6px;background:#ff5f57;color:#fff;font-size:12px;font-weight:800;letter-spacing:.06em;white-space:nowrap;box-shadow:0 2px 8px #ff5f5755}
+.run-tape-line{position:absolute;left:0;width:12px;background:repeating-conic-gradient(#1f2b29 0 25%,#fff 0 50%) 0 0/12px 12px;border-radius:2px;box-shadow:0 0 0 1px #1f2b2922;transition:transform .45s ease-out,opacity .45s ease-out}
+.run-tape-line.top{top:26px;height:calc(50% - 13px);transform-origin:50% 0}
+.run-tape-line.bottom{bottom:0;height:calc(50% - 13px);transform-origin:50% 100%}
+.run-tape.is-broken .run-tape-line.top{transform:rotate(-38deg);opacity:.15}
+.run-tape.is-broken .run-tape-line.bottom{transform:rotate(38deg);opacity:.15}
+.run-win{position:absolute;left:40%;top:14px;z-index:4;transform:translate(-50%,-6px) scale(.9);opacity:0;padding:6px 16px;border-radius:999px;background:#fff;color:#1f5f52;font-size:18px;font-weight:800;white-space:nowrap;box-shadow:0 6px 18px #192a2826;transition:opacity .25s ease,transform .25s ease}
+.run-win.is-on{opacity:1;transform:translate(-50%,0) scale(1)}
+@media (prefers-reduced-motion:reduce){.run-tape-line,.run-win,.run-stage.run-finish{transition:none}}
+

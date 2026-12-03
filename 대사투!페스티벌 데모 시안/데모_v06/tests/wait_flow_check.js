@@ -132,6 +132,39 @@ const tests = {
     start(); await new Promise(setImmediate)
     assert.ok(w.timers.length >= before + 5)               // 시작한 뒤: 지침·우주선·빈 우주선·끝·정리
   },
+  // 결승선: 기다림이 끝나면 'FINISH!' 테이프를 대키미·외지몽 중 한 명(각각 50%)이 먼저 지나가고, 이긴 아이를 글로 보여 준다
+  finish_winner_is_each_fifty_percent() {
+    const w = world()
+    assert.strictEqual(w.run('runnerWinner(() => 0.1)'), 'daekimi')
+    assert.strictEqual(w.run('runnerWinner(() => 0.9)'), 'oejimong')
+    assert.strictEqual(w.run('runnerWinner(() => 0.4999)'), 'daekimi')
+    assert.strictEqual(w.run('runnerWinner(() => 0.5)'), 'oejimong')
+    const n = 20000, wins = w.run(`(() => { let d = 0; for (let i = 0; i < ${n}; i++) if (runnerWinner() === 'daekimi') d++; return d })()`)
+    assert.ok(Math.abs(wins / n - 0.5) < 0.02, wins / n)          // 실제 무작위로 돌려도 반반
+    assert.strictEqual(w.run('runnerWinText("daekimi")'), '대키미 승리!')
+    assert.strictEqual(w.run('runnerWinText("oejimong")'), '외지몽 승리!')
+  },
+  finish_stage_has_tape_and_winner_text() {
+    const w = world()
+    const g = w.run("finishStage(['daekimi', 'oejimong'], 'daekimi')")
+    assert.ok(String(g.attrs.class).split(' ').includes('run-finish'))
+    assert.ok(text(byClass(g, 'run-tape')[0]).includes('FINISH!'))
+    const win = byClass(g, 'run-win')[0]
+    assert.strictEqual(win.attrs.role, 'status'); assert.ok(text(win).includes('대키미 승리!'))
+    assert.ok(byClass(g, 'run-daekimi')[0].classList.contains('is-win'))
+    assert.ok(byClass(g, 'run-oejimong')[0].classList.contains('is-lose'))
+    assert.deepStrictEqual([byClass(g, 'run-daekimi')[0].style.left, byClass(g, 'run-oejimong')[0].style.left], ['30%', '56%'])   // 달리던 자리 그대로(뒤, 앞)
+  },
+  finish_only_when_work_really_ended() {
+    const w = world()
+    const ok = {elapsed: 8000, sameView: true, redrawn: false, visible: true, alert: false}
+    w.ctx.ok = ok
+    assert.strictEqual(w.run('waitShouldFinish(ok)'), true)
+    for (const [k, v] of [['elapsed', 2000], ['sameView', false], ['redrawn', true], ['visible', false], ['alert', true]]) {
+      w.ctx.s = {...ok, [k]: v}
+      assert.strictEqual(w.run('waitShouldFinish(s)'), false, k)   // 짧은 작업·다른 화면으로 감·같은 작업 다시 그림·안 보임·오류 → 결승 장면 없음
+    }
+  },
   no_mishaps_when_motion_is_reduced() {
     const w = world()
     w.ctx.matchMedia = () => ({matches: true})
