@@ -25,7 +25,8 @@ const MKT = [{label: '만들 것 고르기', hint: '영상 · 캐러셀', pages:
 function fakeDom() {
   const classes = new Set(), toggle = {attrs: {}, textContent: '', setAttribute(k, v) { this.attrs[k] = v }}
   const layout = {classList: {toggle(c, on) { on ? classes.add(c) : classes.delete(c) }, contains: c => classes.has(c)}}
-  return {layout, toggle, $: sel => sel === '#layout' ? layout : sel === '#lnb .lnb-toggle' ? toggle : null}
+  const bg = {hidden: true, textContent: ''}
+  return {layout, toggle, bg, $: sel => sel === '#layout' ? layout : sel === '#lnb .lnb-toggle' ? toggle : sel === '#bg-work' ? bg : null}
 }
 function world(page, {max = 2, done = false, mktMax = 3, S = {}, narrow = false} = {}) {
   const routes = [], said = [], dom = fakeDom()
@@ -42,6 +43,18 @@ const click = b => b.attrs.onclick()
 const find = (list, label) => buttons(list).find(b => text(b).includes(label))
 
 const tests = {
+  background_work_shows_on_every_screen_and_says_when_done() {
+    // 유튜브 영상을 만드는 동안 다른 화면에 가도 '뒤에서 만드는 중'이 보이고, 끝나면 알려 준다
+    const w = world('insta')
+    w.run("bgStart('youtube', '유튜브 영상')"); w.run("bgStart('instagram', '카드뉴스')")
+    assert.strictEqual(w.dom.bg.hidden, false); assert.ok(w.dom.bg.textContent.includes('유튜브 영상') && w.dom.bg.textContent.includes('카드뉴스'), w.dom.bg.textContent)
+    w.run("bgEnd('youtube', '유튜브 영상을 보냈어요.', 'refs')")
+    assert.ok(w.said.some(a => a[0] === '유튜브 영상을 보냈어요.'), '다른 화면에 있으면 끝났다고 알려 준다')
+    assert.ok(!w.dom.bg.textContent.includes('유튜브'), w.dom.bg.textContent)
+    w.run("bgEnd('instagram', '카드뉴스가 다 됐어요.', 'insta')")
+    assert.strictEqual(w.said.length, 1, '그 화면에 있으면 화면이 직접 보여 주므로 또 알리지 않는다')
+    assert.strictEqual(w.dom.bg.hidden, true)
+  },
   top_menu_has_only_the_areas() {
     const w = world('chat'); const areas = buttons(w.areas())
     assert.deepStrictEqual(areas.map(text), ['홈', '축제 기획 AI', 'SNS 마케팅 AI', '내 작업'])

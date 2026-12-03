@@ -50,6 +50,11 @@ const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
   const replies = [{ state: 'running' }, new Error('network'), { state: 'done', result: { ok: 1 } }];
   const get = async url => { assert.strictEqual(url, '/api/jobs/abc'); const r = replies.shift(); if (r instanceof Error) throw r; return r; };
   same(await aiWait('abc', { get, sleep: async () => {} }), { ok: 1 });
+  { // 두 작업이 같이 돌아도 진행 상황은 각자 받는다
+    const seen = { a: [], b: [] }, steps = id => { let n = 0; return async () => (++n < 2 ? { state: 'running', progress: { id } } : { state: 'done', result: id }) }
+    const [x, y] = await Promise.all([aiWait('a', { get: steps('a'), sleep: async () => {}, onProgress: p => seen.a.push(p.id) }), aiWait('b', { get: steps('b'), sleep: async () => {}, onProgress: p => seen.b.push(p.id) })])
+    same([x, y, seen.a, seen.b], ['a', 'b', ['a'], ['b']])
+  }
 
   // 서버가 알려 준 실패는 그 말 그대로
   await assert.rejects(aiWait('abc', { get: async () => ({ state: 'error', error: '한도', status: 429 }), sleep: async () => {} }),

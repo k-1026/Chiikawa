@@ -46,3 +46,9 @@ function navCrumb(){const area=areaOf(S.page);if(area!=='plan'&&area!=='mkt')ret
  if(i<0)parts.push(S.page==='myplans'?'내 기획안':S.page==='compare'?'내 기획안 › 버전 비교':S.page==='mktmine'?'내 결과물':'');
  else{const s=steps[i],page=s.pages.find(([id])=>id===S.page)[1];parts.push((i+1)+'단계 '+s.label);if(s.pages.length>1&&page!==s.label)parts.push(page)}
  return el('nav',{class:'crumb','aria-label':'지금 위치'},parts.filter(Boolean).join(' › '))}
+/* 뒤에서 만드는 작업(유튜브 영상·카드뉴스). 다른 화면에 가도 계속 돌고, 화면 아래에 '뒤에서 만드는 중'을 보여 준다.
+   끝났을 때 그 작업 화면(page)이 아니면 알림으로 알려 준다. */
+const BG=new Map();
+function bgPaint(){const n=$('#bg-work');if(!n)return;n.hidden=!BG.size;n.textContent=BG.size?'⏳ 뒤에서 만드는 중: '+[...BG.values()].join(' · '):''}
+function bgStart(key,label){BG.set(key,label);bgPaint()}
+function bgEnd(key,done,page){BG.delete(key);bgPaint();if(done&&S.page!==page)feedback(done)}

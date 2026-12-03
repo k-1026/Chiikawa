@@ -107,11 +107,11 @@ function videoStudio(where){const m=mktState();const connected=!!S.status?.featu
   if(current.isConnected){refresh();if(made)current.scrollIntoView({block:'start'})}
   else{if(made)feedback('분석이 끝났어요. 영상 만들던 화면에서 이어서 해 주세요.');if(MKT_PAGES.includes(S.page))render()}}
  function refresh(){paintStatus();paintCurrent()}
- async function run(){if(m.busy)return;m.error='';if(!m.link.trim()){m.error='YouTube 영상 링크를 붙여 넣어 주세요.';paintStatus();return}m.busy='prepare';m.since=Date.now();paintStatus();let made=false;
+ async function run(){if(m.busy)return;m.error='';if(!m.link.trim()){m.error='YouTube 영상 링크를 붙여 넣어 주세요.';paintStatus();return}m.busy='prepare';m.since=Date.now();paintStatus();let made=false;if(typeof bgStart==='function')bgStart('youtube','유튜브 영상');
   const [model,resolution]=mktPick();
   try{const r=await api('/api/marketing/make',{link:m.link,character:m.character,model,resolution},250000);if(S.mkt!==m||!S.w)return;mktApply(r.marketing);m.focus=r.id;m.free=null;made=true}
   catch(e){m.error=e.message}
-  finally{m.busy=''}
+  finally{m.busy='';if(typeof bgEnd==='function')bgEnd('youtube',made?'':'유튜브 영상을 만들지 못했어요. 쇼츠 화면에서 확인해 주세요.','refs')}   // 다른 화면에서 인스타그램을 만들고 있어도 계속 돈다
   if(S.mkt!==m||!S.w)return;
   if(m.error&&!made){try{const w=await api('/api/workspace');if(S.mkt===m&&S.w){mktApply(w.marketing);const left=mktJobs().find(j=>j.state==='ready');if(left)m.focus=left.id}}catch(x){}}   // 분석 뒤 보내기만 실패했으면 그 작업을 보여 준다
   if(current.isConnected){refresh();if(made)current.scrollIntoView({block:'start'})}

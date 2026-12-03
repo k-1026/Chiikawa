@@ -29,6 +29,9 @@ const press = (view, label) => { const b = buttons(view).find(x => text(x).trim(
 const pickSns = (w, name) => { press(w.run('mktStart()'), name + ' 고르기 →'); return w.run('mktStart()') }
 
 const tests = {
+  youtube_video_is_shown_as_background_work() {
+    assert.ok(code.includes("bgStart('youtube','유튜브 영상')") && code.includes("bgEnd('youtube'"), '유튜브 영상 만들기는 뒤에서 만드는 중으로 보인다')
+  },
   async my_results_show_challenge_videos_on_my_computer() {
     // 내 컴퓨터(시뮬레이션)에서 만든 마스코트 챌린지 영상이 '내 결과물'에도 보인다
     const motion = [{id: 'm1', state: 'completed', at: 1796214209, video_url: 'https://example.test/m.mp4'}, {id: 'm2', state: 'failed', at: 1796206811}]
