@@ -4,6 +4,9 @@
    단계·잠금·이동 규칙은 본문 위 단계 표시와 같다. 두 영역 모두 앞 단계를 마쳐야 다음 단계가 열리고,
    잠긴 단계를 누르면 붉은 안내가 살짝 흔들리며 잠깐(1.2초) 떴다가 사라진다. 왼쪽 메뉴는 화살표로 접을 수 있고, 영역에 들어올 때마다 다시 펴진다. */
 const NAV_AREAS=[['home','홈'],['plan','축제 기획 AI'],['mkt','SNS 마케팅 AI'],['mywork','내 작업']];
+/* 축제 기획 AI 본문 위 탭. '새 기획 만들기'는 이름대로 새 기획을 시작한다(저장 안 한 내용이 있으면 newWork 가 먼저 묻는다).
+   하던 작업으로 돌아갈 때는 위쪽 '축제 기획 AI' 메뉴나 홈의 '이전 기획 이어하기'를 쓴다. */
+function planTabs(page){const list=page==='myplans'||page==='compare';return [['새 기획 만들기',!list,()=>newWork()],['내 기획안',list,'myplans']]}
 function navAreas(){const area=areaOf(S.page);return NAV_AREAS.map(([id,label])=>button(label,()=>route(id==='plan'?entryPage():id==='mkt'?'mktstart':id==='mywork'?'mywork':'home'),'nav-button',{'aria-current':area===id?'page':false}))}
 const STEP_NOTICE_MS=1200;
 /* 잠긴 단계를 눌렀을 때 붉은 작은 안내. */

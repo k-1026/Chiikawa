@@ -146,8 +146,15 @@ function posterStudio(){const ps=posterState();
  const result=el('section',{class:'card empty-state poster-result'},el('h2',{},'만든 포스터'),p('만든 포스터가 여기에 보여요. 내려받기와 올리기도 여기서 하게 돼요.'));
  return el('div',{},heading('포스터 만들기','축제 홍보 포스터 한 장을 대키미·외지몽 마스코트로 만들어요.'),form,result)}
 
-function marketingResults(){const box=el('div',{},heading('내 결과물','SNS 마케팅 AI 로 만든 영상이에요. 쇼츠와 릴스에 같은 영상을 쓸 수 있어요. 캐러셀은 저장되지 않아요.'+(mktMotionOn()?' 마스코트 챌린지 영상은 그 화면에서 볼 수 있어요.':'')));const list=el('div',{});
- const paint=()=>list.replaceChildren(...(mktJobs().length?mktJobs().map(j=>mktJob(j,paint)):[el('section',{class:'card empty-state'},el('h2',{},'아직 만든 영상이 없어요'),p('트렌드 영상 링크를 붙여 넣어 만들어 보세요.'),button('유튜브 쇼츠 만들기',()=>mktChoose('refs'),'button'),button('인스타그램 만들기',()=>mktChoose('insta')))]));
+/* 내 컴퓨터(시뮬레이션)에서 만든 마스코트 챌린지 영상 한 장. 만들기·지우기는 챌린지 화면에서 한다. */
+const MOTION_STATE={ready:'만들기 전',submitting:'보내는 중',running:'만드는 중',completed:'완성',failed:'만들지 못함',unknown:'접수 확인 필요'};
+function mktMotionCard(j){const done=j.state==='completed'&&j.video_url,day=j.at?new Date(j.at*1000).toLocaleDateString('ko-KR',{month:'long',day:'numeric'}):'';
+ return el('section',{class:'card'},el('h2',{},'마스코트 챌린지 영상'),p([MOTION_STATE[j.state]||j.state,day,'내 컴퓨터에서 만든 영상'].filter(Boolean).join(' · '),'hint'),
+  ...(done?[el('video',{src:j.video_url,controls:'',playsinline:'',preload:'metadata',style:'max-width:100%;max-height:420px'}),el('div',{class:'row'},el('a',{class:'button secondary small',href:j.video_url,target:'_blank',rel:'noopener',download:''},'내려받기'))]:[]))}
+function marketingResults(){const box=el('div',{},heading('내 결과물','SNS 마케팅 AI 로 만든 영상이에요. 쇼츠와 릴스에 같은 영상을 쓸 수 있어요. 캐러셀은 저장되지 않아요.'));const list=el('div',{});let motion=[];
+ const motionPart=()=>motion.length?[el('h2',{},'마스코트 챌린지 영상 (내 컴퓨터)'),...motion.slice().sort((a,b)=>(b.at||0)-(a.at||0)).map(mktMotionCard),el('div',{class:'row'},button('챌린지 영상 화면으로',()=>route('motion')))]:[];
+ const paint=()=>list.replaceChildren(...(mktJobs().length||motion.length?[...mktJobs().map(j=>mktJob(j,paint)),...motionPart()]:[el('section',{class:'card empty-state'},el('h2',{},'아직 만든 영상이 없어요'),p('트렌드 영상 링크를 붙여 넣어 만들어 보세요.'),button('유튜브 쇼츠 만들기',()=>mktChoose('refs'),'button'),button('인스타그램 만들기',()=>mktChoose('insta')))]));
+ if(mktMotionOn())api('/api/motion/list',{}).then(d=>{motion=d.jobs||[];if(list.isConnected!==false)paint()}).catch(()=>{});
  mktRefresh=()=>{paint();const e=mktState().error;if(e)feedback(e,true)};paint();mktPoll();box.append(list);return box}
 
 /* SNS 마케팅 AI 의 단계. 축제 기획 AI 처럼 번호로 보여 주고, 차례대로 열린다.

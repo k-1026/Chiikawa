@@ -32,7 +32,7 @@ function world(page, {max = 2, done = false, mktMax = 3, S = {}, narrow = false}
   const stepOf = p => PLAN_STEPS.findIndex(s => s.pages.some(([id]) => id === p)) + 1
   const ctx = {console, matchMedia: q => ({matches: narrow && /max-width/.test(q)}), S: {page, ...S}, el: node, route: p => routes.push(p), $: dom.$, feedback: (...a) => said.push(a), mktFlowStep: () => mktMax,
     button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
-    PLAN_STEPS, stepOf, flowStep: () => max, flowDone: () => done, entryPage: () => 'chat', mktSteps: () => MKT,
+    PLAN_STEPS, stepOf, flowStep: () => max, flowDone: () => done, entryPage: () => 'chat', newWork: () => routes.push('NEW'), mktSteps: () => MKT,
     areaOf: p => p === 'admin' ? 'admin' : p === 'home' ? 'home' : p === 'mywork' ? 'mywork' : ['refs', 'upload', 'insta', 'mktmine', 'mktstart', 'motion'].includes(p) ? 'mkt' : 'plan'}
   vm.createContext(ctx); vm.runInContext(code, ctx)
   const run = c => vm.runInContext(c, ctx)
@@ -148,6 +148,15 @@ const tests = {
     assert.strictEqual(text(world('insta').crumb()).replace(/\s+/g, ' ').trim(), 'SNS 마케팅 AI › 2단계 만들기 › 인스타그램')
     assert.strictEqual(text(world('mktmine').crumb()).replace(/\s+/g, ' ').trim(), 'SNS 마케팅 AI › 내 결과물')
     assert.strictEqual(text(world('myplans').crumb()).replace(/\s+/g, ' ').trim(), '축제 기획 AI › 내 기획안')
+  },
+  new_plan_tab_really_starts_a_new_plan() {
+    // '새 기획 만들기' 탭은 이름대로 새 기획을 시작한다(지우기 전 확인은 newWork 가 한다). 하던 작업은 '축제 기획 AI' 메뉴로 이어 간다.
+    for (const page of ['myplans', 'chat', 'final']) {
+      const w = world(page); const [[label, on, go], [label2, on2, go2]] = w.run('planTabs(S.page)')
+      assert.strictEqual(label, '새 기획 만들기'); assert.strictEqual(on, page !== 'myplans')
+      assert.strictEqual(typeof go, 'function'); go(); assert.deepStrictEqual(w.routes, ['NEW'])
+      assert.deepStrictEqual([label2, on2, go2], ['내 기획안', page === 'myplans', 'myplans'])
+    }
   },
   crumb_does_not_repeat_the_step_name() {
     // 단계 이름과 화면 이름이 같으면 한 번만: "4단계 최종 기획안 › 최종 기획안" 이 아니라 "4단계 최종 기획안"

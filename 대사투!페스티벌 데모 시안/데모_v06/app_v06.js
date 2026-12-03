@@ -54,11 +54,11 @@ async function setFlow(patch){const flow={step:flowStep(),template:'base',no_goo
 async function advance(step,page){try{await setFlow({step:Math.max(flowStep(),step)});route(page)}catch(e){feedback(e.message,true)}}
 function entryPage(){const last=S.lastPlanPage;return last&&stepOf(last)<=flowStep()?last:PLAN_STEPS[flowStep()-1].pages[0][0]}
 function areaOf(page){return page==='admin'?'admin':page==='home'?'home':page==='mywork'?'mywork':['refs','upload','insta','poster','mktmine','mktstart','motion'].includes(page)?'mkt':'plan'}
-function areaTabs(label,items){return el('div',{class:'tabs area-tabs',role:'tablist','aria-label':label},...items.map(([text,on,target])=>button(text,()=>route(target),'tab',{role:'tab','aria-selected':String(on)})))}
+function areaTabs(label,items){return el('div',{class:'tabs area-tabs',role:'tablist','aria-label':label},...items.map(([text,on,target])=>button(text,()=>typeof target==='function'?target():route(target),'tab',{role:'tab','aria-selected':String(on)})))}
 function areaHeader(page){const area=areaOf(page);
  if(area==='mkt')return mktHeader(page);
  if(area!=='plan')return [];
- const list=page==='myplans'||page==='compare';const top=areaTabs('축제 기획 AI',[['새 기획 만들기',!list,entryPage()],['내 기획안',list,'myplans']]);
+ const list=page==='myplans'||page==='compare';const top=areaTabs('축제 기획 AI',planTabs(page));
  if(list)return [top];
  const now=stepOf(page),max=flowStep();
  const steps=el('ol',{class:'plan-steps'},...PLAN_STEPS.map((s,i)=>{const n=i+1,open=n<=max,done=n<max||(n===4&&flowDone());return el('li',{},button(el('span',{},el('i',{'aria-hidden':'true'},done&&n!==now?'✓':String(n)),el('b',{},s.label),el('small',{},open?s.hint:'🔒 앞 단계를 마치면 열려요')),stepGo(s.pages[0][0],open?'':planLockMsg(max)),'plan-step'+(open?'':' is-locked'),{'aria-current':n===now?'step':false,...lockAttrs(open?'':planLockMsg(max))}))}));
