@@ -10,8 +10,9 @@
 | `database/migrations/` | 마이그레이션 4개(표·제약·표 권한 → 조회 함수·뷰와 그 권한 → 설명·보관 버킷 → 제약 보강). **이 폴더에만 있음** |
 | `database/codes/` | 코드표 CSV(지역, 검토 유형, 규칙 주제). 새 값이 필요하면 여기에 행을 추가 |
 | `database/load_kb.py` | 적재 스크립트(기본은 사전 점검, `--apply` 로 적재) |
-| `database/validate_package.py` | 패키지 오프라인 검증 |
+| `database/validate_package.py` | 패키지 오프라인 검증(일관성 경고: 다른 패키지의 같은 원문·같은 본문 청크 값 차이, 제목 지역 ≠ 지역 칸인데 적용 범위 없음, 기준 시점 없는 수치) |
 | `database/verify_after_load.sql` | 적재 후 확인 SQL(모든 행의 actual = expected) |
+| `database/check_consistency.sql` | 적재 후 일관성 점검 목록(읽기 전용, 0건이 목표 — 사람이 정리) |
 | `database/kb_spec.py`, `kb_text.py`, `hwp5.py` | 적재 규격, 원문 글자 추출 |
 | `tools/run_db_checks.py` | 임시 DB 실행 검사(채점표 항목을 실제로 실행해 점수표 작성) |
 | `tools/pglite_server.mjs`, `package.json` | 임시 DB(내장 PGlite) |
@@ -54,7 +55,7 @@ python -I _common/tools/run_db_checks.py --self-test
    1. `database/migrations/` 의 파일 4개를 이름 순서대로 적용
    2. 환경변수 `SUPABASE_DB_URL`(필요하면 `KB_DB_ROLE=service_role`) 설정
    3. `python -I _common/database/load_kb.py --all --check-db` → `--all --apply`
-   4. `_common/database/verify_after_load.sql` 실행
+   4. `_common/database/verify_after_load.sql` 실행 → 이어서 `_common/database/check_consistency.sql` 로 일관성 목록 확인
    5. 원문 파일: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` 설정 후 `--all --upload-originals` → `--all --verify-storage`
    6. 임베딩 생성(앱 쪽 단계 — `docs/에이전트_연결.md` 4절). 임베딩 컬럼은 비어 있습니다.
 

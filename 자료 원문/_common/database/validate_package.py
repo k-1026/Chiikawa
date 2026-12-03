@@ -15,6 +15,11 @@
   - 패키지 안에 남은 마이그레이션 복사본, 비밀값·휴대전화 번호 패턴
 경고로 나열하는 것(사람이 확인)
   - 제목의 숫자·지역명이 인용 본문에 없는 청크, 400자 초과, 매우 짧은 청크, 쓰이지 않는 원문 등
+  - 일관성(다른 패키지와 비교 포함):
+    · 원문 제목의 지역과 청크 지역 칸이 다른데 적용 범위(applies_to)가 비어 있음
+    · 수치(figure) 청크에 기준 시점(period_text)이 없음
+    · 다른 패키지에 같은 원문(주소·제목)이 이미 있음 — 한 자료는 한 번만 등록
+    · 다른 패키지에 본문이 같은 청크가 있는데 지역·적용 범위·기준 시점이 다름
 
 사용(자료 원문/ 에서):  python -I _common/database/validate_package.py --all
                         python -I _common/database/validate_package.py <패키지 폴더>
@@ -40,6 +45,54 @@ SECRET_PATTERNS = [r"eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}", r"sk_(live|test
 MOBILE = r"(?<!placeholder=\")01[016789]-\d{3,4}-\d{4}"
 META_ONLY = r"(?s)\s*(\[?시행[^\]]*\]?\s*\[[^\]]*\]|.{0,40}\n(저자|발행일|저널명|권|페이지|펴낸).*)\s*"
 REGION_WORDS = ["대구", "경북", "경남", "경상", "부산", "울산", "제주", "전북", "전남", "강원", "충청", "서울", "영남", "군위"]
+# 본문이 같은 사본끼리 같아야 하는 칸 (승인 상태는 원문 등급을 따르므로 보도자료=승인, 옮긴 기사=참고만이 정상)
+SAME_TEXT_FIELDS = ("region", "applies_to", "period_text")
+_PUNCT = re.compile(r"[\s'\"`‘’“”·…,.!?<>《》〈〉「」『』\[\]\-]")
+
+
+def url_key(u):
+    """http/https·www·끝 '/'·쿼리 순서·빈 쿼리값이 달라도 같은 주소로 본다."""
+    m = re.match(r"(?i)^\s*https?://(?:www\.)?([^/?#]+)([^?#]*)\??([^#]*)", u or "")
+    if not m:
+        return ""
+    query = "&".join(sorted(p for p in m.group(3).split("&") if p and not p.endswith("=")))
+    return (m.group(1) + m.group(2).rstrip("/") + ("?" + query if query else "")).lower()
+
+
+def title_keys(t):
+    """웹 검색의 사본 거르기(데모_v06/backend/kb_pg_v06.py _source_keys)와 같은 규칙으로 만든 제목 열쇠들."""
+    t = t or ""
+    base = re.sub(r"\s*\(.*$", "", t).strip()
+    if len(_PUNCT.sub("", base)) < 8 and not re.search(r"\([^()]*\)\s*$", t):
+        base = t
+    keys = {_PUNCT.sub("", base)}
+    if " — " in base:
+        tail = _PUNCT.sub("", base.split(" — ")[-1])
+        if len(tail) >= 6:
+            keys.add(tail)
+    return {k for k in keys if k}
+
+
+_OTHERS = {}
+
+
+def other_packages(pkg):
+    """같은 자료 원문/ 아래 다른 패키지의 원문·청크. 처음 한 번만 읽는다."""
+    root = os.path.dirname(pkg)
+    if root not in _OTHERS:
+        allp = {}
+        for p in kb_spec.list_packages(root):
+            try:
+                d = kb_spec.data_dir(p)
+            except FileNotFoundError:
+                continue
+            got = {}
+            for f in ("source_documents.csv", "knowledge_chunks.csv"):
+                path = os.path.join(d, f)
+                got[f] = read_rows(path, [], f)[1] if os.path.exists(path) else []
+            allp[os.path.abspath(p)] = got
+        _OTHERS[root] = allp
+    return {p: v for p, v in _OTHERS[root].items() if p != os.path.abspath(pkg)}
 
 
 def read_rows(path, problems, name):
@@ -229,6 +282,41 @@ def run(pkg, quiet=False, gate="all"):
             regs = [w for w in REGION_WORDS if w in c["short_title"] and w not in t]
             if nums or regs:
                 warnings.append(f"{cid}: 제목의 {'숫자 ' + str(nums) if nums else ''}{' 지역명 ' + str(regs) if regs else ''} 이(가) 인용 본문에 없음 — 확인 필요")
+        # 일관성: 지역이 원문 제목과 다르면 이유(적용 범위)를, 수치에는 기준 시점을 적는다
+        title_regs = [w for w in REGION_WORDS if w in s["title"]]
+        if title_regs and c["region"] and not any(w in c["region"] for w in title_regs) and not c["applies_to"]:
+            warnings.append(f"{cid}: 원문 제목의 지역 {title_regs} 과 지역 칸 '{c['region']}' 이 다른데 적용 범위(applies_to)가 비어 있음 — 왜 다른지 적을 것")
+        if c["info_type"] == "figure" and not c["period_text"]:
+            warnings.append(f"{cid}: 수치 청크에 기준 시점(period_text)이 없음")
+
+    # 일관성: 다른 패키지와 비교 -------------------------------------------------
+    o_text, o_url, o_title = {}, {}, {}
+    for opkg, od in other_packages(pkg).items():
+        name = os.path.basename(opkg)
+        for oc in od["knowledge_chunks.csv"]:
+            k = kb_text.squash(oc.get("text_original", ""))
+            if len(k) >= 20:
+                o_text.setdefault(k, []).append((name, oc))
+        for osd in od["source_documents.csv"]:
+            if osd.get("doc_type") == "user_authored":
+                continue
+            if url_key(osd.get("official_url")):
+                o_url.setdefault(url_key(osd["official_url"]), []).append((name, osd["source_id"]))
+            for k in title_keys(osd.get("title")):
+                o_title.setdefault(k, []).append((name, osd["source_id"]))
+    for s in src.values():
+        if s["doc_type"] == "user_authored":
+            continue
+        same = list(o_url.get(url_key(s["official_url"]), [])) if url_key(s["official_url"]) else []
+        same += [x for k in title_keys(s["title"]) for x in o_title.get(k, [])]
+        if same:
+            where = ", ".join(sorted({f"{n}:{i}" for n, i in same})[:3])
+            warnings.append(f"{s['source_id']}: 다른 패키지에 같은 원문이 이미 있음({where}) — 한 자료는 한 번만 등록하고 그 ID를 쓸 것")
+    for c in chunks:
+        for name, oc in o_text.get(kb_text.squash(c["text_original"]), []):
+            diff = [f for f in SAME_TEXT_FIELDS if (c.get(f) or "") != (oc.get(f) or "")]
+            if diff:
+                warnings.append(f"{c['chunk_id']}: {name}:{oc['chunk_id']} 와 본문이 같은데 {diff} 이(가) 다름 — 같은 값으로 맞출 것")
 
     # 근거 연결 ----------------------------------------------------------------
     claims_with_ev = {r["claim_id"] for r in data["evidence_links.csv"]}

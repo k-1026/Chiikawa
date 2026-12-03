@@ -56,3 +56,8 @@ SEC-K04-MD-02,SRC-K04-MD,SEC-K04-MD-00,section,2,0. 핵심 요약,,0. 핵심 요
 BLK-K04-MD-02-01,SRC-K04-MD,SEC-K04-MD-02,block,1,0. 핵심 요약,md_text,MD 0. 핵심 요약
 SEC-K04-MD-03,SRC-K04-MD,SEC-K04-MD-00,section,3,2. 교차검증,,2. 교차검증
 BLK-K04-MD-03-01,SRC-K04-MD,SEC-K04-MD-03,block,1,2. 교차검증,md_text,MD 2. 교차검증
+BLK-K04-NIKL-REPORT-2025-01-03,SRC-K04-NIKL-REPORT-2025,SEC-K04-NIKL-REPORT-2025-01,block,3,그림 3-19 자신이 지역 방언을 사용하는 것에 대한 생각 — 특성별 표(단위 %),table_row,결과 보고서 그림 3-19 특성별 표(본문 66쪽)
+BLK-K04-NIKL-REPORT-2025-01-04,SRC-K04-NIKL-REPORT-2025,SEC-K04-NIKL-REPORT-2025-01,block,4,그림 3-21 표준어와 지역 방언의 바람직한 사용 방식 — 특성별 표(단위 %),table_row,결과 보고서 그림 3-21 특성별 표(본문 70쪽)
+BLK-K04-NIKL-REPORT-2025-01-05,SRC-K04-NIKL-REPORT-2025,SEC-K04-NIKL-REPORT-2025-01,block,5,그림 3-22 지역 방언의 유지·존속에 대한 생각 — 특성별 표(단위 %),table_row,결과 보고서 그림 3-22 특성별 표(본문 72쪽)
+BLK-K04-NIKL-REPORT-2020-01-03,SRC-K04-NIKL-REPORT-2020,SEC-K04-NIKL-REPORT-2020-01,block,3,그림 3-22 지역 방언 사용자와 대화할 때의 느낌 — 특성별 표(단위 %),table_row,결과보고서 그림 3-22 특성별 표(본문 72쪽)
+BLK-K04-NIKL-REPORT-2020-01-04,SRC-K04-NIKL-REPORT-2020,SEC-K04-NIKL-REPORT-2020-01,block,4,그림 3-23 자신이 지역 방언을 사용하는 것에 대한 생각 — 특성별 표(단위 %),table_row,결과보고서 그림 3-23 특성별 표(본문 74쪽)
