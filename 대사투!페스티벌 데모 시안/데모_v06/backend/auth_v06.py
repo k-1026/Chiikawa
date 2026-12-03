@@ -523,7 +523,17 @@ class Store:
             data['review']={'goods_ids':[str(v)[:40] for v in (r.get('goods_ids') or [])][:20],'signature':str(r.get('signature',''))[:64],'checks':{k:r.get('checks',{}).get(k) is True for k in ('missing','evidence','budget','responsibility')},'responsible':str(r.get('responsible',''))[:100],'note':str(r.get('note',''))[:2000],'at':r.get('at') if isinstance(r.get('at'),int) else None}
         f=w.get('flow')  # 축제 기획 4단계의 진행 상태(화면 잠금용)
         step=f.get('step') if isinstance(f,dict) else None
-        data['flow']={'step':min(4,max(1,step)),'template':'base','no_goods':f.get('no_goods') is True,'final':f.get('final') is True} if isinstance(step,int) else None
+        # 우리 기관 양식: 고른 양식은 작업에 두고, 그 양식을 쓰는 동안 기획안(plan.form)에도 붙인다(내보내기·저장본이 같은 목차를 쓴다)
+        import agency_form_v06 as AF
+        af=AF.clean(w.get('agency_form'));carried=data['plan'].get('form') if data['plan'] else None
+        adopt=not af and bool(carried)   # 기관 양식으로 만든 저장본을 열었을 때
+        if adopt:af=carried
+        agency=bool(af) and (adopt or (isinstance(f,dict) and f.get('template')=='agency'))
+        data['agency_form']=af
+        if data['plan'] is not None:
+            if agency:data['plan']['form']=af
+            else:data['plan'].pop('form',None)
+        data['flow']={'step':min(4,max(1,step)),'template':'agency' if agency else 'base','no_goods':f.get('no_goods') is True,'final':f.get('final') is True} if isinstance(step,int) else None
         src=w.get('source')  # 지금 작업이 어느 기획안 버전에서 이어지는지
         data['source']={'plan_id':str(src.get('plan_id',''))[:40],'version_id':str(src.get('version_id',''))[:40],'number':src.get('number') if isinstance(src.get('number'),int) else None,'state':'saved' if src.get('state')=='saved' else 'draft'} if isinstance(src,dict) else None
         if w.get('marketing'):  # 마케팅 기획 결과. 값은 marketing_v06 만 만든다

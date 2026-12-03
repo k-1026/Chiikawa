@@ -40,6 +40,6 @@ function navLocal(){const area=areaOf(S.page);
 function navCrumb(){const area=areaOf(S.page);if(area!=='plan'&&area!=='mkt')return null;
  const name=area==='plan'?'축제 기획 AI':'SNS 마케팅 AI',steps=area==='plan'?PLAN_STEPS:mktSteps();
  const i=steps.findIndex(s=>s.pages.some(([id])=>id===S.page));const parts=[name];
- if(i<0)parts.push(S.page==='myplans'?'내 기획안':S.page==='mktmine'?'내 결과물':'');
+ if(i<0)parts.push(S.page==='myplans'?'내 기획안':S.page==='compare'?'내 기획안 › 버전 비교':S.page==='mktmine'?'내 결과물':'');
  else{const s=steps[i],page=s.pages.find(([id])=>id===S.page)[1];parts.push((i+1)+'단계 '+s.label);if(s.pages.length>1&&page!==s.label)parts.push(page)}
  return el('nav',{class:'crumb','aria-label':'지금 위치'},parts.filter(Boolean).join(' › '))}

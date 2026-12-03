@@ -2,7 +2,7 @@
 const MKT_CHARACTERS=[['daekimi','대키미'],['oejimong','외지몽'],['both','둘 다']];
 const MKT_RUNNING=['queued','in_progress'];
 const MKT_POLL_MS=8000;
-const MKT_STATE={ready:'비용 확인 전',submitting:'접수 확인 필요',queued:'순서를 기다리는 중',in_progress:'만드는 중',completed:'완성',failed:'실패',nsfw:'검수에서 거절',canceled:'취소됨'};
+const MKT_STATE={ready:'보내기 전',submitting:'접수 확인 필요',queued:'순서를 기다리는 중',in_progress:'만드는 중',completed:'완성',failed:'실패',nsfw:'검수에서 거절',canceled:'취소됨'};
 const MKT_PAGES=['refs','insta','mktmine'];
 const mktReelCaption=job=>job.festival_name+'\n\n#대구 #대구사투리 #대키미 #외지몽';
 const mktName=id=>(MKT_CHARACTERS.find(x=>x[0]===id)||[id,id])[1];
@@ -43,21 +43,19 @@ async function mktToUpload(job,target='ytvideo'){const m=mktState();if(m.busy){f
  upFill(target,file?[file]:[],fields,file?'':job.video_url);
  feedback(file?'영상을 게시 카드에 넣었어요. 내용을 확인한 뒤 올리기 단추를 눌러 주세요.':'영상을 바로 가져오지 못했어요. 내려받은 뒤 올리기 화면에서 파일을 골라 주세요.',!file)}
 
-/* 생성 모델·화질 고르기(힉스필드 API). 값은 서버가 영상 길이로 계산한 달러 예상치(job.prices). */
-const MKT_MODELS=[['seedance_2_5','Seedance 2.5','품질이 더 좋아요'],['seedance_2_0','Seedance 2.0','더 싸요']];
-function mktPick(job){return mktState().choice?.[job.id]||[job.model||'seedance_2_5',job.resolution||'720p']}
-function mktPrice(job){const [mo,r]=mktPick(job);return job.prices?.[mo]?.[r]??job.usd}
-function mktPicker(job,done){const m=mktState();const [cm,cr]=mktPick(job);const busy=m.busy==='confirm';
+/* 생성 모델·화질 고르기(힉스필드 API). 만들기 전에 입력칸 아래에서 고르고, 누르면 분석부터 생성까지 한 번에 간다. 비용 숫자는 보여 주지 않는다. */
+const MKT_MODELS=[['seedance_2_5','Seedance 2.5','품질이 더 좋아요'],['seedance_2_0','Seedance 2.0','더 빠르고 가벼워요']],MKT_RATES=['480p','720p','1080p'];
+function mktPick(job){const m=mktState();return job?(m.choice?.[job.id]||[job.model||m.model||'seedance_2_5',job.resolution||m.resolution||'720p']):[m.model||'seedance_2_5',m.resolution||'720p']}
+function mktPicker(job,done){const m=mktState();const [cm,cr]=mktPick(job);const busy=!!m.busy;const name=job?'mkt-pick-'+job.id:'mkt-pick-new';
  return el('fieldset',{class:'mo-models'},el('legend',{},'생성 모델·화질'),
-  el('p',{class:'mo-legend'},'$ = 영상 서비스(힉스필드 API)에 내는 달러 금액. 이 영상 길이로 계산한 예상치예요(실제와 다를 수 있어요).'),
-  ...MKT_MODELS.map(([v,name,desc])=>el('div',{class:'mo-model'},el('div',{class:'mo-model-name'},el('strong',{},name),el('small',{},desc)),
-   el('div',{class:'mo-rates'},...Object.keys(job.prices[v]||{}).map(r=>el('label',{class:'mo-rate'},
-    el('input',{type:'radio',name:'mkt-pick-'+job.id,value:v+'|'+r,checked:cm===v&&cr===r,disabled:busy,
-     onchange:e=>{if(!e.target.checked)return;m.choice={...(m.choice||{}),[job.id]:e.target.value.split('|')};done()}}),
-    el('span',{},r),el('span',{class:'mo-cost'},'$'+job.prices[v][r])))))))}
+  ...MKT_MODELS.map(([v,title,desc])=>el('div',{class:'mo-model'},el('div',{class:'mo-model-name'},el('strong',{},title),el('small',{},desc)),
+   el('div',{class:'mo-rates'},...MKT_RATES.map(r=>el('label',{class:'mo-rate'},
+    el('input',{type:'radio',name,value:v+'|'+r,checked:cm===v&&cr===r,disabled:busy,
+     onchange:e=>{if(!e.target.checked)return;const pick=e.target.value.split('|');if(job)m.choice={...(m.choice||{}),[job.id]:pick};else[m.model,m.resolution]=pick;done?.()}}),
+    el('span',{},r)))))))}
 async function mktConfirm(job,done){const m=mktState();if(m.busy)return;m.busy='confirm';m.error='';done();
  const [model,resolution]=mktPick(job);
- try{const r=await api('/api/marketing/confirm',job.state==='ready'&&job.prices?{id:job.id,model,resolution}:{id:job.id},100000);mktApply(r.marketing)}
+ try{const r=await api('/api/marketing/confirm',job.state==='ready'?{id:job.id,model,resolution}:{id:job.id},100000);mktApply(r.marketing)}
  catch(e){m.error=e.message;try{const w=await api('/api/workspace');mktApply(w.marketing)}catch(x){}}
  finally{m.busy=''}
  if(S.mkt===m&&S.w){mktRefresh?.();mktPoll()}}
@@ -66,7 +64,7 @@ async function mktDelete(job,done){const warn={submitting:'접수됐는지 확�
 
 function mktJob(job,done,where='all'){const shorts=where!=='reels',reels=where!=='shorts';const m=mktState();const busy=m.busy==='confirm';const remove=(text='지우기')=>button(text,()=>mktDelete(job,done),'button subtle small',{disabled:busy});
  const card=el('section',{class:'card mkt-job'},el('span',{class:'pill'+(job.state==='completed'?' success':'')},MKT_STATE[job.state]||job.state),el('h2',{},job.festival_name+' · '+mktName(job.character)),el('p',{class:'hint'},job.seconds+'초 · 세로 영상 · 소리 없음 · '+new Date(job.at*1000).toLocaleDateString('ko-KR')+' · ',outsideLink('참고 영상 열기',mktVideo(job.video_id))));
- if(job.state==='ready'){const usd=mktPrice(job);card.append(job.prices?mktPicker(job,done):'',el('p',{class:'mkt-cost'},usd?'예상 비용 약 $'+usd:'예상 비용을 확인하지 못했어요. 만들 때마다 비용이 들어요.'),job.may_differ?el('div',{class:'info-box warning'},'빠르거나 복잡한 동작이 있어 원본과 많이 다를 수 있어요.'):'',p('누르면 비용이 드는 영상 생성이 시작돼요. 원본과 똑같은 동작은 보장하지 않아요.','hint'),el('div',{class:'row'},button(busy?'보내는 중…':'이 비용으로 만들기',()=>mktConfirm(job,done),'button',{disabled:busy}),remove('취소')))}
+ if(job.state==='ready'){card.append(p('분석은 끝났는데 영상 서비스에 보내지 못했어요. 다시 분석하지 않고 바로 다시 보낼 수 있어요.','hint'),mktPicker(job,done),job.may_differ?el('div',{class:'info-box warning'},'빠르거나 복잡한 동작이 있어 원본과 많이 다를 수 있어요.'):'',el('div',{class:'row'},button(busy?'보내는 중…':'영상 만들기',()=>mktConfirm(job,done),'button',{disabled:busy}),remove('취소')))}
  else if(job.state==='submitting'){card.append(el('div',{class:'info-box warning'},'접수됐는지 확인하지 못했어요. ‘다시 확인’은 같은 요청을 다시 보내서 두 번 결제되지 않게 확인해요.'),el('div',{class:'row'},button(busy?'확인하는 중…':'다시 확인',()=>mktConfirm(job,done),'button',{disabled:busy}),remove()))}
  else if(MKT_RUNNING.includes(job.state)){card.append(el('p',{role:'status'},'영상을 만들고 있어요. 몇 분 걸릴 수 있어요. 다른 화면에 다녀와도 이어서 보여요.'))}
  else if(job.state==='completed'){card.append(el('video',{class:'up-preview',src:job.video_url,controls:true,playsinline:true,preload:'metadata',referrerpolicy:'no-referrer'}),el('div',{class:'info-box warning'},'올리기 전에 캐릭터 생김새(더듬이 2개, 귀·몸 색)와 내용을 직접 확인해 주세요. 안무·연출을 써도 되는지도 확인해 주세요.'),p((job.expires_at?'영상 주소는 '+new Date(job.expires_at).toLocaleDateString('ko-KR')+'에 만료돼요. ':'영상 주소는 며칠 뒤 만료돼요. ')+'그 전에 내려받아 두세요.','hint'),reels?p('릴스는 올리기 화면에서 연결된 인스타그램 계정에 게시할 수 있어요. 계정 연결 전이면 영상을 내려받아 인스타그램에서 릴스로 올리고, AI 로 만든 영상이라는 표시를 켜 주세요.','hint'):null,el('div',{class:'row'},shorts?button('쇼츠 올리기',()=>mktToUpload(job),'button'):null,reels?button('릴스 올리기',()=>mktToUpload(job,'reel'),'button'+(shorts?' secondary':'')):null,el('a',{class:'button'+(shorts?' secondary':''),href:job.video_url,target:'_blank',rel:'noopener noreferrer',download:'daesatu-shorts.mp4'},'영상 내려받기'),reels?button('릴스 게시 글 복사',()=>carCopy(mktReelCaption(job))):null,remove()))}
@@ -98,8 +96,8 @@ function instagramStudio(){const m=mktState();const kinds=[['reels','릴스 영�
 function videoStudio(where){const m=mktState();const connected=!!S.status?.features?.video;const status=el('div',{role:'status'});const current=el('div',{});
  const input=el('input',{id:'f-mkt-link',type:'url',inputmode:'url',maxlength:500,value:m.link,placeholder:'https://youtube.com/shorts/…',autocomplete:'off',oninput:e=>{m.link=e.target.value}});
  const chips=el('div',{class:'choice-chips',role:'group','aria-label':'등장 캐릭터'});const paintChips=()=>chips.replaceChildren(...MKT_CHARACTERS.map(([id,text])=>button(text,()=>{m.character=id;paintChips()},'choice-chip',{'aria-pressed':String(m.character===id)})));paintChips();
- const free=button('무료로 만들기 (드리미나에서 직접)',runFree,'button');const make=button(connected?'자동으로 만들기 (유료)':'자동으로 만들기 (유료 · 준비 중)',run,'button secondary');
- function paintStatus(){const waiting=m.busy==='prepare'||m.busy==='free';free.disabled=waiting;make.disabled=!connected||waiting;status.replaceChildren(...(waiting?[waitBox('영상을 보고 동작을 분석하고 있어요. 아직 비용은 들지 않아요.',m.since||Date.now(),{expect:90})]:m.error?[el('div',{class:'form-error',role:'alert'},m.error)]:[]))}
+ const picker=mktPicker(null);const free=button('무료로 만들기 (드리미나에서 직접)',runFree,'button');const make=button(connected?'자동으로 만들기 (유료)':'자동으로 만들기 (유료 · 준비 중)',run,'button secondary');
+ function paintStatus(){const waiting=m.busy==='prepare'||m.busy==='free';free.disabled=waiting;make.disabled=!connected||waiting;picker.disabled=waiting;status.replaceChildren(...(waiting?[waitBox(m.busy==='free'?'영상을 보고 동작을 분석하고 있어요.':'영상을 분석하고 바로 만들기를 보내고 있어요. 한 번만 기다리면 돼요.',m.since||Date.now(),{expect:m.busy==='free'?90:120})]:m.error?[el('div',{class:'form-error',role:'alert'},m.error)]:[]))}
  function paintCurrent(){const job=mktJobs().find(j=>j.id===m.focus)||mktJobs().find(j=>j.state!=='completed'&&['submitting',...MKT_RUNNING].includes(j.state));current.replaceChildren(...(m.free?[mktFreeCard(m.free,where)]:[]),...(job?[mktJob(job,refresh,where)]:[]))}
  async function runFree(){if(m.busy)return;m.error='';if(!m.link.trim()){m.error='YouTube 영상 링크를 붙여 넣어 주세요.';paintStatus();return}m.busy='free';m.since=Date.now();m.free=null;refresh();let made=false;
   try{const r=await api('/api/marketing/free',{link:m.link,character:m.character},150000);if(S.mkt!==m||!S.w)return;m.free=r;made=true}
@@ -110,20 +108,23 @@ function videoStudio(where){const m=mktState();const connected=!!S.status?.featu
   else{if(made)feedback('분석이 끝났어요. 영상 만들던 화면에서 이어서 해 주세요.');if(MKT_PAGES.includes(S.page))render()}}
  function refresh(){paintStatus();paintCurrent()}
  async function run(){if(m.busy)return;m.error='';if(!m.link.trim()){m.error='YouTube 영상 링크를 붙여 넣어 주세요.';paintStatus();return}m.busy='prepare';m.since=Date.now();paintStatus();let made=false;
-  try{const r=await api('/api/marketing/prepare',{link:m.link,character:m.character},150000);if(S.mkt!==m||!S.w)return;mktApply(r.marketing);m.focus=r.id;m.free=null;made=true}
+  const [model,resolution]=mktPick();
+  try{const r=await api('/api/marketing/make',{link:m.link,character:m.character,model,resolution},250000);if(S.mkt!==m||!S.w)return;mktApply(r.marketing);m.focus=r.id;m.free=null;made=true}
   catch(e){m.error=e.message}
   finally{m.busy=''}
   if(S.mkt!==m||!S.w)return;
+  if(m.error&&!made){try{const w=await api('/api/workspace');if(S.mkt===m&&S.w){mktApply(w.marketing);const left=mktJobs().find(j=>j.state==='ready');if(left)m.focus=left.id}}catch(x){}}   // 분석 뒤 보내기만 실패했으면 그 작업을 보여 준다
   if(current.isConnected){refresh();if(made)current.scrollIntoView({block:'start'})}
-  else{if(made)feedback('분석이 끝났어요. 영상 만들던 화면에서 비용을 확인해 주세요.');if(MKT_PAGES.includes(S.page))render()}}
+  else{if(made)feedback('영상 만들기를 보냈어요. 몇 분 뒤 마케팅 화면에서 확인해 주세요.');if(MKT_PAGES.includes(S.page))render()}
+  mktPoll()}
  mktRefresh=refresh;
  const ownerNote=!connected&&S.user?.role==='owner'?el('div',{class:'info-box warning'},'최고관리자만 보는 안내: 자동으로 만들기(힉스필드)는 아직 연결 전이에요. 서버에 Higgsfield 키를 넣으면 켜져요. 무료로 만들기는 지금 쓸 수 있어요.'):null;
  const guide=el('details',{class:'info-box mkt-guide'},el('summary',{},'두 방법은 어떻게 다른가요?'),
   p('무료로 만들기: AI가 영상의 흐름과 동작을 분석해 지시문과 마스코트 그림을 준비해 줘요. 영상은 드리미나 사이트에서 직접 만들고, 이 사이트에서는 결제되지 않아요.','hint'),
-  p('자동으로 만들기(유료): 분석한 뒤 영상 서비스(힉스필드)의 예상 비용을 먼저 보여 줘요. 비용을 확인해야 만들기 시작해요.','hint'),
+  p('자동으로 만들기(유료): 아래에서 고른 모델로, 분석이 끝나면 바로 영상 서비스(힉스필드)에 만들기를 보내요. 한 번 누르면 비용이 들어요.','hint'),
   p('두 방법 모두 영상 주소를 분석하려고 AI(Google Gemini)에 보내요. 앞 15초의 흐름과 동작만 참고하고, 원본 영상·음원은 가져오지 않아요.','hint'));
  const form=el('section',{class:'card'},ownerNote,
-  el('div',{class:'field'},el('label',{for:'f-mkt-link'},'2. 영상 링크 (위에서 고르면 자동으로 들어가요)'),input),el('div',{class:'field'},el('label',{},'3. 캐릭터'),chips),el('div',{class:'row'},free,make),status,guide);
+  el('div',{class:'field'},el('label',{for:'f-mkt-link'},'2. 영상 링크 (위에서 고르면 자동으로 들어가요)'),input),el('div',{class:'field'},el('label',{},'3. 캐릭터'),chips),connected?el('div',{class:'field'},picker):null,el('div',{class:'row'},free,make),status,guide);
  refresh();mktPoll();
  return el('div',{},where==='reels'?heading('릴스 영상 만들기','트렌드 영상을 찾아 고르면, 그 흐름과 동작으로 대키미·외지몽 릴스를 만들어요.'):heading('쇼츠 영상 만들기','트렌드 영상을 찾아 고르면, 그 흐름과 동작으로 대키미·외지몽 쇼츠를 만들어요.'),referenceSearch(v=>{m.link=v.url;input.value=v.url;m.error='';paintStatus();form.scrollIntoView({block:'start'});feedback('링크를 넣었어요.')}),form,current)}
 

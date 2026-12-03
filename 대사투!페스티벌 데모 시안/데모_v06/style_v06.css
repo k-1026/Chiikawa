@@ -531,3 +531,27 @@ input[type=checkbox]:checked{background-color:rgba(var(--t2),.75)!important}
  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 2%,#000 98%,transparent 100%)!important;-webkit-mask-composite:source-over!important;
  mask-image:linear-gradient(90deg,transparent 0,#000 2%,#000 98%,transparent 100%)!important;mask-composite:add!important}
 .c3-hero-player>.c3-hero-video.c3-on{opacity:1!important}
+
+/* 우리 기관 양식: 읽은 목차와 들어갈 내용 */
+.agency-map{margin-top:10px}
+.agency-map th[scope=row]{min-width:180px;text-align:left}
+.agency-items{display:block;margin-top:4px;font-weight:400;color:var(--muted,#667085);line-height:1.45}
+.agency-map .choice-chips{gap:6px}
+.final-doc h4{margin:14px 0 4px;font-size:1rem}
+.agency-badge{margin:10px 0}
+
+/* 버전 나란히 비교 */
+.cmp-pick{margin-bottom:16px}
+.cmp-pick select{margin-top:6px}
+.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.cmp-head{position:sticky;top:86px;z-index:2;background:#fffffff2;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:10px 0}
+.cmp-row{border-bottom:1px solid var(--line);padding:14px 0}
+.cmp-row.is-changed .cmp-grid>div:first-child .cmp-text{background:#fff4f4;border-color:#f2d0d0}
+.cmp-row.is-changed textarea,.cmp-row.is-changed .cmp-grid>div:last-child .cmp-text{background:#f1fbf3;border-color:#bfe5c8}
+.cmp-label{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.cmp-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.7;background:#f7fbfa;border:1px solid var(--line);border-radius:8px;padding:10px 12px;max-height:360px;overflow:auto}
+.cmp-text.is-empty{color:var(--muted);font-style:italic}
+.plan-compare{margin-top:10px}
+@media (max-width:760px){.cmp-grid{grid-template-columns:1fr}.cmp-head{position:static}}
+.agency-result{margin-top:18px}
+.agency-result h2{margin:8px 0 2px}
