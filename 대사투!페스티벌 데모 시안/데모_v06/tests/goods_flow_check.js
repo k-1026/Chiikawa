@@ -41,6 +41,19 @@ function world({photoMode = true} = {}) {
 }
 
 const tests = {
+  async my_chatgpt_is_not_called_paid() {
+    const w = world()
+    const t = text(w.run('goodsDesign()'))
+    assert.ok(t.includes('내 ChatGPT 계정'), t); assert.ok(!t.includes('GPT(유료)'), t)
+  },
+  async gpt_limit_reason_is_shown_when_quick_draft_stays() {
+    const w = world(); const said = []
+    w.ctx.feedback = m => said.push(m)
+    const api = w.ctx.api
+    w.ctx.api = async (path, body) => path === '/api/goods/design' ? {designs: [{id: 'n1', quick: true, gpt_error: 'ChatGPT 그림 사용 한도가 찼어요. 약 19분 뒤 다시 만들 수 있어요.'}]} : api(path, body)
+    await w.run('goodsMake()')
+    assert.ok(said.some(m => m.includes('19분')), said.join(' | '))
+  },
   async progress_loads_finished_design_right_away() {
     const w = world()
     await w.run('goodsLoad()'); const before = w.log.loads

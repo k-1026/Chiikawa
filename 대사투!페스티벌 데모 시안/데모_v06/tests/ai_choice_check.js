@@ -24,9 +24,13 @@ const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
   assert.strictEqual(aiSummary(['claude']), 'Claude + API (유료 포함)');
 
   // 고른 값은 결과를 만드는 요청에만 붙는다
-  same(aiBody('/api/chat', { question: 'q' }), { question: 'q' });
+  // 기획봇 대화·기획안·설명 글은 무료여도 언제나 뒤에서 처리해 달라고(background) 보낸다
+  same(aiBody('/api/chat', { question: 'q' }), { question: 'q', background: true });
+  same(aiBody('/api/marketing/carousel', { a: 1 }), { a: 1 });
   AIC.picked = ['claude', 'gpt'];
-  for (const route of ['/api/chat', '/api/chat/edit', '/api/plan', '/api/plan/narrative', '/api/marketing/carousel', '/api/goods/design'])
+  for (const route of ['/api/chat', '/api/chat/edit', '/api/plan', '/api/plan/narrative'])
+    same(aiBody(route, { a: 1 }), { a: 1, background: true, ai: ['claude', 'gpt'] });
+  for (const route of ['/api/marketing/carousel', '/api/goods/design'])
     same(aiBody(route, { a: 1 }), { a: 1, ai: ['claude', 'gpt'] });
   same(aiBody('/api/workspace', { a: 1 }), { a: 1 });
   same(aiBody('/api/goods/recommend', { a: 1 }), { a: 1 });
@@ -141,6 +145,7 @@ const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
   assert.ok(text(opt('claude', 'paid')).includes('내 구독'), text(opt('claude', 'paid')));
   aiPick('claude', true);
   assert.ok(text(host).includes('내 Claude 구독') && text(host).includes('무료 시연'), text(host));
+  assert.ok(!text(toggle()).includes('유료'), text(toggle()));
   aiPick('claude', false);
   claudeConnected = false; claudeVia = null;
   aiDone();
@@ -158,6 +163,10 @@ const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
   assert.ok(text(opt('gpt', 'paid')).includes('내 계정'), text(opt('gpt', 'paid')));
   aiPick('gpt', true);
   assert.ok(text(host).includes('굿즈 시안 그림'), text(host));
+  // 내 계정으로만 쓰면 '유료·기관 비용'으로 보이지 않고, 마케팅 문구는 그대로 무료 API(Gemini)로 간다
+  assert.ok(!text(host).includes('유료 API(기관 비용)'), text(host));
+  assert.ok(!text(toggle()).includes('유료'), text(toggle()));
+  assert.strictEqual(aiNames(), 'Google Gemini');
   aiPick('gpt', false);
   gptVia = null;
   aiDone();

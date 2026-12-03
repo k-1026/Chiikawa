@@ -179,6 +179,13 @@ class HttpTests(unittest.TestCase):
             w=json.loads(raw)['workspace'];self.assertEqual(w['messages'][0]['attachments'][0]['id'],file['id'])
             self.assertEqual(self.call('/api/chat',{'question':'우천 시는?'})[0],200)
             self.assertEqual(self.call('/api/plan',{})[0],200)
+            # 화면은 background 를 보낸다: 무료 API 라도 뒤에서 돌고(202) 작업 결과로 기획안을 받는다
+            status,raw,_=self.call('/api/plan',{'background':True});self.assertEqual(status,202,raw);job=json.loads(raw)['job']
+            for _ in range(300):
+                status,raw,_=self.call('/api/jobs/'+job);state=json.loads(raw)
+                if state['state']!='running':break
+                __import__('time').sleep(0.01)
+            self.assertEqual((status,state['state']),(200,'done'),state);self.assertIn('fields',state['result']);self.assertIn('workspace',state['result'])
         self.assertTrue(all('보랏빛 산책' in c for c in seen));self.assertIn('보랏빛 산책',plans[0])
         self.assertEqual(self.call('/api/chat',{'question':'남의 파일','attachment_ids':['not-owned']})[0],400)
         self.assertEqual(self.call('/app_v06.js')[0],200);self.assertEqual(self.call('/api/workspace')[0],200)

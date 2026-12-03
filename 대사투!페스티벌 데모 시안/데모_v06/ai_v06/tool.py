@@ -28,8 +28,8 @@ def search_docs(query: str) -> str:
 
 
 def web_search(query: str) -> str:
-    """구글 검색으로 최신 외부 정보를 찾아 답변한다."""
-    return models.gemini_model().web_search(query)  # 구글 검색은 Gemini 전용 기능
+    """웹 검색으로 최신 외부 정보를 찾아 답변한다(시뮬레이션은 내 Claude 구독, 배포 사이트는 구글 검색)."""
+    return models.search_web(query)
 
 
 def query_table(keyword: str, column: str = "") -> str:

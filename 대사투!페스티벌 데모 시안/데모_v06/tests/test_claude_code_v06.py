@@ -120,5 +120,55 @@ class ChoiceTests(unittest.TestCase):
             self.assertIsInstance(models.claude_model(), models.ClaudeModel)   # API 키가 있으면 키를 쓴다
 
 
+class Gemini:
+    """구글 검색(Gemini) 대신. 불렸는지 기록한다."""
+
+    def __init__(self, fail=False):
+        self.fail, self.asked = fail, []
+
+    def web_search(self, query):
+        self.asked.append(query)
+        if self.fail:
+            raise models.ModelError('모델 호출 실패 (HTTP 429)')
+        return 'Gemini 답'
+
+
+class WebSearchTests(unittest.TestCase):
+    def test_claude_web_search_allows_only_the_web_search_tool(self):
+        runner = Runner(reply('두류역이 가장 가깝습니다.\n\n출처:\n- https://example.test/a'))
+        with patch.dict(os.environ, {'HOME': '/h', 'PATH': '/p', 'GEMINI_API_KEY': 'g'}, clear=True):
+            answer = models.ClaudeCodeModel('sonnet', runner=runner).web_search('두류공원 가까운 역')
+        self.assertEqual(answer, '두류역이 가장 가깝습니다.\n\n출처:\n- https://example.test/a')
+        seen = runner.seen[0]
+        cmd = seen['cmd']
+        for flag in ('--tools', '--allowedTools'):
+            self.assertEqual(cmd[cmd.index(flag) + 1], 'WebSearch', flag)   # 파일·명령 도구는 주지 않는다
+        self.assertEqual(cmd[cmd.index('--model') + 1], 'sonnet')
+        self.assertIn('--strict-mcp-config', cmd)
+        self.assertIn('두류공원 가까운 역', seen['input'])
+        self.assertIn('출처', seen['system'])
+        self.assertNotIn('GEMINI_API_KEY', seen['env'])
+
+    def test_simulation_searches_with_claude_subscription_first(self):
+        gemini, runner = Gemini(), Runner(reply('Claude 답'))
+        with patch.dict(os.environ, {'LOCAL_CLAUDE': '1', 'LOCAL_CLAUDE_HELPER_MODEL': ''}), \
+                patch.object(models, 'gemini_model', lambda: gemini):
+            self.assertEqual(models.search_web('대구 8월 기온', runner=runner), 'Claude 답')
+        self.assertEqual(gemini.asked, [])
+        self.assertEqual(runner.seen[0]['cmd'][runner.seen[0]['cmd'].index('--model') + 1], 'sonnet')
+
+    def test_simulation_falls_back_to_gemini_when_claude_fails(self):
+        gemini = Gemini()
+        with patch.dict(os.environ, {'LOCAL_CLAUDE': '1'}), patch.object(models, 'gemini_model', lambda: gemini):
+            self.assertEqual(models.search_web('q', runner=Runner(reply(is_error=True))), 'Gemini 답')
+        self.assertEqual(gemini.asked, ['q'])
+
+    def test_deployed_site_keeps_gemini_search(self):
+        gemini, runner = Gemini(), Runner()
+        with patch.dict(os.environ, {'LOCAL_CLAUDE': ''}), patch.object(models, 'gemini_model', lambda: gemini):
+            self.assertEqual(models.search_web('q', runner=runner), 'Gemini 답')
+        self.assertEqual(runner.seen, [])
+
+
 if __name__ == '__main__':
     unittest.main()

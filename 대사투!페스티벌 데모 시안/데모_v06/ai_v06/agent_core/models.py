@@ -13,6 +13,7 @@ OPENAI_BASE_URL)을 쓴다. 사용자가 화면에서 고르는 유료 모델은
 """
 import base64
 import json
+import re
 import os
 import subprocess
 import tempfile
@@ -408,6 +409,10 @@ TOOL_GUIDE = """
 도구 목록: """
 
 
+WEB_SEARCH_GUIDE = """웹 검색으로 질문에 답한다. 찾은 사실만 짧게 쓰고, 찾지 못한 것은 찾지 못했다고 쓴다.
+답 끝에 '출처:' 를 쓰고 그 아래에 참고한 페이지 제목과 주소를 '- 제목 주소' 모양으로 붙인다."""
+
+
 class ClaudeCodeModel:
     """내 컴퓨터에 로그인된 Claude 구독(Claude Code)으로 글을 쓴다. API 키가 필요 없다(시뮬레이션 전용).
     claude 는 도구를 직접 실행하지 않는다. 부를 도구는 정해진 JSON 으로 받아 이 프로그램이 실행한다."""
@@ -447,19 +452,26 @@ class ClaudeCodeModel:
     def ask(self, prompt, system='', **options):
         return self.complete(system, [{'role': 'user', 'text': prompt}], **options)['text']
 
+    def web_search(self, query):
+        """내 Claude 구독의 웹 검색으로 찾는다. 웹 검색 도구 하나만 허락한다(파일·명령 도구 없음)."""
+        out = self._call(WEB_SEARCH_GUIDE, query, None, 300, tools='WebSearch')
+        return out.get('result') or ''
+
     def helper(self):
         """조사를 돕는 보조 AI 용. 여러 번 새로 실행되므로 더 빠른 모델(기본 sonnet)을 쓴다."""
         return ClaudeCodeModel(os.getenv('LOCAL_CLAUDE_HELPER_MODEL') or 'sonnet', self._run)
 
-    def _call(self, system, prompt, schema, timeout):
+    def _call(self, system, prompt, schema, timeout, tools=''):
         env = {k: os.environ[k] for k in CLAUDE_CODE_ENV if k in os.environ}
         env['ENABLE_CLAUDEAI_MCP_SERVERS'] = 'false'   # claude.ai 에 연결한 MCP(힉스필드 등)를 붙이지 않는다
         with tempfile.TemporaryDirectory() as folder:
             system_file = os.path.join(folder, 'system.txt')
             with open(system_file, 'w', encoding='utf-8') as f:
                 f.write(system)
-            cmd = ['claude', '-p', '--output-format', 'json', '--no-session-persistence', '--tools', '', '--setting-sources', '',
+            cmd = ['claude', '-p', '--output-format', 'json', '--no-session-persistence', '--tools', tools, '--setting-sources', '',
                    '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--system-prompt-file', system_file, '--model', self.model]
+            if tools:
+                cmd += ['--allowedTools', tools]
             if schema:
                 cmd += ['--json-schema', json.dumps(schema, ensure_ascii=False)]
             try:
@@ -503,6 +515,17 @@ def _strip_fence(text):
     return text.strip()
 
 
+def search_web(query, runner=None):
+    """웹 검색. 내 컴퓨터 시뮬레이션(LOCAL_CLAUDE=1)은 내 Claude 구독으로 먼저 찾고, 안 되면 구글 검색(Gemini)을 쓴다.
+    배포 사이트는 구글 검색(Gemini)만 쓴다."""
+    if os.getenv('LOCAL_CLAUDE') == '1':
+        try:
+            return ClaudeCodeModel(os.getenv('LOCAL_CLAUDE_HELPER_MODEL') or 'sonnet', runner).web_search(query)
+        except ModelError:
+            pass
+    return gemini_model().web_search(query)
+
+
 def claude_model(transport=post):
     key = os.getenv('ANTHROPIC_API_KEY')
     if key:
@@ -531,6 +554,15 @@ def openai_image(api_key, prompt, model, base_url='https://api.openai.com/v1', t
     if not image:
         raise ModelError('이미지를 받지 못했습니다')
     return image
+
+
+def _usage_limit(text):
+    """Codex 출력에 ChatGPT 그림 사용 한도가 찼다는 기록이 있으면 안내 문장, 없으면 ''."""
+    if 'usage_limit_reached' not in text:
+        return ''
+    m = re.search(r'resets_in_seconds\\*"?\s*:\s*(\d+)', text)
+    wait = ' 약 %d분 뒤 다시 만들 수 있어요.' % max(1, -(-int(m.group(1)) // 60)) if m else ' 잠시 뒤 다시 만들 수 있어요.'
+    return 'ChatGPT 그림 사용 한도가 찼어요.' + wait
 
 
 def codex_image(prompt, refs=(), runner=None, timeout=300):
@@ -564,6 +596,9 @@ def codex_image(prompt, refs=(), runner=None, timeout=300):
     except OSError:
         files = []
     if not files:
+        limit = _usage_limit((done.stderr or '') + (done.stdout or ''))
+        if limit:
+            raise ModelError(limit, code='usage_limit')
         raise ModelError('ChatGPT(Codex)가 그림을 만들지 않았습니다')
     from PIL import Image
     import io

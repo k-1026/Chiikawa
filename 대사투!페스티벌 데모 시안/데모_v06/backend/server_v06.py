@@ -88,6 +88,7 @@ def motion_allowed(env,host,port,client_ip,public):
 DRAIN_MAX=4*1024*1024;DRAIN_SECONDS=10
 STORE=None
 _LOCK=threading.Lock();_USER_LOCKS={};_AI_LOCK=threading.Lock();_SEM=threading.BoundedSemaphore(3)
+LONG_AI={'/api/chat','/api/chat/edit','/api/plan','/api/plan/narrative'}  # 어떤 AI 를 골라도 오래 걸리는 요청
 _PAID_SEM=threading.BoundedSemaphore(3)  # 오래 걸리는 유료 작업이 무료 사용자의 자리를 막지 않게 따로 둔다
 # 고른 AI 로 결과를 만드는 요청. 유료 모델을 고르면 뒤에서 처리하고 화면이 결과를 확인한다.
 JOBS=jobs_v06.Jobs()
@@ -392,6 +393,9 @@ class Handler(BaseHTTPRequestHandler):
             paid=AC.for_route(AC.parse(b.get('ai')),p)
             if paid:
                 AC.check(STORE,u,paid)
+                return self.output({'job':JOBS.start(u['id'],self.job_work(p,b,u))},202)
+            # 기획봇 대화·기획안·설명 글은 무료 API 로도 몇 분 걸린다. 화면이 background 를 보내면 뒤에서 돌려 중간에 끊기지 않게 한다.
+            if p in LONG_AI and b.get('background') is True:
                 return self.output({'job':JOBS.start(u['id'],self.job_work(p,b,u))},202)
         if p=='/api/references':
             import youtube_v06 as Y

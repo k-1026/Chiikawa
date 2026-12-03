@@ -31,8 +31,8 @@ def png(color=(0, 0, 255)):
 class Runner:
     """codex 대신. 진짜 codex 처럼 ~/.codex/generated_images/<실행 번호>/ 에 그림을 남긴다."""
 
-    def __init__(self, home, images=(png(),), code=0, thread=THREAD):
-        self.home, self.images, self.code, self.thread, self.seen = Path(home), images, code, thread, None
+    def __init__(self, home, images=(png(),), code=0, thread=THREAD, stderr=''):
+        self.home, self.images, self.code, self.thread, self.seen, self.stderr = Path(home), images, code, thread, None, stderr
 
     def __call__(self, cmd, **kw):
         self.seen = dict(cmd=cmd, **kw)
@@ -41,7 +41,7 @@ class Runner:
         for i, data in enumerate(self.images):
             (folder / ('img%d.png' % i)).write_bytes(data)
         events = [{'type': 'thread.started', 'thread_id': self.thread}, {'type': 'turn.completed'}]
-        return subprocess.CompletedProcess(cmd, self.code, stdout='\n'.join(json.dumps(e) for e in events), stderr='')
+        return subprocess.CompletedProcess(cmd, self.code, stdout='\n'.join(json.dumps(e) for e in events), stderr=self.stderr)
 
 
 class CodexImageTests(unittest.TestCase):
@@ -92,6 +92,25 @@ class CodexImageTests(unittest.TestCase):
         for runner in (timeout, missing):
             with self.assertRaises(models.ModelError):
                 self.paint(runner)
+
+
+    def test_usage_limit_says_so_with_minutes(self):
+        """ChatGPT 그림 한도가 차면 '그림을 만들지 않았다'가 아니라 한도와 다시 되는 시간을 알려 준다."""
+        err = ('ERROR codex_core::tools::router: error=image generation failed: http 429 Too Many Requests: '
+               'Some("{\\"error\\":{\\"type\\":\\"usage_limit_reached\\",\\"resets_in_seconds\\":1131}}")')
+        with self.assertRaises(models.ModelError) as e:
+            self.paint(Runner(self.home, images=(), stderr=err))
+        self.assertEqual(e.exception.code, 'usage_limit')
+        self.assertIn('한도', str(e.exception))
+        self.assertIn('19분', str(e.exception))
+
+    def test_goods_error_keeps_usage_limit_reason(self):
+        def limited(prompt, **kw):
+            raise models.ModelError('ChatGPT 그림 사용 한도가 찼어요. 약 19분 뒤 다시 만들 수 있어요.', code='usage_limit')
+        with patch.object(models, 'codex_image', limited), patch.dict(os.environ, {'OPENAI_API_KEY': '', 'LOCAL_GPT': '1'}):
+            with self.assertRaises(G.GoodsError) as e:
+                G.gpt_image()('시안')
+        self.assertIn('19분', str(e.exception))
 
 
 class GoodsChoiceTests(unittest.TestCase):

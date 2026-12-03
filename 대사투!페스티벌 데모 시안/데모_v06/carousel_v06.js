@@ -59,6 +59,8 @@ async function carRender(c){try{await document.fonts?.ready}catch(e){}
 
 /* 만든 이미지를 번호 순서 그대로 올리기 화면의 캐러셀 게시 카드에 넣는다. 보내지는 않는다. 장 수·크기·글자 수는 게시 카드가 확인한다. */
 /* 시뮬레이션(내 Claude 구독)이면 트렌디 카드뉴스(약 1분 40초), 배포 사이트면 이미지 에이전트+무료 Gemini(약 13분). */
+/* 보내는 곳 안내. 시뮬레이션(내 Claude 구독)에서는 이미지 에이전트가 Claude·GPT 를 쓰므로 따로 알린다. */
+function carSendNote(){return (carAgentLocal()?'‘문구 만들기’는 AI('+aiNames()+')에, ‘이미지 에이전트’는 Claude(내 구독)·GPT(내 ChatGPT 계정)에 보내요.':'누르면 위에 적은 내용을 AI('+aiNames()+')에 보내요.')+' 공개하면 안 되는 정보는 적지 마세요. 계정 이름은 보내지 않아요.'}
 function carAgentLocal(){return !!(typeof AIC!=='undefined'&&AIC.info&&(AIC.info.options||[]).some(o=>o.id==='claude'&&o.via==='subscription'))}
 function carPostText(c){return c.agentCaption!=null?c.agentCaption:carCaption(c.draft.caption)}
 /* 이미지 에이전트 결과(PNG base64) → 화면에 보일 캔버스 + 게시용 JPEG(1080x1350). */
@@ -113,6 +115,6 @@ function carouselStudio(){const c=carState();const status=el('div',{role:'status
   if(!here())return;if(editor.isConnected){paintStatus();paintEditor();paintOutput();if(c.files.length)output.scrollIntoView({block:'start'})}else if(S.page==='insta')render()}
  paintStatus();paintEditor();paintOutput();
  const sendNote=el('p',{class:'hint'});
- aiWatch(sendNote,()=>{sendNote.textContent='누르면 위에 적은 내용을 AI('+aiNames()+')에 보내요. 공개하면 안 되는 정보는 적지 마세요. 계정 이름은 보내지 않아요.'});
+ aiWatch(sendNote,()=>{sendNote.textContent=carSendNote()});
  return el('div',{},heading('카드뉴스 만들기','넘겨 보는 게시물의 문구를 AI 가 쓰고, 번호가 붙은 이미지로 만들어요.'),
   el('section',{class:'card'},el('h2',{},'1. 알릴 내용'),...inputs,el('div',{class:'field'},el('label',{for:'f-car-handle'},'계정 이름 (이미지 아래에 표시)'),handle),el('div',{class:'row'},make,agentMake),p(carAgentLocal()?'Claude 가 문구·구성을, GPT 가 캐릭터를 그려 고정 양식 카드뉴스와 게시 글까지 만들어요. 보통 약 1분 40초 걸려요.':'이미지 에이전트가 문구부터 디자인과 게시 글까지 자동으로 만들어요. 무료 AI 라 보통 약 13분 걸려요.','hint'),status,sendNote),editor,output)}

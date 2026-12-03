@@ -176,6 +176,7 @@ class QuickDraftTests(unittest.TestCase):
         out = self.run_create(Broken())
         self.assertEqual(len(out), 2)
         self.assertTrue(all(d['quick'] for d in out))
+        self.assertTrue(all(d.get('gpt_error') == 'GPT 한도' for d in out))   # 왜 GPT 그림이 없는지 화면에 알린다
         self.assertEqual([d['quick'] for d in G.list_designs(self.store, 1)], [True, True])
 
     def test_both_failing_still_reports_the_gpt_error(self):

@@ -199,7 +199,8 @@ def gpt_image():
     key=os.getenv('OPENAI_API_KEY','');model=gpt_image_model();base=os.getenv('OPENAI_BASE_URL') or 'https://api.openai.com/v1'
     mine=not key and os.getenv('LOCAL_GPT')=='1'   # 내 컴퓨터 시뮬레이션: 로그인된 ChatGPT 계정(Codex)으로 그린다
     def failed(e):
-        err=GoodsError('GPT 로 시안 이미지를 만들지 못했습니다. '+('ChatGPT(Codex) 로그인·사용 한도를 확인하거나' if mine else 'API 설정·크레딧을 확인하거나')+', 선택을 해제해 무료 이미지로 만들어 주세요.')
+        if mine and getattr(e,'code',None)=='usage_limit':err=GoodsError(str(e)+' 그동안은 AI 선택에서 GPT 를 해제해 무료 이미지로 만들어 주세요.')
+        else:err=GoodsError('GPT 로 시안 이미지를 만들지 못했습니다. '+('ChatGPT(Codex) 로그인·사용 한도를 확인하거나' if mine else 'API 설정·크레딧을 확인하거나')+', 선택을 해제해 무료 이미지로 만들어 주세요.')
         status=getattr(e,'code',None)
         err.detail='%s %s%s'%('Codex 이미지' if mine else 'OpenAI 이미지',type(e).__name__,' HTTP %s'%status if status else '')
         return err
@@ -320,6 +321,9 @@ def _create_photos(store,uid,item,concept,count,who,photo,pose_request,on_done=N
             tell()
     out=[d for d in saved if d is not None]
     if not out:raise (errors[0] if errors else GoodsError('시안을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.'))
+    if errors:
+        for d in out:
+            if d.get('quick'):d['gpt_error']=str(errors[0])   # GPT 그림을 못 받은 이유(한도 등)를 화면에 알린다
     return out
 
 def redo(store,uid,did,image):
