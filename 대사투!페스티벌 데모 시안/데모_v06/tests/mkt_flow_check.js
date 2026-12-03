@@ -20,16 +20,18 @@ function world({local = false, role = 'owner', jobs, car, up} = {}) {
     el: node, p: (t, c = '') => node('p', {class: c}, t), heading: (t, d) => node('div', {class: 'page-heading'}, node('h1', {}, t), node('p', {}, d)),
     button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
     areaTabs: (label, items) => node('div', {class: 'area-tabs', 'aria-label': label}, ...items.map(([t, on, target]) => node('button', {'aria-selected': String(on), onclick: () => routes.push(target)}, t))),
-    route: page => routes.push(page), feedback: (...a) => said.push(a), motionSection: () => node('div', {class: 'motion-studio'}, '마스코트 챌린지 영상 (쇼츠·릴스 시연)')}
+    render: () => {}, route: page => routes.push(page), feedback: (...a) => said.push(a), motionSection: () => node('div', {class: 'motion-studio'}, '마스코트 챌린지 영상 (쇼츠·릴스 시연)')}
   vm.createContext(ctx); vm.runInContext(code, ctx); vm.runInContext(navCode, ctx)
   return {routes, said, run: c => vm.runInContext(c, ctx)}
 }
 const click = b => b.attrs.onclick()
+const press = (view, label) => { const b = buttons(view).find(x => text(x).trim() === label); assert.ok(b, label + ' 단추가 없어요: ' + buttons(view).map(text)); return click(b) }
+const pickSns = (w, name) => { press(w.run('mktStart()'), name + ' 고르기 →'); return w.run('mktStart()') }
 
 const tests = {
   steps_open_one_after_another() {
     const w = world(); assert.strictEqual(w.run('mktFlowStep()'), 1, '처음에는 1단계만')
-    click(buttons(w.run('mktStart()')).find(b => text(b) === '영상 만들기 →'))
+    press(pickSns(w, 'YouTube'), '쇼츠 영상 만들기 →')
     assert.deepStrictEqual(w.routes, ['refs']); assert.strictEqual(w.run('mktFlowStep()'), 2, '만들 것을 고르면 만들기가 열린다')
     assert.strictEqual(world({jobs: [{id: 'a', state: 'in_progress'}]}).run('mktFlowStep()'), 2, '만드는 중인 영상이 있으면 2단계')
     assert.strictEqual(world({jobs: [{id: 'a', state: 'completed'}]}).run('mktFlowStep()'), 3, '완성한 영상이 있으면 올리기가 열린다')
@@ -70,25 +72,52 @@ const tests = {
   motion_only_on_my_computer_for_owner() {
     for (const [local, role, shown] of [[true, 'owner', true], [false, 'owner', false], [true, 'manager', false]]) {
       const w = world({local, role})
-      assert.strictEqual(text(w.run('mktStart()')).includes('마스코트 챌린지 영상'), shown, String([local, role]))
-      assert.strictEqual(text(w.run('mktStart()')).includes('쇼츠·릴스 시연'), shown, String([local, role]))
-      assert.ok(!text(w.run('mktStart()')).includes('동작 따라 하기'))
-      if (shown) assert.ok(text(w.run('mktStart()')).includes('기관'), '배포 사이트는 기관 비용으로 만든다는 설명')
+      for (const sns of ['YouTube', 'Instagram']) {
+        w.run('mktState().sns = null'); const view = pickSns(w, sns)
+        assert.strictEqual(text(view).includes('마스코트 챌린지 영상'), shown, String([local, role, sns]))
+        assert.strictEqual(text(view).includes('쇼츠·릴스 시연'), shown, String([local, role, sns]))
+        assert.ok(!text(view).includes('동작 따라 하기'))
+        if (shown) assert.ok(text(view).includes('기관'), '배포 사이트는 기관 비용으로 만든다는 설명')
+      }
       assert.strictEqual(buttons(w.run('mktHeader("refs")')[2]).map(text).includes('마스코트 챌린지 영상'), shown, String([local, role]))
     }
   },
-  start_cards_route_to_each_maker() {
-    const w = world({local: true})
-    for (const b of buttons(w.run('mktStart()'))) click(b)
-    assert.deepStrictEqual(w.routes, ['refs', 'insta', 'poster', 'motion'])
+  sns_comes_first() {
+    const w = world(); const start = w.run('mktStart()')
+    assert.deepStrictEqual(buttons(start).map(b => text(b).trim()), ['YouTube 고르기 →', 'Instagram 고르기 →'])
+    assert.ok(text(start).includes('어디에 올릴'), text(start))
+    pickSns(w, 'Instagram')
+    assert.deepStrictEqual(w.routes, [], 'SNS 만 고르면 같은 화면에서 다음 고르기')
+    assert.strictEqual(w.run('mktFlowStep()'), 1, 'SNS 만 고르면 아직 1단계')
   },
-  image_card_splits_card_news_and_poster() {
-    const w = world(); const start = w.run('mktStart()'); const labels = buttons(start).map(text)
-    assert.ok(labels.includes('캐러셀(카드뉴스) 만들기 →') && labels.includes('포스터 만들기 →'), labels)
-    assert.ok(!text(start).includes('인스타그램 캐러셀'), '이미지 카드는 캐러셀만 있지 않다')
-    click(buttons(start).find(b => text(b) === '캐러셀(카드뉴스) 만들기 →'))
-    assert.strictEqual(w.run('mktState().insta'), 'carousel')
-    assert.deepStrictEqual(w.routes, ['insta'])
+  youtube_offers_shorts() {
+    const w = world(); const view = pickSns(w, 'YouTube'); const labels = buttons(view).map(b => text(b).trim())
+    assert.ok(labels.includes('쇼츠 영상 만들기 →') && labels.includes('← SNS 다시 고르기'), labels)
+    assert.ok(!labels.some(l => l.includes('카드뉴스') || l.includes('포스터') || l.includes('릴스')), labels)
+    assert.ok(text(view).includes('YouTube'))
+  },
+  instagram_offers_reels_card_news_poster() {
+    const w = world(); const view = pickSns(w, 'Instagram'); const labels = buttons(view).map(b => text(b).trim())
+    assert.ok(!labels.includes('쇼츠 영상 만들기 →'), labels)
+    press(view, '릴스 영상 만들기 →'); assert.strictEqual(w.run('mktState().insta'), 'reels')
+    press(view, '카드뉴스(캐러셀) 만들기 →'); assert.strictEqual(w.run('mktState().insta'), 'carousel')
+    press(view, '포스터 만들기 →')
+    assert.deepStrictEqual(w.routes, ['insta', 'insta', 'poster'])
+  },
+  back_to_sns_choice() {
+    const w = world(); press(pickSns(w, 'YouTube'), '← SNS 다시 고르기')
+    assert.strictEqual(w.run('mktState().sns'), null)
+    assert.ok(buttons(w.run('mktStart()')).some(b => text(b).trim() === 'Instagram 고르기 →'))
+  },
+  upload_tab_follows_the_choice() {
+    for (const [sns, label, tab] of [['YouTube', '쇼츠 영상 만들기 →', 'shorts'], ['Instagram', '릴스 영상 만들기 →', 'reels'], ['Instagram', '카드뉴스(캐러셀) 만들기 →', 'carousel']]) {
+      const w = world({up: []}); press(pickSns(w, sns), label)
+      assert.strictEqual(w.run('UP.tab'), tab, label)
+    }
+  },
+  motion_card_routes_to_motion() {
+    const w = world({local: true}); press(pickSns(w, 'YouTube'), '챌린지 영상 만들기 →')
+    assert.deepStrictEqual(w.routes, ['motion'])
   },
   instagram_chooser_names_card_news() {
     const w = world(); w.run('carouselStudio = () => el("div", {}); videoStudio = () => el("div", {})')
