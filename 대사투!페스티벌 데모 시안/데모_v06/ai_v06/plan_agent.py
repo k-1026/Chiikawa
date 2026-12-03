@@ -42,7 +42,7 @@ MIN_SEARCHES, MAX_SEARCHES = 2, 5   # planner.md 의 검색 규칙을 코드가 
 
 def write_plan(transcript: list, selections: str = "", model=None) -> dict:
     """model 은 화면에서 고른 모델. 없으면 기본 모델."""
-    lines = [f"{'사용자' if m.get('role') == 'user' else '대키미봇'}: {str(m.get('text', ''))[:600]}"
+    lines = [f"{'사용자' if m.get('role') == 'user' else '기획봇'}: {str(m.get('text', ''))[:600]}"
              for m in transcript[-40:] if str(m.get("text", "")).strip()]
     q = "## 대화 기록\n" + "\n".join(lines) + (f"\n\n## 사용자가 고른 선택\n{selections}" if selections else "") + \
         "\n\n위 내용으로 기획안 JSON을 작성해."
