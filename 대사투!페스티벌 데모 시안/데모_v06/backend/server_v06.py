@@ -427,7 +427,14 @@ class Handler(BaseHTTPRequestHandler):
                     CA.clean_input(b);CA.agent_env()   # 입력·연결이 잘못됐으면 바로 알린다
                     STORE.limit('cardnews:'+str(u['id']),10,3600)
                     return self.output({'job':JOBS.start(u['id'],self.job_work(p,b,u),job_kind(p,b))},202)
-                return self.output(CA.create(b,report=jobs_v06.report))
+                return self.output(CA.create(b,report=jobs_v06.report,owner=u['id']))
+            if p=='/api/marketing/cardnews-redraw':
+                # 시뮬레이션 트렌디 카드뉴스: 고친 문구로 글자만 다시 찍는다(그림은 그대로, AI 를 부르지 않는다)
+                import cardnews_agent_v06 as CA
+                if not CA.trendy_on():raise Error('이 사이트에서는 쓸 수 없는 기능이에요.',404)
+                STORE.limit('redraw:'+str(u['id']),60,3600)
+                import cardnews_trendy_v06 as T
+                return self.output(T.redraw(b,u['id']))
             if p=='/api/marketing/poster-agent':
                 # 포스터 디자인 스튜디오(이미지 에이전트). 몇 분 걸려서 늘 뒤에서 돌린다. 그림은 추가 비용 없이(poster_agent_v06)
                 if os.getenv('AI_ENABLED','1').lower() in ['0','false','off']:raise Error('AI 기능은 연결 준비 중입니다.',503)

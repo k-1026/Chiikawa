@@ -138,24 +138,24 @@ def trendy_on(env=None):
     return local_claude(env) and str(env.get('LOCAL_TRENDY', '1')).strip() != '0'
 
 
-def _trendy(fields, report):
+def _trendy(fields, report, owner=None):
     import cardnews_trendy_v06 as T
     if str(ROOT / 'ai_v06') not in sys.path:
         sys.path.append(str(ROOT / 'ai_v06'))
     from agent_core import models
     painter = models.codex_image if os.environ.get('LOCAL_GPT') == '1' else None
     try:
-        out = T.create(fields, models.claude_model(), painter=painter, report=report)
+        out = T.create(fields, models.claude_model(), painter=painter, report=report, owner=owner)
     except models.ModelError as e:
         raise Error(str(e), 502) from None
-    return {'slides': out['slides'], 'caption': out['caption'], 'via': 'claude', 'art': out['art']}
+    return {'slides': out['slides'], 'caption': out['caption'], 'via': 'claude', 'art': out['art'], **({'edit': out['edit']} if out.get('edit') else {})}
 
 
-def create(body, runner=None, report=None, env=None):
+def create(body, runner=None, report=None, env=None, owner=None):
     """{'slides': [{'name','data'(base64 PNG)}], 'caption': str, 'via': 'claude'|'gemini'}"""
     fields = clean_input(body)
     if runner is None and trendy_on(env):
-        return _trendy(fields, report)
+        return _trendy(fields, report, owner)
     run_env = agent_env(env)
     if not (AGENT_DIR / 'agent.py').exists():
         raise Error('카드뉴스 에이전트 파일이 없어요. 운영자에게 알려 주세요.', 503)

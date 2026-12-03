@@ -816,7 +816,104 @@ def _thumb(png):
     return base64.b64encode(out.getvalue()).decode()
 
 
-def create(fields, model, painter=None, report=None, handle=''):
+# ------------------------------------------------------------------ 5. 문구만 고쳐 다시 찍기
+# 다 만든 뒤 담당자가 장별 문구를 고치면, 이미 그린 그림(GPT 장면·말풍선)은 그대로 두고 글자만 코드로 다시 올린다(GPT 를 다시 부르지 않는다).
+EDIT_DIR = ROOT / '.runtime' / 'trendy_edit'
+EDIT_KEEP = 12   # 최근 몇 개만 남긴다
+TEXT_LIMITS = {'kicker': 30, 'title': 40, 'accent': 20, 'body': 140, 'value': 14, 'value_sub': 40, 'button': 24, 'banner': 30}
+NO_EDIT = '고칠 카드뉴스를 찾지 못했어요. 카드뉴스를 다시 만들어 주세요.'
+
+
+def edit_view(data):
+    """화면에 보여 줄 장별 문구(고칠 수 있는 칸만)."""
+    return [{'layout': sl['layout'], **{k: sl.get(k, '') for k in TEXT_LIMITS}, 'items': list(sl.get('items') or [])} for sl in data['slides']]
+
+
+def save_edit(owner, data, art, stickers, handle=''):
+    """그린 그림과 기획을 저장해 두고 id 를 돌려준다."""
+    import time
+    import uuid
+    EDIT_DIR.mkdir(parents=True, exist_ok=True)
+    for old in sorted((d for d in EDIT_DIR.iterdir() if d.is_dir()), key=lambda d: d.stat().st_mtime)[:-(EDIT_KEEP - 1) or None]:
+        shutil.rmtree(old, ignore_errors=True)
+    key = uuid.uuid4().hex
+    folder = EDIT_DIR / key
+    folder.mkdir()
+    def put(name, raw):
+        (folder / name).write_bytes(raw)
+        return name
+    arts = []
+    for i, a in enumerate(art):
+        arts.append({'scene': put('scene_%02d.jpg' % i, a['scene'])} if isinstance(a, dict) else [put('art_%02d_%d.png' % (i, j), b) for j, b in enumerate(a)])
+    meta = {'owner': str(owner), 'handle': handle, 'time': time.time(), 'art': arts,
+            'stickers': {k: put('sticker_%s.png' % k, v) for k, v in (stickers or {}).items() if k in STICKERS},
+            'decor': [put('decor_%d.png' % i, b) for i, b in enumerate(data.get('decor_art') or [])],
+            'data': {k: v for k, v in data.items() if k != 'decor_art'}}
+    (folder / 'meta.json').write_text(json.dumps(meta, ensure_ascii=False), encoding='utf-8')
+    return key
+
+
+def _load_edit(key, owner):
+    if not (isinstance(key, str) and len(key) == 32 and all(c in '0123456789abcdef' for c in key)):
+        raise Error(NO_EDIT, 404)
+    folder = EDIT_DIR / key
+    try:
+        meta = json.loads((folder / 'meta.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        raise Error(NO_EDIT, 404) from None
+    if meta.get('owner') != str(owner):
+        raise Error(NO_EDIT, 404)
+    get = lambda name: (folder / name).read_bytes()
+    art = [{'scene': get(a['scene'])} if isinstance(a, dict) else [get(n) for n in a] for a in meta['art']]
+    data = meta['data']
+    data['decor_art'] = [get(n) for n in meta['decor']]
+    return meta, data, art, {k: get(n) for k, n in meta['stickers'].items()}
+
+
+def apply_text(data, slides):
+    """담당자가 고친 문구를 기획에 넣는다. 장 수·형식은 그대로, 글자 칸만 바꾼다."""
+    if not isinstance(slides, list) or len(slides) != len(data['slides']):
+        raise Error('장 수가 맞지 않아요. 카드뉴스를 다시 만들어 주세요.')
+    for sl, new in zip(data['slides'], slides):
+        if not isinstance(new, dict):
+            raise Error('고친 문구를 읽지 못했어요.')
+        for k, limit in TEXT_LIMITS.items():
+            if k in new:
+                v = str(new[k] or '').strip()
+                if len(v) > limit:
+                    raise Error('"%s" 은(는) %d자까지 적을 수 있어요.' % (v[:12] + '…', limit))
+                sl[k] = v
+        if isinstance(new.get('items'), list):
+            items = [str(x).strip()[:24] for x in new['items']][:4]
+            if len(items) != len(sl.get('items') or []) or not all(items):
+                raise Error('목록 칸은 비우지 말고 개수를 그대로 두어 주세요.')
+            sl['items'] = items
+        if not sl['title']:
+            raise Error('제목이 빈 장이 있어요.')
+    return data
+
+
+def redraw(body, owner):
+    """{'id', 'slides': [고친 문구]} → 글자만 다시 올린 카드. {'slides': [{'name','data'}]}"""
+    if not _LOCK.acquire(blocking=False):
+        raise Error('다른 카드뉴스를 만드는 중이에요. 끝난 뒤 다시 눌러 주세요.', 429)
+    try:
+        meta, data, art, stickers = _load_edit(body.get('id'), owner)
+        apply_text(data, body.get('slides'))
+        folder = Path(tempfile.mkdtemp(prefix='trendy_'))
+        try:
+            pngs = _render(data, art, stickers, folder, 's', meta.get('handle', ''))
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+        saved = {k: v for k, v in data.items() if k != 'decor_art'}   # 다음에 또 고칠 때는 고친 문구에서 시작
+        meta['data'] = saved
+        (EDIT_DIR / body['id'] / 'meta.json').write_text(json.dumps(meta, ensure_ascii=False), encoding='utf-8')
+        return {'slides': [{'name': 'daesatu-cardnews-%02d.png' % (i + 1), 'data': base64.b64encode(p).decode()} for i, p in enumerate(pngs)]}
+    finally:
+        _LOCK.release()
+
+
+def create(fields, model, painter=None, report=None, handle='', owner=None):
     """{'slides': [{'name','data'}], 'caption', 'art': 'gpt'|'library'}
     GPT 가 있으면(시뮬레이션) GPT 그림을 그리는 동안 공식 자세로 먼저 찍은 미리보기를 progress['preview'] 로 보여 준다."""
     if not _LOCK.acquire(blocking=False):
@@ -850,7 +947,13 @@ def create(fields, model, painter=None, report=None, handle=''):
             pngs = _render(data, art, stickers, folder, 's', handle)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
-        return {'slides': [{'name': 'daesatu-cardnews-%02d.png' % (i + 1), 'data': base64.b64encode(p).decode()} for i, p in enumerate(pngs)],
-                'caption': data['caption'], 'art': used}
+        out = {'slides': [{'name': 'daesatu-cardnews-%02d.png' % (i + 1), 'data': base64.b64encode(p).decode()} for i, p in enumerate(pngs)],
+               'caption': data['caption'], 'art': used}
+        if owner is not None:   # 다 만든 뒤 문구만 고쳐 다시 찍을 수 있게 그림을 남겨 둔다
+            try:
+                out['edit'] = {'id': save_edit(owner, data, art, stickers, handle), 'slides': edit_view(data)}
+            except OSError as e:
+                print('trendy edit save failed: ' + type(e).__name__, flush=True)
+        return out
     finally:
         _LOCK.release()

@@ -213,6 +213,39 @@ class TrendyTests(unittest.TestCase):
                 page = __import__('re').sub(r'base64,[A-Za-z0-9+/=]+', '', page)   # 그림 데이터 속 우연한 글자는 빼고
                 self.assertNotIn('%d / 5' % (i + 1), page); self.assertNotIn('%d/5' % (i + 1), page)
 
+    def test_edit_saves_art_and_redraws_only_text(self):
+        d = {**T.clean_plan(PLAN), 'guests': ['원스터']}
+        art = [{'scene': b'jpg%d' % i} if i == 0 else [b'png%d' % i] for i in range(len(d['slides']))]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(T, 'EDIT_DIR', Path(tmp)):
+            key = T.save_edit(7, {**d, 'decor_art': [b'deco']}, art, {'heart': b'h'}, '@me')
+            view = T.edit_view(d)
+            self.assertEqual(len(view), len(d['slides'])); self.assertEqual(view[0]['title'], d['slides'][0]['title'])
+            with self.assertRaises(Error): T._load_edit(key, 8)                    # 다른 사람 것은 못 연다
+            with self.assertRaises(Error): T._load_edit('../x', 7)
+            view[0]['title'] = 'C ㅔ상에 하나뿐인\nJ ㅣ역말 축제'                      # 고친 글자는 그대로 들어간다
+            seen = {}
+            def fake_render(data, art2, stickers, folder, prefix, handle=''):
+                seen.update(data=data, art=art2, stickers=stickers, handle=handle); return [b'P'] * len(data['slides'])
+            with patch.object(T, '_render', fake_render):
+                out = T.redraw({'id': key, 'slides': view}, 7)
+            self.assertEqual(len(out['slides']), len(view))
+            self.assertEqual(seen['data']['slides'][0]['title'], 'C ㅔ상에 하나뿐인\nJ ㅣ역말 축제')
+            self.assertEqual(seen['art'], art); self.assertEqual(seen['stickers'], {'heart': b'h'})   # 그림은 그대로
+            self.assertEqual((seen['handle'], seen['data']['decor_art'], seen['data']['guests']), ('@me', [b'deco'], ['원스터']))
+            self.assertEqual(T._load_edit(key, 7)[1]['slides'][0]['title'], 'C ㅔ상에 하나뿐인\nJ ㅣ역말 축제')   # 다음에는 고친 문구부터
+            bad = [dict(v) for v in view]; bad[1]['title'] = ''
+            with self.assertRaises(Error): T.redraw({'id': key, 'slides': bad}, 7)
+            with self.assertRaises(Error): T.redraw({'id': key, 'slides': view[:2]}, 7)
+            bad = [dict(v) for v in view]; bad[0]['body'] = '가' * 500
+            with self.assertRaises(Error): T.redraw({'id': key, 'slides': bad}, 7)
+
+    def test_create_returns_edit_only_with_owner(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(T, 'EDIT_DIR', Path(tmp)), \
+             patch.object(T, '_render', lambda data, *a, **k: [b'P'] * len(data['slides'])):
+            self.assertNotIn('edit', T.create({'name': '대사투'}, Model()))
+            out = T.create({'name': '대사투'}, Model(), owner=3)
+            self.assertEqual(len(out['edit']['slides']), len(out['slides'])); self.assertEqual(len(out['edit']['id']), 32)
+
     def test_bad_plan(self):
         with self.assertRaises(Error):
             T.clean_plan({'slides': [{'layout': 'cover', 'title': 'x', 'chars': []}]})
