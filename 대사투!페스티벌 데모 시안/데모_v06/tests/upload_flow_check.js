@@ -9,9 +9,10 @@ const MB = 1024 * 1024
 // 화면 흉내: el() 이 만드는 나무만 있으면 된다
 function el(tag, attrs = {}, ...children) {
   const n = {tag, attrs, children: [], isConnected: false, disabled: !!attrs.disabled, value: attrs.value || '', checked: false,
-    append(...more) { this.children.push(...more.flat(Infinity).filter(c => c != null && c !== false)) },
+    // 진짜 DOM 처럼 append 는 null·false 를 글자('null')로 넣는다. el() 만 빈 값을 건너뛴다.
+    append(...more) { this.children.push(...more.flat(Infinity).map(c => typeof c === 'object' && c !== null ? c : String(c))) },
     replaceChildren(...more) { this.children = []; this.append(...more) }}
-  n.append(...children)
+  n.append(...children.flat(Infinity).filter(c => c != null && c !== false))
   return n
 }
 const button = (text, fn, kind, attrs = {}) => el('button', {onclick: fn, class: kind, ...attrs}, text)
@@ -475,10 +476,18 @@ const tests = {
     const shorts = labels('shorts'), reels = labels('reels'), both = labels('all')
     // 쇼츠와 릴스는 둘 다 세로 영상이라 어디서 만들었든 올릴 곳을 고를 수 있다. 만든 곳의 플랫폼이 앞(주 단추)에 온다
     const places = ['유튜브 쇼츠로 올리기', '인스타 릴스로 올리기', '둘 다 올리기']
-    for (const x of [shorts, reels, both]) assert.ok(places.every(t => x.buttons.includes(t)), x.buttons.join())
+    for (const x of [shorts, reels]) assert.ok(places.every(t => x.buttons.includes(t)), x.buttons.join())
+    // 내 결과물(all): 영상 바로 밑에 유튜브·인스타그램 단추(로고 포함)만 둔다
+    const sns = both.buttons.map(t => t.trim())
+    assert.deepStrictEqual(sns.slice(0, 2), ['YouTube Shorts에 올리기', 'Instagram Reels에 올리기'], sns.join())
+    assert.ok(!places.some(t => sns.includes(t)), '같은 단추를 두 번 두지 않는다')
+    const kids = both.card.children, at = kids.findIndex(n => n.tag === 'video')
+    assert.ok(at >= 0 && String(kids[at + 1].attrs.class).includes('vid-sns'), '단추는 영상 바로 밑')
+    assert.strictEqual(all(kids[at + 1], n => n.tag === 'img' && n.attrs['data-brand']).map(n => n.attrs['data-brand']).join(), 'youtube,instagram', '플랫폼 로고')
     assert.ok(shorts.buttons.indexOf('유튜브 쇼츠로 올리기') < shorts.buttons.indexOf('인스타 릴스로 올리기'))
     assert.ok(reels.buttons.indexOf('인스타 릴스로 올리기') < reels.buttons.indexOf('유튜브 쇼츠로 올리기') && reels.buttons.includes('릴스 게시 글 복사'))
     assert.ok(shorts.text.includes('어디에 올릴까요?'))
+    assert.ok(!/\bnull\b/.test(shorts.text), '쇼츠 카드에 빈 값이 글자(null)로 보이지 않는다')
     assert.ok(reels.text.includes('올리기 화면에서 연결된 인스타그램 계정에 게시') && reels.text.includes('연결 전이면'))
     const [go] = all(reels.card, n => n.tag === 'button' && textOf(n) === '인스타 릴스로 올리기'); w.leave(); await go.attrs.onclick(); await flush()
     assert.strictEqual(w.card('reel').items.length, 1); assert.strictEqual(w.run('UP.tab'), 'reels')
@@ -490,6 +499,26 @@ const tests = {
     const [both] = all(card, n => n.tag === 'button' && textOf(n) === '둘 다 올리기'); w.leave(); await both.attrs.onclick(); await flush()
     assert.strictEqual(w.card('ytvideo').items.length, 1, '유튜브 쇼츠 카드'); assert.strictEqual(w.card('reel').items.length, 1, '인스타 릴스 카드')
     assert.ok(w.log.feedback.at(-1).text.includes('모두 넣었어요') && !w.log.feedback.at(-1).bad, JSON.stringify(w.log.feedback.at(-1)))
+  },
+  // 내 결과물의 마스코트 챌린지 영상(시뮬레이션)도 영상 밑 단추로 고른 SNS 에 넣는다
+  async my_results_motion_video_has_sns_buttons() {
+    const w = await world(), put = []; w.ctx.moToUpload = (j, t) => { put.push([j.id, t]); return true }
+    const card = w.run('mktMotionCard({id: "j1", state: "completed", video_url: "https://example.test/v.mp4", at: 1})')
+    const kids = card.children, at = kids.findIndex(n => n.tag === 'video')
+    assert.ok(at >= 0 && String(kids[at + 1].attrs.class).includes('vid-sns'), '단추는 영상 바로 밑')
+    for (const b of all(kids[at + 1], n => n.tag === 'button')) await b.attrs.onclick()
+    assert.deepStrictEqual(put, [['j1', 'ytvideo'], ['j1', 'reel']])
+    const making = w.run('mktMotionCard({id: "j2", state: "running", at: 1})')
+    assert.strictEqual(all(making, n => n.tag === 'button').length, 0, '완성 전에는 올리기 단추가 없다')
+  },
+  // 내 결과물의 영상 밑 단추: 누른 SNS 의 게시 카드에 넣고 그 올리기 탭으로 간다
+  async my_results_buttons_go_to_matching_sns() {
+    for (const [label, key, tab] of [['YouTube Shorts에 올리기', 'ytvideo', 'shorts'], ['Instagram Reels에 올리기', 'reel', 'reels']]) {
+      const w = await world(); w.ctx.job = mascot()
+      const card = w.run('mktJob(job, () => {}, "all")')
+      const [go] = all(card, n => n.tag === 'button' && textOf(n).trim() === label); w.leave(); await go.attrs.onclick(); await flush()
+      assert.strictEqual(w.card(key).items.length, 1, label); assert.strictEqual(w.run('UP.tab'), tab, label)
+    }
   },
   // ---- 만든 캐러셀을 게시 카드로 ----
   async generated_carousel_images_go_into_the_card_in_order_as_jpeg() {
