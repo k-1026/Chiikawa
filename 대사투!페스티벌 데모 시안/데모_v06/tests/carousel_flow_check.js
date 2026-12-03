@@ -58,5 +58,8 @@ ctx.AIC = {info: {options: [{id: 'claude', connected: false}]}}
 assert.match(run('carSendNote()'), /^누르면 위에 적은 내용을 AI\(Google Gemini\)에 보내요/)
 ctx.AIC = {info: {options: [{id: 'claude', connected: true, via: 'subscription'}]}}
 const note = run('carSendNote()')
-assert.match(note, /문구 만들기.*Google Gemini/); assert.match(note, /이미지 에이전트.*Claude.*GPT/)
+assert.match(note, /카드뉴스 만들기.*Claude.*GPT/); assert.match(note, /다시 찍을 때는 AI 에 보내지 않아요/)   // 시뮬레이션은 버튼 하나
+// 시뮬레이션: 다 만든 뒤 문구만 고쳐 다시 찍는 요청이 있고, 브라우저로 그린 카드에도 장 번호가 없다
+assert.ok(src.includes("api('/api/marketing/cardnews-redraw'") && src.includes("'고친 문구로 다시 찍기'"))
+assert.ok(!/fillText\(\(index\+1\)\+' \/ '\+total/.test(src), '장 번호를 그리지 않는다')
 console.log('ok')
