@@ -27,10 +27,10 @@ function fakeDom() {
   const layout = {classList: {toggle(c, on) { on ? classes.add(c) : classes.delete(c) }, contains: c => classes.has(c)}}
   return {layout, toggle, $: sel => sel === '#layout' ? layout : sel === '#lnb .lnb-toggle' ? toggle : null}
 }
-function world(page, {max = 2, done = false, mktMax = 3, S = {}} = {}) {
+function world(page, {max = 2, done = false, mktMax = 3, S = {}, narrow = false} = {}) {
   const routes = [], said = [], dom = fakeDom()
   const stepOf = p => PLAN_STEPS.findIndex(s => s.pages.some(([id]) => id === p)) + 1
-  const ctx = {console, S: {page, ...S}, el: node, route: p => routes.push(p), $: dom.$, feedback: (...a) => said.push(a), mktFlowStep: () => mktMax,
+  const ctx = {console, matchMedia: q => ({matches: narrow && /max-width/.test(q)}), S: {page, ...S}, el: node, route: p => routes.push(p), $: dom.$, feedback: (...a) => said.push(a), mktFlowStep: () => mktMax,
     button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
     PLAN_STEPS, stepOf, flowStep: () => max, flowDone: () => done, entryPage: () => 'chat', mktSteps: () => MKT,
     areaOf: p => p === 'admin' ? 'admin' : p === 'home' ? 'home' : p === 'mywork' ? 'mywork' : ['refs', 'upload', 'insta', 'mktmine', 'mktstart', 'motion'].includes(p) ? 'mkt' : 'plan'}
@@ -112,6 +112,18 @@ const tests = {
     assert.strictEqual(w.dom.toggle.attrs['aria-expanded'], 'false'); assert.strictEqual(w.dom.toggle.attrs['aria-label'], '왼쪽 메뉴 펴기')
     assert.strictEqual(w.run('S.lnbClosed'), true)
     click(t); assert.ok(!w.dom.layout.classList.contains('lnb-closed')); assert.strictEqual(w.dom.toggle.attrs['aria-expanded'], 'true')
+  },
+  narrow_menu_folds_after_you_pick() {
+    const w = world('chat', {narrow: true, max: 4})
+    click(buttons(w.local()).find(b => text(b).includes('굿즈 시안')))
+    assert.deepStrictEqual(w.routes, ['goodsdesign'])
+    assert.strictEqual(w.run('S.lnbClosed'), true, '좁은 화면에서는 고르면 메뉴가 접혀 본문이 보인다')
+    const wide = world('chat', {max: 4})
+    click(buttons(wide.local()).find(b => text(b).includes('굿즈 시안')))
+    assert.ok(!wide.run('S.lnbClosed'), '넓은 화면에서는 그대로 펴져 있다')
+    const locked = world('chat', {narrow: true, max: 2})
+    click(buttons(locked.local()).find(b => text(b).includes('굿즈 시안')))
+    assert.ok(!locked.run('S.lnbClosed'), '잠긴 단계를 누르면 안내만 나오고 메뉴는 그대로')
   },
   left_menu_opens_again_when_you_come_in() {
     const w = world('chat', {S: {lnbClosed: true, lnbArea: 'plan'}})

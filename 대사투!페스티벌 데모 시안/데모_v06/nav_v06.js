@@ -17,7 +17,9 @@ function stepGate(page){const area=areaOf(page);
  if(area==='mkt'){const n=mktStepOf(page),max=mktFlowStep();if(n>max)return {page:mktSteps(page)[max-1].pages[0][0],msg:mktLockMsg(max)}}
  return null}
 /* 잠겼으면 누를 때 안내만, 열렸으면 그 화면으로. 잠긴 단추도 누를 수 있어야 안내가 뜨므로 disabled 대신 aria-disabled 를 쓴다. */
-function stepGo(target,lockMsg){return ()=>lockMsg?stepLocked(lockMsg):route(target)}
+/* 좁은 화면(760px 이하)에서는 왼쪽 메뉴가 본문 위를 덮으므로, 갈 곳을 고르면 접어서 본문을 보여 준다. */
+function narrowScreen(){return typeof matchMedia==='function'&&matchMedia('(max-width: 760px)').matches}
+function stepGo(target,lockMsg){return ()=>{if(lockMsg)return stepLocked(lockMsg);if(narrowScreen())S.lnbClosed=true;route(target)}}
 const lockAttrs=lockMsg=>lockMsg?{'aria-disabled':'true'}:{};
 function navStep(label,hint,n,target,{current=false,done=false,locked=false,lockMsg=''}={}){const why=locked?lockMsg:'';
  return button(el('span',{class:'nav-step-text'},el('i',{'aria-hidden':'true'},done&&!current?'✓':String(n)),el('b',{},label),el('small',{},locked?'🔒 앞 단계를 마치면 열려요':hint)),stepGo(target,why),'nav-step'+(locked?' is-locked':''),{'aria-current':current?'step':false,...lockAttrs(why)})}
