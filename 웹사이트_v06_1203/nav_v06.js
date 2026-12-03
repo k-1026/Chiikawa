@@ -1,0 +1,45 @@
+'use strict';
+/* 메뉴: 위쪽(#navigation)은 영역(홈 · 축제 기획 AI · SNS 마케팅 AI · 내 작업), 왼쪽(#lnb)은 고른 영역의 단계, 본문 위에는 지금 위치(경로).
+   왼쪽 메뉴와 경로는 넓은 화면에서만 보이고, 좁은 화면은 본문 위 단계 표시(app_v06.js areaHeader, marketing_v06.js mktHeader)를 쓴다.
+   단계·잠금·이동 규칙은 본문 위 단계 표시와 같다. 두 영역 모두 앞 단계를 마쳐야 다음 단계가 열리고,
+   잠긴 단계를 누르면 붉은 안내가 살짝 흔들리며 잠깐(1.2초) 떴다가 사라진다. 왼쪽 메뉴는 화살표로 접을 수 있고, 영역에 들어올 때마다 다시 펴진다. */
+const NAV_AREAS=[['home','홈'],['plan','축제 기획 AI'],['mkt','SNS 마케팅 AI'],['mywork','내 작업']];
+function navAreas(){const area=areaOf(S.page);return NAV_AREAS.map(([id,label])=>button(label,()=>route(id==='plan'?entryPage():id==='mkt'?'mktstart':id==='mywork'?'mywork':'home'),'nav-button',{'aria-current':area===id?'page':false}))}
+const STEP_NOTICE_MS=1200;
+/* 잠긴 단계를 눌렀을 때 붉은 작은 안내. */
+function stepLocked(msg){feedback(msg,true,STEP_NOTICE_MS,true)}
+function planLockMsg(max){return max+'단계 ‘'+PLAN_STEPS[max-1].label+'’부터 마쳐 주세요.'}
+function mktLockMsg(max){return max<2?'1단계에서 만들 것을 먼저 골라 주세요.':'2단계에서 먼저 만들어 주세요.'}
+function mktStepOf(page){return mktSteps(page).findIndex(s=>s.pages.some(([id])=>id===page))+1}
+/* 차례를 건너뛴 화면이면 {page: 돌아갈 화면, msg: 안내}, 아니면 null. */
+function stepGate(page){const area=areaOf(page);
+ if(area==='plan'){const n=stepOf(page),max=flowStep();if(n>max)return {page:PLAN_STEPS[max-1].pages[0][0],msg:planLockMsg(max)}}
+ if(area==='mkt'){const n=mktStepOf(page),max=mktFlowStep();if(n>max)return {page:mktSteps(page)[max-1].pages[0][0],msg:mktLockMsg(max)}}
+ return null}
+/* 잠겼으면 누를 때 안내만, 열렸으면 그 화면으로. 잠긴 단추도 누를 수 있어야 안내가 뜨므로 disabled 대신 aria-disabled 를 쓴다. */
+/* 좁은 화면(760px 이하)에서는 왼쪽 메뉴가 본문 위를 덮으므로, 갈 곳을 고르면 접어서 본문을 보여 준다. */
+function narrowScreen(){return typeof matchMedia==='function'&&matchMedia('(max-width: 760px)').matches}
+function stepGo(target,lockMsg){return ()=>{if(lockMsg)return stepLocked(lockMsg);if(narrowScreen())S.lnbClosed=true;route(target)}}
+const lockAttrs=lockMsg=>lockMsg?{'aria-disabled':'true'}:{};
+function navStep(label,hint,n,target,{current=false,done=false,locked=false,lockMsg=''}={}){const why=locked?lockMsg:'';
+ return button(el('span',{class:'nav-step-text'},el('i',{'aria-hidden':'true'},done&&!current?'✓':String(n)),el('b',{},label),el('small',{},locked?'🔒 앞 단계를 마치면 열려요':hint)),stepGo(target,why),'nav-step'+(locked?' is-locked':''),{'aria-current':current?'step':false,...lockAttrs(why)})}
+function navLink(label,target,on,lockMsg=''){return button(label,stepGo(target,lockMsg),'nav-step nav-sub'+(lockMsg?' is-locked':''),{'aria-current':on?'page':false,...lockAttrs(lockMsg)})}
+/* 왼쪽 메뉴 접기·펴기. 다시 그리지 않고 바깥 틀의 class 와 단추만 바꾼다(쓰던 글이 지워지지 않게). */
+function lnbSet(closed){S.lnbClosed=closed;$('#layout').classList.toggle('lnb-closed',closed);const b=$('#lnb .lnb-toggle');if(b){b.setAttribute('aria-expanded',String(!closed));b.setAttribute('aria-label',closed?'왼쪽 메뉴 펴기':'왼쪽 메뉴 접기');b.textContent=closed?'›':'‹'}}
+/* 영역에 새로 들어오면 펴고, 같은 영역 안에서는 접은 그대로 둔다. */
+function navLnbClosed(){const area=areaOf(S.page);if(S.lnbArea!==area){S.lnbArea=area;S.lnbClosed=false}return !!S.lnbClosed}
+function lnbToggle(){const closed=!!S.lnbClosed;return button(closed?'›':'‹',()=>lnbSet(!S.lnbClosed),'lnb-toggle',{type:'button','aria-controls':'lnb','aria-expanded':String(!closed),'aria-label':closed?'왼쪽 메뉴 펴기':'왼쪽 메뉴 접기',title:'왼쪽 메뉴 접기·펴기'})}
+/* 왼쪽 메뉴에 넣을 것. 홈·모니터링처럼 단계가 없는 곳은 null. */
+function navLocal(){const area=areaOf(S.page);
+ if(area==='plan'){const now=stepOf(S.page),max=flowStep();
+  return [lnbToggle(),el('div',{class:'lnb-title'},'축제 기획 AI'),el('div',{class:'nav-steps'},...PLAN_STEPS.map((s,i)=>{const n=i+1;return navStep(s.label,s.hint,n,s.pages[0][0],{current:n===now,done:n<max||(n===4&&flowDone()),locked:n>max,lockMsg:planLockMsg(max)})})),el('div',{class:'nav-more'},navLink('내 기획안','myplans',S.page==='myplans'))]}
+ if(area==='mkt'){const steps=mktSteps(),now=steps.findIndex(s=>s.pages.some(([id])=>id===S.page))+1,max=mktFlowStep(),msg=mktLockMsg(max);
+  return [lnbToggle(),el('div',{class:'lnb-title'},'SNS 마케팅 AI'),el('div',{class:'nav-steps'},...steps.flatMap((s,i)=>[navStep(s.label,s.hint,i+1,s.pages[0][0],{current:i+1===now,done:i+1<max&&i+1!==now,locked:i+1>max,lockMsg:msg}),...(i===1?s.pages.map(([id,label])=>navLink(label,id,id===S.page,2>max?msg:'')):[])])),el('div',{class:'nav-more'},navLink('내 결과물','mktmine',S.page==='mktmine'))]}
+ return null}
+/* 본문 위 경로: "축제 기획 AI › 2단계 조건·기획봇 › 기획봇". 단계에 화면이 여럿이면 지금 화면 이름을 붙인다(단계 이름과 같으면 붙이지 않는다). */
+function navCrumb(){const area=areaOf(S.page);if(area!=='plan'&&area!=='mkt')return null;
+ const name=area==='plan'?'축제 기획 AI':'SNS 마케팅 AI',steps=area==='plan'?PLAN_STEPS:mktSteps();
+ const i=steps.findIndex(s=>s.pages.some(([id])=>id===S.page));const parts=[name];
+ if(i<0)parts.push(S.page==='myplans'?'내 기획안':S.page==='mktmine'?'내 결과물':'');
+ else{const s=steps[i],page=s.pages.find(([id])=>id===S.page)[1];parts.push((i+1)+'단계 '+s.label);if(s.pages.length>1&&page!==s.label)parts.push(page)}
+ return el('nav',{class:'crumb','aria-label':'지금 위치'},parts.filter(Boolean).join(' › '))}
