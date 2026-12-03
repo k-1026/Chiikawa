@@ -168,7 +168,6 @@ strong>.brand-logo{margin-right:6px}
 .phone-block{max-width:420px;margin:40px auto;text-align:center}.phone-block h1{font-size:22px;margin:0 0 12px}.phone-address{font-weight:700;word-break:break-all;color:var(--purple-dark)}
 .car-preview{margin-top:12px}.car-preview-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.car-preview-row img{width:120px;flex:0 0 auto;border-radius:8px;border:1px solid var(--line,#ddd);opacity:.92}
 .goods-card small.goods-quick{color:var(--purple);font-weight:700}
-.agency-panel{margin-bottom:18px}.agency-invite{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px;align-items:end}.agency-invite .button{margin-bottom:18px}.agency-panel .info-box input{margin:8px 0}.agency-list{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}.agency-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;border-bottom:1px solid var(--line);padding-bottom:8px}
 
 /* ===== C3 유리 디자인 (원본: design_lab/glass_index_c3.html) ===== */
 /* ── C3 유리를 사이트에: 맑은 유리판 + 연한 테 + 테를 따라 흐르는 반짝임(마우스를 따라옴). 뒤의 색은 제자리.
