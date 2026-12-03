@@ -302,6 +302,9 @@ def t_make_art(ctx, composition: str, style: str, scene: str, object: str = "", 
                icons: list | None = None, holders: bool = True, cast_mode: str = "duo"):
     """나노 바나나 아트 판 + (선택) AI 제목 레터링. 시안 단계는 2 Lite 저해상도, 최종은 나노 바나나 2."""
     from . import artplate
+    poster = artplate.is_poster(composition)
+    if poster:   # 포스터 구도: 프로그램 아이콘·정보 받침 없음 (글자는 렌더 전에 그림체 레터링으로 따로)
+        icons, holders = None, False
     limit = config.MAX_AI_IMAGES if ctx.max_images is None else ctx.max_images
     need = 1 + (1 if title else 0) + (1 if icons else 0) + (1 if holders else 0)
     if ctx.ai_images + need > limit:
@@ -312,6 +315,10 @@ def t_make_art(ctx, composition: str, style: str, scene: str, object: str = "", 
     msg = [f"아트 판: {plate} ({model}) → content.background 에 넣으세요. content.art.composition = \"{composition}\", "
            f"content.art.style = \"{style}\", content.art.cast_mode = \"{cast_mode}\" "
            f"(캐릭터 자리 {len(artplate.cast_spots(composition, cast_mode))}개: spot 0~{len(artplate.cast_spots(composition, cast_mode)) - 1})"]
+    if poster:
+        msg.append("포스터 구도: content.chips 는 넣지 않는다(프로그램은 카드뉴스 몫). content.art.dialect_art = "
+                   "{\"text\": 사투리 한마디, \"ids\": [J 사전 ID], \"mode\": \"sculpture|motif\"} 를 꼭 넣는다 — "
+                   "코드가 렌더 전에 그림체 글자로 만들어 hero 자리에 크게 얹는다. 날짜·시간·장소는 정보 한 줄로 작게 자동 배치.")
     if title:
         timg, why = artplate.make_title(ctx.run_dir, title, title_look, style, title_colors, ctx.image_stage, f"{name}_title")
         msg.append(f"제목 레터링: {timg} → content.art.title_img 에 넣으세요" if timg else f"제목 레터링 없음: {why} (코드 제목이 자동으로 들어감)")
@@ -326,13 +333,26 @@ def t_make_art(ctx, composition: str, style: str, scene: str, object: str = "", 
     return "\n".join(msg)
 
 
+def t_make_icons(ctx, items: list, style: str = "", palette: str = "", name: str = "icons"):
+    """프로그램 아이콘 세트 한 장(AI 그림 1장)을 그려 하나씩 오린다 — 카드뉴스 프로그램 장용."""
+    from . import artplate
+    limit = config.MAX_AI_IMAGES if ctx.max_images is None else ctx.max_images
+    if ctx.ai_images + 1 > limit:
+        raise ToolError(f"AI 그림은 이번 실행에서 {limit}장까지입니다(지금 {ctx.ai_images}장). 아이콘 없이 진행하세요.")
+    ctx.ai_images += 1
+    paths, info = artplate.make_icons(ctx.run_dir, [str(x) for x in items], style, palette, ctx.image_stage, name)
+    return (f"아이콘 {len(paths)}개: {paths} → 순서대로 각 장 content.icon 에" if paths
+            else f"아이콘 없음: {info} (icon 없이 진행)")
+
+
 # ---------------------------------------------------------------- 도구 목록
 TOOLS = {
     "web_search": ("인터넷 검색(무료). 결과: 제목·주소·요약 목록", {"query": "str", "max_results": "int (선택, 기본 8)"}, t_web_search),
     "page_meta": ("웹페이지의 제목·설명·대표 이미지(og:image) 읽기", {"url": "str"}, t_page_meta),
     "make_art": (
         "나노 바나나 아트 판: 구도(composition)대로 장면·그림체·글자 없는 빈 간판을 그린 포스터 그림 한 장 + (title 을 주면) AI 제목 레터링. "
-        "composition: sky_sign / giant_object / diagonal / stage / side_column / window. "
+        "포스터 구도(정보판 없음, 한눈에): duel / giant_word / spotlight / scene_wide — object 에는 컨셉 소품(예: two debate podiums with microphones). "
+        "카드·속지용 정보판 구도: sky_sign / giant_object / diagonal / stage / side_column / window. "
         "style: clay3d / flat_vector / paper_cut / risograph / watercolor / retro_comic / night_neon (또는 영어 설명). "
         "scene: 장면 설명(영어 권장), object: 정보 자리에 그릴 빈 물건(예: a big blank wooden festival signboard), palette: 색 방향, "
         "title_look: 제목 글자 느낌(예: chunky 3D candy letters). 결과 경로를 content.background / content.art.title_img 에 넣는다",
@@ -343,6 +363,11 @@ TOOLS = {
          "holders": "bool (기본 true: 메시지·시간·장소 글자 받침을 그림체에 맞게 그림)",
          "cast_mode": "str: solo(한 명 크게) / duo(둘이 반응, 기본) / troupe(여러 자세 4~5명) — 그림이 그 수만큼 빈 자리를 남김"},
         t_make_art),
+    "make_icons": (
+        "카드뉴스 프로그램 장 아이콘 세트: items(프로그램마다 그림 설명, 영어) 를 한 장에 그려 하나씩 오린 투명 PNG 경로들. "
+        "style 은 표지 그림체(art.style)와 같게",
+        {"items": "list", "style": "str (선택)", "palette": "str (선택)", "name": "str (선택)"},
+        t_make_icons),
     "render_design": (
         "기본 양식으로 한 장을 렌더링. format(poster/card/story/square) + layout + theme + content (designer SKILL 참고). "
         "결과에 레이아웃 자동 점검(잘림·겹침·줄바꿈·대비)이 붙음",
@@ -398,7 +423,7 @@ SKILL_TOOLS = {
     "ig-audit": COMMON + ["hookscore"],
     "poster": ["read_file", "list_files", "write_file", "render_poster", "make_background"],
     "research": ["web_search", "page_meta", "write_file"],
-    "designer": ["read_file", "list_files", "write_file", "render_design", "make_background", "make_art"],
+    "designer": ["read_file", "list_files", "write_file", "render_design", "make_background", "make_art", "make_icons"],
 }
 
 

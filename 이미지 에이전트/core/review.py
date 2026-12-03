@@ -16,6 +16,12 @@ RUBRIC = [
     ("density", "여백·밀도", "빽빽하지도 휑하지도 않은가. 빈 구멍이나 답답한 곳이 있으면 감점"),
     ("polish", "완성도", "겹침·어색한 줄바꿈·삐져나온 요소·흐릿한 그림이 없는가"),
 ]
+# 홍보 포스터: 한눈에 시선 — 정보량이 아니라 컨셉·사투리 그래픽·마스코트·핵심 문구로 채점 (키는 같게 유지)
+POSTER_RUBRIC = {
+    "flow": "한눈에 읽히는가: 축제 이름 → 마스코트·사투리 글자 → 핵심 문구 순으로 2초 안에. 날짜·장소는 작아도 된다(크면 감점)",
+    "density": "포스터답게 시선을 끄는 한 장면인가: 정보·상자가 많아 카드뉴스처럼 보이면 2점 이하, 컨셉 장면과 사투리 그래픽이 주인공이면 가점",
+    "not_template": "컨셉이 살아 있는가: 장면·소품·사투리 글자·캐릭터가 한 이야기로 엮이는가. 배경 위에 글만 얹으면 2점 이하",
+}
 PASS_MIN, PASS_AVG = 3, 3.6
 
 PROMPT = """너는 까다로운 아트디렉터다. 이 시안을 실무 홍보물로 내보낼 수 있는지 냉정하게 채점한다.
@@ -33,7 +39,7 @@ def available() -> bool:
     return bool(config.GEMINI_API_KEY)
 
 
-def review(png: Path, brief: str = "") -> dict:
+def review(png: Path, brief: str = "", kind: str = "") -> dict:
     """반환: {scores, avg, passed, best, fixes} 또는 {skipped: 이유}"""
     if not available():
         return {"skipped": "Gemini 키가 없어 AI 눈 검수를 건너뜀"}
@@ -46,7 +52,8 @@ def review(png: Path, brief: str = "") -> dict:
     im.thumbnail((1100, 1600))
     buf = io.BytesIO()
     im.save(buf, "JPEG", quality=88)
-    items = "\n".join(f"- {k} ({name}): {desc}" for k, name, desc in RUBRIC)
+    rub = POSTER_RUBRIC if kind == "poster" else {}
+    items = "\n".join(f"- {k} ({name}): {rub.get(k, desc)}" for k, name, desc in RUBRIC)
     prompt = PROMPT.format(items=items, brief=f"[의도]\n{brief}" if brief else "")
     client = genai.Client(api_key=config.GEMINI_API_KEY)
     models = [config.GEMINI_MODEL, *config.GEMINI_FALLBACK_MODELS]

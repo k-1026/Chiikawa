@@ -455,6 +455,9 @@ def dialect_report(content: dict) -> list[dict]:
     for n in content.get("notes") or []:
         if n.get("text"):
             items.append({"where": "손글씨", "text": n["text"], **dialect.check(n["text"], n.get("ids"))})
+    da = (content.get("art") or {}).get("dialect_art")
+    if isinstance(da, dict) and da.get("text"):
+        items.append({"where": "사투리 글자", "text": da["text"], **dialect.check(da["text"], da.get("ids"))})
     return items
 
 
@@ -500,6 +503,8 @@ def block_art(c, t):
         title = f"<img class='art-title-img' src=\"{art['title_img']}\" alt=\"{esc(c.get('title'))}\">"
     else:
         title = block_title(c, t)
+    if comp.get("kind") == "poster":
+        return _block_art_poster(c, t, art, comp, title)
     style = art.get("info_style", "card")
     if style not in ("card", "object", "glass"):
         raise DesignError("art.info_style 은 card / object / glass 중 하나")
@@ -541,6 +546,32 @@ def block_art(c, t):
             f"<div class='art-title-in'>{title}</div></div>"
             f"<div class='art-info {style}{' wide' if wide else ''}' style='{_region(comp['info'])}'>"
             f"<div class='art-inner'>{info}</div></div>"
+            f"{block_footer(c)}")
+
+
+def _block_art_poster(c, t, art, comp, title):
+    """포스터 구도: 제목 · 사투리 글자(hero) · 핵심 문구 · 정보 한 줄. 프로그램(chips)·정보판은 넣지 않는다(카드뉴스 몫)."""
+    from .artplate import info_line
+    c = {**c, "info_line": info_line(c)}
+    da = art.get("dialect_art") if isinstance(art.get("dialect_art"), dict) else {}
+    lets = {k: v["src"] for k, v in (art.get("letters") or {}).items()
+            if isinstance(v, dict) and v.get("src")
+            and v.get("text") == (da.get("text") if k == "dialect" else c.get(k))}
+
+    def img(key, alt):
+        return f"<img class='lt lt-{key.replace('_', '-')}' src=\"{lets[key]}\" alt=\"{esc(alt)}\">"
+    kick = img("kicker", c["kicker"]) if "kicker" in lets else block_kicker(c)
+    hero = ""
+    if da.get("text"):
+        hero = img("dialect", da["text"]) if "dialect" in lets else f"<div class='dialect-big'>{esc(da['text'])}</div>"
+    msg = (img("message", c["message"]) if "message" in lets else block_message(c, t)) if c.get("message") else ""
+    line = (img("info_line", c["info_line"]) if "info_line" in lets
+            else f"<div class='info-text'>{nobreak_date(c['info_line'])}</div>") if c.get("info_line") else ""
+    return (f"<div class='art-title-box' style='{_region(comp['title'])}'>{kick}"
+            f"<div class='art-title-in'>{title}</div></div>"
+            f"<div class='art-hero' style='{_region(comp['hero'])}'>{hero}</div>"
+            f"<div class='art-msg' style='{_region(comp['message'])}'>{msg}</div>"
+            f"<div class='art-line' style='{_region(comp['info'])}'>{line}</div>"
             f"{block_footer(c)}")
 
 
@@ -615,7 +646,17 @@ def compose(layout: str, theme: dict, content: dict, page: dict, seed: int = 7,
                  f"{block_stage(c)}{block_chips(c, chip_cols)}{block_footer(c)}")
     elif layout == "point":
         scroll = c.get("panel") == "scroll"     # 포스터 군중형과 같은 두루마리에 담기
-        box = ("<div class='scroll pt'>" if scroll else "<div class='panel'>")             + (f"<div class='num'>{esc(c.get('num'))}</div>" if c.get("num") else "")             + f"<div class='headline'>{esc(c.get('headline'))}</div>"             + (f"<div class='body'>{esc(c.get('body'))}</div>" if c.get("body") else "") + "</div>"
+        box = (("<div class='scroll pt'>" if scroll else "<div class='panel'>")
+               + (f"<div class='pt-head'>"
+                  + (f"<img class='pt-icon' src=\"{c['icon']}\" alt=''>" if c.get("icon") else "")
+                  + (f"<div class='num'>{esc(c.get('num'))}</div>" if c.get("num") else "")
+                  + (f"<div class='label'>{esc(c.get('label'))}</div>" if c.get("label") else "") + "</div>"
+                  if (c.get("icon") or c.get("num") or c.get("label")) else "")
+               + f"<div class='headline'>{esc(c.get('headline'))}</div>"
+               + (f"<div class='body'>{esc(c.get('body'))}</div>" if c.get("body") else "")
+               + (("<ul class='points'>" + "".join(f"<li>{esc(x)}</li>" for x in c["points"][:5]) + "</ul>")
+                  if c.get("points") else "")
+               + (block_info(c) if c.get("info") else "") + "</div>")
         if scroll:
             inner = (f"{block_kicker(c)}{block_stage(c) if c.get('mascots') else ''}{box}"
                      f"<div style='flex:1'></div>{block_footer(c)}")
@@ -682,7 +723,8 @@ def render_design(run_dir: Path, fmt: str, layout: str, theme: dict, content: di
     if layout == "art" and (content or {}).get("background"):
         art = (content.get("art") or {})
         bg = render.resolve_background(run_dir, str(content["background"]))
-        if bg and art.get("info_style", "card") in ("object", "glass"):
+        from .artplate import is_poster
+        if bg and not is_poster(art.get("composition", "")) and art.get("info_style", "card") in ("object", "glass"):
             from .artplate import info_blank
             if not info_blank(bg, art.get("composition", "")):   # 빈 간판이 제자리에 없음 → 글자가 읽히게 카드로
                 content = {**content, "art": {**art, "info_style": "card"}}

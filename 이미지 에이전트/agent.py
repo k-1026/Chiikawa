@@ -41,10 +41,41 @@ COPY_ONLY = """
 
 [이번 실행 규칙 — 문구만]
 이번에는 슬라이드 **문구만** 쓴다. 이미지 렌더링은 다음 단계(디자인 스튜디오)가 한다.
-SKILL 의 문구 규칙(표지 6단어 이내, 장당 제목 3~7단어 + 25단어 이내, 정리 장, 행동 유도 장 1개)을 지킨다.
+카드뉴스는 홍보 포스터와 역할이 다르다: 포스터는 한눈에 시선(이름·마스코트·핵심 문구)만, **설명은 카드뉴스가 담는다.**
+그래서 이 카드뉴스는 축제·행사의 내용을 충실히 전한다 — 컨셉(왜 이 행사인지, 세계관·메시지), 프로그램 하나하나, 일정·장소.
+
+장 구성 (7~10장, 요청에 있는 내용만큼):
+1. COVER   — 표지. 6단어 이내 + 약속 한 줄.
+2. INTRO   — 행사 컨셉 소개: 무슨 행사인지, 핵심 메시지, (마스코트가 있으면) 마스코트 세계관을 2~3문장으로.
+3~. PROGRAM — 프로그램 한 장에 하나씩. headline 에 프로그램 이름, body 에 무엇을 하는지 1~2문장,
+             points 에 요청에 적힌 사실(무엇을·언제·어디서·누가·참여 방법)을 2~4개 짧은 항목으로.
+             icon 에 그 프로그램을 나타낼 그림 설명(영어, 구체적으로).
+N. INFO    — 일정·장소·운영시간·오시는 길: info 에 [{"label": "일시", "value": "..."}, ...] 로.
+N+1. RECAP — 한눈에 정리(저장용) 목록.
+LAST. CTA  — 행동 하나(저장·공유·방문 등).
+- 장당 headline 3~10단어, body 45단어 이내, points 항목은 20자 안팎. 문단이 길어지면 장을 나눈다.
+- **요청에 없는 사실(시간표·가격·신청 링크·인원 등)을 지어내지 않는다.** 모르면 그 항목을 빼고, notes 에 "확인 필요"로 적는다.
+- 사투리를 쓸 수 있으면(대사투 등) 장마다 dialect 에 대키미가 할 짧은 사투리 한마디와 ids(J 사전 ID)를 넣어도 된다(말풍선용, 선택).
+  외지몽은 표준어만.
 final 에는 아래 JSON 을 문자열로 그대로 넣는다:
-{"slides": [{"no": 1, "role": "COVER", "headline": "...", "body": "..."}, ...], "handle": "@계정(받았으면)", "notes": "가정"}
-role 은 COVER / STAKE / POINT / RECAP / CTA 중 하나."""
+{"slides": [{"no": 1, "role": "COVER", "headline": "...", "body": "...", "points": ["..."], "info": [{"label": "...", "value": "..."}],
+  "icon": "...", "dialect": {"text": "...", "ids": ["..."]}}, ...], "handle": "@계정(받았으면)", "notes": "가정·확인 필요"}
+role 은 COVER / INTRO / PROGRAM / INFO / STAKE / POINT / RECAP / CTA 중 하나. 없는 필드는 빼도 된다."""
+
+
+def _slide_line(s: dict) -> str:
+    """장별 문구 한 장 → 디자이너에게 넘길 글 (항목·정보·아이콘·사투리까지)."""
+    out = f"{s.get('no')}. [{s.get('role')}] {s.get('headline', '')}" + (f" — {s['body']}" if s.get("body") else "")
+    if s.get("points"):
+        out += "\n   · 항목: " + " / ".join(str(x) for x in s["points"])
+    if s.get("info"):
+        out += "\n   · 정보: " + " / ".join(f"{x.get('label')}: {x.get('value')}" for x in s["info"] if isinstance(x, dict))
+    if s.get("icon"):
+        out += f"\n   · 아이콘: {s['icon']}"
+    d = s.get("dialect") if isinstance(s.get("dialect"), dict) else None
+    if d and d.get("text"):
+        out += f"\n   · 대키미 사투리: {d['text']} (ids {d.get('ids') or []})"
+    return out
 
 
 def cmd_cardnews(request: str, auto: bool = False, like: list | None = None, copy_from: str = "",
@@ -73,8 +104,7 @@ def cmd_cardnews(request: str, auto: bool = False, like: list | None = None, cop
     if not slides:
         log("pipeline", "문구를 받지 못해 중단합니다. 1_copy/transcript.jsonl 을 확인하세요.")
         return
-    copy_text = "\n".join(f"{s.get('no')}. [{s.get('role')}] {s.get('headline', '')}"
-                          + (f" — {s['body']}" if s.get("body") else "") for s in slides)
+    copy_text = "\n".join(_slide_line(s) for s in slides)
     if copy.get("handle"):
         copy_text += f"\n(계정: {copy['handle']})"
     (root / "slides_copy.md").write_text(copy_text, encoding="utf-8")

@@ -58,6 +58,49 @@ COMPOSITIONS = {
     },
 }
 
+# 포스터 전용 구도: 한눈에 시선 — 큰 제목, 사투리 글자(hero), 마스코트, 핵심 문구(message), 정보는 작은 한 줄(info).
+# 프로그램·축제 설명은 카드뉴스로 (포스터에 정보판 없음).
+COMPOSITIONS.update({
+    "duel": {
+        "kind": "poster",
+        "desc": "마주 보기·토론·대결. 위에 제목, 그 아래 두 캐릭터 사이 위쪽에 큰 사투리 글자, 캐릭터는 왼쪽·오른쪽에서 마주 봄",
+        "title": (8, 4, 84, 15), "hero": (12, 21, 76, 19), "message": (10, 75, 80, 7), "info": (7, 84, 86, 4.5),
+        "chars": [(24, 73, 30), (76, 73, 30)],
+        "solo": [(50, 73, 40)], "extra": [(50, 73, 15), (9, 50, 11), (91, 50, 11)],
+    },
+    "giant_word": {
+        "kind": "poster",
+        "desc": "화면 가운데 거대한 사투리 글자 조형물, 캐릭터가 글자 위에 올라앉고 앞에 기댐",
+        "title": (8, 4, 84, 14), "hero": (5, 30, 90, 28), "message": (10, 74, 80, 7), "info": (7, 83.5, 86, 4.5),
+        "chars": [(24, 35, 13), (76, 71, 26)],
+        "solo": [(70, 72, 34)], "extra": [(52, 35, 11), (16, 72, 16)],
+    },
+    "spotlight": {
+        "kind": "poster",
+        "desc": "주인공 하나를 크게. 위에 제목, 오른쪽 위에 사투리가 만화 효과음처럼 터져 나오고, 왼쪽 아래 큰 주인공",
+        "title": (6, 4, 88, 14), "hero": (40, 20, 56, 24), "message": (8, 78, 84, 6), "info": (7, 85.5, 86, 4),
+        "chars": [(34, 77, 46), (84, 77, 22)],
+        "solo": [(36, 77, 54)], "extra": [(64, 77, 14), (90, 58, 10)],
+    },
+    "scene_wide": {
+        "kind": "poster",
+        "desc": "넓은 장면(교실·야시장·역 등). 사투리 글자는 장면 위쪽 간판·칠판 자리에, 캐릭터는 장면 아래쪽에서 연기",
+        "title": (8, 4, 84, 14), "hero": (14, 19, 72, 16), "message": (10, 79, 80, 6.5), "info": (7, 87, 86, 4),
+        "chars": [(30, 76, 28), (70, 76, 26)],
+        "solo": [(50, 76, 38)], "extra": [(12, 78, 14), (88, 78, 14), (50, 60, 12)],
+    },
+})
+
+
+def is_poster(comp: str) -> bool:
+    return (COMPOSITIONS.get(comp) or {}).get("kind") == "poster"
+
+
+def info_line(c: dict) -> str:
+    """포스터 정보 한 줄: 날짜 · 시간 · 장소 (작게)."""
+    return " · ".join(str(c[k]).strip() for k in ("date_big", "date_sub", "place") if c.get(k))
+
+
 ART_STYLES = {
     "clay3d": "cute 3D clay / soft vinyl toy diorama, rounded shapes, soft studio lighting, pastel but vivid",
     "flat_vector": "bold flat vector illustration, clean geometric shapes, limited bright palette, subtle grain",
@@ -112,7 +155,12 @@ def guide_png(comp: str, fmt: str) -> bytes:
         d.rounded_rectangle((W * x / 100, H * y / 100, W * (x + w) / 100, H * (y + h) / 100), radius=W // 30, fill=fill)
 
     area(c["title"], (205, 228, 250))
-    area(c["info"], (255, 255, 255))
+    if c.get("kind") == "poster":
+        area(c["hero"], (250, 210, 225))
+        area(c["message"], (205, 228, 250))
+        area(c["info"], (205, 228, 250))
+    else:
+        area(c["info"], (255, 255, 255))
     im = im.filter(ImageFilter.GaussianBlur(W / 90))
     buf = io.BytesIO()
     im.save(buf, "PNG")
@@ -156,6 +204,20 @@ The attached blurry color map is ONLY a placement map. Do not copy its colors, s
 - Everywhere else: rich, polished decorative details that fit the scene.
 Strictly: no text, no letters, no numbers, no logos, no watermark, no people, no animals, no mascots or characters anywhere."""
 
+POSTER_PLATE_PROMPT = """Create a vertical {ratio} illustrated key-visual ARTWORK for a summer festival poster that grabs attention at a glance.
+Art style: {style}
+Concept scene and mood: {scene}
+Color direction: {palette}
+The attached blurry color map is ONLY a placement map. Do not copy its colors, soft shapes or edges into the artwork:
+- Light blue areas = a big title (top), a slogan line and a small info line will be added later there: keep those parts calm
+  and simple (open sky, plain wall, curtain or soft gradient), no busy detail.
+- Pink area = a big piece of 3D lettering will be added later there: keep it a calm open backdrop that frames it nicely
+  (soft light, glow or simple background), nothing important drawn there.
+- Gray-green area = the concept scene with its props: {obj}. Characters will be added later at: {spots}. Make those spots
+  plain ground, floor or space that simply continues the scene (no frames, no panels, no boxes, no picture-in-picture).
+- Make it one strong, dramatic, eye-catching scene (lighting, depth, festive energy), not a flat background.
+Strictly: no text, no letters, no numbers, no logos, no watermark, no people, no animals, no mascots or characters anywhere."""
+
 TITLE_PROMPT = """Design a hand-lettered Korean festival title logo that reads exactly "{text}" ({n} Hangul syllables: {chars}).
 All {n} syllables must be the same size, same weight and same style — do not emphasize any single syllable.
 Lettering style: {look}. Overall art style to match: {style}. Colors: {colors}.
@@ -183,8 +245,10 @@ def make_plate(run_dir: Path, comp: str, style: str, scene: str, obj: str, palet
         raise ValueError(f"composition 은 {sorted(COMPOSITIONS)} 중 하나")
     style_txt = ART_STYLES.get(style, style)
     ratio = ratio_of(fmt)
-    prompt = PLATE_PROMPT.format(ratio=ratio, style=style_txt, scene=scene, palette=palette or "bright and harmonious",
-                                 obj=obj or "a big blank wooden signboard", spots=spots_text(comp, cast_mode))
+    tpl = POSTER_PLATE_PROMPT if is_poster(comp) else PLATE_PROMPT
+    prompt = tpl.format(ratio=ratio, style=style_txt, scene=scene, palette=palette or "bright and harmonious",
+                        obj=obj or ("festival props that fit the concept" if is_poster(comp) else "a big blank wooden signboard"),
+                        spots=spots_text(comp, cast_mode))
     meta = {"kind": "plate", "composition": comp, "style": style, "scene": scene, "object": obj, "palette": palette,
             "format": fmt, "stage": stage, "cast_mode": cast_mode}
     try:
@@ -401,6 +465,16 @@ LETTER_KEYS = {   # content 키 → (그릴 모양, 비율)
     "date_big": ("big bold date lettering only (no banner, no box) in ONE single line - the most important info, very legible numerals", "21:9"),
     "date_sub": ("a small wide tag / label with the text on it in ONE single line", "21:9"),
     "place":    ("a long name plate / signboard strip with the text on it in ONE single line", "21:9"),
+    "info_line": ("a slim small info strip with the text on it in ONE single line, quiet and secondary", "21:9"),
+}
+DIALECT_SHAPES = {   # 사투리 글자(hero) — 포스터의 주인공급 그래픽
+    "sculpture": ("a GIANT chunky 3D lettering sculpture of this word, standing like a festival photo-zone landmark, "
+                  "thick solid letters with flat tops that small characters could sit on, dramatic light and shadow, "
+                  "exclamation energy", "16:9"),
+    "motif": ("big playful bold lettering of this word where the letter strokes carry mascot motifs: a few letters sprout two "
+              "thin antennae with little round tips, small pointed cat ears with pink insides on some letters, a curled tail "
+              "with a pink ribbon on the last letter, pink paw-pad dots as accents; letters colored sky blue (#6DCFF5) and "
+              "fresh green (#4CC85A) with a dark navy outline. Only motifs on letters - do NOT draw any animal or character", "16:9"),
 }
 LETTER_PROMPT = """Design ONE piece of Korean festival poster typography on a pure flat white (#FFFFFF) background:
 {shape}.
@@ -420,13 +494,13 @@ def _norm(t) -> str:
 
 def make_letter(run_dir: Path, key: str, text: str, style: str, colors: str, stage: str = "final",
                 name: str = "letter", tries: int = 2, draft: bytes | None = None,
-                style_ref: bytes | None = None) -> tuple[str, str]:
+                style_ref: bytes | None = None, shape: tuple | None = None) -> tuple[str, str]:
     """정보 글자 한 덩이를 그림체로 그린다. 다시 읽어 정확하면 (경로, 모델), 아니면 ("", 이유)."""
     from PIL import Image
     from .cutout import remove_white_bg
-    if not config.GEMINI_API_KEY or not text or key not in LETTER_KEYS:
+    if not config.GEMINI_API_KEY or not text or (key not in LETTER_KEYS and not shape):
         return "", "레터링 안 함"
-    shape, ratio = LETTER_KEYS[key]
+    shape, ratio = shape or LETTER_KEYS[key]
     prompt = LETTER_PROMPT.format(shape=shape, text=text, n=len(_norm(text)), style=ART_STYLES.get(style, style),
                                   colors=colors or "bright")
     if draft:
@@ -475,7 +549,16 @@ def make_letters(run_dir: Path, content: dict, theme: dict, stage: str, prefix: 
     from concurrent.futures import ThreadPoolExecutor
     art = content.setdefault("art", {})
     style, colors = art.get("style", ""), palette_words(theme)
-    jobs = {k: content[k] for k in LETTER_KEYS if content.get(k)}
+    poster = is_poster(art.get("composition") or "")
+    if poster:
+        content["info_line"] = info_line(content)
+        jobs = {k: content[k] for k in ("kicker", "message", "info_line") if content.get(k)}
+    else:
+        jobs = {k: content[k] for k in LETTER_KEYS if content.get(k) and k != "info_line"}
+    da = art.get("dialect_art") if isinstance(art.get("dialect_art"), dict) else {}
+    da_mode = da.get("mode") if da.get("mode") in ("sculpture", "motif") else "sculpture"   # 옛 값(mosaic·body)은 조형물로
+    if poster and da.get("text"):
+        jobs["dialect"] = da["text"]
     drafts = drafts or {}
     cache = {} if cache is None else cache   # (그림체, 색, 키, 글) → 경로: 디자이너가 고쳐 다시 내도 같은 글이면 재사용
     letters, notes = {}, []
@@ -493,7 +576,8 @@ def make_letters(run_dir: Path, content: dict, theme: dict, stage: str, prefix: 
         im.save(buf, "PNG")
         ref = buf.getvalue()
     with ThreadPoolExecutor(max_workers=5) as ex:
-        futs = {k: ex.submit(make_letter, run_dir, k, t, style, colors, stage, f"{prefix}_{k}", 2, drafts.get(k), ref)
+        futs = {k: ex.submit(make_letter, run_dir, k, t, style, colors, stage, f"{prefix}_{k}", 2, drafts.get(k), ref,
+                             DIALECT_SHAPES[da_mode] if k == "dialect" else None)
                 for k, t in jobs.items()}
     for k, f in futs.items():
         rel, info = f.result()

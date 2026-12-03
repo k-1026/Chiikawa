@@ -121,7 +121,7 @@ window.addEventListener('load', () => {
 # 글자 맞춤: 상자(두루마리·패널·티켓·정보 카드) 안의 한 줄 글자가 상자 안쪽 폭보다 넓으면 글자 크기를 줄여 맞춘다.
 FIT_JS = r"""
 window.addEventListener('load', () => {
-  const boxes = '.scroll, .panel, .ticket, .info, .bottom, .art-info, .art-title-box, .page';
+  const boxes = '.scroll, .panel, .ticket, .info, .bottom, .art-info, .art-title-box, .art-msg, .art-line, .page';
   for (const el of document.querySelectorAll('.date-big, .ribbon-place, .kicker, .message, .title, .date-sub, .sign, .headline')) {
     const box = el.parentElement.closest(boxes);
     if (!box) continue;

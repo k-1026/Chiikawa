@@ -55,6 +55,21 @@ def _mascot_list() -> str:
 BRAND_HINTS = {"daesatu": ("대사투", "대구 사투리 페스티벌")}
 
 
+def _poster_rules() -> str:
+    from .concepts import catalog_text, DIALECT_ART_MODES
+    modes = "\n".join(f"  - {k}: {v}" for k, v in DIALECT_ART_MODES.items())
+    return ("\n\n[홍보 포스터 규칙 — 카드뉴스와 다르다] 포스터는 한눈에 시선을 끄는 한 장이다. 중점: ① 축제 이름(대사투) "
+            "② 마스코트 ③ 핵심 문구 '표현이 달라도, 친구가 된다.' ④ 컨셉 장면(배경) ⑤ 사투리(그림 요소로). "
+            "날짜·운영시간·장소는 작은 정보 한 줄로만(코드가 자동). 프로그램·축제 설명(chips, 정보판, 아이콘)은 넣지 않는다 — 카드뉴스 몫.\n"
+            "- 안마다 컨셉 하나를 정한다(아래 목록에서 고르거나 같은 결의 새 컨셉). 세 안은 서로 다른 컨셉. content.art.concept 에 id(새 컨셉이면 짧은 영어 id)를 적는다.\n"
+            "- make_art 는 포스터 구도(duel / giant_word / spotlight / scene_wide)로 부르고, scene 에 컨셉 장면, object 에 컨셉 소품을 넣는다"
+            "(캐릭터는 그리지 않음 — 원본 PNG 를 코드가 얹는다).\n"
+            "- content.art.dialect_art = {\"text\": 대키미가 할 법한 사투리 한마디(2~5글자 + !, J 사전에서), \"ids\": [J ID], \"mode\": ...} — "
+            "포스터에서 가장 큰 그래픽 중 하나. 단순히 글로 적는 게 아니라 캐릭터와 엮인 글자 그림:\n" + modes + "\n"
+            "- 말풍선은 0~2개. 사투리 글자와 같은 말을 되풀이하지 않는다. 외지몽은 표준어.\n"
+            "[컨셉 목록]\n" + catalog_text())
+
+
 def detect_brand(request: str) -> str | None:
     for key, words in BRAND_HINTS.items():
         if any(w in request for w in words):
@@ -126,9 +141,11 @@ def start(request: str, fmt: str, auto: bool = False, brand: str | None = None, 
     # 2) 추천안 3개
     ref_text = "\n".join(f"[{r['id']}] {r.get('title', '')} ({r.get('site', '')}) — {r.get('why', '')}" for r in refs)
     copy_block = f"\n\n[장별 문구 — 카드뉴스 표지는 1번 장 문구를 쓴다]\n{copy}" if copy else ""
+    POSTER_RULES = _poster_rules() if fmt == "poster" else ""
     base = (f"[형식] format = {fmt}\n[요청]\n{request}{copy_block}\n\n"
             f"[레퍼런스 경향]\n" + "\n".join(f"- {x}" for x in research.get("insights") or []) +
             f"\n\n[레퍼런스 목록 (ref_ids 에 번호를 쓴다)]\n{ref_text or '(없음)'}"
+            + (POSTER_RULES if fmt == "poster" and config.GEMINI_API_KEY else "")
             + ("\n\n[이번 시안 규칙] layout \"art\" 로 만든다. make_art 를 한 번 불러 "
                "composition·style·object(빈 간판 종류)·scene 을 정한다(앞 안과 같은 구도·같은 그림체 금지, make_art 에 cast_mode 를 넘김). "
                "title 에 행사 이름을 넘겨 AI 제목 레터링도 받고, chips(프로그램)가 있으면 icons 에 프로그램마다 구체적인 그림 설명(영어)을 "
@@ -136,10 +153,10 @@ def start(request: str, fmt: str, auto: bool = False, brand: str | None = None, 
                "캐릭터는 art.cast 로 원본 자세 라이브러리를 구도 자리에 얹는다(pose 에는 자세 라이브러리의 id 를 그대로 쓴다). "
                "troupe 는 두 캐릭터를 서로 다른 자세로 4~5명(같은 캐릭터 다른 자세 허용), 큰 자리에 주인공·작은 자리에 반응하는 자세. "
                "말풍선은 2개까지."
-               if config.GEMINI_API_KEY else "")
+               if config.GEMINI_API_KEY and fmt != "poster" else "")
             + f"\n\n{context_block(brand)}")
     # 시안 3개를 따로 만든다 — 각자 자기 기록만 다시 읽어서 토큰이 적고, 앞 안 요약을 받아 겹치지 않게 한다
-    modes = [("solo", "외지몽"), ("duo", "대키미"), ("troupe", "두 캐릭터")]
+    modes = [("solo", "외지몽", "motif"), ("duo", "대키미", "sculpture"), ("troupe", "두 캐릭터", "sculpture")]
     designers: dict = {}
     proposals = []
     for i in (1, 2, 3):
@@ -150,13 +167,14 @@ def start(request: str, fmt: str, auto: bool = False, brand: str | None = None, 
         designers[i] = d
         done = "\n".join(
             f"- {q.get('id')}안 '{q.get('name', '')}': layout={q.get('layout')}, "
-            f"art={json.dumps({k: ((q.get('content') or {}).get('art') or {}).get(k) for k in ('composition', 'style', 'cast_mode')}, ensure_ascii=False)}, "
+            f"art={json.dumps({k: ((q.get('content') or {}).get('art') or {}).get(k) for k in ('concept', 'composition', 'style', 'cast_mode', 'dialect_art')}, ensure_ascii=False)}, "
             f"자세={[c.get('pose') for c in (((q.get('content') or {}).get('art') or {}).get('cast') or []) if isinstance(c, dict)]}"
             for q in proposals) or "(아직 없음)"
-        mode, hero = modes[i - 1]
+        mode, hero, da_mode = modes[i - 1]
         r = d.run(f"[모드] proposals — 이번에는 {i}안 하나만 만든다 (render_design name = proposal_{i}).\n"
                   f"final 은 {{\"proposals\": [ {{\"id\": {i}, ...}} ]}} 처럼 이 안 하나만 담는다.\n"
-                  + (f"[이 안의 연출] cast_mode = {mode}, 주인공 = {hero}.\n" if config.GEMINI_API_KEY else "")
+                  + (f"[이 안의 연출] cast_mode = {mode}, 주인공 = {hero}"
+                     + (f", 사투리 글자 mode = {da_mode}" if fmt == "poster" else "") + ".\n" if config.GEMINI_API_KEY else "")
                   + f"[이미 만든 안 — 구도·그림체·연출·자세 id 를 겹치지 않게]\n{done}\n\n" + base)
         got = [x for x in ((extract_json(r["final"]) or {}).get("proposals") or []) if isinstance(x, dict)][:1]
         for x in got:
@@ -245,7 +263,8 @@ def render_proposals(root: Path, proposals: list, fmt: str, brand: str | None = 
             p["dialect"] = design.dialect_report(p.get("content") or {})
             design.thumbnail(root / png, root / "board" / f"proposal_{i}.jpg", 900)
             if review_it and not issues:
-                p["review"] = review.review(root / png, f"{p.get('name', '')}: {p.get('oneliner', '')}\n{brief}")
+                p["review"] = review.review(root / png, f"{p.get('name', '')}: {p.get('oneliner', '')}\n{brief}",
+                                            kind="poster" if fmt == "poster" else "")
                 log("studio", f"{i}안 눈 검수: {review.summary(p['review'])[:90]}")
         except Exception as e:  # 한 안이 깨져도 나머지는 보여 준다
             p["png"], p["issues"] = "", [f"렌더링 실패: {e}"]
@@ -532,12 +551,15 @@ def finish(root: Path, choice: int, notes: str) -> list[str]:
         upgraded = _upgrade_background(root, run_dir, spec.get("content") or {}, fmt)
     agent = Agent("designer", run_dir)
     agent.ctx.brand = brand
-    agent.ctx.max_images = 0 if upgraded else 1   # 고화질 배경은 최종본에 딱 한 장
+    agent.ctx.max_images = (0 if upgraded else 1) + (1 if fmt == "card" else 0)   # 고화질 배경 한 장 + 카드뉴스 아이콘 세트 한 장
     bg_rule = (f"\n\n[배경] 시안 그림을 같은 설정의 고화질 그림({upgraded})으로 바꿔 두었다(제목 레터링 포함). "
                "content.background·content.art(title_img·letters·icons·holders 포함)와 글 문구는 위 [고른 안] 값 그대로 쓰고 make_background·make_art 는 부르지 않는다."
                if upgraded else
                "\n\n[배경] 그림 배경이 필요하면 make_background 를 딱 한 번만 불러 고화질 배경을 만든다.")
     copy_block = f"\n\n[장별 문구 — 이 문구를 그대로 쓴다]\n{state['copy']}" if state.get("copy") else ""
+    if fmt == "card" and state.get("copy"):
+        copy_block += ("\n\n[카드뉴스 속지] 장별 문구의 역할(INTRO·PROGRAM·INFO·RECAP·CTA)대로 장을 만든다. PROGRAM 장의 아이콘 설명을 모아 "
+                       "make_icons 를 딱 한 번 불러(style 은 표지 그림체) 장마다 content.icon 에 넣는다. 항목은 points, 일정·장소는 info.")
     r = agent.run(
         f"[모드] final (최종본)\n[형식] format = {fmt}\n[원래 요청]\n{state['request']}{copy_block}\n\n"
         f"[고른 안 — {choice}안]\n{json.dumps(spec, ensure_ascii=False, indent=1)}\n\n"
