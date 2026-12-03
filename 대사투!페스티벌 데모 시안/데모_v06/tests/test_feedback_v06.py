@@ -1,4 +1,5 @@
 """의견 보내기: 사용자가 불편·오류·바라는 점을 보내고 처리 상태를 본다. 최고관리자만 상태를 바꾼다."""
+import json
 import re
 import sys
 import tempfile
@@ -6,6 +7,7 @@ import unittest
 from contextlib import contextmanager
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'backend'))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from auth_v06 import Store, Error, password_hash, now
 from feedback_v06 import Feedback
 from pg_store_v06 import translate
@@ -149,6 +151,73 @@ class FeedbackSqlTests(Base):
             self.assertNotIn('OR REPLACE', statement.upper())
             self.assertIsNotNone(translate(statement))
         self.assertTrue(any('RETURNING ID' in s.upper() for s in statements))
+
+
+class FeedbackHttpTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import threading
+        import server_v06 as server
+        cls.server = server
+        cls.srv = server.ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
+        cls.srv.daemon_threads = True
+        cls.base = 'http://127.0.0.1:' + str(cls.srv.server_port)
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+        cls.srv.server_close()
+
+    def setUp(self):
+        from unittest.mock import patch
+        server = self.server
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        old = server.STORE
+        self.addCleanup(lambda: setattr(server, 'STORE', old))
+        server.STORE = Store(Path(self.tmp.name) / 'db.sqlite3')
+        for p in (patch.object(server, 'PUBLIC_ORIGIN_FILE', Path(self.tmp.name) / 'no-origin.json'),
+                  patch.dict('os.environ', {'PUBLIC_ORIGIN': '', 'PUBLIC_WEB_ORIGINS': ''})):
+            p.start()
+            self.addCleanup(p.stop)
+        self.owner = server.STORE.provision_local_owner('김승희', 'Local-12345')
+        with server.STORE.db() as db:
+            db.execute("UPDATE users SET verified=1,status='approved' WHERE id=?", (self.owner['id'],))
+        self.manager = server.STORE.provision_manager('의견담당', 'Manager-test-2026!')
+
+    def client(self, user, scope='normal'):
+        from test_sns_http_v06 import Client
+        raw, csrf = self.server.STORE.new_session(user['id'], scope=scope)
+        return Client(self.base, raw, csrf)
+
+    def test_user_sends_and_sees_status(self):
+        me = self.client(self.manager)
+        code, body, _ = me.call('/api/feedback', {'kind': 'error', 'text': '저장이 안 돼요', 'page': 'final'})
+        self.assertEqual(code, 200, body)
+        self.assertEqual(json.loads(body)['item']['status'], 'new')
+        code, body, _ = me.call('/api/feedback/mine')
+        self.assertEqual(code, 200)
+        self.assertEqual([i['text'] for i in json.loads(body)['items']], ['저장이 안 돼요'])
+
+    def test_admin_routes_need_owner(self):
+        me = self.client(self.manager)
+        self.assertEqual(me.call('/api/admin/feedback')[0], 403)
+        self.assertEqual(me.call('/api/admin/feedback/1', {'status': 'done'})[0], 403)
+
+    def test_owner_lists_and_updates(self):
+        me, boss = self.client(self.manager), self.client(self.owner, 'owner_mfa')
+        fid = json.loads(me.call('/api/feedback', {'kind': 'wish', 'text': '엑셀로도 받고 싶어요'})[1])['item']['id']
+        code, body, _ = boss.call('/api/admin/feedback')
+        self.assertEqual(code, 200)
+        data = json.loads(body)
+        self.assertEqual((data['new'], data['items'][0]['user_name']), (1, '의견담당'))
+        self.assertEqual(boss.call('/api/admin/feedback/%d' % fid, {'status': 'done'})[0], 200)
+        self.assertEqual(json.loads(me.call('/api/feedback/mine')[1])['items'][0]['status'], 'done')
+
+    def test_not_logged_in_401(self):
+        from test_sns_http_v06 import Client
+        self.assertEqual(Client(self.base).call('/api/feedback/mine')[0], 401)
 
 
 if __name__ == '__main__':
