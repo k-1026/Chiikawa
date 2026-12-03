@@ -89,8 +89,8 @@ function mktFreeCard(made,where){const order=made.images.map(i=>i.name).join(' �
   p('이 준비 내용은 새로고침하면 사라져요.','hint'))}
 
 function marketingStudio(){return videoStudio('shorts')}
-/* 인스타그램은 릴스와 캐러셀 가운데 골라서 만든다. */
-function instagramStudio(){const m=mktState();const kinds=[['reels','릴스 (세로 영상)'],['carousel','캐러셀 (넘겨 보는 이미지)']];
+/* 인스타그램은 릴스와 캐러셀(카드뉴스) 가운데 골라서 만든다. 한 장짜리 포스터는 따로 '포스터' 화면에서 만든다. */
+function instagramStudio(){const m=mktState();const kinds=[['reels','릴스 (세로 영상)'],['carousel','캐러셀 (카드뉴스)']];
  const chooser=el('div',{class:'ig-kinds',role:'group','aria-label':'인스타그램 게시물 종류'},...kinds.map(([id,text])=>button(text,()=>{if(m.insta!==id){m.insta=id;render()}},'button'+(m.insta===id?'':' secondary'),{'aria-pressed':String(m.insta===id)})));
  return el('div',{},chooser,m.insta==='carousel'?carouselStudio():videoStudio('reels'))}
 function videoStudio(where){const m=mktState();const connected=!!S.status?.features?.video;const status=el('div',{role:'status'});const current=el('div',{});
@@ -122,14 +122,32 @@ function videoStudio(where){const m=mktState();const connected=!!S.status?.featu
  refresh();mktPoll();
  return el('div',{},where==='reels'?heading('인스타 릴스 만들기','트렌드 영상의 흐름과 동작을 대키미·외지몽 릴스로 만들어요. 유튜브 쇼츠와 같은 세로 영상이에요.'):heading('유튜브 쇼츠 만들기','트렌드 영상의 흐름과 동작을 대키미·외지몽 쇼츠로 만들어요.'),form,current,referenceSearch(v=>{m.link=v.url;input.value=v.url;m.error='';paintStatus();form.scrollIntoView({block:'start'});feedback('링크를 넣었어요.')}))}
 
+/* 포스터: 홍보 포스터 한 장. 만드는 에이전트는 팀원이 만들어 연결할 예정이라, 지금은 만들 내용을 적어 두는 창과 잠긴 [포스터 만들기] 단추만 있다.
+   적은 내용은 mktState().poster 에 남아 다른 화면에 다녀와도 그대로다. 에이전트를 연결하면 make 단추를 켜고 결과를 poster-result 에 그린다. */
+const POSTER_SIZES=[['ig','인스타그램 4:5'],['story','스토리·릴스 9:16'],['a2','인쇄용 A2 세로']];
+function posterState(){const m=mktState();if(!m.poster)m.poster={title:'',copy:'',size:'ig',character:'both'};return m.poster}
+function posterStudio(){const ps=posterState();
+ const chips=(label,items,key,cls)=>{const box=el('div',{class:'choice-chips',role:'group','aria-label':label});const paint=()=>box.replaceChildren(...items.map(([id,text])=>button(text,()=>{ps[key]=id;paint()},'choice-chip '+cls,{'aria-pressed':String(ps[key]===id)})));paint();return box};
+ const title=el('input',{id:'f-poster-title',type:'text',maxlength:80,value:ps.title,placeholder:'예: 2027 대구 치맥 페스티벌',autocomplete:'off',oninput:e=>{ps.title=e.target.value}});
+ const copy=el('textarea',{id:'f-poster-copy',maxlength:400,placeholder:'날짜, 장소, 꼭 넣을 문구를 적어 주세요.',oninput:e=>{ps.copy=e.target.value}},ps.copy);
+ const form=el('section',{class:'card'},el('div',{class:'info-box'},el('strong',{},'포스터 제작 AI 는 준비 중이에요'),p('팀원이 만드는 포스터 에이전트를 연결하면 이 화면에서 바로 만들 수 있어요. 지금은 만들 내용을 미리 적어 둘 수 있어요.','hint')),
+  el('div',{class:'field'},el('label',{for:'f-poster-title'},'1. 축제 이름'),title),
+  el('div',{class:'field'},el('label',{for:'f-poster-copy'},'2. 넣을 내용'),copy),
+  el('div',{class:'field'},el('label',{},'3. 크기'),chips('포스터 크기',POSTER_SIZES,'size','poster-size')),
+  el('div',{class:'field'},el('label',{},'4. 캐릭터'),chips('등장 캐릭터',MKT_CHARACTERS,'character','poster-character')),
+  el('div',{class:'row'},button('포스터 만들기 (준비 중)',()=>{},'button',{disabled:true,'aria-describedby':'poster-wait'})),
+  el('p',{class:'hint',id:'poster-wait'},'포스터 에이전트를 연결하면 단추가 켜져요.'));
+ const result=el('section',{class:'card empty-state poster-result'},el('h2',{},'만든 포스터'),p('만든 포스터가 여기에 보여요. 내려받기와 업로드도 여기서 하게 돼요.'));
+ return el('div',{},heading('포스터 만들기','축제 홍보 포스터 한 장을 대키미·외지몽 마스코트로 만들어요.'),form,result)}
+
 function marketingResults(){const box=el('div',{},heading('내 결과물','SNS 마케팅 AI 로 만든 영상이에요. 쇼츠와 릴스에 같은 영상을 쓸 수 있어요. 캐러셀은 저장되지 않아요.'+(mktMotionOn()?' 마스코트 챌린지 영상은 그 화면에서 볼 수 있어요.':'')));const list=el('div',{});
  const paint=()=>list.replaceChildren(...(mktJobs().length?mktJobs().map(j=>mktJob(j,paint)):[el('section',{class:'card empty-state'},el('h2',{},'아직 만든 영상이 없어요'),p('트렌드 영상 링크를 붙여 넣어 만들어 보세요.'),button('유튜브 쇼츠 만들기',()=>route('refs'),'button'),button('인스타그램 만들기',()=>route('insta')))]));
  mktRefresh=()=>{paint();const e=mktState().error;if(e)feedback(e,true)};paint();mktPoll();box.append(list);return box}
 
 /* SNS 마케팅 AI 의 단계. 축제 기획 AI 처럼 번호로 보여 준다. 마케팅은 앞 단계를 마쳐야 할 내용이 없어 잠그지 않는다. */
 const mktMotionOn=()=>!!(S.status?.features?.local_motion&&S.user?.role==='owner');   // 내 컴퓨터 시뮬레이션(최고관리자)에서만
-function mktSteps(){return [{label:'만들 것 고르기',hint:'영상 · 캐러셀'+(mktMotionOn()?' · 챌린지 시연':''),pages:[['mktstart','만들 것 고르기']]},
- {label:'만들기',hint:'트렌드 분석 · AI 제작',pages:[['refs','쇼츠·릴스 영상'],['insta','인스타그램'],...(mktMotionOn()?[['motion','마스코트 챌린지 영상']]:[])]},
+function mktSteps(){return [{label:'만들 것 고르기',hint:'영상 · 카드뉴스 · 포스터'+(mktMotionOn()?' · 챌린지 시연':''),pages:[['mktstart','만들 것 고르기']]},
+ {label:'만들기',hint:'트렌드 분석 · AI 제작',pages:[['refs','쇼츠·릴스 영상'],['insta','인스타그램'],['poster','포스터'],...(mktMotionOn()?[['motion','마스코트 챌린지 영상']]:[])]},
  {label:'올리기',hint:'유튜브 업로드 · 내려받기',pages:[['upload','업로드']]}]}
 function mktHeader(page){const top=areaTabs('SNS 마케팅 AI',[['새로 만들기',page!=='mktmine','mktstart'],['내 결과물',page==='mktmine','mktmine']]);if(page==='mktmine')return [top];
  const steps=mktSteps();const now=steps.findIndex(s=>s.pages.some(([id])=>id===page))+1;
@@ -139,7 +157,8 @@ function mktHeader(page){const top=areaTabs('SNS 마케팅 AI',[['새로 만들�
 function mktStart(){const card=(pill,title,desc,cta,go,cls='card')=>el('section',{class:cls},pill,el('h2',{},title),p(desc),button(cta,go,cls.includes('recommended')?'button':'button secondary'));
  return el('div',{},heading('만들 것 고르기','어떤 SNS 콘텐츠를 만들지 골라요. 대키미·외지몽 마스코트로 만들어요.'),el('div',{class:'template-cards mkt-start'},
   card(el('span',{class:'pill success'},'추천'),'쇼츠·릴스 영상','트렌드 영상 링크를 붙여 넣으면 AI(Gemini)가 흐름과 동작을 분석하고, 마스코트로 새 세로 영상을 만들어요. 원본 영상과 음원은 쓰지 않아요.','영상 만들기 →',()=>route('refs'),'card recommended'),
-  card(el('span',{class:'pill'},'이미지'),'인스타그램 캐러셀','넘겨 보는 이미지와 게시 글을 만들어요.','캐러셀 만들기 →',()=>{mktState().insta='carousel';route('insta')}),
+  el('section',{class:'card'},el('span',{class:'pill'},'이미지'),el('h2',{},'카드뉴스·포스터'),p('넘겨 보는 카드뉴스(캐러셀)나 한 장짜리 홍보 포스터를 만들어요.'),
+   el('div',{class:'row'},button('캐러셀(카드뉴스) 만들기 →',()=>{mktState().insta='carousel';route('insta')}),button('포스터 만들기 →',()=>route('poster')))),
   mktMotionOn()?card(el('span',{class:'pill warn'},'쇼츠·릴스 시연'),'마스코트 챌린지 영상','미리 받아 둔 영상과 마스코트 사진을 넣으면 마스코트가 같은 동작을 하는 세로 9:16 영상을 만들어요. 시연용이라 내 힉스필드 계정(Claude 연결)으로 만들고, 배포 사이트에서는 기관 힉스필드 API(기관 비용)로 쇼츠·릴스를 만들어요.','챌린지 영상 만들기 →',()=>route('motion')):null))}
 function mktMotionPage(){if(mktMotionOn()&&typeof motionSection==='function')return motionSection();
  return el('div',{},heading('마스코트 챌린지 영상','이 기능은 내 컴퓨터의 시뮬레이션 사이트에서만 쓸 수 있어요.'),el('section',{class:'card'},p('시뮬레이션_켜기 파일로 내 컴퓨터에서 사이트를 켜고 최고관리자로 로그인하면 보여요.'),button('만들 것 고르기로',()=>route('mktstart'),'button')))}
