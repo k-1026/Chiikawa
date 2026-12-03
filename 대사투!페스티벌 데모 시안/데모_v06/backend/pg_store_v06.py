@@ -116,13 +116,25 @@ class PgDB:
         return _Empty()  # 스키마는 supabase/001_accounts.sql 로 미리 만든다
 
 
+def pool_size(env=None):
+    """Supabase 세션 풀은 모든 서버를 합쳐 15개까지다. Render(배포 중에는 옛·새 서버 둘)는 6, 컴퓨터에서 켠 서버는 2.
+    PG_POOL_MAX 로 바꿀 수 있고 1~8 로 묶는다."""
+    env = os.environ if env is None else env
+    base = 6 if env.get('RENDER') else 2
+    try:
+        return max(1, min(8, int(env.get('PG_POOL_MAX', base))))
+    except ValueError:
+        return base
+
+
 class PgStore:
     """psycopg 연결 풀. schema 는 기본 daesatu (테스트는 daesatu_test)."""
-    def __init__(self, url, schema='daesatu', max_size=6):
+    def __init__(self, url, schema='daesatu', max_size=None):
+        max_size = max_size or pool_size()
         if not re.fullmatch(r'[a-z_][a-z0-9_]*', schema):
             raise ValueError('bad schema')
         self.schema = schema
-        self.pool = ConnectionPool(url, min_size=1, max_size=max_size, open=True, timeout=20,
+        self.pool = ConnectionPool(url, min_size=1, max_size=max_size, open=True, timeout=20, max_idle=60,   # 쉬는 연결은 1분 뒤 돌려준다
                                    kwargs={'sslmode': 'require', 'connect_timeout': 15, 'autocommit': False},
                                    configure=lambda c: (c.execute(f'SET search_path TO {schema}, extensions'), c.commit()))
         atexit.register(self.close)
