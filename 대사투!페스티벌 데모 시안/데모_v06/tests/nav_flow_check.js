@@ -79,7 +79,7 @@ const tests = {
     assert.strictEqual(w.said.length, 1)
     const [msg, bad, ms, small] = w.said[0]
     assert.strictEqual(msg, '2단계 ‘조건·기획봇’부터 마쳐 주세요.')
-    assert.strictEqual(bad, true, '붉은 안내'); assert.ok(ms >= 1000 && ms <= 2000, '1~2초 뒤에 사라진다'); assert.strictEqual(small, true, '작은 안내')
+    assert.strictEqual(bad, true, '붉은 안내'); assert.ok(ms >= 1000 && ms <= 1300, '1초 남짓 뒤에 사라진다'); assert.strictEqual(small, true, '작은 안내')
   },
   marketing_steps_open_one_after_another() {
     const steps = w => buttons(w.local()).filter(b => cls(b, 'nav-step') && !cls(b, 'nav-sub'))

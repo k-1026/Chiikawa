@@ -2,10 +2,10 @@
 /* 메뉴: 위쪽(#navigation)은 영역(홈 · 축제 기획 AI · SNS 마케팅 AI · 내 작업), 왼쪽(#lnb)은 고른 영역의 단계, 본문 위에는 지금 위치(경로).
    왼쪽 메뉴와 경로는 넓은 화면에서만 보이고, 좁은 화면은 본문 위 단계 표시(app_v06.js areaHeader, marketing_v06.js mktHeader)를 쓴다.
    단계·잠금·이동 규칙은 본문 위 단계 표시와 같다. 두 영역 모두 앞 단계를 마쳐야 다음 단계가 열리고,
-   잠긴 단계를 누르면 붉은 안내가 잠깐(1.8초) 떴다가 사라진다. 왼쪽 메뉴는 화살표로 접을 수 있고, 영역에 들어올 때마다 다시 펴진다. */
+   잠긴 단계를 누르면 붉은 안내가 살짝 흔들리며 잠깐(1.2초) 떴다가 사라진다. 왼쪽 메뉴는 화살표로 접을 수 있고, 영역에 들어올 때마다 다시 펴진다. */
 const NAV_AREAS=[['home','홈'],['plan','축제 기획 AI'],['mkt','SNS 마케팅 AI'],['mywork','내 작업']];
 function navAreas(){const area=areaOf(S.page);return NAV_AREAS.map(([id,label])=>button(label,()=>route(id==='plan'?entryPage():id==='mkt'?'mktstart':id==='mywork'?'mywork':'home'),'nav-button',{'aria-current':area===id?'page':false}))}
-const STEP_NOTICE_MS=1800;
+const STEP_NOTICE_MS=1200;
 /* 잠긴 단계를 눌렀을 때 붉은 작은 안내. */
 function stepLocked(msg){feedback(msg,true,STEP_NOTICE_MS,true)}
 function planLockMsg(max){return max+'단계 ‘'+PLAN_STEPS[max-1].label+'’부터 마쳐 주세요.'}
