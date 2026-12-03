@@ -753,7 +753,7 @@ def compose(layout: str, theme: dict, content: dict, page: dict, seed: int = 7,
         inner = (f"{block_kicker(c)}{block_title(c, t)}{block_message(c, t)}{block_stage(c)}"
                  + (f"<div class='handle' style='align-self:center'>{esc(c.get('handle'))}</div>" if c.get("handle") else ""))
 
-    pageno = f"<div class='pageno'>{esc(c.get('pageno'))}</div>" if c.get("pageno") else ""
+    pageno = ""   # 장 번호(몇 번째 장/전체)는 넣지 않는다(대사투 요청). content.pageno 가 와도 무시
     extras = block_peeks(c, page) + block_notes(c) + (block_stamp(c) if "stamp" in t["hand"] else "")
     scenery = block_crowd(c, page["h"] / page["w"] < 1.35) if (layout == "crowd" or c.get("crowd")) else ""
     if layout == "scene":

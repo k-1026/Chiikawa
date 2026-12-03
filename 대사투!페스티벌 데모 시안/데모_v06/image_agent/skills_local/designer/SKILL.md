@@ -51,7 +51,7 @@ description: >-
   - `title_arch`: 0~3 (제목 글자를 아치로 배치. 글자 수가 많으면 title_size 를 낮춘다)
   - `crowd` (crowd 레이아웃): `{"poses": [자세 id 5~9개], "count": 5~9}` — 코드가 가장자리에 **크게·중간·작게 섞어** 흩어 놓는다. 같은 크기 캐릭터를 빼곡히 반복하지 않는다(환공포증 느낌 금지).
   - `cast` (scene 레이아웃): `[{"pose": "id", "x": 화면 %, "y": 발 위치 %, "w": 폭 %, "flip", "tilt", "bubble", "bubble_ids"}]` — 언덕은 y 60~95 사이
-  - 카드뉴스 속지: `num`, `label`(꼬리표), `headline`, `body`, `points`(항목 목록), `info`(정보 칸), `icon`(아이콘 그림 경로), `items`(recap), `handle`, `pageno`
+  - 카드뉴스 속지: `num`, `label`(꼬리표), `headline`, `body`, `points`(항목 목록), `info`(정보 칸), `icon`(아이콘 그림 경로), `items`(recap), `handle` (장 번호 `1/6` 같은 표시는 넣지 않는다)
   - `panel: "scroll"` (point·recap·cta): 속지를 반듯한 흰 상자 대신 **포스터 군중형과 같은 두루마리**에 담는다.
     이때 `kicker`(맨 위 이름표)·`mascots`(두루마리 위로 고개 내민 1~2명 + 말풍선)·`footer` 가 포스터와 같은 자리에 온다.
   - `crowd` 는 속지에도 쓸 수 있다(`count` 4~6): 가장자리에 크기 섞인 캐릭터를 깔아 표지와 한 세트로 보이게 한다. 장마다 poses 를 바꾼다.
