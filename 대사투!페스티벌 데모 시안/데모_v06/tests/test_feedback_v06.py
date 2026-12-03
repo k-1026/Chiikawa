@@ -1,14 +1,17 @@
 """의견 보내기: 사용자가 불편·오류·바라는 점을 보내고 처리 상태를 본다. 최고관리자만 상태를 바꾼다."""
+import re
 import sys
 import tempfile
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'backend'))
 from auth_v06 import Store, Error, password_hash, now
 from feedback_v06 import Feedback
+from pg_store_v06 import translate
 
 
-class FeedbackStoreTests(unittest.TestCase):
+class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.store = Store(Path(self.tmp.name) / 'db.sqlite3')
@@ -40,6 +43,8 @@ class FeedbackStoreTests(unittest.TestCase):
         with self.store.db() as db:
             return [dict(r) for r in db.execute('SELECT * FROM audit')]
 
+
+class FeedbackStoreTests(Base):
     def test_send_and_mine_only_own(self):
         self.fb.send(self.a, {'kind': 'inconvenient', 'text': '버튼이 작아요', 'page': 'chat'})
         self.fb.send(self.b, {'kind': 'wish', 'text': '엑셀 내보내기', 'page': 'final'})
@@ -106,6 +111,44 @@ class FeedbackStoreTests(unittest.TestCase):
         fresh.store, fresh._ready = self.store, False
         self.assertFalse(fresh.enabled())
         self.error(503, fresh.send, self.a, {'kind': 'wish', 'text': '좋아요'})
+
+
+SQL = Path(__file__).resolve().parents[1] / 'supabase/008_feedback.sql'
+
+
+class FeedbackSqlTests(Base):
+    def test_sql_private(self):
+        sql = SQL.read_text()
+        self.assertIn('ALTER TABLE daesatu."feedback" ENABLE ROW LEVEL SECURITY', sql)
+        self.assertRegex(sql, r'REVOKE ALL ON daesatu\."feedback" FROM PUBLIC, anon, authenticated')
+        self.assertNotIn('REFERENCES', sql)
+        self.assertNotIn('INTEGER', sql)
+
+    def test_postgres_schema_has_same_columns(self):
+        body = re.search(r'CREATE TABLE IF NOT EXISTS daesatu\."feedback" \((.*?)\n\);', SQL.read_text(), re.S)[1]
+        with self.store.db() as db:
+            local = [r[1] for r in db.execute('PRAGMA table_info(feedback)')]
+        self.assertEqual(re.findall(r'^\s*"(\w+)"', body, re.M), local)
+
+    def test_statements_work_through_postgres_adapter(self):
+        seen, real = [], self.store.db
+
+        @contextmanager
+        def spy():
+            with real() as con:
+                con.set_trace_callback(seen.append)
+                yield con
+        self.store.db = spy
+        item = self.fb.send(self.a, {'kind': 'wish', 'text': '좋아요'})
+        self.fb.mine(self.a)
+        self.fb.listing(self.owner)
+        self.fb.set_status(self.owner, item['id'], 'done')
+        statements = [s for s in seen if 'feedback' in s]
+        self.assertTrue(statements)
+        for statement in statements:
+            self.assertNotIn('OR REPLACE', statement.upper())
+            self.assertIsNotNone(translate(statement))
+        self.assertTrue(any('RETURNING ID' in s.upper() for s in statements))
 
 
 if __name__ == '__main__':
