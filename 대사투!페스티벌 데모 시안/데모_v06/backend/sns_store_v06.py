@@ -16,6 +16,7 @@ TABLES = ('sns_accounts', 'sns_posters', 'sns_states', 'sns_jobs')
 ACTIVE = ('uploading', 'processing', 'publishing')
 STATES = ACTIVE + ('done', 'failed', 'unknown')
 STATE_SECONDS = 600
+TITLE_MAX = 100
 OFF = 'SNS 게시 기능이 아직 준비되지 않았어요. 최고관리자에게 문의해 주세요.'
 BAD_STATE = '연결 요청이 만료됐거나 올바르지 않아요. 계정 연결을 처음부터 다시 해 주세요.'
 
@@ -47,9 +48,12 @@ class Sns:
         except Exception:  # 키가 없거나 형식이 틀림. 키 값은 어디에도 남기지 않는다
             self._fernet = None
         self._ready = False
+        self._titles = None   # sns_jobs.title 칸이 있는지(PostgreSQL 은 009_sns_title.sql 을 실행해야 생긴다)
         if not store.pg:  # PostgreSQL 은 서버 시작 때 이 표를 건드리지 않는다
             with store.db() as db:
                 db.executescript(SCHEMA)
+                if 'title' not in [r[1] for r in db.execute('PRAGMA table_info(sns_jobs)')]:
+                    db.execute("ALTER TABLE sns_jobs ADD COLUMN title TEXT NOT NULL DEFAULT ''")
 
     # ---- 켜짐 여부 ----
     def enabled(self):
@@ -245,6 +249,41 @@ class Sns:
         with self.store.db() as db:
             rows = db.execute('SELECT * FROM sns_jobs' + where + ' ORDER BY created_at DESC,id DESC LIMIT ?', (*args, limit)).fetchall()
         return [dict(r) for r in rows]
+
+    def has_titles(self):
+        """제목 칸이 있으면 True. 없으면(SQL 실행 전) 제목 없이 게시·목록이 그대로 동작한다. 있는 것만 기억한다."""
+        if not self._titles:
+            try:
+                with self.store.db() as db:
+                    db.execute('SELECT title FROM sns_jobs LIMIT 1').fetchone()
+                self._titles = True
+            except Exception:
+                return False
+        return True
+
+    def set_title(self, job_id, title):
+        """게시물 제목(목록에 보일 이름)을 적는다. 칸이 없거나 적지 못해도 게시는 막지 않는다."""
+        title = ' '.join(str(title or '').split())[:TITLE_MAX]
+        if not title or not self.enabled() or not self.has_titles():
+            return False
+        try:
+            with self.store.db() as db:
+                return db.execute('UPDATE sns_jobs SET title=? WHERE id=?', (title, job_id)).rowcount == 1
+        except Exception as e:
+            print('sns title save failed: ' + type(e).__name__, flush=True)
+            return False
+
+    def posted(self, user_id, limit=100):
+        """올라간(done) 게시물만, 최근 것부터. user_id 가 None 이면 모든 사용자."""
+        if not self.enabled():
+            return []
+        where, args = ' WHERE state=?', ('done',)
+        if user_id is not None:
+            where, args = where + ' AND user_id=?', args + (user_id,)
+        cols = 'id,user_id,provider,kind,link,created_at' + (',title' if self.has_titles() else '')
+        with self.store.db() as db:
+            rows = db.execute('SELECT ' + cols + ' FROM sns_jobs' + where + ' ORDER BY created_at DESC,id DESC LIMIT ?', (*args, limit)).fetchall()
+        return [{'title': '', **dict(r)} for r in rows]
 
     def move(self, job_id, expect, state, **fields):
         """지금 상태가 expect 중 하나일 때만 바꾼다. 바꿨으면 True."""

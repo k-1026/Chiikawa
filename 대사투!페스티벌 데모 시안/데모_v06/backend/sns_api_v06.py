@@ -119,11 +119,13 @@ class App:
 
     def get(self, handler, path, user, session):
         job = JOB_PATH.fullmatch(path)
-        if path != '/api/sns/status' and path != '/api/sns/jobs' and not job:
+        if path not in ('/api/sns/status', '/api/sns/jobs', '/api/sns/posted') and not job:
             return False
         self.store.require_access(user)
         if job:
             handler.output({'job': self.publisher.status(user, job[1])})
+        elif path == '/api/sns/posted':
+            handler.output({'posts': self.publisher.posted(user), 'titles': self.sns.has_titles()})
         elif path == '/api/sns/jobs':
             handler.output({'jobs': self.publisher.recent(user)})
         else:

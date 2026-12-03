@@ -15,14 +15,14 @@ const buttons = n => all(n, x => x.tag === 'button')
 
 function world({local = false, role = 'owner', jobs, car, up, motion = []} = {}) {
   const routes = [], said = []
-  const ctx = {console, setTimeout, clearTimeout, S: {user: {id: 1, role}, status: {features: {local_motion: local}}, w: jobs ? {marketing: {jobs}} : {}, ...(car ? {car: {user: 1, files: car}} : {})},
+  const ctx = {console, setTimeout, clearTimeout, snsPostedCard: () => null, S: {user: {id: 1, role}, status: {features: {local_motion: local}}, w: jobs ? {marketing: {jobs}} : {}, ...(car ? {car: {user: 1, files: car}} : {})},
     ...(up ? {UP: {cards: {ytvideo: {items: up}, reel: {items: []}, carousel: {items: []}}}} : {}),
     el: node, p: (t, c = '') => node('p', {class: c}, t), heading: (t, d) => node('div', {class: 'page-heading'}, node('h1', {}, t), node('p', {}, d)),
     button: (t, fn, kind = 'button secondary', attrs = {}) => node('button', {class: kind, onclick: fn, ...attrs}, t),
     areaTabs: (label, items) => node('div', {class: 'area-tabs', 'aria-label': label}, ...items.map(([t, on, target]) => node('button', {'aria-selected': String(on), onclick: () => routes.push(target)}, t))),
     render: () => {}, api: url => url === '/api/motion/list' ? Promise.resolve({jobs: motion}) : Promise.reject(new Error(url)), route: page => routes.push(page), feedback: (...a) => said.push(a), motionSection: () => node('div', {class: 'motion-studio'}, '마스코트 챌린지 영상 (쇼츠·릴스 시연)')}
   vm.createContext(ctx); vm.runInContext(code, ctx); vm.runInContext(navCode, ctx)
-  return {routes, said, run: c => vm.runInContext(c, ctx)}
+  return {routes, said, ctx, run: c => vm.runInContext(c, ctx)}
 }
 const click = b => b.attrs.onclick()
 const press = (view, label) => { const b = buttons(view).find(x => text(x).trim() === label); assert.ok(b, label + ' 단추가 없어요: ' + buttons(view).map(text)); return click(b) }
@@ -30,7 +30,15 @@ const pickSns = (w, name) => { press(w.run('mktStart()'), name + ' 고르기 →
 
 const tests = {
   youtube_video_is_shown_as_background_work() {
-    assert.ok(code.includes("bgStart('youtube','유튜브 영상')") && code.includes("bgEnd('youtube'"), '유튜브 영상 만들기는 뒤에서 만드는 중으로 보인다')
+    assert.ok(code.includes("bgStart('youtube','유튜브 영상',bgPage)") && code.includes("bgEnd('youtube'"), '유튜브 영상 만들기는 뒤에서 만드는 중으로 보인다')
+  },
+  async video_status_is_checked_on_other_screens_while_background_chip_runs() {
+    // 인스타그램 화면에 있어도 유튜브 영상이 완성되면 '완료' 표시로 바꾼다
+    const w = world({jobs: [{id: 'a', state: 'in_progress'}]}), ended = []
+    w.run('S.page = "home"'); w.ctx.bgRunning = k => k === 'youtube'; w.ctx.bgEnd = (...a) => ended.push(a)
+    w.ctx.api = async () => ({marketing: {jobs: [{id: 'a', state: 'completed'}]}}); w.run('mktRefresh = () => {}')
+    w.run('mktPoll(0)'); await new Promise(r => setTimeout(r, 20))
+    assert.strictEqual(ended.length, 1, '완성되면 표시를 완료로'); assert.strictEqual(ended[0][3], true)
   },
   async my_results_show_challenge_videos_on_my_computer() {
     // 내 컴퓨터(시뮬레이션)에서 만든 마스코트 챌린지 영상이 '내 결과물'에도 보인다

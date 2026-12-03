@@ -182,3 +182,21 @@ def custom_guides(form):
                 want += ' 양식의 작성 요령: ' + s['hint']
             out[s['custom']] = (s['title'], want)
     return out
+
+
+def brief(workspace):
+    """기획봇 대화에 넣을 기관 양식 목차 안내. 우리 기관 양식을 쓰지 않으면 빈 글."""
+    w = workspace or {}
+    form = w.get('agency_form') if (w.get('flow') or {}).get('template') == 'agency' else None
+    form = clean(form) if form else None
+    if not form:
+        return ''
+    lines = ['우리 기관 양식「%s」을 쓴다. 답변과 기획안은 이 목차 순서·제목에 맞춘다:' % (form['name'] or form['file'] or '기관 양식')]
+    for s in form['sections']:
+        line = '- ' + s['title']
+        if s['items']:
+            line += ' (세부: ' + ' / '.join(s['items']) + ')'
+        if s['hint']:
+            line += ' — 작성 요령: ' + s['hint'][:200]
+        lines.append(line)
+    return '\n'.join(lines)

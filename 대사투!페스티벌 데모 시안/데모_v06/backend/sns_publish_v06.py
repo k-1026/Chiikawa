@@ -85,6 +85,17 @@ def fingerprint(provider, account_id, hashes):
     return hashlib.sha256(json.dumps([provider, account_id, *hashes]).encode()).hexdigest()
 
 
+def post_title(fields):
+    """올린 게시물 목록에 보일 이름: 유튜브는 제목, 인스타그램은 문구의 첫 줄(해시태그만 있는 줄은 건너뜀)."""
+    if fields.get('title'):
+        return fields['title']
+    for line in str(fields.get('caption') or '').splitlines():
+        line = ' '.join(line.split())
+        if line and not re.fullmatch(r'([#@]\S+\s*)+', line):
+            return line[:60] + ('…' if len(line) > 60 else '')
+    return ''
+
+
 def _public(job):
     return {k: job[k] for k in PUBLIC}
 
@@ -296,6 +307,7 @@ class Publisher:
             self.files.unlock(ids)
             return job
         self._running[request_id] = user['id']
+        self.sns.set_title(request_id, post_title(fields))
         self._audit(user['id'], 'sns_publish_request', None, provider + '/' + kind)
         return _Task(job, user, flow, fields, files)
 
@@ -595,6 +607,24 @@ class Publisher:
         self.sns.store.require_access(user)
         jobs = self.sns.jobs(None if user['role'] == 'owner' else user['id'])
         return [_public(self._settle(job)) for job in jobs]
+
+    def posted(self, user):
+        """올라간 게시물 목록. 최고관리자는 모든 사람의 것을, 나머지는 본인 것만 본다."""
+        self.sns.store.require_access(user)
+        owner = user['role'] == 'owner'
+        rows = self.sns.posted(None if owner else user['id'])
+        names = {}
+        out = []
+        for r in rows:
+            item = {k: r[k] for k in ('id', 'provider', 'kind', 'title', 'created_at')}
+            item['link'] = r['link'] if isinstance(r['link'], str) and r['link'].startswith('https://') else ''
+            if owner:
+                if r['user_id'] not in names:
+                    u = self.sns.store.user(r['user_id'])
+                    names[r['user_id']] = u['name'] if u else '이전 담당자'
+                item['by'] = names[r['user_id']]
+            out.append(item)
+        return out
 
     def resolve(self, user, job_id):
         """담당자가 SNS 에서 올라가지 않았음을 확인했다. 그 뒤에는 같은 파일을 새로 올릴 수 있다."""

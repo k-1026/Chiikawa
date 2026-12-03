@@ -55,6 +55,20 @@ class Parse(unittest.TestCase):
                 upload(name, raw)
 
 
+class ChatBrief(unittest.TestCase):
+    """기획봇 대화에 넣는 기관 양식 목차 안내."""
+    def test_brief_lists_sections_in_order_only_when_agency_template(self):
+        form = upload(SAMPLE.name, SAMPLE.read_bytes())
+        text = AF.brief({'agency_form': form, 'flow': {'template': 'agency'}})
+        titles = [s['title'] for s in form['sections']]
+        self.assertTrue(text.startswith('우리 기관 양식'))
+        self.assertEqual([t for t in titles if t in text], titles)
+        self.assertLess(text.index(titles[0]), text.index(titles[-1]))
+        self.assertEqual(AF.brief({'agency_form': form, 'flow': {'template': 'base'}}), '')
+        self.assertEqual(AF.brief({'flow': {'template': 'agency'}}), '')
+        self.assertEqual(AF.brief({'agency_form': {'sections': 'x'}, 'flow': {'template': 'agency'}}), '')
+
+
 class Document(unittest.TestCase):
     def plan(self):
         form = upload(SAMPLE.name, SAMPLE.read_bytes())

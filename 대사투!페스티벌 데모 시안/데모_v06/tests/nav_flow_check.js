@@ -25,7 +25,7 @@ const MKT = [{label: '만들 것 고르기', hint: '영상 · 캐러셀', pages:
 function fakeDom() {
   const classes = new Set(), toggle = {attrs: {}, textContent: '', setAttribute(k, v) { this.attrs[k] = v }}
   const layout = {classList: {toggle(c, on) { on ? classes.add(c) : classes.delete(c) }, contains: c => classes.has(c)}}
-  const bg = {hidden: true, textContent: ''}
+  const bg = {hidden: true, children: [], replaceChildren(...c) { this.children = c.flat(Infinity).filter(x => x != null && x !== false) }}
   return {layout, toggle, bg, $: sel => sel === '#layout' ? layout : sel === '#lnb .lnb-toggle' ? toggle : sel === '#bg-work' ? bg : null}
 }
 function world(page, {max = 2, done = false, mktMax = 3, S = {}, narrow = false} = {}) {
@@ -43,17 +43,21 @@ const click = b => b.attrs.onclick()
 const find = (list, label) => buttons(list).find(b => text(b).includes(label))
 
 const tests = {
-  background_work_shows_on_every_screen_and_says_when_done() {
-    // 유튜브 영상을 만드는 동안 다른 화면에 가도 '뒤에서 만드는 중'이 보이고, 끝나면 알려 준다
-    const w = world('insta')
-    w.run("bgStart('youtube', '유튜브 영상')"); w.run("bgStart('instagram', '카드뉴스')")
-    assert.strictEqual(w.dom.bg.hidden, false); assert.ok(w.dom.bg.textContent.includes('유튜브 영상') && w.dom.bg.textContent.includes('카드뉴스'), w.dom.bg.textContent)
-    w.run("bgEnd('youtube', '유튜브 영상을 보냈어요.', 'refs')")
-    assert.ok(w.said.some(a => a[0] === '유튜브 영상을 보냈어요.'), '다른 화면에 있으면 끝났다고 알려 준다')
-    assert.ok(!w.dom.bg.textContent.includes('유튜브'), w.dom.bg.textContent)
-    w.run("bgEnd('instagram', '카드뉴스가 다 됐어요.', 'insta')")
+  background_work_shows_on_every_screen_and_marks_when_done() {
+    // 유튜브 영상을 만드는 동안 다른 화면에 가도 작게 보이고, 끝나면 '완료'로 바뀐다. 누르면 그 화면으로 간다.
+    const w = world('insta'), chips = () => w.dom.bg.children.map(text).join(' | ')
+    w.run("bgStart('youtube', '유튜브 영상', 'refs')"); w.run("bgStart('instagram', '카드뉴스', 'insta')")
+    assert.strictEqual(w.dom.bg.hidden, false); assert.ok(/유튜브 영상.*만드는 중/.test(chips()) && /카드뉴스.*만드는 중/.test(chips()), chips())
+    w.run("bgEnd('youtube', '유튜브 영상이 완성됐어요.', 'refs')")
+    assert.ok(w.said.some(a => a[0] === '유튜브 영상이 완성됐어요.'), '다른 화면에 있으면 끝났다고 알려 준다')
+    assert.ok(/유튜브 영상.*완료/.test(chips()), chips())
+    w.run("bgEnd('instagram', '카드뉴스를 만들지 못했어요.', 'insta', false)")
     assert.strictEqual(w.said.length, 1, '그 화면에 있으면 화면이 직접 보여 주므로 또 알리지 않는다')
-    assert.strictEqual(w.dom.bg.hidden, true)
+    assert.ok(!chips().includes('카드뉴스'), '지금 보는 화면의 작업은 결과가 화면에 보이니 표시를 치운다: ' + chips())
+    assert.strictEqual(w.run("bgRunning('instagram')"), false)
+    const done = w.dom.bg.children.find(c => text(c).includes('유튜브')); done.attrs.onclick()
+    assert.strictEqual(w.routes.join(), 'refs', '완료 표시를 누르면 그 화면으로 간다')
+    assert.strictEqual(w.dom.bg.hidden, true, '누른 완료 표시는 사라진다')
   },
   top_menu_has_only_the_areas() {
     const w = world('chat'); const areas = buttons(w.areas())
