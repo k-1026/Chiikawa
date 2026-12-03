@@ -63,6 +63,16 @@ def load_brand(name: str | None) -> dict | None:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def brand_title(title, brand: dict | None):
+    """브랜드 팩의 옛 제목(예: '대사투')이면 정식 제목(logotype, 예: '대사투 페스티벌')으로 바꾼다."""
+    if not brand or not brand.get("logotype") or not title:
+        return title
+    key = str(title).replace(" ", "")
+    if key in {str(a).replace(" ", "") for a in brand.get("title_aliases") or []}:
+        return brand["logotype"]
+    return title
+
+
 class DesignError(ValueError):
     pass
 
@@ -479,6 +489,9 @@ def art_cast(c) -> list[dict]:
     if mode not in CAST_MODES:
         raise DesignError("art.cast_mode 는 " + " / ".join(CAST_MODES) + " 중 하나")
     spots = cast_spots(art["composition"], mode)
+    if (COMPOSITIONS[art["composition"]] or {}).get("minimal"):   # 키비주얼: 말풍선 글 없음 (빛나는 빈 말풍선은 그림 속)
+        art = {**art, "cast": [{k: v for k, v in m.items() if k not in ("bubble", "bubble_ids")}
+                               for m in art.get("cast") or [] if isinstance(m, dict)]}
     if sum(1 for m in art.get("cast") or [] if m.get("bubble")) > 2:
         raise DesignError("말풍선은 2개까지 (troupe 라도 나머지는 말풍선 없이)")
     out = []
@@ -503,6 +516,8 @@ def block_art(c, t):
         title = f"<img class='art-title-img' src=\"{art['title_img']}\" alt=\"{esc(c.get('title'))}\">"
     else:
         title = block_title(c, t)
+    if comp.get("minimal"):
+        return _block_keyvisual(c, t, art, comp)
     if comp.get("kind") == "poster":
         return _block_art_poster(c, t, art, comp, title)
     style = art.get("info_style", "card")
@@ -575,6 +590,29 @@ def _block_art_poster(c, t, art, comp, title):
             f"{block_footer(c)}")
 
 
+def _block_keyvisual(c, t, art, comp):
+    """키비주얼 포스터: 특대 두 줄 제목 + 정보 한 줄만. 장면·별 궤적·빈 말풍선은 아트 판이, 캐릭터는 원본 PNG 가 맡는다.
+    머리말·문구 띠·받침·바닥글·해시태그는 넣지 않는다 (레퍼런스 target_*.webp)."""
+    from .artplate import kv_info_line
+    if art.get("title_img"):
+        title = f"<img class='art-title-img' src=\"{art['title_img']}\" alt=\"{esc(c.get('title'))}\">"
+    else:
+        words = str(c.get("title") or "").split()
+        lines = [words[0], " ".join(words[1:])] if len(words) > 1 else words
+        title = "<div class='kv-title'>" + "".join(f"<span>{esc(x)}</span>" for x in lines) + "</div>"
+    line = kv_info_line(c)
+    da = art.get("dialect_art") if isinstance(art.get("dialect_art"), dict) else {}
+    # 사투리: 가운데 빛나는 말풍선 중 왼쪽(대키미 쪽, 하늘색)에 짧게. 외지몽 쪽은 표준어 반응(선택) — art.bubble_reply
+    hero = ""
+    if da.get("text"):
+        hero = (f"<div class='kv-bubble-text l'>{esc(da['text'])}</div>"
+                + (f"<div class='kv-bubble-text r'>{esc(art['bubble_reply'])}</div>" if art.get("bubble_reply") else ""))
+    return (f"<div class='art-title-box kv' style='{_region(comp['title'])}'><div class='art-title-in'>{title}</div></div>"
+            + (f"<div class='art-hero kv' style='{_region(comp['hero'])}'>{hero}</div>" if hero else "")
+            + (f"<div class='art-line kv' style='{_region(comp['info'])}'><div class='kv-info'>{nobreak_date(line)}</div></div>"
+               if line else ""))
+
+
 def block_info(c):
     cells = c.get("info") or []
     if not cells:
@@ -622,6 +660,8 @@ def compose(layout: str, theme: dict, content: dict, page: dict, seed: int = 7,
         raise DesignError(f"layout 은 {sorted(LAYOUTS)} 중 하나여야 합니다")
     t = normalize_theme(theme, brand)
     c = dict(content or {})
+    if c.get("title"):                         # 브랜드 팩 정식 제목 고정 (대사투 → 대사투 페스티벌)
+        c["title"] = brand_title(c["title"], brand)
     if brand and brand.get("footer"):          # 브랜드 팩 바닥글 형식 고정
         c.setdefault("footer_left", brand["footer"].get("left", ""))
         c.setdefault("footer_right", brand["footer"].get("right", ""))
@@ -701,8 +741,10 @@ def compose(layout: str, theme: dict, content: dict, page: dict, seed: int = 7,
         scenery = "<div class='hill back'></div><div class='hill'></div>" + block_cast(c)
     if layout == "art":
         scenery = block_cast({"cast": art_cast(c)})
-    body = (f"{deco_html(t, page, seed)}{scenery}{pageno}<div class='page lay-{layout}'>{inner}</div>{extras}"
-            f"<div class='texture'></div>")
+    from .artplate import is_minimal
+    kv = layout == "art" and is_minimal(str((c.get("art") or {}).get("composition") or ""))
+    body = (f"{'' if kv else deco_html(t, page, seed)}{scenery}{pageno}<div class='page lay-{layout}'>{inner}</div>{extras}"
+            + ("" if kv else "<div class='texture'></div>"))   # 키비주얼: 장식은 아트 판이 (코드 구름·반짝이·질감 없음)
     classes = [f"ts-{t['title_style']}", f"bg-{t['bg_style']}", f"tex-{t['texture']}"]
     classes += ["torn"] if "torn" in t["hand"] else []
     if layout == "art":

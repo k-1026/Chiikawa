@@ -315,12 +315,18 @@ def t_make_art(ctx, composition: str, style: str, scene: str, object: str = "", 
     msg = [f"아트 판: {plate} ({model}) → content.background 에 넣으세요. content.art.composition = \"{composition}\", "
            f"content.art.style = \"{style}\", content.art.cast_mode = \"{cast_mode}\" "
            f"(캐릭터 자리 {len(artplate.cast_spots(composition, cast_mode))}개: spot 0~{len(artplate.cast_spots(composition, cast_mode)) - 1})"]
-    if poster:
+    if artplate.is_minimal(composition):
+        msg.append("키비주얼 구도: 제목(두 줄)·정보 한 줄만 코드가 얹는다. content.kicker·message·chips·footer 와 말풍선은 넣지 않는다. "
+                   "content.date_big(예: 2027.08.20–22)·place(예: 대구 두류공원)만 짧게. art.cast 는 2명(duo) 크게, 서로 보게.")
+    elif poster:
         msg.append("포스터 구도: content.chips 는 넣지 않는다(프로그램은 카드뉴스 몫). content.art.dialect_art = "
                    "{\"text\": 사투리 한마디, \"ids\": [J 사전 ID], \"mode\": \"sculpture|motif\"} 를 꼭 넣는다 — "
                    "코드가 렌더 전에 그림체 글자로 만들어 hero 자리에 크게 얹는다. 날짜·시간·장소는 정보 한 줄로 작게 자동 배치.")
+    if title and ctx.brand:   # 브랜드 팩 정식 제목으로 (대사투 → 대사투 페스티벌)
+        title = dsn.brand_title(title, dsn.load_brand(ctx.brand))
     if title:
-        timg, why = artplate.make_title(ctx.run_dir, title, title_look, style, title_colors, ctx.image_stage, f"{name}_title")
+        timg, why = artplate.make_title(ctx.run_dir, title, title_look, style, title_colors, ctx.image_stage, f"{name}_title",
+                                        two_lines=artplate.is_minimal(composition))
         msg.append(f"제목 레터링: {timg} → content.art.title_img 에 넣으세요" if timg else f"제목 레터링 없음: {why} (코드 제목이 자동으로 들어감)")
     if holders:
         hp, info = artplate.make_holders(ctx.run_dir, style, palette, ctx.image_stage, f"{name}_holders")
@@ -351,9 +357,10 @@ TOOLS = {
     "page_meta": ("웹페이지의 제목·설명·대표 이미지(og:image) 읽기", {"url": "str"}, t_page_meta),
     "make_art": (
         "나노 바나나 아트 판: 구도(composition)대로 장면·그림체·글자 없는 빈 간판을 그린 포스터 그림 한 장 + (title 을 주면) AI 제목 레터링. "
-        "포스터 구도(정보판 없음, 한눈에): duel / giant_word / spotlight / scene_wide — object 에는 컨셉 소품(예: two debate podiums with microphones). "
+        "홍보 포스터(키비주얼): keyvisual / keyvisual_top — 특대 두 줄 제목·빛나는 빈 말풍선·큰 캐릭터 둘·정보 한 줄, object 는 앞쪽 땅(예: a soft grassy hill). "
+        "(예전 포스터 구도 duel / giant_word / spotlight / scene_wide 도 남아 있음.) "
         "카드·속지용 정보판 구도: sky_sign / giant_object / diagonal / stage / side_column / window. "
-        "style: clay3d / flat_vector / paper_cut / risograph / watercolor / retro_comic / night_neon (또는 영어 설명). "
+        "style: anime_night / anime_sunset / storybook_pastel / clay3d / flat_vector / paper_cut / risograph / watercolor / retro_comic / night_neon (또는 영어 설명). "
         "scene: 장면 설명(영어 권장), object: 정보 자리에 그릴 빈 물건(예: a big blank wooden festival signboard), palette: 색 방향, "
         "title_look: 제목 글자 느낌(예: chunky 3D candy letters). 결과 경로를 content.background / content.art.title_img 에 넣는다",
         {"composition": "str", "style": "str", "scene": "str", "object": "str", "palette": "str (선택)",

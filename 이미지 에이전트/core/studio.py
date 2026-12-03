@@ -56,17 +56,20 @@ BRAND_HINTS = {"daesatu": ("대사투", "대구 사투리 페스티벌")}
 
 
 def _poster_rules() -> str:
-    from .concepts import catalog_text, DIALECT_ART_MODES
-    modes = "\n".join(f"  - {k}: {v}" for k, v in DIALECT_ART_MODES.items())
-    return ("\n\n[홍보 포스터 규칙 — 카드뉴스와 다르다] 포스터는 한눈에 시선을 끄는 한 장이다. 중점: ① 축제 이름(대사투) "
-            "② 마스코트 ③ 핵심 문구 '표현이 달라도, 친구가 된다.' ④ 컨셉 장면(배경) ⑤ 사투리(그림 요소로). "
-            "날짜·운영시간·장소는 작은 정보 한 줄로만(코드가 자동). 프로그램·축제 설명(chips, 정보판, 아이콘)은 넣지 않는다 — 카드뉴스 몫.\n"
-            "- 안마다 컨셉 하나를 정한다(아래 목록에서 고르거나 같은 결의 새 컨셉). 세 안은 서로 다른 컨셉. content.art.concept 에 id(새 컨셉이면 짧은 영어 id)를 적는다.\n"
-            "- make_art 는 포스터 구도(duel / giant_word / spotlight / scene_wide)로 부르고, scene 에 컨셉 장면, object 에 컨셉 소품을 넣는다"
-            "(캐릭터는 그리지 않음 — 원본 PNG 를 코드가 얹는다).\n"
-            "- content.art.dialect_art = {\"text\": 대키미가 할 법한 사투리 한마디(2~5글자 + !, J 사전에서), \"ids\": [J ID], \"mode\": ...} — "
-            "포스터에서 가장 큰 그래픽 중 하나. 단순히 글로 적는 게 아니라 캐릭터와 엮인 글자 그림:\n" + modes + "\n"
-            "- 말풍선은 0~2개. 사투리 글자와 같은 말을 되풀이하지 않는다. 외지몽은 표준어.\n"
+    from .concepts import catalog_text
+    return ("\n\n[홍보 포스터 규칙 — 키비주얼, 카드뉴스와 다르다] 사용자가 준 목표 포스터(inputs/references/target_*.webp)의 구성·디자인을 따른다. "
+            "그림 한 장이 곧 포스터: 장면·별 궤적·빛나는 빈 말풍선은 아트 판(AI)이, 캐릭터는 우리 원본 PNG 를 코드가 얹는다.\n"
+            "- 구성: 위 30% 특대 두 줄 제목 '대사투 / 페스티벌'(별똥별 궤적이 감쌈) · 가운데 빛나는 빈 말풍선 둘(하늘색·초록, 글 없음) · "
+            "아래 절반에 대키미·외지몽 크게 나란히(서로 보며 손 흔들기·걷기) · 정보는 '날짜 · 장소' 한 줄만 작게(코드가 자동).\n"
+            "- 사투리: content.art.dialect_art = {\"text\": 대키미 사투리 한마디(2~6글자, J 사전 자동 사용 단어), \"ids\": [J ID]} 를 넣으면 "
+            "가운데 하늘색 빛 말풍선 안에 들어간다. art.bubble_reply 에 외지몽 표준어 반응(짧게, 선택)은 초록 말풍선에.\n"
+            "- 넣지 않는 것: 머리말(kicker), 문구 띠(message), 프로그램(chips)·정보판·아이콘·글자 받침, 캐릭터 옆 말풍선, 바닥글·해시태그.\n"
+            "- make_art: composition 은 keyvisual(정보 맨 아래) 또는 keyvisual_top(정보 제목 바로 아래), "
+            "style 은 anime_night / anime_sunset / storybook_pastel 중(또는 같은 결의 영어 설명), scene·object 는 아래 컨셉 그대로 또는 같은 결로, "
+            "title 에 행사 이름, title_look 은 'huge rounded heavy cream-white Korean letters, second line warm yellow, soft shadow' 같은 결, "
+            "cast_mode 는 duo(기본) 또는 solo.\n"
+            "- 안마다 컨셉(장면·시간·분위기)을 다르게: content.art.concept 에 id. 구성은 같아도 하늘·풍경·빛이 달라야 고를 의미가 있다.\n"
+            "- 캐릭터: art.cast 2명(duo), 자세 라이브러리에서 서로 보는 자세(한쪽 flip), scale 1.0~1.2 로 크게. 말풍선 없음.\n"
             "[컨셉 목록]\n" + catalog_text())
 
 
@@ -156,7 +159,8 @@ def start(request: str, fmt: str, auto: bool = False, brand: str | None = None, 
                if config.GEMINI_API_KEY and fmt != "poster" else "")
             + f"\n\n{context_block(brand)}")
     # 시안 3개를 따로 만든다 — 각자 자기 기록만 다시 읽어서 토큰이 적고, 앞 안 요약을 받아 겹치지 않게 한다
-    modes = [("solo", "외지몽", "motif"), ("duo", "대키미", "sculpture"), ("troupe", "두 캐릭터", "sculpture")]
+    modes = ([("duo", "두 캐릭터", ""), ("duo", "대키미", ""), ("solo", "외지몽", "")] if fmt == "poster"
+             else [("solo", "외지몽", "motif"), ("duo", "대키미", "sculpture"), ("troupe", "두 캐릭터", "sculpture")])
     designers: dict = {}
     proposals = []
     for i in (1, 2, 3):
@@ -174,7 +178,7 @@ def start(request: str, fmt: str, auto: bool = False, brand: str | None = None, 
         r = d.run(f"[모드] proposals — 이번에는 {i}안 하나만 만든다 (render_design name = proposal_{i}).\n"
                   f"final 은 {{\"proposals\": [ {{\"id\": {i}, ...}} ]}} 처럼 이 안 하나만 담는다.\n"
                   + (f"[이 안의 연출] cast_mode = {mode}, 주인공 = {hero}"
-                     + (f", 사투리 글자 mode = {da_mode}" if fmt == "poster" else "") + ".\n" if config.GEMINI_API_KEY else "")
+                     + ".\n" if config.GEMINI_API_KEY else "")
                   + f"[이미 만든 안 — 구도·그림체·연출·자세 id 를 겹치지 않게]\n{done}\n\n" + base)
         got = [x for x in ((extract_json(r["final"]) or {}).get("proposals") or []) if isinstance(x, dict)][:1]
         for x in got:

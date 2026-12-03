@@ -6,55 +6,49 @@ scene/props 는 나노 바나나에게 넘길 영어 설명 — 캐릭터는 그
 """
 from __future__ import annotations
 
-CONCEPTS = [
-    {"id": "debate_stage", "name": "사투리 토론 무대",
-     "story": "무대 위 토론 연단 두 개, 대키미와 외지몽이 마주 보고 토론한다. 대키미의 사투리가 무대 위로 크게 터져 나온다.",
-     "composition": "duel",
-     "scene": "a festival debate stage at night with spotlights, red curtains and a big audience area glow",
-     "props": "two debate podiums with microphones facing each other on the left and right of the stage",
-     "cast": "duo: 대키미(자신만만·당당) vs 외지몽(갸우뚱·놀람) 마주 보기"},
-    {"id": "giant_word", "name": "거대 사투리 글자 조형물",
-     "story": "공원 한가운데 서 있는 거대한 사투리 글자 조형물(포토존). 캐릭터들이 글자 위에 올라앉고 기대고 매달린다.",
-     "composition": "giant_word",
-     "scene": "a sunny city park festival plaza with trees, bunting flags and a big open photo-zone area in the middle",
-     "props": "a low wide photo-zone platform where a giant lettering sculpture will stand",
-     "cast": "troupe: 여러 자세로 글자 위·옆에 흩어져 놀기"},
-    {"id": "first_arrival", "name": "외지몽, 대구에 처음 온 날",
-     "story": "얼라별 우주선이 막 착륙했다. 외지몽이 내려서자 대키미가 사투리로 반긴다. 처음 듣는 말에 외지몽이 갸우뚱.",
-     "composition": "spotlight",
-     "scene": "a small cute round spaceship that has just landed in a Daegu park at golden hour, soft dust and sparkles",
-     "props": "a small landed round spaceship with an open hatch and a little ramp",
-     "cast": "duo 또는 solo: 외지몽(궁금해 갸우뚱) 주인공, 대키미가 반기기"},
-    {"id": "dialect_class", "name": "사투리 교실",
-     "story": "칠판 앞 대키미 선생님이 사투리를 가르치고, 외지몽 학생이 따라 한다.",
-     "composition": "scene_wide",
-     "scene": "a bright cozy classroom with a big green chalkboard, wooden desks and summer light through the windows",
-     "props": "a big blank green chalkboard across the upper wall and a teacher's desk",
-     "cast": "duo: 대키미(당당·설명) + 외지몽(손! 칭찬해·신남)"},
-    {"id": "night_market", "name": "야시장 흥정",
-     "story": "포장마차 불빛 아래 사투리로 흥정하는 대키미, 신기하게 구경하는 외지몽.",
-     "composition": "scene_wide",
-     "scene": "a lively Korean summer night market street with warm lanterns, food stalls and string lights",
-     "props": "a pojangmacha food tent stall with a warm lamp in the middle",
-     "cast": "duo 또는 troupe: 대키미(신남) + 외지몽(쿵쿵 발견)"},
-    {"id": "daefrica_summer", "name": "대프리카 한여름",
-     "story": "대구의 한여름 더위. 부채·수박·분수 앞에서 더위에 늘어진 캐릭터들, 그래도 축제는 신난다.",
-     "composition": "spotlight",
-     "scene": "a blazing hot Daegu summer day, heat shimmer, a cooling fountain, watermelon slices and hand fans",
-     "props": "a round splash fountain and a parasol with a cooler box",
-     "cast": "solo 또는 duo: 졸려·발라당 자세 + 신남 자세 대비"},
-    {"id": "radio_live", "name": "사투리 라디오 생방송",
-     "story": "ON AIR 불이 켜진 라디오 부스. 대키미 DJ의 사투리가 전파를 타고 퍼진다.",
-     "composition": "duel",
-     "scene": "a retro radio broadcasting studio booth with an on-air lamp, big microphones and sound waves",
-     "props": "a radio desk with two big studio microphones and headphones on stands",
-     "cast": "duo: 대키미(DJ·당당) + 외지몽(게스트·놀람)"},
-    {"id": "translator", "name": "사투리 번역기",
-     "story": "외지몽이 우주 번역기를 들이대지만 대키미의 사투리 앞에서 번역기가 고장 난다. 그래도 둘은 웃는다.",
-     "composition": "spotlight",
-     "scene": "a playful sci-fi festival corner with floating holograms and sparkling signal waves",
-     "props": "a cute retro-futuristic translator gadget on a stand with blinking lights and signal waves",
-     "cast": "duo: 외지몽(깜짝 놀람) + 대키미(메롱 장난)"},
+CONCEPTS = [   # 키비주얼 구조(위 특대 두 줄 제목 · 가운데 빛나는 빈 말풍선 둘 · 아래 마스코트 둘)는 같고, 장면·시간·분위기가 다르다
+    {"id": "starry_duryu", "name": "두류공원 별밤",
+     "story": "별이 쏟아지는 밤, 두류공원 언덕에서 대키미와 외지몽이 처음 만나 손을 흔든다. 하늘엔 두 사람의 말풍선이 빛난다.",
+     "composition": "keyvisual", "style": "anime_night",
+     "scene": "a starry summer night sky over Duryu Park in Daegu, violet clouds, the Daegu 83 Tower glowing on a hill far away, "
+              "a glass-dome concert hall and city lights by a lake in the distance",
+     "props": "a soft grassy hill in the foreground with tiny wild flowers",
+     "cast": "duo: 대키미·외지몽 나란히, 서로 보며 손 흔들기·걷기"},
+    {"id": "festival_night", "name": "축제의 밤",
+     "story": "줄 전구와 천막이 반짝이는 축제장 밤. 무대 조명과 사람들 실루엣 너머로 두 친구가 반갑게 인사한다.",
+     "composition": "keyvisual_top", "style": "anime_night",
+     "scene": "a lively summer festival night in a Daegu park: string lights, white festival tents, an outdoor stage with purple "
+              "spotlights, small distant crowd silhouettes, the 83 Tower on a hill under a starry sky",
+     "props": "a grassy path in the foreground lined with warm lanterns",
+     "cast": "duo: 신남·인사 자세로 마주 보기"},
+    {"id": "dusk_hill", "name": "노을 언덕의 첫 별",
+     "story": "해가 지는 언덕, 하늘에 첫 별이 뜬다. 외지몽이 얼라별에서 막 도착해 대키미와 눈이 마주친다.",
+     "composition": "keyvisual", "style": "anime_sunset",
+     "scene": "a summer dusk over a Daegu park hill, sky fading from peach to violet with the first stars, a tiny shooting star, "
+              "the 83 Tower silhouette and warm city lights far away",
+     "props": "a grassy hilltop in the foreground with fireflies starting to glow",
+     "cast": "duo: 외지몽(호기심) + 대키미(반김)"},
+    {"id": "spaceship_night", "name": "얼라별 우주선 착륙",
+     "story": "별밤 공원에 작은 우주선이 내려앉았다. 외지몽이 내려서고 대키미가 반긴다.",
+     "composition": "keyvisual_top", "style": "storybook_pastel",
+     "scene": "a dreamy starry night in a Daegu park where a small cute round spaceship has softly landed far behind, glowing "
+              "sparkles and light dust, the 83 Tower and city lights in the distance",
+     "props": "a soft lawn in the foreground with glowing dandelions",
+     "cast": "duo 또는 solo: 외지몽 주인공 + 대키미"},
+    {"id": "fireworks", "name": "불꽃놀이 밤하늘",
+     "story": "축제 마지막 밤 불꽃이 터지는 하늘 아래, 두 친구가 같이 올려다보며 웃는다.",
+     "composition": "keyvisual", "style": "anime_night",
+     "scene": "a summer night sky full of soft pastel fireworks over a Daegu park lake, reflections on the water, "
+              "the 83 Tower glowing far away",
+     "props": "a grassy bank in the foreground with string lights",
+     "cast": "duo: 신남·기쁨 자세"},
+    {"id": "firefly_lake", "name": "반딧불 호숫가",
+     "story": "반딧불이 떠다니는 호숫가 밤. 조용하고 몽환적인 분위기 속 두 친구의 대화.",
+     "composition": "keyvisual_top", "style": "storybook_pastel",
+     "scene": "a calm summer night by a park lake in Daegu with hundreds of fireflies, starry sky, glowing reeds, "
+              "the 83 Tower softly lit across the water",
+     "props": "a lakeside lawn in the foreground",
+     "cast": "duo: 차분·미소 자세"},
 ]
 
 DIALECT_ART_MODES = {
@@ -64,7 +58,8 @@ DIALECT_ART_MODES = {
 
 
 def catalog_text() -> str:
-    rows = [f"- {c['id']} ({c['name']}): {c['story']} [구도 {c['composition']}] [캐스팅 {c['cast']}]" for c in CONCEPTS]
+    rows = [f"- {c['id']} ({c['name']}): {c['story']} [구도 {c['composition']}] [그림체 {c.get('style', '')}] "
+            f"[캐스팅 {c['cast']}]\n  scene: {c['scene']}\n  object: {c['props']}" for c in CONCEPTS]
     return "\n".join(rows)
 
 

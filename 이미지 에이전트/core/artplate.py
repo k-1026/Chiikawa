@@ -92,6 +92,36 @@ COMPOSITIONS.update({
 })
 
 
+# 키비주얼 포스터 (2026-12-03 사용자 목표 레퍼런스: inputs/references/target_*.webp)
+# 그림 한 장이 곧 포스터: 위 30% 특대 두 줄 제목(별 궤적이 감쌈) · 가운데 빛나는 빈 말풍선 둘 · 아래 절반 마스코트 둘(우리 PNG)
+# · 정보 한 줄만. 문구 띠·받침·바닥글·해시태그·머리말 없음.
+COMPOSITIONS.update({
+    "keyvisual": {
+        "kind": "poster", "minimal": True,
+        "desc": "위 30% 특대 두 줄 제목(별 궤적 고리가 감쌈), 가운데 빛나는 빈 말풍선 둘, 아래 절반 언덕·풍경 위 큰 캐릭터 둘, 맨 아래 정보 한 줄",
+        "title": (7, 6, 86, 28), "hero": (22, 37, 56, 14), "info": (8, 90.5, 84, 4.2),
+        "chars": [(27, 88, 47), (73, 88, 45)],
+        "solo": [(50, 89, 60)], "extra": [(50, 88, 18), (9, 80, 13), (91, 80, 13)],
+    },
+    "keyvisual_top": {
+        "kind": "poster", "minimal": True,
+        "desc": "위 28% 특대 두 줄 제목, 바로 아래 정보 한 줄, 가운데 빛나는 빈 말풍선 둘, 아래 절반 큰 캐릭터 둘",
+        "title": (7, 5, 86, 27), "info": (12, 33, 76, 4.2), "hero": (22, 41, 56, 13),
+        "chars": [(27, 93, 47), (73, 93, 45)],
+        "solo": [(50, 94, 60)], "extra": [(50, 92, 18), (9, 84, 13), (91, 84, 13)],
+    },
+})
+
+
+def is_minimal(comp: str) -> bool:
+    return bool((COMPOSITIONS.get(comp) or {}).get("minimal"))
+
+
+def kv_info_line(c: dict) -> str:
+    """키비주얼 정보 한 줄: 날짜 · 장소 (레퍼런스: '2027.08.20–22 · 대구 두류공원')."""
+    return " · ".join(str(c[k]).strip() for k in ("date_big", "place") if c.get(k))
+
+
 def is_poster(comp: str) -> bool:
     return (COMPOSITIONS.get(comp) or {}).get("kind") == "poster"
 
@@ -109,6 +139,11 @@ ART_STYLES = {
     "watercolor": "storybook watercolor and colored pencil, warm hand-drawn textures, airy",
     "retro_comic": "retro Korean 90s comic / pop art, thick outlines, halftone shading, energetic speed lines",
     "night_neon": "summer night market with warm string lights and soft neon glow, cozy dark navy sky",
+    "anime_night": "2D cel-shaded anime key visual, dreamy starry night sky in navy and violet, soft glow and sparkles, "
+                   "painterly clouds, warm golden accents, detailed but calm",
+    "anime_sunset": "2D cel-shaded anime key visual at dusk, sunset gradient from peach to violet with the first stars, "
+                    "soft glow, painterly clouds",
+    "storybook_pastel": "soft pastel storybook anime illustration, gentle grain, glowing fairy lights, calm dreamy mood",
 }
 
 
@@ -157,7 +192,8 @@ def guide_png(comp: str, fmt: str) -> bytes:
     area(c["title"], (205, 228, 250))
     if c.get("kind") == "poster":
         area(c["hero"], (250, 210, 225))
-        area(c["message"], (205, 228, 250))
+        if c.get("message"):
+            area(c["message"], (205, 228, 250))
         area(c["info"], (205, 228, 250))
     else:
         area(c["info"], (255, 255, 255))
@@ -218,10 +254,28 @@ The attached blurry color map is ONLY a placement map. Do not copy its colors, s
 - Make it one strong, dramatic, eye-catching scene (lighting, depth, festive energy), not a flat background.
 Strictly: no text, no letters, no numbers, no logos, no watermark, no people, no animals, no mascots or characters anywhere."""
 
+KEYVISUAL_PLATE_PROMPT = """Create a vertical {ratio} anime-style KEY VISUAL illustration for a summer festival poster — one beautiful,
+dreamy picture that IS the poster (like a movie key visual), not a background with boxes.
+Art style: {style}
+Scene and mood: {scene}
+Color direction: {palette}
+The attached blurry color map is ONLY a placement map. Do not copy its colors, soft shapes or edges into the artwork:
+- Light blue area at the top = a huge two-line title will be added there later. Keep it open sky, but draw a glowing
+  shooting-star trail / ring of golden light dust that loops AROUND that area like an orbit (around it, not across its middle).
+- Pink area in the middle = draw TWO glowing, completely EMPTY speech bubbles there (one soft sky-blue, one soft green), made of
+  light and sparkles, side by side, linked by a trail of glittering light dust. Absolutely nothing written inside them.
+- The lower half = the scene: {obj}. Two characters will be added later at: {spots}. Make those spots open ground (grass hill,
+  path or plaza) in the foreground that simply continues the scene — no frames, no platforms, no boxes.
+- Small light-blue strip = one short info line will be added there: keep it calm and dark enough for small white text.
+- Soft depth: glowing city lights and landmarks far behind, a few dark leaves or grass silhouettes in the very front corners.
+Strictly: no text, no letters, no numbers, no logos, no watermark, no people in the foreground, no animals,
+no mascots or characters anywhere (small distant crowd silhouettes are fine)."""
+
 TITLE_PROMPT = """Design a hand-lettered Korean festival title logo that reads exactly "{text}" ({n} Hangul syllables: {chars}).
 All {n} syllables must be the same size, same weight and same style — do not emphasize any single syllable.
 Lettering style: {look}. Overall art style to match: {style}. Colors: {colors}.
 Thick, bold, playful, very legible, with depth (outline / shadow / extrusion) built into the letters.
+{layout}
 Place only the logo on a pure flat white (#FFFFFF) background, centered, with generous white margin. No other text, no characters, no frame."""
 
 
@@ -245,7 +299,7 @@ def make_plate(run_dir: Path, comp: str, style: str, scene: str, obj: str, palet
         raise ValueError(f"composition 은 {sorted(COMPOSITIONS)} 중 하나")
     style_txt = ART_STYLES.get(style, style)
     ratio = ratio_of(fmt)
-    tpl = POSTER_PLATE_PROMPT if is_poster(comp) else PLATE_PROMPT
+    tpl = KEYVISUAL_PLATE_PROMPT if is_minimal(comp) else (POSTER_PLATE_PROMPT if is_poster(comp) else PLATE_PROMPT)
     prompt = tpl.format(ratio=ratio, style=style_txt, scene=scene, palette=palette or "bright and harmonious",
                         obj=obj or ("festival props that fit the concept" if is_poster(comp) else "a big blank wooden signboard"),
                         spots=spots_text(comp, cast_mode))
@@ -287,15 +341,20 @@ def _read_title(png: bytes) -> dict:
 
 
 def make_title(run_dir: Path, text: str, look: str, style: str, colors: str, stage: str = "final",
-               name: str = "title", tries: int = 2, draft: bytes | None = None) -> tuple[str, str]:
+               name: str = "title", tries: int = 2, draft: bytes | None = None,
+               two_lines: bool = False) -> tuple[str, str]:
     """AI 제목 레터링(배경 투명 PNG). 다시 읽어서 글자가 정확하고 크기가 고르면 경로를, 아니면 ("", 이유)."""
     from PIL import Image
     from .cutout import remove_white_bg
     if not config.GEMINI_API_KEY:
         return "", "Gemini 키가 없어 코드 제목을 씀"
     chars = ", ".join(ch for ch in text if ch.strip())
+    words = text.split()
+    layout = (f'Set it in TWO stacked, centered lines: "{words[0]}" on the first line and "{" ".join(words[1:])}" on the second line, '
+              "both lines huge and about the same width. Every letter has a thick dark navy outline and a soft drop shadow "
+              "(so it stays readable on a night sky)." if two_lines and len(words) > 1 else "")
     prompt = TITLE_PROMPT.format(text=text, n=len([c for c in text if c.strip()]), chars=chars, look=look or "chunky 3D",
-                                 style=ART_STYLES.get(style, style), colors=colors or "bright")
+                                 style=ART_STYLES.get(style, style), colors=colors or "bright", layout=layout)
     why = ""
     for k in range(tries):
         try:
@@ -303,9 +362,9 @@ def make_title(run_dir: Path, text: str, look: str, style: str, colors: str, sta
                 data, model = render.gemini_generate(
                     "The attached image is the approved draft of this title lettering. Recreate the SAME lettering design "
                     "(same letter shapes, colors, outline and depth) in high resolution, sharper and cleaner.\n" + prompt,
-                    "16:9", stage, images=[draft])
+                    "4:3" if two_lines else "16:9", stage, images=[draft])
             else:
-                data, model = render.gemini_generate(prompt, "16:9", stage)
+                data, model = render.gemini_generate(prompt, "4:3" if two_lines else "16:9", stage)
         except Exception as e:
             return "", f"레터링 생성 실패: {str(e)[:120]}"
         got = _read_title(data)
@@ -316,7 +375,7 @@ def make_title(run_dir: Path, text: str, look: str, style: str, colors: str, sta
             buf = io.BytesIO()
             im.save(buf, "PNG")
             meta = {"kind": "title", "text": text, "look": look, "style": style, "colors": colors, "stage": stage,
-                    "model": model}
+                    "model": model, "two_lines": two_lines}
             return _save(run_dir, f"{name}.png", buf.getvalue(), meta), ""
         why = f"읽은 글자 '{read}'" + (", 글자 크기가 고르지 않음" if got.get("equal_size") is False else "") \
               + (", 다른 글자 섞임" if got.get("other_text") else "")
@@ -550,6 +609,9 @@ def make_letters(run_dir: Path, content: dict, theme: dict, stage: str, prefix: 
     art = content.setdefault("art", {})
     style, colors = art.get("style", ""), palette_words(theme)
     poster = is_poster(art.get("composition") or "")
+    if is_minimal(art.get("composition") or ""):
+        art["letters"] = {}
+        return ["키비주얼: 정보 한 줄은 코드 글자 (AI 레터링은 제목만)"]
     if poster:
         content["info_line"] = info_line(content)
         jobs = {k: content[k] for k in ("kicker", "message", "info_line") if content.get(k)}
@@ -621,7 +683,7 @@ def upgrade(root: Path, run_dir: Path, content: dict, theme: dict | None = None)
     f, t = find(art.get("title_img") or "")
     if t and t.get("stage") != "final":
         rel, why = make_title(run_dir, t["text"], t.get("look", ""), t.get("style", ""), t.get("colors", ""), "final",
-                              "title_final", draft=on_white(f))
+                              "title_final", draft=on_white(f), two_lines=bool(t.get("two_lines")))
         if rel:
             art["title_img"] = rel
             done.append(f"제목 레터링 → {rel}")
