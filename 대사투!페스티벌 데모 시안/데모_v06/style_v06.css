@@ -524,10 +524,15 @@ input[type=checkbox]:checked{background-color:rgba(var(--t2),.75)!important}
 .card.empty-state>*{margin-left:auto;margin-right:auto}
 
 /* ── 로고 밑 영상(intro 한 번 → idle 반복): 영상을 그대로 보여 준다.
-   영상 배경(거의 흰색)을 아주 살짝 밝혀 유리판의 흰빛과 이어지게 하고, 양옆 끝만 얇게 흐린다. 캔버스 그리기는 쓰지 않는다 */
-.c3-hero-canvas{display:none!important}
+   영상 배경(거의 흰색)을 아주 살짝 밝혀 유리판의 흰빛과 이어지게 하고, 양옆 끝만 얇게 흐린다.
+   걸어 들어오는 부분만 모니터 너비 캔버스(.c3-hero-canvas)에 그리고, 멈춘 장면에서 영상으로 살며시 넘긴다 */
 .c3-hero-player>.c3-hero-video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;object-fit:contain;
  filter:brightness(1.012)!important;mix-blend-mode:normal!important;transition:none!important;
  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 2%,#000 98%,transparent 100%)!important;-webkit-mask-composite:source-over!important;
  mask-image:linear-gradient(90deg,transparent 0,#000 2%,#000 98%,transparent 100%)!important;mask-composite:add!important}
 .c3-hero-player>.c3-hero-video.c3-on{opacity:1!important}
+.c3-hero-player>.c3-hero-video.c3-on.c3-fade{transition:opacity .3s linear!important}
+.c3-hero-canvas{position:absolute!important;top:0;z-index:3;pointer-events:none;display:block!important}
+/* 홈 로고: 두 아이 사이(영상 위 가운데)에서 더 크게 */
+.home-hero .hero-logo,.home-hero>.hero-logo{width:200px!important;max-width:56%!important}
+@media(max-width:650px){.home-hero .hero-logo,.home-hero>.hero-logo{width:150px!important}}
