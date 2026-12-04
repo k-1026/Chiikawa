@@ -49,3 +49,34 @@
   });
   render();
 })();
+
+/* 단어·문장 끊김 방지: 가운뎃점(·)·괄호·따옴표 앞뒤에서 줄이 바뀌지 않게 붙임표(U+2060)를 넣는다. 보이지 않는 글자다. */
+(function () {
+  var J = '⁠';
+  function fix(t) {
+    return t.replace(/⁠/g, '')
+      .replace(/(\S)([·()\[\]“”‘’])/g, '$1' + J + '$2')
+      .replace(/([A-Za-z0-9])-(?=[A-Za-z0-9])/g, '$1\u2011')
+      .replace(/([·(\[“‘])(?=\S)/g, '$1' + J);
+  }
+  function scan(root) {
+    if (!root) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, list = [];
+    while ((n = w.nextNode())) {
+      var p = n.parentNode;
+      if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)) continue;
+      if (/[·()\[\]“”‘’]|[A-Za-z0-9]-[A-Za-z0-9]/.test(n.nodeValue)) list.push(n);
+    }
+    list.forEach(function (x) { var v = fix(x.nodeValue); if (v !== x.nodeValue) x.nodeValue = v; });
+  }
+  var busy = false;
+  function run() {
+    if (busy) return; busy = true;
+    setTimeout(function () {
+      scan(document.getElementById('app')); scan(document.getElementById('chatpop')); scan(document.getElementById('toast'));
+      busy = false;
+    }, 0);
+  }
+  new MutationObserver(run).observe(document.body, { childList: true, subtree: true, characterData: true });
+  run();
+})();

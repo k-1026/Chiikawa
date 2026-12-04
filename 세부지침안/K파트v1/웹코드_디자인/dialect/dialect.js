@@ -5,8 +5,13 @@
   const D = window.DICT;
   const { auth } = K;
 
-  const dictCard = (e) => `<div class="dentry"><b>${esc(e.w)}</b> <span class="muted">${esc(e.pos)} · ${esc(e.region)}</span>
-    <div>${esc(e.mean)}</div>${e.ex ? `<div class="muted">예) ${esc(e.ex)}</div>` : ''}<div class="muted">${esc(e.ctx)}</div></div>`;
+  // 사전 설명에 섞인 내부 메모(출처·검수 메모, 파트 표시, 경고)는 방문객에게 보이지 않게 다듬는다. 데이터 원본은 그대로 둔다.
+  const clean = (x) => String(x == null ? '' : x).replace(/\*\*/g, '')
+    .replace(/\s*\([^()]*\s—\s[^()]*\)/g, '')
+    .replace(/\s*\([^()]*(블로그|신문|참고|짝이 되는)[^()]*\)/g, '')
+    .replace(/\s+—\s.*$/, '').replace(/\([^()]*$/, '').trim();
+  const dictCard = (e) => `<div class="dentry"><b>${esc(e.w)}</b> <span class="muted">${esc(clean(e.pos))} · ${esc(clean(e.region))}</span>
+    <div>${esc(clean(e.mean))}</div>${e.ex ? `<div class="muted">예) ${esc(clean(e.ex))}</div>` : ''}${clean(e.ctx) ? `<div class="muted">${esc(clean(e.ctx))}</div>` : ''}</div>`;
   function dialectView(sub) {
     sub = sub || 'dict'; if (sub === 'bot' || (sub === 'quiz' && !window.H.feat('quiz'))) sub = 'dict';   // 챗봇은 탭이 아니라 오른쪽 아래 원 버튼 팝업으로 옮김
     let body = '';
@@ -25,20 +30,25 @@
     }
     return `<div class="page-title">사투리</div>${seg('dialect', [['dict', '사전'], ['trans', '번역기'], ...(window.H.feat('quiz') ? [['quiz', '능력고사']] : [])], sub)}<div class="fade-in">${body}</div>`;
   }
-  /* 온라인 사투리 능력고사: 5문항 4지선다, 문항은 8개 중 무작위. 계정·스탬프와 무관하고 점수는 저장하지 않아요 */
+  /* 온라인 사투리 능력고사: 10문항 4지선다(하 5·중 4·상 1), 문항은 data/quiz.js 에서 무작위. 계정·스탬프와 무관하고 점수는 저장하지 않아요 */
   let QZ = null;
+  const MIX = [['하', 5], ['중', 4], ['상', 1]];   // 한 번에 내는 난이도별 문제 수 (쉬운 것부터)
+  const pickQuiz = () => {
+    const shuffle = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
+    return MIX.flatMap(([lv, n]) => shuffle((window.QUIZ || []).filter((q) => q.lv === lv)).slice(0, n));
+  };
   const quizView = () => {
     const QS = window.QUIZ;
     if (!QZ) return `<div class="card" style="text-align:center"><div style="font-size:42px">📝</div><h3>대구 사투리 능력고사</h3>
-      <p>사투리 뜻을 맞히는 <b>5문제</b>예요. 몰라도 괜찮아요. 틀려도 해설이 알려 줘요!</p>
+      <p>사투리 뜻을 맞히는 <b>10문제</b>예요. 몰라도 괜찮아요. 틀려도 해설이 알려 줘요!</p>
       <button class="btn pri" data-act="quiz-start">시작하기</button></div>`;
     if (QZ.i >= QZ.qs.length) {
-      const n = QZ.score, msg = n === 5 ? '대구 토박이급이에요! 🐱' : n >= 3 ? '꽤 잘 알아요! 외지몽도 놀랄 실력 🐶' : '괜찮아요, 오늘 하나 배웠으면 된 거예요 🌱';
+      const n = QZ.score, msg = n >= 9 ? '대구 토박이급이에요! 🐱' : n >= 6 ? '꽤 잘 알아요! 외지몽도 놀랄 실력 🐶' : '괜찮아요, 오늘 하나 배웠으면 된 거예요 🌱';
       return `<div class="card" style="text-align:center"><div style="font-size:38px">🎉</div><h3>${n} / ${QZ.qs.length}</h3><p>${msg}</p>
         <div class="row" style="gap:8px;justify-content:center"><button class="btn pri" data-act="quiz-start">다시 풀기</button><button class="btn ghost" data-seg="dialect" data-k="dict">사전 보러 가기</button></div></div>`;
     }
     const q = QZ.qs[QZ.i], done = QZ.pick !== null;
-    return `<div class="card"><span class="badge">${QZ.i + 1} / ${QZ.qs.length}</span> <b style="display:block;margin-top:8px">${esc(q.q)}</b>
+    return `<div class="card"><span class="badge">${QZ.i + 1} / ${QZ.qs.length}</span>${q.lv ? ` <span class="badge">난이도 ${esc(q.lv)}</span>` : ''} <b style="display:block;margin-top:8px">${esc(q.q)}</b>
       <div class="opts">${q.o.map((o, k) => `<button class="btn ghost" style="text-align:left;${done && k === q.a ? 'border-color:#16a34a;background:#e3f7ea;' : ''}${done && k === QZ.pick && k !== q.a ? 'border-color:var(--red);background:#fdeaea;' : ''}" data-act="quiz-pick" data-k="${k}" ${done ? 'disabled' : ''}>${'①②③④'[k]} ${esc(o)}</button>`).join('')}</div>
       ${done ? `<div class="callout ${QZ.pick === q.a ? 'blue' : 'red'}">${QZ.pick === q.a ? '정답! ' : '아쉬워요. 정답은 ' + '①②③④'[q.a] + '번. '}${esc(q.why)}</div>
         <button class="btn pri" data-act="quiz-next" style="width:100%;margin-top:8px">${QZ.i + 1 === QZ.qs.length ? '결과 보기' : '다음 문제'}</button>` : ''}</div>`;
@@ -72,7 +82,7 @@
     if (/스탬프|쿠폰/.test(s)) { const z = (S.zones || []).find((x) => x.id === 'ops'); if (z && z.desc) return `${z.name}: ${z.desc}`; }
     if (/숙박|호텔|대구로페이/.test(s) && feat('stay')) { const Y = S.stay || {}; return has(Y.items) ? Y.items.map((x) => `${x.title}: ${x.desc}`).join('\n') : (Y.note || '숙박 혜택 안내는 준비 중이에요.'); }
     if (/위치|어디|지도|화장실|출입/.test(s) && (f.placeDetail || f.place)) { const g = (S.zones || []).find((x) => x.id === 'gate'); return `${f.placeDetail || f.place}${g && g.desc ? '\n' + g.name + ': ' + g.desc : ''}`; }
-    if (hit) return `“${hit.w}” = ${hit.mean}${hit.ex ? `\n예) ${hit.ex}` : ''}`;
+    if (hit) return `“${hit.w}” = ${clean(hit.mean)}${hit.ex ? `\n예) ${clean(hit.ex)}` : ''}`;
     return tx('chatFallback');
   };
   Object.assign(window.VIEWS, { dialect: dialectView });
@@ -112,7 +122,7 @@
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]'); if (!el) return; const a = el.dataset.act;
     if (a === 'quiz-start') {
-      QZ = { qs: window.QUIZ.slice().sort(() => Math.random() - 0.5).slice(0, 5), i: 0, score: 0, pick: null }; render();
+      QZ = { qs: pickQuiz(), i: 0, score: 0, pick: null }; render();
     } else if (a === 'quiz-pick') {
       QZ.pick = Number(el.dataset.k); if (QZ.pick === QZ.qs[QZ.i].a) QZ.score++; render();
     } else if (a === 'quiz-next') {

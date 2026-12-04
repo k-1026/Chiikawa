@@ -46,7 +46,7 @@
     const title = String(f.heroTitle || '').split('\n');
     const sched = has(S.schedule) ? S.schedule : [];
     const shortcuts = (S.shortcuts || []).filter((s) => goOk(s.go) && !(s.auto === 'schedule' && !sched.length))
-      .map((s) => (s.auto === 'schedule' ? { ...s, desc: `${sched[0].label}${sched.length > 1 ? ' ~ ' + sched[sched.length - 1].label : ''} ${lang() === 'en' ? 'schedule' : '일정'}` } : s));
+      .map((s) => (s.auto === 'schedule' ? { ...s, desc: `${sched[0].label}${sched.length > 1 ? ' ~ ' + sched[sched.length - 1].label : ''} 일정` } : s));
     const hoursCard = (f.hours || (feat('debate') && D.dayNote))
       ? `<div class="card"><h3>🕒 ${esc(lang() === 'en' ? 'Hours' : '운영 시간')}</h3>${f.hours ? `<p>${esc(f.hours)}</p>` : ''}${feat('debate') && D.dayNote ? `<p class="muted" style="margin-top:6px">${esc(D.dayNote)}</p>` : ''}</div>` : '';
     return `
